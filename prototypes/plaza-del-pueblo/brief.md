@@ -55,3 +55,11 @@ After play decisions (Edu, 2026-12-23): un jugador; difícil pero justo; cada je
 
 ## Build order
 1. La plaza caminable con vecinos.
+
+## Versión "Mundo cambiante" (2026-12-23)
+Decisión de Edu: al morir despiertas en la última posada o fogata donde descansaste, y todo cambia.
+- Cada vida genera un mundo nuevo desde su número: orden y sitio de las llamas, pistas, quién sabe qué, dónde está cada vecino, y qué criatura engaña (o ninguna).
+- Se conservan experiencia, equipo y cuaderno; las notas de vidas anteriores salen marcadas "(antes de morir)".
+- Las pistas se comprueban contra los 24 órdenes posibles: cada mundo tiene una sola solución deducible (barrido de 2000 mundos sin fallos).
+- Descanso: posada de El Jarro Torcido (E en la puerta) y fogata de la cripta.
+- Archivo: dist/robleda-mundo-cambiante.html. La versión anterior sigue en dist/robleda-la-reina-sin-vida.html.

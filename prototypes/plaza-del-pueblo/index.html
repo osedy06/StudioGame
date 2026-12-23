@@ -440,6 +440,7 @@ const THINGS = [ // things in the town you can read with E
     '«Cuatro llamas ardían en la corte de la Reina: el Sol, la Luna, la Rosa y la Corona.»',
     '«Todas la traicionaron, una tras otra. Apágalas en el orden de sus traiciones y la Reina descansará.»'], clue: 'pozo' },
   { id: 'cartel', name: 'Poste del camino', x: 300, y: 478, pages: ['Sur: Cripta de la Reina. Que la luz te acompañe.'] },
+  { id: 'posada', name: 'Posada de El Jarro Torcido', x: 304, y: 150, pages: ['Te sientas junto al fuego de la posada y descansas. Si algo te pasa, despertarás aquí.'], rest: 'posada' },
 ];
 const CLUES = {
   pozo: { who: 'Pozo', text: 'Cuatro llamas: Sol, Luna, Rosa y Corona. Apagarlas en el orden de sus traiciones.' },
@@ -447,7 +448,6 @@ const CLUES = {
   bruno: { who: 'Bruno', text: 'La corona fue lo último que le quedó, y lo último que la traicionó.' },
   tobias: { who: 'Tobías', text: 'La Luna esperaba a que la Rosa diera el primer paso, y entonces la seguía.' },
 };
-const ANSWER = ['sol', 'rosa', 'luna', 'corona']; // what the clues add up to
 
 // ---- Light: dusk with warm pools -----------------------------------------------------------
 const lightCanvas = document.createElement('canvas'); lightCanvas.width = W; lightCanvas.height = H;
@@ -521,7 +521,8 @@ function reset() {
     player: { x: 304, y: 200, dir: 0, walkT: 0, moving: false, target: null },
     npcs: NPCS.map(n => ({ ...n, x: n.home[0], y: n.home[1], dir: 0, walkT: 0, moving: false, goal: null, wait: 1 + rng() * 2, talked: 0 })),
     cat: { x: 300, y: 360, dir: 2, walkT: 0, goal: [420, 380], wait: 0 },
-    talk: null, near: null, nearThing: null, met: new Set(), clues: new Set(), notes: loadNotes(), bookScroll: 0, xp: 0, level: 1, points: 0, stats: { fuerza: 0, agilidad: 0, resistencia: 0, percepcion: 0 }, sheet: false, book: false, notice: null, forge: false, inv: { hierro: 0, cristal: 0, esencia: 0 }, gear: { sword: 'vieja', dur: tune.swordDur, snuffer: false }, nodes: NODES.map(n => ({ ...n, back: 0 })), creatures: makeCreatures(), hp: 0, pinv: 0, pdodge: 0, pdodgeCd: 0, pswing: 0, pshake: 0, visitedCrypt: false, won: false };
+    talk: null, near: null, nearThing: null, met: new Set(), clues: new Set(), notes: loadNotes(), bookScroll: 0, xp: 0, level: 1, points: 0, stats: { fuerza: 0, agilidad: 0, resistencia: 0, percepcion: 0 }, sheet: false, book: false, notice: null, forge: false, inv: { hierro: 0, cristal: 0, esencia: 0 }, gear: { sword: 'vieja', dur: tune.swordDur, snuffer: false }, nodes: NODES.map(n => ({ ...n, back: 0 })), creatures: makeCreatures(), hp: 0, pinv: 0, pdodge: 0, pdodgeCd: 0, pswing: 0, pshake: 0, visitedCrypt: false, won: false, world: genWorld(loadCycle()), restAt: (() => { try { return localStorage.getItem('robleda-descanso') || 'posada'; } catch (e) { return 'posada'; } })() };
+  applyWorld();
   state.hp = maxHearts();
 }
 function moveToward(e, tx, ty, speed, dt, ignore) {
@@ -549,8 +550,9 @@ function say(name, portrait, pages, clue) {
 function learn(id) { if (id) state.clues.add(id); } // tracked for the record only: nothing on screen says a line mattered
 /** The notebook keeps every line you heard or read, word for word, and never says which matters. */
 function note(who, line) {
-  if (state.notes.some(n => n.who === who && n.text === line)) return;
-  state.notes.push({ who, text: line }); saveNotes(); gainXp(tune.xpNew);
+  if (state.notes.some(n => n.who === who && n.text === line && n.life === state.world.n)) return;
+  const seen = state.notes.some(n => n.who === who && n.text === line);
+  state.notes.push({ who, text: line, life: state.world.n }); if (seen) { saveNotes(); return; } saveNotes(); gainXp(tune.xpNew);
 }
 function saveNotes() { try { localStorage.setItem('robleda-cuaderno', JSON.stringify(state.notes)); } catch (e) { /* private mode */ } }
 function loadNotes() { try { return JSON.parse(localStorage.getItem('robleda-cuaderno')) || []; } catch (e) { return []; } }
@@ -629,7 +631,7 @@ function updatePlay(dt) {
   if (state.pdodge > 0) { state.pdodge -= dt; const sp = tune.walkSpeed * tune.dodgeSpeed * dt, [dx, dy] = state.pdodgeDir; if (!blocked(p.x + dx * sp, p.y)) p.x += dx * sp; if (!blocked(p.x, p.y + dy * sp)) p.y += dy * sp; }
   updateCreatures(dt);
   if (state.near && (pressed('KeyE') || pressed('Enter'))) { p.dir = facing(p, state.near); openTalk(state.near); }
-  else if (state.nearThing && (pressed('KeyE') || pressed('Enter'))) { const th = state.nearThing; say(th.name, null, th.pages, th.clue); }
+  else if (state.nearThing && (pressed('KeyE') || pressed('Enter'))) { const th = state.nearThing; say(th.name, null, th.pages, th.clue); if (th.rest) { state.restAt = th.rest; state.hp = maxHearts(); saveCycle(); } }
   // neighbours stroll near home
   for (const n of state.npcs) {
     n.moving = false;
@@ -890,14 +892,14 @@ function drawSheet() {
 // a pale beast hits very hard. Each lie has a detail that gives it away.
 function makeCreatures() {
   return [
-    { kind: 'lobo', x: 190, y: 494, home: [190, 494], range: [70, 300], dir: 1, t: 0, state: 'wander', goal: null, hits: 0, wait: 1, gone: false },
-    { kind: 'conejo', x: 560, y: 494, home: [560, 494], range: [440, 680], dir: 1, t: 0, state: 'calm', near: 0, hits: 0, slam: null, gone: false },
+    { kind: 'lobo', lies: !state || !state.world || state.world.wolfLies, x: 190, y: 494, home: [190, 494], range: [70, 300], dir: 1, t: 0, state: 'wander', goal: null, hits: 0, wait: 1, gone: false },
+    { kind: 'conejo', lies: !state || !state.world || state.world.bunnyLies, x: 560, y: 494, home: [560, 494], range: [440, 680], dir: 1, t: 0, state: 'calm', near: 0, hits: 0, slam: null, gone: false },
   ];
 }
 function plazaHurt(n) {
   if (state.pinv > 0 || state.pdodge > 0) return;
   state.hp -= n; state.pinv = tune.iframes; state.pshake = 0.25; wearSword(tune.wearPerHit); tone(120, 0.2, 'sawtooth', 0.25);
-  if (state.hp <= 0) { state.hp = maxHearts(); state.player.x = 360; state.player.y = 340; state.notice = { s: 'Despiertas junto al pozo, con el cuerpo dolorido.', t: 0 }; state.creatures = makeCreatures(); }
+  if (state.hp <= 0) { scene = 'fallen'; state.fallenT = 0; state.fallenWhere = 'pueblo'; tone(196, 0.5, 'sawtooth', 0.2); }
 }
 function updateCreatures(dt) {
   const p = state.player;
@@ -915,7 +917,7 @@ function updateCreatures(dt) {
         if (c.t > tune.wolfRoar) { c.state = 'charge'; c.t = 0; const l = d || 1; c.v = [(p.x - c.x) / l, (p.y - c.y) / l]; }
       } else if (c.state === 'charge') {
         c.x += c.v[0] * tune.wolfCharge * dt; c.y += c.v[1] * tune.wolfCharge * dt;
-        if (d < 9) plazaHurt(1);
+        if (d < 9) plazaHurt(c.lies ? 1 : 2);
         if (c.t > 0.45) { c.state = 'roar'; c.t = tune.wolfRoar * 0.3; }
       } else if (c.state === 'flee') {
         c.x += c.dir * 90 * dt; if (c.t > 1.5) c.gone = true;
@@ -923,7 +925,9 @@ function updateCreatures(dt) {
       c.x = Math.max(30, Math.min(MW - 30, c.x)); c.y = Math.max(470, Math.min(512, c.y));
       if (c.state !== 'flee' && c.state !== 'wander' && d > tune.wolfSight * 2) c.state = 'wander';
     } else { // the bunny and the pale beast
-      if (c.state === 'calm') {
+      if (c.state === 'calm' && !c.lies) { // just a bunny: it hops away from you
+        if (d < 40) { const l = d || 1; c.x -= (p.x - c.x) / l * 50 * dt; c.y -= (p.y - c.y) / l * 50 * dt; c.x = Math.max(30, Math.min(MW - 30, c.x)); c.y = Math.max(470, Math.min(512, c.y)); }
+      } else if (c.state === 'calm') {
         if (d < 22) { c.near += dt; if (c.near > tune.bunnyWake) wake(c); } else c.near = Math.max(0, c.near - dt);
       } else if (c.state === 'beast') {
         if (Math.hypot(p.x - c.home[0], p.y - c.home[1]) > tune.beastLeash) { c.state = 'calm'; c.near = 0; c.hits = Math.max(0, c.hits - 4); c.x = c.home[0]; c.y = c.home[1]; c.slam = null; continue; }
@@ -958,8 +962,9 @@ function plazaSwing() {
     c.flash = 0.1; wearSword(1);
     if (c.kind === 'lobo') {
       c.hits++; tone(700, 0.08, 'square', 0.15);
-      if (c.hits >= tune.wolfHits) { c.state = 'flee'; c.t = 0; c.dir = c.x < p.x ? -1 : 1; tone(900, 0.3, 'triangle', 0.2); state.inv.esencia++; gainXp(tune.xpSoul * 2); state.notice = { s: 'El lobo gimotea y huye. Tanto ruido para nada.', t: 0 }; }
-    } else if (c.state === 'calm') { wake(c); }
+      if (c.hits >= tune.wolfHits * (c.lies ? 1 : 6)) { c.state = 'flee'; c.t = 0; c.dir = c.x < p.x ? -1 : 1; tone(900, 0.3, 'triangle', 0.2); state.inv.esencia++; gainXp(tune.xpSoul * 2); state.notice = { s: 'El lobo gimotea y huye. Tanto ruido para nada.', t: 0 }; }
+    } else if (c.state === 'calm' && !c.lies) { c.gone = true; tone(900, 0.1, 'triangle', 0.15); state.notice = { s: 'Solo era un conejo. Pobre.', t: 0 }; }
+    else if (c.state === 'calm') { wake(c); }
     else {
       c.hits++; tone(300, 0.08, 'square', 0.15);
       if (c.hits >= tune.beastHits) { c.gone = true; state.inv.cristal += 2; gainXp(tune.xpBoss * 0.6); state.notice = { s: 'La bestia pálida se deshace en polvo de cristal.', t: 0 }; }
@@ -970,9 +975,9 @@ function drawWolf(c) {
   const x = Math.round(c.x), y = Math.round(c.y), f = c.dir, o = PAL.ink;
   const puff = c.state === 'roar' || c.state === 'charge' ? 1 : 0, sc = puff ? 1.6 : 1;
   // the tell: its true shadow is small, whatever it pretends
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 4, y - 1, 9, 2);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; if (c.lies) ctx.fillRect(x - 4, y - 1, 9, 2); else ctx.fillRect(Math.round(x - 8 * sc), y - 1, Math.round(17 * sc), 3);
   ctx.save(); ctx.translate(x, y); ctx.scale(f * sc, sc);
-  const shake = c.state === 'roar' && Math.floor(c.t * 30) % 2 ? 1 : 0; // the tell: trembling legs
+  const shake = c.lies && c.state === 'roar' && Math.floor(c.t * 30) % 2 ? 1 : 0; // the tell: trembling legs
   ctx.fillStyle = o; ctx.fillRect(-8, -11, 16, 8); ctx.fillRect(5, -15, 7, 7);
   ctx.fillStyle = c.flash > 0 ? '#ffffff' : '#7a7480'; ctx.fillRect(-7, -10, 14, 6); ctx.fillRect(6, -14, 5, 5);
   ctx.fillStyle = '#5a5460'; ctx.fillRect(-7, -6, 14, 2); if (puff) { ctx.fillStyle = '#8a8490'; for (let i = -7; i < 6; i += 2) ctx.fillRect(i, -12, 1, 2); } // puffed fur
@@ -980,7 +985,7 @@ function drawWolf(c) {
   ctx.fillStyle = '#ffd23b'; ctx.fillRect(8, -13, 1, 1);
   if (c.state === 'roar') { ctx.fillStyle = '#f4efe2'; ctx.fillRect(10, -10, 3, 1); ctx.fillStyle = '#d8333a'; ctx.fillRect(10, -9, 3, 1); }
   ctx.fillStyle = o; ctx.fillRect(-6 + shake, -4, 2, 4); ctx.fillRect(-2 - shake, -4, 2, 4); ctx.fillRect(3 + shake, -4, 2, 4); ctx.fillRect(6 - shake, -4, 2, 4);
-  ctx.fillStyle = o; ctx.fillRect(-10, puff ? -8 : -12, 3, 2); // tail: tucked when it puffs up
+  ctx.fillStyle = o; ctx.fillRect(-10, puff && c.lies ? -8 : -13, 3, 2); // tail: a bluffer tucks it when it puffs up
   ctx.restore();
   if (c.state === 'roar') stext('¡GRRRAAAH!', x, y - 34, 9, '#ff8a6a');
 }
@@ -988,12 +993,12 @@ function drawBunny(c) {
   const x = Math.round(c.x), y = Math.round(c.y), o = PAL.ink;
   if (c.state === 'calm') {
     // the tell: dead grass in a ring, and now and then a red glint in its eye
-    ctx.fillStyle = '#6b6a52'; for (let a = 0; a < 6.28; a += 0.35) ctx.fillRect(Math.round(x + Math.cos(a) * 14), Math.round(y - 2 + Math.sin(a) * 6), 2, 1);
+    if (c.lies) for (let a = 0; a < 6.28; a += 0.35) { ctx.fillStyle = '#6b6a52'; ctx.fillRect(Math.round(x + Math.cos(a) * 14), Math.round(y - 2 + Math.sin(a) * 6), 2, 1); }
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x - 4, y - 1, 9, 2);
     const nib = Math.floor(c.t * 3) % 2;
     ctx.fillStyle = o; ctx.fillRect(x - 4, y - 7, 9, 7); ctx.fillRect(x + 1, y - 13, 2, 7); ctx.fillRect(x + 3, y - 12, 2, 6);
     ctx.fillStyle = c.flash > 0 ? '#ffd0d0' : '#f4efe2'; ctx.fillRect(x - 3, y - 6, 7, 5); ctx.fillRect(x + 1, y - 12, 1, 6); ctx.fillRect(x + 3, y - 11, 1, 5); ctx.fillRect(x + 1, y - 8 + nib, 4, 3);
-    const glint = Math.floor(c.t * 2) % 7 === 0;
+    const glint = c.lies && Math.floor(c.t * 2) % 7 === 0;
     ctx.fillStyle = glint ? '#ff2020' : '#1a1020'; ctx.fillRect(x + 3, y - 7 + nib, 1, 1);
     ctx.fillStyle = '#ffb0c0'; ctx.fillRect(x + 5, y - 6 + nib, 1, 1);
     if (c.near > 0) { ctx.globalAlpha = Math.min(1, c.near / tune.bunnyWake); ctx.fillStyle = '#ff2020'; ctx.fillRect(x + 2, y - 8 + nib, 3, 2); ctx.globalAlpha = 1; }
@@ -1012,16 +1017,101 @@ function drawBunny(c) {
     if (c.slam && c.slam.t >= 0 && c.slam.t < 0.15) { ctx.fillStyle = '#f4efe2'; for (let a = 0; a < 6.28; a += 0.5) ctx.fillRect(Math.round(c.slam.x + Math.cos(a) * tune.beastSlamRadius * 0.8), Math.round(c.slam.y + Math.sin(a) * tune.beastSlamRadius * 0.5), 3, 2); }
   }
 }
+
+// ---- The world changes when you die -----------------------------------------------------------
+// Each life (cycle) draws a new world from its number: the flames' order and places, which
+// neighbour knows what and where they stand, and which creature lies. The clues are built from
+// true facts and checked so exactly one order fits them: every world can be solved by thinking.
+const FLAME_IDS = ['sol', 'luna', 'rosa', 'corona'];
+const FLAME_NAME = { sol: 'el Sol', luna: 'la Luna', rosa: 'la Rosa', corona: 'la Corona' };
+const DESC = {
+  sol: ['quien le daba la luz del día', 'el que calentaba sus mañanas'],
+  luna: ['la que velaba sus noches', 'la pálida compañera de la oscuridad'],
+  rosa: ['la flor de su jardín', 'la que escondía espinas'],
+  corona: ['el oro que pesaba en su frente', 'lo que llevaba sobre la cabeza'],
+};
+const HOME_SPOTS = [[296, 170], [566, 172], [396, 322], [300, 266], [430, 266], [200, 384], [520, 384], [120, 250]];
+function perms(a) { if (a.length < 2) return [a]; const out = []; a.forEach((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).forEach(r => out.push([x, ...r]))); return out; }
+function factHolds(f, o) {
+  const i = id => o.indexOf(id);
+  if (f.t === 'first') return o[0] === f.a;
+  if (f.t === 'last') return o[3] === f.a;
+  if (f.t === 'next') return i(f.b) === i(f.a) + 1;
+  if (f.t === 'before') return i(f.a) < i(f.b);
+  if (f.t === 'notFirst') return o[0] !== f.a;
+  if (f.t === 'notLast') return o[3] !== f.a;
+  return false;
+}
+function factText(f, r) {
+  const d = id => DESC[id][Math.floor(r() * 2)];
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  if (f.t === 'first') return `«Antes que nadie, ${d(f.a)} le dio la espalda.»`;
+  if (f.t === 'last') return `Dicen que ${d(f.a)} fue lo último que le quedó... y lo último que la traicionó.`;
+  if (f.t === 'next') return `${cap(d(f.b))} nunca hacía nada sola: esperaba a que ${d(f.a)} diera el primer paso, y entonces la seguía.`;
+  if (f.t === 'before') return `De algo estoy seguro: ${d(f.a)} la traicionó antes que ${d(f.b)}.`;
+  if (f.t === 'notFirst') return `${cap(d(f.a))} no fue la primera en traicionarla. Tardó en decidirse.`;
+  return `${cap(d(f.a))} no fue la última. Otros esperaron más.`;
+}
+/** Builds world number n. Exactly one order fits its three clues (checked against all 24). */
+function genWorld(n) {
+  const r = localRng(n * 7919 + 101);
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const answer = n === 0 ? ['sol', 'rosa', 'luna', 'corona'] : shuffle(FLAME_IDS);
+  const all = [];
+  for (const a of FLAME_IDS) for (const t of ['first', 'last', 'notFirst', 'notLast']) all.push({ t, a });
+  for (const a of FLAME_IDS) for (const b of FLAME_IDS) if (a !== b) { all.push({ t: 'next', a, b }); all.push({ t: 'before', a, b }); }
+  const truths = all.filter(f => factHolds(f, answer)), P = perms(FLAME_IDS);
+  let facts = null;
+  if (n === 0) facts = [{ t: 'first', a: 'sol' }, { t: 'last', a: 'corona' }, { t: 'next', a: 'rosa', b: 'luna' }];
+  for (let k = 0; k < 400 && !facts; k++) {
+    const pick3 = shuffle(truths).slice(0, 3);
+    if (P.filter(o => pick3.every(f => factHolds(f, o))).length === 1) facts = pick3;
+  }
+  if (!facts) facts = [{ t: 'first', a: answer[0] }, { t: 'last', a: answer[3] }, { t: 'next', a: answer[1], b: answer[2] }];
+  const who = n === 0 ? ['marta', 'bruno', 'tobias'] : shuffle(['marta', 'bruno', 'tobias']);
+  const clue = {}; who.forEach((id, i) => (clue[id] = factText(facts[i], r)));
+  const spots = n === 0 ? [[296, 158], [566, 160], [396, 316]] : shuffle(HOME_SPOTS).slice(0, 3);
+  const homes = { marta: spots[0], bruno: spots[1], tobias: spots[2] };
+  const corners = n === 0 ? [['corona', 96, 92], ['rosa', 330, 92], ['sol', 96, 196], ['luna', 330, 196]]
+    : shuffle(FLAME_IDS).map((id, i) => [id, [96, 330, 96, 330][i], [92, 92, 196, 196][i]]);
+  return { n, answer, facts, clue, homes, flames: corners.map(([id, x, y]) => ({ id, name: FLAME_NAME[id], x, y })),
+    wolfLies: n === 0 ? true : r() < 0.5, bunnyLies: n === 0 ? true : r() < 0.5 };
+}
+function loadCycle() { try { return Number(localStorage.getItem('robleda-ciclo')) || 0; } catch (e) { return 0; } }
+function saveCycle() { try { localStorage.setItem('robleda-ciclo', String(state.world.n)); localStorage.setItem('robleda-descanso', state.restAt); } catch (e) { /* private mode */ } }
+const RETURN_LINES = {
+  marta: ['¿Tú? Juraría que ayer te enterramos detrás de la taberna...', 'Ah, hola. ¿Nos conocemos? Tienes cara de haber dormido en una tumba.'],
+  bruno: ['Hmpf. Tu espada la recogí del barro. Y ahora la llevas tú. No pregunto.', 'Llegas tarde. Bueno, llegas.'],
+  tobias: ['Otra vez tú. El pueblo cambia cada vez que vuelves, ¿lo notas?', 'Nada es lo que parece, muchacho. Ni siquiera este pueblo.'],
+};
+function applyWorld() {
+  const w = state.world;
+  for (const n of state.npcs) {
+    const [hx, hy] = w.homes[n.id]; n.home = [hx, hy]; n.x = hx; n.y = hy; n.talked = 0; n.goal = null;
+    const back = w.n > 0 ? [RETURN_LINES[n.id][w.n % 2]] : [];
+    const base = NPCS.find(m => m.id === n.id).talks;
+    const intro = base[0].pages.filter(pg => !/«|traicion|siguió|seguía|última|primer paso/.test(pg));
+    n.talks = [
+      { pages: [...back, ...intro.slice(0, 2), w.clue[n.id]], clue: n.id },
+      ...base.slice(1, base.length - 1).map(t => ({ ...t })),
+      n.id === 'bruno' ? { pages: ['¿Qué te forjo hoy?'], forge: true } : { pages: [w.clue[n.id]] },
+    ];
+  }
+  state.creatures = makeCreatures();
+}
+function die(where) {
+  state.deaths = (state.deaths || 0) + 1;
+  state.world = genWorld(state.world.n + 1); applyWorld(); saveCycle();
+  state.hp = maxHearts(); state.crypt = null; state.talk = null; state.book = false; state.forge = false; state.sheet = false;
+  if (state.restAt === 'fogata') { enterCrypt(true); state.notice = { s: 'Despiertas junto a la fogata. Algo es distinto.', t: 0 }; }
+  else { scene = 'play'; state.player.x = 300; state.player.y = 160; state.player.dir = 0; state.notice = { s: 'Despiertas en la posada. El pueblo... no es como lo recordabas.', t: 0 }; }
+  events.push({ type: 'die', where, cycle: state.world.n });
+}
 // ---- The crypt: La Reina Sin Vida ---------------------------------------------------------
 // She has no health. Hitting her does nothing. She rests only when her four flames are put out
 // in the order of their betrayals, which the town's clues give. A wrong flame lights them all
 // again, calls souls and makes her angry: guessing costs, learning wins.
-const FLAMES = [ // where each flame stands; the order is not the answer
-  { id: 'corona', name: 'la Corona', x: 96, y: 92 },
-  { id: 'rosa', name: 'la Rosa', x: 330, y: 92 },
-  { id: 'sol', name: 'el Sol', x: 96, y: 196 },
-  { id: 'luna', name: 'la Luna', x: 330, y: 196 },
-];
+const flames = () => state.world.flames; // where each flame stands this life; never the answer
 const CRYPT = { x0: 20, x1: W - 20, y0: 62, y1: H - 14 };
 let cryptBg = null;
 function makeCryptBg() {
@@ -1051,20 +1141,20 @@ function makeCryptBg() {
   g.fillStyle = '#b8ae98'; g.fillRect(40, 220, 7, 2); g.fillRect(380, 130, 5, 4); g.fillStyle = '#17121f'; g.fillRect(381, 131, 1, 1); g.fillRect(383, 131, 1, 1);
   return c;
 }
-function enterCrypt() {
-  const c = { t: 0, p: { x: 186, y: H - 22, dir: 3, walkT: 0, moving: false }, hearts: maxHearts(), inv: 0, dodge: 0, dodgeCd: 0,
+function enterCrypt(fromRest) {
+  const c = { t: 0, p: { x: 192, y: H - 22, dir: 3, walkT: 0, moving: false }, hearts: maxHearts(), inv: 0, dodge: 0, dodgeCd: 0,
     atkCd: 0, swing: 0, lit: { corona: true, rosa: true, luna: true, sol: true }, done: [], channel: 0, channelOn: null,
     q: { x: 213, y: 96, state: 'float', t: 0, gap: 2.0, attack: null, fade: 1, laugh: 0 }, hazards: [], wisps: [], rage: 0,
     mistakes: 0, won: false, shake: 0, fx: [] };
   state.crypt = c; state.talk = null; state.book = false; scene = 'crypt';
-  if (!state.cryptSeen) { state.cryptSeen = true; say('La Reina Sin Vida', 'reina', ['¿Otro valiente con espada? Tus golpes me atravesarán, mortal.', 'Mis llamas aún arden. Mientras ardan, yo no descansaré.']); }
+  if (!state.cryptSeen && !fromRest) { state.cryptSeen = true; say('La Reina Sin Vida', 'reina', ['¿Otro valiente con espada? Tus golpes me atravesarán, mortal.', 'Mis llamas aún arden. Mientras ardan, yo no descansaré.']); }
   tone(110, 0.6, 'sawtooth', 0.2); events.push({ type: 'crypt' });
 }
 function cryptHurt(c) {
   if (c.inv > 0 || c.dodge > 0) return;
   c.hearts--; c.inv = tune.iframes; c.shake = 0.25; c.channel = 0; c.channelOn = null; wearSword(tune.wearPerHit);
   tone(120, 0.2, 'sawtooth', 0.25);
-  if (c.hearts <= 0) { scene = 'fallen'; state.fallenT = 0; state.deaths = (state.deaths || 0) + 1; tone(196, 0.5, 'sawtooth', 0.2); }
+  if (c.hearts <= 0) { scene = 'fallen'; state.fallenT = 0; state.fallenWhere = 'cripta'; tone(196, 0.5, 'sawtooth', 0.2); }
 }
 function queenGap(c) {
   const g = Math.max(0.6, tune.queenGap - c.done.length * tune.queenGapPerFlame);
@@ -1105,7 +1195,7 @@ function updateCrypt(dt) {
   let vx = 0, vy = 0;
   if (c.dodge > 0) { c.dodge -= dt; const [dx, dy] = c.dodgeDir, l = Math.hypot(dx, dy) || 1; vx = dx / l * tune.walkSpeed * tune.dodgeSpeed; vy = dy / l * tune.walkSpeed * tune.dodgeSpeed; p.moving = true; }
   else if ((ix || iy) && !c.channelOn) { const l = Math.hypot(ix, iy); vx = ix / l * tune.walkSpeed; vy = iy / l * tune.walkSpeed; p.dir = ix < 0 ? 1 : ix > 0 ? 2 : iy < 0 ? 3 : 0; p.moving = true; }
-  const fl = FLAMES.find(f => Math.abs(f.x - (p.x + vx * dt)) < 10 && Math.abs(f.y - (p.y + vy * dt)) < 6);
+  const fl = flames().find(f => Math.abs(f.x - (p.x + vx * dt)) < 10 && Math.abs(f.y - (p.y + vy * dt)) < 6);
   if (!fl) { p.x = Math.max(CRYPT.x0, Math.min(CRYPT.x1, p.x + vx * dt)); p.y = Math.max(CRYPT.y0, Math.min(CRYPT.y1, p.y + vy * dt)); }
   if (p.moving) p.walkT += dt;
   if (p.y >= CRYPT.y1 - 1 && Math.abs(p.x - 213) < 20 && iy > 0 && !c.channelOn) { leaveCrypt(); return; }
@@ -1121,8 +1211,11 @@ function updateCrypt(dt) {
     }
     if (Math.hypot(q.x - hx, q.y - 30 - hy) < tune.attackRange + 24 && q.state !== 'gone') { c.fx.push({ x: q.x, y: q.y - 84, t: 0, s: 'Inmune: tus golpes la atraviesan', type: 'txt' }); }
   }
+  // rest at the campfire
+  c.nearFire = Math.hypot(p.x - 170, p.y - (H - 16)) < 20;
+  if (c.nearFire && pressed('KeyE')) { state.restAt = 'fogata'; c.hearts = maxHearts(); saveCycle(); say('Fogata', null, ['Te calientas junto al fuego y recuperas el aliento. Si caes, despertarás aquí.']); return; }
   // put out a flame: hold E beside it
-  const near = FLAMES.find(f => c.lit[f.id] && Math.hypot(f.x - p.x, f.y + 4 - p.y) < 22);
+  const near = flames().find(f => c.lit[f.id] && Math.hypot(f.x - p.x, f.y + 4 - p.y) < 22);
   c.nearFlame = near;
   if (near && held('KeyE') && c.dodge <= 0) {
     c.channelOn = near; c.channel += dt;
@@ -1169,7 +1262,7 @@ function inSlash(q, p) {
   return Math.hypot(dx, dy) < tune.slashRadius && Math.sign(dx || q.face) === q.face;
 }
 function putOut(c, f) {
-  const expected = ANSWER[c.done.length];
+  const expected = state.world.answer[c.done.length];
   if (f.id === expected) {
     c.lit[f.id] = false; c.done.push(f.id); c.shake = 0.15; gainXp(tune.xpFlame);
     for (let i = 0; i < 6; i++) c.fx.push({ x: f.x + (rng() - 0.5) * 8, y: f.y - 18, t: -i * 0.05, type: 'smoke' });
@@ -1253,7 +1346,7 @@ function drawCrypt() {
     }
   }
   const draws = [];
-  for (const f of FLAMES) draws.push({ y: f.y, f: () => drawBrazier(f, c.lit[f.id], c.t, c.channelOn === f ? c.channel : 0) });
+  for (const f of flames()) draws.push({ y: f.y, f: () => drawBrazier(f, c.lit[f.id], c.t, c.channelOn === f ? c.channel : 0) });
   draws.push({ y: H - 16, f: () => drawCampfire(170, H - 16, c.t) });
   const stepF = Math.floor(p.walkT * 8) % 2;
   draws.push({ y: p.y, f: () => {
@@ -1283,7 +1376,7 @@ function drawCrypt() {
   lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, W, H);
   lg.fillStyle = 'rgba(8,6,20,.55)'; lg.fillRect(0, 0, W, H); lg.globalCompositeOperation = 'destination-out';
   const pool = (x, y, r, a) => { const g = lg.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = g; lg.fillRect(x - r, y - r, r * 2, r * 2); };
-  for (const f of FLAMES) if (c.lit[f.id]) pool(f.x, f.y - 20, 54 + Math.sin(c.t * 9 + f.x) * 3, 0.95);
+  for (const f of flames()) if (c.lit[f.id]) pool(f.x, f.y - 20, 54 + Math.sin(c.t * 9 + f.x) * 3, 0.95);
   pool(170, H - 26, 38, 0.8);
   pool(p.x, p.y - 10, 34, 0.7); pool(q.x, q.y - 20, 40, 0.6 * q.fade);
   ctx.drawImage(lightCanvas, 0, 0);
@@ -1292,7 +1385,8 @@ function drawCrypt() {
   // HUD: hearts, flames out, prompt
   for (let i = 0; i < maxHearts(); i++) drawHeart(8 + i * 11, 8, i < c.hearts);
   ctx.fillStyle = 'rgba(18,10,20,.8)'; ctx.fillRect(W / 2 - 52, 3, 104, 14);
-  FLAMES.forEach((f, i) => { const done = c.done.includes(f.id); ctx.globalAlpha = done ? 0.3 : 1; drawFlameSymbol(f.id, W / 2 - 36 + i * 24, 10); ctx.globalAlpha = 1; });
+  FLAME_IDS.map(id => flames().find(f => f.id === id)).forEach((f, i) => { const done = c.done.includes(f.id); ctx.globalAlpha = done ? 0.3 : 1; drawFlameSymbol(f.id, W / 2 - 36 + i * 24, 10); ctx.globalAlpha = 1; });
+  if (c.nearFire && !state.talk) { ctx.fillStyle = 'rgba(18,10,20,.85)'; ctx.fillRect(170 - 26, H - 48, 52, 11); text('E: descansar', 170, H - 42, 7, '#ffe9a8'); }
   if (c.nearFlame && !state.talk) { ctx.fillStyle = 'rgba(18,10,20,.85)'; ctx.fillRect(c.nearFlame.x - 42, c.nearFlame.y - 46, 84, 11); text(`Mantén E: apagar ${c.nearFlame.name}`, c.nearFlame.x, c.nearFlame.y - 40, 7, '#ffe9a8'); }
   if (c.rage > 0) stext('¡FURIOSA!', W / 2, 26, 8, '#ff6a6a');
 }
@@ -1326,11 +1420,12 @@ function drawBook() {
   text('Mi cuaderno', x + w / 2, y + 10, 9, '#5a2a1e');
   ctx.font = `bold 7px ${FONT}`;
   const rows = [];
-  for (const n of state.notes) {
-    rows.push({ s: n.who + ':', c: '#7a3a2a' });
+  for (const n of [...state.notes].reverse()) {
+    const old = (n.life || 0) !== state.world.n;
+    rows.push({ s: n.who + (old ? ' (antes de morir):' : ':'), c: old ? '#a8987a' : '#7a3a2a' });
     const words = n.text.split(' '); let line = '';
-    for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (ctx.measureText(tl).width > w - 26 && line) { rows.push({ s: line, c: '#2a1a12' }); line = wd; } else line = tl; }
-    rows.push({ s: line, c: '#2a1a12' });
+    for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (ctx.measureText(tl).width > w - 26 && line) { rows.push({ s: line, c: old ? '#b8a888' : '#2a1a12' }); line = wd; } else line = tl; }
+    rows.push({ s: line, c: old ? '#b8a888' : '#2a1a12' });
   }
   if (!rows.length) rows.push({ s: 'Aún no has anotado nada. Aquí se guarda lo que oigas y leas.', c: '#a8987a' });
   const fitRows = Math.floor((h - 34) / 9);
@@ -1374,8 +1469,8 @@ const scenes = {
     draw() { drawCrypt(); drawHud(); },
   },
   fallen: {
-    update(dt) { state.fallenT += dt; state.t += dt; if (state.fallenT > 1.2 || pressed('Enter') || pressed('KeyE')) { const seen = state.cryptSeen; enterCrypt(); state.cryptSeen = seen; } },
-    draw() { drawCrypt(); ctx.fillStyle = 'rgba(30,0,10,.7)'; ctx.fillRect(0, 0, W, H); text('Has caído', W / 2, H / 2 - 10, 16, '#ff6a6a'); text('Despiertas en la fogata de la cripta. Las llamas vuelven a arder;', W / 2, H / 2 + 10, 7, '#e8dcc0'); text('lo que aprendiste y lo que has crecido siguen contigo.', W / 2, H / 2 + 20, 7, '#e8dcc0'); },
+    update(dt) { state.fallenT += dt; state.t += dt; if (state.fallenT > 1.6 || pressed('Enter') || pressed('KeyE')) die(state.fallenWhere); },
+    draw() { if (state.crypt) drawCrypt(); else drawWorld(); ctx.fillStyle = 'rgba(30,0,10,.7)'; ctx.fillRect(0, 0, W, H); text('Has caído', W / 2, H / 2 - 10, 16, '#ff6a6a'); text('Todo se vuelve negro... y el mundo se recompone de otra manera.', W / 2, H / 2 + 10, 7, '#e8dcc0'); text('Lo que aprendiste y lo que has crecido siguen contigo.', W / 2, H / 2 + 20, 7, '#e8dcc0'); },
   },
   results: {
     update(dt) { state.t += dt; if (pressed('Enter') || pressed('KeyE')) { leaveCrypt(); state.won = true; events.push({ type: 'won' }); } },
