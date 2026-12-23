@@ -1,0 +1,16 @@
+- path: vendor/three.js
+  origin: licensed
+  source: {product: three.js, version: "0.186.1", url: https://threejs.org}
+  licence: {id: MIT}
+  tool: "esbuild 0.28.2, one plain script for play from a file"
+  date: 2026-12-23
+  ships: true
+- path: assets/art/*
+  origin: owned
+  source: "Edu's own Google Flow sheets (/mnt/project-files/arte/flow), cut and straightened with tools/cut.py; hero and villagers come from ../nada-es-lo-que-parece/assets/art"
+  licence: {id: owned-by-Edu}
+  ships: true
+- path: creature, stairs, props, effects and sounds
+  origin: made-in-code
+  source: game/*.js (no models, recorded animation or audio files from third parties)
+  ships: true
