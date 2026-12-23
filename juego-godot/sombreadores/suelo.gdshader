@@ -23,7 +23,7 @@ void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 q = mundo.xz;
 	vec3 zona = texture(plano, (q - plano_origen) / plano_tamano).rgb;
-	vec2 ue = q / metros_empedrado, uh = q / vec2(1.9, 3.3), ut = q / vec2(1.8, 1.5);
+	vec2 ue = q / metros_empedrado, uh = q / 5.12, ut = q / 5.12 + 0.37;
 	vec3 ce = leer_nitido(empedrado, ue).rgb, ch = leer_nitido(hierba, uh).rgb, ct = leer_nitido(tierra, ut).rgb;
 	vec3 re = texture(empedrado_relieve, ue).rgb, rh = texture(hierba_relieve, uh).rgb;
 	vec3 c = zona.r > 0.5 ? ce : zona.b > 0.5 ? ct : ch * (zona.g < 0.6 ? 0.5 : 1.0);

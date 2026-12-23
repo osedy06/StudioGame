@@ -7,6 +7,7 @@
 
 [node name="Marta" type="Node3D"]
 script = ExtResource("3_vecino")
+modelo = "marta"
 nombre = "Marta"
 dibujo = ExtResource("1_marta")
 relieve = ExtResource("2_marta_relieve")

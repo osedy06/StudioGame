@@ -2,11 +2,13 @@
 
 **Nada es lo que parece**
 Idea, historia y dirección: Edu.
-Programación, modelos de las criaturas y de los jefes, efectos y sonidos: hechos para este juego con Claude.
+Programación, modelos 3D del héroe, los vecinos, la criatura y los jefes, animaciones, efectos y sonidos: hechos para este juego con Claude.
 
 # Imágenes
 
-Láminas creadas por Edu con Google Flow (inteligencia artificial) y recortadas para el juego: héroe, vecinos, casas, suelos y objetos. El Que Escucha es un modelo propio, hecho con fórmulas; sus medidas y colores salen de la lámina de cuatro vistas de Edu.
+Láminas creadas por Edu con Google Flow (inteligencia artificial) y recortadas para el juego: vecinos, criaturas, casas, texturas, horizontes y objetos.
+El modelo 3D del héroe está hecho por código a partir de su lámina de cuatro vistas, con la capa en rojo. Los vecinos están hechos igual, a partir de las suyas.
+El Que Escucha es un modelo propio, hecho con fórmulas; sus medidas y colores salen de la lámina de cuatro vistas de Edu.
 
 # Sonidos
 

@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/heroe_contorno.gdshader" id="1_s8oy5"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="2_dgyw2"]
+[ext_resource type="ImageTexture3D" path="res://modelos/vecinos/tobias_color.res" id="3_d7vln"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8o2ju"]
+render_priority = 0
+shader = ExtResource("1_s8oy5")
+shader_parameter/grosor = 0.014
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_8o2ju")
+shader = ExtResource("2_dgyw2")
+shader_parameter/color_cubos = ExtResource("3_d7vln")
+shader_parameter/origen = Vector3(-68.5, -3.5, -28)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)

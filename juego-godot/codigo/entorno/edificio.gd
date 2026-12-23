@@ -31,10 +31,13 @@ signal estado_cambiado(estado: Estado)
 const SALIENTE := 1.3
 
 var _malla: MeshInstance3D
+var _noche := 1.0                      ## 1 = ventanas encendidas, 0 = de día
+var _con_ventanas: Array[ShaderMaterial] = []
 var _choque: StaticBody3D
 
 
 func _ready() -> void:
+	add_to_group(&"de_noche")
 	_malla = MeshInstance3D.new()
 	add_child(_malla, false, Node.INTERNAL_MODE_BACK)
 	_choque = StaticBody3D.new()
@@ -57,6 +60,13 @@ func cambiar_estado(nuevo: Estado) -> void:
 	estado_cambiado.emit(nuevo)
 
 
+## De día las ventanas se apagan. Lo llama el ciclo de día y noche.
+func de_noche(k: float) -> void:
+	_noche = k
+	for m in _con_ventanas:
+		m.set_shader_parameter(&"fuerza_luz", 1.5 * k)
+
+
 func habitado() -> bool:
 	return estado != Estado.EN_RUINAS
 
@@ -71,12 +81,14 @@ func _material(t: Texture2D, con_luz: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://sombreadores/superficie.gdshader")
 	m.set_shader_parameter(&"dibujo", t)
+	m.set_shader_parameter(&"abre", true)
 	var base := t.resource_path.get_basename()
 	if ResourceLoader.exists(base + "_relieve.png"):
 		m.set_shader_parameter(&"relieve", load(base + "_relieve.png"))
 	if con_luz and ResourceLoader.exists(base + "_luz.png"):
 		m.set_shader_parameter(&"luz", load(base + "_luz.png"))
-		m.set_shader_parameter(&"fuerza_luz", 1.5)
+		m.set_shader_parameter(&"fuerza_luz", 1.5 * _noche)
+		_con_ventanas.append(m)
 	var tinte := Color.WHITE
 	if estado == Estado.DANADO or (estado == Estado.EN_RUINAS and not frente_ruina):
 		tinte = Color(0.8, 0.76, 0.74)
@@ -89,6 +101,7 @@ func _material(t: Texture2D, con_luz: bool) -> ShaderMaterial:
 func rehacer() -> void:
 	if not _malla or not frente or not ala or not lado or not tejado:
 		return
+	_con_ventanas.clear()
 	var ruina := estado == Estado.EN_RUINAS
 	var tf := frente_ruina if ruina and frente_ruina else frente
 	var ta := ala_ruina if ruina and ala_ruina else ala

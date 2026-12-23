@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/heroe_contorno.gdshader" id="1_15y68"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="2_svp5q"]
+[ext_resource type="ImageTexture3D" path="res://modelos/vecinos/marta_color.res" id="3_6i2ts"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_to1mb"]
+render_priority = 0
+shader = ExtResource("1_15y68")
+shader_parameter/grosor = 0.014
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_to1mb")
+shader = ExtResource("2_svp5q")
+shader_parameter/color_cubos = ExtResource("3_6i2ts")
+shader_parameter/origen = Vector3(-71.5, -3.5, -27)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)

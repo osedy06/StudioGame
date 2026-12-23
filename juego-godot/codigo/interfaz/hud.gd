@@ -3,6 +3,8 @@ extends CanvasLayer
 
 signal empezar
 signal repetir
+signal salir
+signal comenzar(nombre: String, motivo: int)
 
 var _aviso_t := 0.0
 var _lleno: Texture2D = preload("res://arte/interfaz/corazon.png")
@@ -16,6 +18,11 @@ var _fin_t := 0.0
 @onready var final: Control = $Final
 @onready var mensaje: Label = $Juego/Mensaje
 
+var paneles := Paneles.new()
+var _nueva := Button.new()
+var _velo := ColorRect.new()
+var _seguro := false
+
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -27,7 +34,7 @@ func _ready() -> void:
 	$Pausa/Caja/Calidad.pressed.connect(_cambiar_calidad)
 	$Pausa/Caja/Pantalla.pressed.connect(_cambiar_pantalla)
 	$Pausa/Caja/Creditos.pressed.connect(_ver_creditos)
-	$Pausa/Caja/Salir.pressed.connect(func() -> void: get_tree().quit())
+	$Pausa/Caja/Salir.pressed.connect(func() -> void: salir.emit())
 	$Creditos/Caja/Volver.pressed.connect(_cerrar_creditos)
 	$Final/Caja/Otra.pressed.connect(func() -> void: repetir.emit())
 	Juego.aviso.connect(func(texto: String, s: float) -> void:
@@ -38,13 +45,54 @@ func _ready() -> void:
 	Juego.pelea_terminada.connect(func(victoria: bool) -> void:
 		_fin_t = 0.0
 		$Final/Caja/Titulo.text = "La bestia cae" if victoria else "Has caído"
-		$Final/Caja/Texto.text = "Robleda respira tranquila esta noche." if victoria else "La plaza queda en silencio.")
+		$Final/Caja/Texto.text = "Robleda respira tranquila esta noche." if victoria else "El mundo se queda en silencio. Cuando abras los ojos, no será el mismo." if Juego.en_mundo else "La plaza queda en silencio."
+		$Final/Caja/Otra.text = "Abrir los ojos" if Juego.en_mundo else "Otra vez")
 	var texto := FileAccess.get_file_as_string("res://CREDITOS.md").replace("# ", "").replace("#", "").replace("**", "").replace("`", "")
 	$Creditos/Caja/Rollo/Texto.text = texto + "\n\nLicencia de Godot Engine\n\n" + Engine.get_license_text()
 	# La versión y la fecha salen de project.godot; las pone herramientas/entregar.sh en cada entrega.
 	$Version.text = "Versión %s · %s (Bogotá)" % [ProjectSettings.get_setting("application/config/version"), ProjectSettings.get_setting("application/config/compilado", "sin fecha")]
 	_etiqueta_calidad()
+	paneles.theme = $Portada.theme
+	add_child(paneles)
+	paneles.comenzar.connect(func(n: String, m: int) -> void: comenzar.emit(n, m))
+	_nueva.text = "Nueva partida"
+	_nueva.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_nueva.pressed.connect(_pedir_nueva)
+	$Portada/Caja.add_child(_nueva)
+	$Portada/Caja.move_child(_nueva, $Portada/Caja/Empezar.get_index() + 1)
+	_nueva.visible = false
+	_velo.color = Color(0.02, 0.01, 0.04)
+	_velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_velo.modulate.a = 0.0
+	add_child(_velo)
+	move_child($Version, -1)
 	_modo(Juego.modo)
+
+
+## En la partida normal, la portada ofrece seguir donde se dejó o empezar de nuevo.
+func portada_del_mundo() -> void:
+	$Portada/Caja/Texto.text = "Robleda, el Bosque de las Campanas y lo que hay debajo"
+	$Portada/Caja/Empezar.text = "Continuar" if Partida.hay() else "Empezar"
+	_nueva.visible = Partida.hay()
+	$Pausa/Caja/Repetir.visible = false
+	_poner_controles()
+	$Pausa/Caja/Salir.text = "Guardar y salir"
+
+
+func _pedir_nueva() -> void:
+	if not _seguro:
+		_seguro = true
+		_nueva.text = "Se borrará la partida. ¿Seguro?"
+		return
+	paneles.preguntar_quien()
+
+
+## Funde a negro (1) o vuelve a la imagen (0).
+func velo(hasta: float, segundos := 0.35) -> void:
+	var t := create_tween()
+	t.tween_property(_velo, "modulate:a", hasta, segundos)
+	await t.finished
 
 
 func corazones(quedan: int, maximo: int) -> void:
@@ -88,20 +136,39 @@ func _process(delta: float) -> void:
 	_hablar_cerca()
 
 
+## Lo más cercano que se puede usar: un vecino, un cartel, un cofre...
 func _hablar_cerca() -> void:
-	var cerca: Vecino = null
-	if Juego.modo == Juego.Modo.JUGANDO and Juego.heroe:
+	var mejor: Node3D = null
+	var h := Juego.heroe
+	if Juego.modo == Juego.Modo.JUGANDO and is_instance_valid(h) and h.vivo and not (Juego.en_pelea() and Juego.criatura.peso_camara >= 1.0):
+		var cerca := 99.0
 		for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
-			if v.se_puede_hablar(Juego.heroe):
-				cerca = v
-	$Juego/Hablar.visible = cerca != null
-	if cerca:
-		$Juego/Hablar.text = "F · Hablar con %s" % cerca.nombre
+			if v.se_puede_hablar(h) and v.global_position.distance_to(h.global_position) < cerca:
+				cerca = v.global_position.distance_to(h.global_position)
+				mejor = v
+		for i: Interactivo in get_tree().get_nodes_in_group(&"interactivos"):
+			if i.disponible(h) and i.global_position.distance_to(h.global_position) < cerca:
+				cerca = i.global_position.distance_to(h.global_position)
+				mejor = i
+	$Juego/Hablar.visible = mejor != null
+	if mejor is Vecino:
+		$Juego/Hablar.text = "F · Hablar con %s" % mejor.nombre
 		if Input.is_action_just_pressed("hablar"):
-			cerca.hablar()
+			mejor.hablar()
+	elif mejor:
+		$Juego/Hablar.text = "F · %s" % mejor.accion
+		if Input.is_action_just_pressed("hablar"):
+			mejor.usar()
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if Juego.modo == Juego.Modo.JUGANDO and Juego.en_mundo and Juego.heroe.vivo and not Juego.en_pelea():
+		if e.is_action_pressed("mapa"):
+			paneles.abrir_mapa()
+		elif e.is_action_pressed("cuaderno"):
+			paneles.abrir_cuaderno()
+		elif e.is_action_pressed("pluma"):
+			paneles.clavar_pluma()
 	if e.is_action_pressed("pausa"):
 		if creditos.visible:
 			_cerrar_creditos()
@@ -109,7 +176,23 @@ func _unhandled_input(e: InputEvent) -> void:
 			alternar_pausa()
 
 
+## Solo se nombra lo que ya se sabe hacer.
+func _poner_controles() -> void:
+	var t := "WASD o flechas: moverte · Shift: correr · Espacio o clic: espada\n"
+	if Partida.sabe(&"bloquear"):
+		t += "Clic derecho o L: bloquear   "
+	if Partida.sabe(&"dash"):
+		t += "Shift o K: dash"
+	if Farol.lo_tiene():
+		t += "   R: farol"
+	if not t.ends_with("\n"):
+		t += "\n"
+	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa"
+
+
 func alternar_pausa() -> void:
+	if Juego.en_mundo:
+		_poner_controles()
 	if Juego.modo == Juego.Modo.JUGANDO:
 		get_tree().paused = true
 		Juego.modo = Juego.Modo.PAUSA

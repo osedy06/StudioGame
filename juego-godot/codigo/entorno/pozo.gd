@@ -31,9 +31,9 @@ func _ready() -> void:
 		var b := Vector3(1.2 * s, 1.95, 0.8 * s)
 		var c := Vector3(1.2 * s, 2.9, 0)
 		var d := Vector3(-1.2 * s, 2.9, 0)
-		techo.cara(a, b, c, d, 0, 0.36, 0.43, 0)
-		techo.cara(b, a, d, c, 0, 0.36, 0.43, 0)
-	techo.terminar(load("res://materiales/pizarra.tres"), m)
+		techo.cara(a, b, c, d, 0, 0.25, 0.4688, 0)
+		techo.cara(b, a, d, c, 0, 0.25, 0.4688, 0)
+	techo.terminar(load("res://materiales/tejas.tres"), m)
 	var malla := MeshInstance3D.new()
 	malla.mesh = m
 	add_child(malla, false, Node.INTERNAL_MODE_BACK)

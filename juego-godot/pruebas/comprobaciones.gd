@@ -52,6 +52,7 @@ var _escena: Node
 
 func _barril_a_la_bestia() -> void:
 	_escena = load("res://escenas/principal.tscn").instantiate()
+	_escena.zona_inicial = load("res://escenas/zonas/plaza_robleda.tscn") # la plaza suelta, sin el resto del mundo
 	add_child(_escena)
 	await _pasos(10)
 	_escena.empezar()
