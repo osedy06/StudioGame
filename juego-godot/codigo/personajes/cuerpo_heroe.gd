@@ -249,7 +249,7 @@ func _levantarse(k: float) -> PackedVector3Array:
 	rodilla[PIE_D] = Vector3(-0.04, 0.04, -0.52)
 	rodilla[PUNTAS] = Vector3(0.9, 0, 0)
 	rodilla[MANO_D] = Vector3(-0.15, -0.30, 0.62)
-	rodilla[HOJA] = Vector3(0, -1, 0.12)
+	rodilla[HOJA] = Vector3(0.3, -0.5, 0.81) # la punta se apoya en el suelo, sin clavarse
 	rodilla[MANO_I] = Vector3(-0.02, -0.52, 0.55)
 	if k < 0.5:
 		return _mezcla(_tendido(1.0), rodilla, smoothstep(0.0, 1.0, k * 2.0))
