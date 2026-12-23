@@ -210,14 +210,17 @@ function placeFeather(zone, x, y) {
   askText('¿Qué quieres recordar aquí?', 80, (t) => { if (t === null) return; P.feathers.push({ zone, x: Math.round(x), y: Math.round(y), text: t, life: P.n }); tone(880, 0.06, 'triangle', 0.12); if (Z && zone === Z.id) fxSpawn('feather', x, y - 4, { px: 2 }); notice('Pluma clavada.'); events.push({ type: 'feather', zone, text: t }); saveGame(); });
 }
 function featherIcon(x, y, old) {
-  x = Math.round(x); y = Math.round(y);
-  ctx.fillStyle = '#1a120e'; ctx.fillRect(x, y - 9, 1, 10);
-  ctx.fillStyle = old ? '#9a948a' : '#f4f0e6'; ctx.fillRect(x + 1, y - 9, 2, 6); ctx.fillRect(x + 3, y - 8, 1, 4); ctx.fillRect(x - 1, y - 8, 1, 3);
-  ctx.fillStyle = old ? '#6a6a7a' : '#d83a3a'; ctx.fillRect(x + 1, y - 9, 1, 2);
+  // a quill stuck in the ground, in art pixels: dark shaft, a curved vane, a red tip (grey if from another life)
+  x = snap(x); y = snap(y); const vane = old ? '#9a948a' : '#f4f0e6', edge = old ? '#6e6a62' : '#bdb6a6';
+  ctx.fillStyle = '#1a120e'; ctx.beginPath(); ctx.moveTo(x - 0.4, y + 1); ctx.quadraticCurveTo(x + 4.6, y - 5, x + 1.5, y - 9.6); ctx.quadraticCurveTo(x - 2.4, y - 6, x - 0.4, y + 1); ctx.fill();
+  ctx.fillStyle = vane; ctx.beginPath(); ctx.moveTo(x, y - 0.5); ctx.quadraticCurveTo(x + 4, y - 5, x + 1.5, y - 9); ctx.quadraticCurveTo(x - 1.8, y - 6, x, y - 0.5); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = F; ctx.beginPath(); for (let i = 0; i < 5; i++) { const t = 0.2 + i * 0.15, sx = x + 0.3 + t * 1.6, sy = y - 1 - t * 8; ctx.moveTo(sx, sy); ctx.lineTo(sx + 1.6, sy - 0.9); } ctx.stroke();
+  ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = F; ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.quadraticCurveTo(x + 1.4, y - 4, x + 1.5, y - 9); ctx.stroke();
+  ctx.fillStyle = old ? '#6a6a7a' : '#d83a3a'; ctx.beginPath(); ctx.ellipse(x + 1.5, y - 8.6, 1, 1.4, 0.3, 0, 6.29); ctx.fill();
 }
 function drawMap() {
   const m = S.map, id = mapZone(), gm = mapGeom(id), g = mapCache[id] || groundCache[id];
-  ctx.fillStyle = '#d9c7a0'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c8b28a'; for (let i = 0; i < 60; i++) ctx.fillRect((i * 97) % W, (i * 53) % H, 2, 1);
+  ctx.fillStyle = '#d9c7a0'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c8b28a'; for (let i = 0; i < 240; i++) px((i * 97) % W + (i % 3) * F, (i * 53) % H + (i % 2) * F, 4, 2);
   text(`Mapa · ${ZONE_NAME[id]}`, W / 2, 12, 8, '#4a2a10');
   ctx.fillStyle = '#3a2410'; ctx.fillRect(gm.x - 2, gm.y - 2, gm.zw * gm.s + 4, gm.zh * gm.s + 4);
   if (g) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(g, gm.x, gm.y, gm.zw * gm.s, gm.zh * gm.s); ctx.restore(); }

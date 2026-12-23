@@ -84,12 +84,6 @@ function drawHeroFallen() {
   const h = S.hero, im = IMG.hero_1_0; if (!im) return; shadow(h.x, h.y - 1, 10);
   ctx.save(); ctx.translate(Math.round(h.x), Math.round(h.y - 4)); ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -im.width / ART / 2, -im.height / ART / 2, im.width / ART, im.height / ART); ctx.restore();
 }
-function drawSlash(s) {
-  const a0 = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][s.dir], k = s.t / 0.16, r = swordReach() * 0.8;
-  glow(s.x + Math.cos(a0) * r * 0.5, s.y + Math.sin(a0) * r * 0.5, r * 0.9, '255,240,200', 0.25 * (1 - k));
-  ctx.save(); ctx.strokeStyle = `rgba(255,250,230,${0.9 - k * 0.7})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x - Math.cos(a0) * 6, s.y - Math.sin(a0) * 6, r, a0 - 1.1 + k * 0.6, a0 + 1.1 - k * 0.4); ctx.stroke();
-  ctx.strokeStyle = `rgba(200,230,255,${0.6 - k * 0.5})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(s.x - Math.cos(a0) * 6, s.y - Math.sin(a0) * 6, r - 4, a0 - 0.9, a0 + 0.9); ctx.stroke(); ctx.restore();
-}
 
 // ---- Noise: the forest beast hunts by ear -----------------------------------------------------------------
 function makeNoise(x, y, r) { if (Z && Z.boss && Z.boss.hear) Z.boss.hear(x, y, r); }
@@ -199,19 +193,19 @@ function drawEnemy(e) {
     const shake = e.lies && (e.state === 'roar' || e.state === 'charge') && Math.floor(e.t * 30) % 2 ? 1 : 0;
     if (e.state === 'flee') draw('wolf_sad', e.x, e.y, e.flip);
     else draw(e.lies ? 'wolf_roar' : (fierce ? 'wolf_roar' : 'wolf_sad'), e.x + shake, e.y, e.lies ? !e.flip : !e.flip);
-    if (!e.lies && !fierce && Math.floor(e.t * 1.5) % 5 === 0) { ctx.fillStyle = '#ff3a3a'; ctx.fillRect(Math.round(e.x) + (e.flip ? -10 : 9), Math.round(e.y) - 19, 1, 1); }
+    if (!e.lies && !fierce && Math.floor(e.t * 1.5) % 5 === 0) { ctx.fillStyle = '#ff3a3a'; px(e.x + (e.flip ? -10 : 9), e.y - 19, 3, 3); ctx.fillStyle = '#ffc0c0'; px(e.x + (e.flip ? -10 : 9), e.y - 19, 1, 1); }
     if (e.state === 'roar' && e.lies) text('¡GRRRAAAH!', e.x - S.cam.x, e.y - 44 - S.cam.y, 7, '#ff9a7a');
   } else if (e.kind === 'bunny') {
     if (e.state === 'beast') {
       if (e.slam && e.slam.t < 0) { const k = 1 + e.slam.t / e.slam.warn; ctx.strokeStyle = `rgba(255,80,80,${0.4 + k * 0.5})`; ctx.beginPath(); ctx.ellipse(e.slam.x, e.slam.y, 26, 18, 0, 0, 6.29); ctx.stroke(); ctx.fillStyle = `rgba(255,60,60,${k * 0.25})`; ctx.fill(); }
       shadow(e.x, e.y - 1, 14); draw('bunny_evil', e.x, e.y - (e.slam && e.slam.t < 0 ? 4 : 0), e.flip);
     } else {
-      if (e.lies) for (let a = 0; a < 6.28; a += 0.35) { ctx.fillStyle = '#6b6a52'; ctx.fillRect(Math.round(e.x + Math.cos(a) * 14), Math.round(e.y - 2 + Math.sin(a) * 6), 2, 1); }
+      if (e.lies) for (let a = 0; a < 6.28; a += 0.35) { ctx.fillStyle = '#6b6a52'; px(e.x + Math.cos(a) * 14, e.y - 2 + Math.sin(a) * 6, 5, 2); }
       shadow(e.x, e.y - 1, 5); draw('bunny', e.x, e.y - (Math.floor(e.t * 2) % 3 === 0 ? 1 : 0));
-      if (e.lies && Math.floor(e.t * 2) % 7 === 0) { ctx.fillStyle = '#ff2a2a'; ctx.fillRect(Math.round(e.x) + 1, Math.round(e.y) - 17, 1, 1); }
+      if (e.lies && Math.floor(e.t * 2) % 7 === 0) { ctx.fillStyle = '#ff2a2a'; px(e.x + 1, e.y - 17, 3, 3); ctx.fillStyle = '#ffc0c0'; px(e.x + 1, e.y - 17, 1, 1); }
     }
   } else if (e.kind === 'stump') {
-    if (e.state === 'idle') { draw('stump', e.x, e.y); if (Math.floor(e.t * 0.7) % 6 === 0 && (e.t % 1.43) < 0.25) { ctx.fillStyle = '#ffe14a'; ctx.fillRect(Math.round(e.x) - 3, Math.round(e.y) - 8, 1, 1); ctx.fillRect(Math.round(e.x) + 2, Math.round(e.y) - 8, 1, 1); } }
+    if (e.state === 'idle') { draw('stump', e.x, e.y); if (Math.floor(e.t * 0.7) % 6 === 0 && (e.t % 1.43) < 0.25) { ctx.fillStyle = '#ffe14a'; px(e.x - 3, e.y - 8, 3, 3); px(e.x + 2, e.y - 8, 3, 3); } }
     else { shadow(e.x, e.y - 1, 8); draw('stump_alive', e.x, e.y - (Math.floor(e.walkT * 6) % 2), e.flip); }
   } else if (e.kind === 'critter') {
     shadow(e.x, e.y - 1, 10);
@@ -232,6 +226,6 @@ function gather(nd) {
 }
 function drawNode(nd) {
   const live = nd.back <= 0; shadow(nd.x, nd.y - 1, 9); img('rocks', nd.x, nd.y);
-  if (live) { img(MAT_ICON[nd.kind], nd.x + 2, nd.y - 8); if (Math.floor(S.t * 3 + nd.x) % 5 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(nd.x) + 4, Math.round(nd.y) - 20, 1, 3); ctx.fillRect(Math.round(nd.x) + 3, Math.round(nd.y) - 19, 3, 1); } }
+  if (live) { img(MAT_ICON[nd.kind], nd.x + 2, nd.y - 8); if (Math.floor(S.t * 3 + nd.x) % 5 === 0) { ctx.fillStyle = '#ffffff'; px(nd.x + 4, nd.y - 20, 2, 9); px(nd.x + 4 - 3 * F, nd.y - 20 + 3 * F, 8, 2); ctx.fillRect(Math.round(nd.x) + 3, Math.round(nd.y) - 19, 3, 1); } }
 }
 function drawDrop(dr) { const bob = Math.sin(dr.t * 5) * 2; shadow(dr.x, dr.y, 4); img(MAT_ICON[dr.kind], dr.x, dr.y - 2 + bob); }

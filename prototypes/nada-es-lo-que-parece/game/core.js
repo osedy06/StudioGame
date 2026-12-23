@@ -4,7 +4,9 @@
 const W = 426, H = 240, T = 16, STEP = 1 / 60;
 // ART: the art is cut ART times finer than the world grid. Positions, sizes and collisions stay in world
 // units; one world unit holds ART x ART art pixels, so faces and clothes keep their detail.
-const ART = 3, snap = (v) => Math.round(v * ART) / ART;
+const ART = 3, F = 1 / ART, snap = (v) => Math.round(v * ART) / ART;
+/** A rectangle of w x h art pixels at world (x, y): everything drawn in code uses the same pixel as the art. */
+function px(x, y, w, h) { ctx.fillRect(snap(x), snap(y), w * F, h * F); }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => (CONFIG[k] && typeof CONFIG[k] === 'object' ? CONFIG[k].value : CONFIG[k]) });
@@ -93,8 +95,11 @@ function panel(x, y, w, h, fill) {
   ctx.fillStyle = fill || '#1c1226'; ctx.fillRect(x, y, w, h);
 }
 function heart(x, y, full) {
-  const o = '#1a0c14'; ctx.fillStyle = o; ctx.fillRect(x, y + 1, 9, 5); ctx.fillRect(x + 1, y, 3, 7); ctx.fillRect(x + 5, y, 3, 7); ctx.fillRect(x + 2, y + 6, 5, 2); ctx.fillRect(x + 3, y + 8, 3, 1);
-  ctx.fillStyle = full === 1 ? '#e8384a' : full === 0.5 ? '#9a2a3a' : '#3a2430'; ctx.fillRect(x + 1, y + 1, 7, 5); ctx.fillRect(x + 2, y + 6, 5, 1); ctx.fillRect(x + 3, y + 7, 3, 1);
-  if (full) { ctx.fillStyle = '#ff9aa4'; ctx.fillRect(x + 2, y + 2, 2, 1); }
+  // a round heart drawn in art pixels: dark rim, body, a soft shade and a shine
+  const hp = (cx, cy, r) => { ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.95); ctx.bezierCurveTo(cx - r * 1.25, cy + r * 0.05, cx - r * 0.95, cy - r * 1.05, cx, cy - r * 0.35); ctx.bezierCurveTo(cx + r * 0.95, cy - r * 1.05, cx + r * 1.25, cy + r * 0.05, cx, cy + r * 0.95); ctx.fill(); };
+  const cx = x + 4.5, cy = y + 4;
+  ctx.fillStyle = '#1a0c14'; hp(cx, cy + 0.2, 5.2);
+  ctx.fillStyle = full === 1 ? '#e8384a' : full === 0.5 ? '#9a2a3a' : '#3a2430'; hp(cx, cy, 4.2);
+  if (full) { ctx.fillStyle = '#b8243a'; ctx.beginPath(); ctx.ellipse(cx + 1.2, cy + 1.3, 2.2, 1.6, 0.5, 0, 6.29); ctx.fill(); ctx.fillStyle = '#ffb0b8'; px(x + 2, y + 1.7, 3, 2); px(x + 2.4, y + 3, 1, 2); }
 }
 const events = [];

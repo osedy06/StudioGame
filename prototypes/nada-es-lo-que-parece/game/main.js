@@ -144,20 +144,21 @@ function updateFx(dt) {
 
 // ---- Drawing the world ---------------------------------------------------------------------------------------------------
 function drawBramble(x, y) {
-  // a thorny bush: green mound, brown stems, pale thorns, a few berries; seeded so it never flickers
+  // a thorny bush in art pixels: green mound, leaves, winding brown stems with pale thorns, a few berries; seeded so it never flickers
   const r = makeRng(Math.round(x * 31 + y * 17)); shadow(x, y - 1, 10);
+  ctx.fillStyle = '#1c2c14'; ctx.beginPath(); ctx.ellipse(x, y - 6, 10.4, 7.4, 0, 0, 6.29); ctx.fill();
   ctx.fillStyle = '#24381a'; ctx.beginPath(); ctx.ellipse(x, y - 6, 10, 7, 0, 0, 6.29); ctx.fill();
   ctx.fillStyle = '#3a5a24'; ctx.beginPath(); ctx.ellipse(x - 1, y - 8, 8, 5, 0, 0, 6.29); ctx.fill();
-  ctx.fillStyle = '#4f7a2e'; for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(x - 7 + r() * 13), Math.round(y - 13 + r() * 8), 2, 1);
+  for (let i = 0; i < 26; i++) { ctx.fillStyle = r() < 0.5 ? '#4f7a2e' : '#62903a'; const lx = x - 8 + r() * 15, ly = y - 13 + r() * 10; px(lx, ly, 3, 2); px(lx + F, ly - F, 1, 1); }
   for (let i = 0; i < 5; i++) {
-    let px = x - 8 + r() * 16, py = y - 2, a = -Math.PI / 2 + (r() - 0.5) * 2.2; const len = 7 + Math.floor(r() * 8);
+    let sx = x - 8 + r() * 16, sy = y - 2, a = -Math.PI / 2 + (r() - 0.5) * 2.2; const len = (7 + Math.floor(r() * 8)) * ART;
     for (let k = 0; k < len; k++) {
-      ctx.fillStyle = k % 2 ? '#6a4428' : '#7e5432'; ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
-      if (k % 3 === 2) { ctx.fillStyle = '#f0e4bc'; ctx.fillRect(Math.round(px + Math.cos(a + 1.6) * 1.5), Math.round(py + Math.sin(a + 1.6) * 1.5), 1, 1); }
-      px += Math.cos(a); py += Math.sin(a); a += (r() - 0.5) * 0.7;
+      ctx.fillStyle = (k >> 2) % 2 ? '#6a4428' : '#7e5432'; px(sx, sy, 2, 2);
+      if (k % 7 === 6) { ctx.fillStyle = '#f0e4bc'; px(sx + Math.cos(a + 1.6) * 1.2, sy + Math.sin(a + 1.6) * 1.2, 1, 2); }
+      sx += Math.cos(a) * F; sy += Math.sin(a) * F; if (k % 3 === 2) a += (r() - 0.5) * 0.7;
     }
   }
-  for (let i = 0; i < 2; i++) if (r() < 0.6) { ctx.fillStyle = '#c42a3a'; ctx.fillRect(Math.round(x - 5 + r() * 10), Math.round(y - 11 + r() * 6), 2, 2); }
+  for (let i = 0; i < 3; i++) if (r() < 0.6) { const bx = x - 5 + r() * 10, by = y - 11 + r() * 6; ctx.fillStyle = '#7a1420'; px(bx, by, 5, 5); ctx.fillStyle = '#c42a3a'; px(bx, by, 4, 4); ctx.fillStyle = '#ff8a8a'; px(bx + F, by + F, 1, 1); }
 }
 function visible(x, y) { return x > S.cam.x - 80 && x < S.cam.x + W + 80 && y > S.cam.y - 10 && y < S.cam.y + H + 120; }
 function buildList() {
@@ -195,19 +196,20 @@ function drawFx() {
   for (const f of Z.fx) {
     if (f.t < 0) continue;
     if (f.type === 'txt') text(f.s, f.x - S.cam.x, f.y - f.t * 10 - S.cam.y, 6, '#ffe9c8');
-    else if (f.type === 'puff') { ctx.fillStyle = `rgba(240,240,255,${1 - f.t / 0.45})`; const r = 3 + f.t * 20; for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(f.x + Math.cos(i * 1.26) * r), Math.round(f.y + Math.sin(i * 1.26) * r * 0.6), 2, 2); }
-    else if (f.type === 'smoke') { const a = 0.35 * (1 - f.t / 2.2); ctx.fillStyle = `rgba(200,195,210,${a})`; const s = 2 + f.t * 3; ctx.fillRect(Math.round(f.x + Math.sin(f.t * 2 + f.x) * 4 + f.t * 4), Math.round(f.y - f.t * 14), Math.round(s), Math.round(s)); }
+    else if (f.type === 'puff') { ctx.fillStyle = `rgba(240,240,255,${1 - f.t / 0.45})`; const r = 3 + f.t * 20; for (let i = 0; i < 5; i++) px(f.x + Math.cos(i * 1.26) * r, f.y + Math.sin(i * 1.26) * r * 0.6, 4, 4); }
+    else if (f.type === 'smoke') { const a = 0.35 * (1 - f.t / 2.2); ctx.fillStyle = `rgba(200,195,210,${a})`; const s = 2 + f.t * 3; ctx.beginPath(); ctx.arc(snap(f.x + Math.sin(f.t * 2 + f.x) * 4 + f.t * 4), snap(f.y - f.t * 14), s * 0.6, 0, 6.29); ctx.fill(); }
     else if (f.type === 'spark') drawSpark(f);
-    else if (f.type === 'dust') { ctx.fillStyle = `rgba(200,180,140,${0.6 - f.t})`; ctx.fillRect(Math.round(f.x + f.t * 8), Math.round(f.y - f.t * 6), 2, 1); }
+    else if (f.type === 'dust') { ctx.fillStyle = `rgba(200,180,140,${0.6 - f.t})`; px(f.x + f.t * 8, f.y - f.t * 6, 4, 2); }
   }
 }
 function drawWorld() {
   const sx = S.shake > 0 ? (rng() - 0.5) * 4 : 0, sy = S.shake > 0 ? (rng() - 0.5) * 4 : 0;
   ctx.save(); ctx.translate(-Math.round(S.cam.x + sx), -Math.round(S.cam.y + sy));
   ctx.drawImage(Z.ground, 0, 0, Z.w, Z.h);
+  ctx.lineWidth = 2.5 * F;   // lines drawn in code (warnings, cracks) use the art pixel too
   const h = S.hero, lit = lanternOn();
-  for (const o of Z.holes) { const d = Math.hypot(o.x - h.x, o.y - h.y), a = lit && d < tune.lanternLight ? 1 : d < 40 ? Math.min(1, (40 - d) / 22) : 0; if (a <= 0) continue; ctx.globalAlpha = a; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r + 2, o.r * 0.7 + 1, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#4a3e50'; ctx.fillRect(o.x - o.r, o.y - o.r * 0.7, o.r * 2, 1); ctx.globalAlpha = 1; }
-  for (const il of Z.illusions) if (il.wall) { const near = lit && Math.hypot(il.x - h.x, il.y - h.y) < tune.lanternLight; ctx.globalAlpha = near ? 0.25 + Math.sin(S.t * 6) * 0.1 : 1; ctx.fillStyle = '#2a2230'; ctx.fillRect(il.x - 8, il.y - 16, 16, 16); ctx.fillStyle = '#3a3040'; ctx.fillRect(il.x - 8, il.y - 6, 16, 6); ctx.fillStyle = '#4a3e50'; ctx.fillRect(il.x - 8, il.y - 6, 16, 1); ctx.globalAlpha = 1; }
+  for (const o of Z.holes) { const d = Math.hypot(o.x - h.x, o.y - h.y), a = lit && d < tune.lanternLight ? 1 : d < 40 ? Math.min(1, (40 - d) / 22) : 0; if (a <= 0) continue; ctx.globalAlpha = a; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r + 2, o.r * 0.7 + 1, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#4a3e50'; px(o.x - o.r, o.y - o.r * 0.7, o.r * 2 * ART, 2); ctx.globalAlpha = 1; }
+  for (const il of Z.illusions) if (il.wall) { const near = lit && Math.hypot(il.x - h.x, il.y - h.y) < tune.lanternLight; ctx.globalAlpha = near ? 0.25 + Math.sin(S.t * 6) * 0.1 : 1; if (Z.wallTile) ctx.drawImage(Z.wallTile, il.x - 8, il.y - 16, 16, 16); ctx.globalAlpha = 1; }
   if (Z.floorFx) Z.floorFx(S.t);
   if (Z.boss) Z.boss.draw();
   for (const dr of Z.drops) drawDrop(dr);
@@ -246,14 +248,14 @@ function drawLight(list) {
   if (Z.outdoor && a + D * 0.3 > 0.1) { const pop = tune.actorPop * Math.min(1, a + D * 0.4); ctx.save(); ctx.translate(-Math.round(cx), -Math.round(cy)); for (const it of list) if (it.act) { ctx.globalAlpha = pop; it.f(); } ctx.globalAlpha = 1; ctx.restore(); }
   // after the dark: lamps, windows and crystals shine, and the air is alive
   ctx.save(); ctx.translate(-Math.round(cx), -Math.round(cy));
-  if (lampsOn && Z.outdoor) for (const [x, y] of Z.lamps) { glow(x, y, 16, '255,150,50', 0.4); ctx.fillStyle = '#ffe6a0'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); }
+  if (lampsOn && Z.outdoor) for (const [x, y] of Z.lamps) { glow(x, y, 16, '255,150,50', 0.4); ctx.fillStyle = '#ffe6a0'; px(x - 1, y - 1, 6, 6); ctx.fillStyle = '#ffffff'; px(x - F, y - F, 2, 2); }
   if (N > 0.2 || D > 0.6) for (const [x, y] of Z.wins) { glow(x, y, 10, '255,180,80', 0.45 * Math.max(N, D)); ctx.fillStyle = `rgba(255,210,120,${0.7 * Math.max(N, D)})`; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 3, 4, 5); }
   for (const nd of Z.nodes) if (nd.kind === 'cristal' && nd.back <= 0 && visible(nd.x, nd.y)) glow(nd.x + 2, nd.y - 14, 14, '120,220,255', 0.35 + 0.15 * Math.sin(S.t * 3 + nd.x));
   for (const dr of Z.drops) glow(dr.x, dr.y - 8, 10, dr.kind === 'esencia' ? '140,200,255' : '255,230,160', 0.4);
   ambientLife(S.t, N, D, S.cam); fxDrawLights();
   ctx.restore();
   // in the dark, eyes still shine: you can tell something is there before it reaches you
-  if (!Z.outdoor && a > 0.4) for (const e of Z.enemies) { if (e.gone) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d > 150) continue; const ex = Math.round(e.x - cx), ey = Math.round(e.y - cy - (e.kind === 'bat' ? 8 : e.kind === 'skeleton' ? 23 : 10)); const bl = Math.floor(S.t * 1.3 + e.x) % 5 === 0; if (bl) continue; ctx.fillStyle = e.kind === 'bat' ? '#ffd23b' : '#ff4a3a'; ctx.fillRect(ex - 2, ey, 1, 1); ctx.fillRect(ex + 2, ey, 1, 1); }
+  if (!Z.outdoor && a > 0.4) for (const e of Z.enemies) { if (e.gone) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d > 150) continue; const ex = Math.round(e.x - cx), ey = Math.round(e.y - cy - (e.kind === 'bat' ? 8 : e.kind === 'skeleton' ? 23 : 10)); const bl = Math.floor(S.t * 1.3 + e.x) % 5 === 0; if (bl) continue; ctx.fillStyle = e.kind === 'bat' ? '#ffd23b' : '#ff4a3a'; px(ex - 2, ey, 2, 2); px(ex + 2, ey, 2, 2); }
   if (!VIG) { VIG = document.createElement('canvas'); VIG.width = W; VIG.height = H; const g = VIG.getContext('2d'), gr = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${tune.vignette})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
   ctx.imageSmoothingEnabled = true; ctx.drawImage(VIG, 0, 0); ctx.imageSmoothingEnabled = false;
 }
@@ -261,7 +263,7 @@ function drawLight(list) {
 // ---- Screens ----------------------------------------------------------------------------------------------------------------
 function sky(t) {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120c2a'); g.addColorStop(0.6, '#3a1e4a'); g.addColorStop(1, '#a8463a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const r = makeRng(5); for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H * 0.55; ctx.fillStyle = `rgba(255,255,240,${0.3 + 0.5 * Math.abs(Math.sin(t + i))})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  const r = makeRng(5); for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H * 0.55; ctx.fillStyle = `rgba(255,255,240,${0.3 + 0.5 * Math.abs(Math.sin(t + i))})`; px(x, y, 2, 2); }
   for (let x = -20; x < W + 40; x += 30) img('tree', x, H + 8 + (x % 7), false, 1);
 }
 function drawTitle(t) {

@@ -35,8 +35,8 @@ function npc(z, id, name, image, x, y, wander, extra) {
 const GREENS = ['#4a6a2e', '#527533', '#5a7f38', '#456229', '#62893c'];
 function grassBase(g, w, h, r) {
   g.fillStyle = '#527533'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < w * h / 26; i++) { g.fillStyle = GREENS[Math.floor(r() * 5)]; g.fillRect(Math.floor(r() * w), Math.floor(r() * h), 2 + Math.floor(r() * 3), 1 + Math.floor(r() * 2)); }
-  for (let i = 0; i < w * h / 220; i++) { const x = Math.floor(r() * w), y = Math.floor(r() * h); g.fillStyle = r() < 0.5 ? '#7aa046' : '#3a5626'; g.fillRect(x, y, 1, 2); g.fillRect(x + 1, y - 1, 1, 2); }
+  for (let i = 0; i < w * h / 9; i++) { g.fillStyle = GREENS[Math.floor(r() * 5)]; g.fillRect(Math.floor(r() * w * ART) * F, Math.floor(r() * h * ART) * F, (3 + Math.floor(r() * 6)) * F, (2 + Math.floor(r() * 3)) * F); }
+  for (let i = 0; i < w * h / 70; i++) { const x = Math.floor(r() * w * ART) * F, y = Math.floor(r() * h * ART) * F; g.fillStyle = r() < 0.5 ? '#7aa046' : '#3a5626'; g.fillRect(x, y, F, 4 * F); g.fillRect(x + F, y - 2 * F, F, 4 * F); g.fillRect(x - F, y + F, F, 3 * F); }
   for (let i = 0; i < w * h / 3000; i++) { g.fillStyle = 'rgba(92,72,44,.3)'; g.fillRect(Math.floor(r() * w), Math.floor(r() * h), 4 + Math.floor(r() * 8), 2 + Math.floor(r() * 3)); }
 }
 /** Paints tiles where test(x,y) is true with a surface, then roughs up the edges with grass. */
@@ -46,18 +46,20 @@ function surface(g, tw, th, test, paint, r) {
     if (!test(x, y)) continue;
     for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
       const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= tw || ny >= th || test(nx, ny)) continue;
-      for (let k = 0; k < 16; k++) {
-        const d = 1 + Math.floor(r() * 4); g.fillStyle = GREENS[Math.floor(r() * 5)];
-        if (dy === -1) g.fillRect(x * T + k, y * T, 1, d); if (dy === 1) g.fillRect(x * T + k, y * T + T - d, 1, d);
-        if (dx === -1) g.fillRect(x * T, y * T + k, d, 1); if (dx === 1) g.fillRect(x * T + T - d, y * T + k, d, 1);
+      for (let k = 0; k < T * ART; k++) {
+        const d = (2 + Math.floor(r() * 10)) * F, q = k * F; g.fillStyle = GREENS[Math.floor(r() * 5)];
+        if (dy === -1) g.fillRect(x * T + q, y * T, F, d); if (dy === 1) g.fillRect(x * T + q, y * T + T - d, F, d);
+        if (dx === -1) g.fillRect(x * T, y * T + q, d, F); if (dx === 1) g.fillRect(x * T + T - d, y * T + q, d, F);
       }
     }
   }
 }
+/** The face of a rock wall above an open floor tile (also the fake wall the lantern sees through). */
+function wallFace(g, x, y) { g.fillStyle = '#2a2230'; g.fillRect(x, y, T, T); g.fillStyle = '#3a3040'; g.fillRect(x, y + 10, T, 6); g.fillStyle = '#4a3e50'; g.fillRect(x, y + 10, T, 2 * F); g.fillStyle = '#332a3a'; g.fillRect(x + 3, y + 3, 4, F); g.fillRect(x + 9, y + 6, 5, F); g.fillRect(x + 5, y + 12.7, 6, F); }
 const cobble = (g, x, y, tx, ty) => g.drawImage(IMG.cobble, (tx % 2) * T * ART, (ty % 2) * T * ART, T * ART, T * ART, x, y, T, T);
-function dirt(r) { return (g, x, y) => { g.fillStyle = '#8a6a44'; g.fillRect(x, y, T, T); for (let i = 0; i < 10; i++) { g.fillStyle = ['#7a5c3a', '#9a7a52', '#6e5234'][Math.floor(r() * 3)]; g.fillRect(x + Math.floor(r() * 15), y + Math.floor(r() * 15), 2, 1); } }; }
-function water(g, x, y) { g.fillStyle = '#2f5f86'; g.fillRect(x, y, T, T); g.fillStyle = '#3a72a0'; g.fillRect(x, y + 4, T, 2); g.fillRect(x + 3, y + 11, 9, 1); }
-function rockFloor(r) { return (g, x, y) => { g.fillStyle = '#3d3540'; g.fillRect(x, y, T, T); for (let i = 0; i < 8; i++) { g.fillStyle = ['#463e4a', '#352e38', '#4e4552'][Math.floor(r() * 3)]; g.fillRect(x + Math.floor(r() * 14), y + Math.floor(r() * 14), 3, 2); } g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(x, y, T, 1); }; }
+function dirt(r) { return (g, x, y) => { g.fillStyle = '#8a6a44'; g.fillRect(x, y, T, T); for (let i = 0; i < 34; i++) { g.fillStyle = ['#7a5c3a', '#9a7a52', '#6e5234'][Math.floor(r() * 3)]; g.fillRect(x + Math.floor(r() * 45) * F, y + Math.floor(r() * 46) * F, (2 + Math.floor(r() * 4)) * F, 2 * F); } }; }
+function water(g, x, y) { g.fillStyle = '#2f5f86'; g.fillRect(x, y, T, T); g.fillStyle = '#3a72a0'; g.fillRect(x, y + 4, T, 4 * F); g.fillRect(x + 3, y + 11, 9, 2 * F); g.fillStyle = '#5a92c0'; g.fillRect(x + 5, y + 4, 5, F); g.fillRect(x + 6, y + 11, 3, F); }
+function rockFloor(r) { return (g, x, y) => { g.fillStyle = '#3d3540'; g.fillRect(x, y, T, T); for (let i = 0; i < 22; i++) { g.fillStyle = ['#463e4a', '#352e38', '#4e4552'][Math.floor(r() * 3)]; g.fillRect(x + Math.floor(r() * 42) * F, y + Math.floor(r() * 43) * F, (3 + Math.floor(r() * 5)) * F, (2 + Math.floor(r() * 3)) * F); } g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, T, F); }; }
 
 // ---- The town -----------------------------------------------------------------------------------------
 function buildPlaza() {
@@ -140,7 +142,7 @@ function buildBosque() {
     surface(g, z.tw, z.th, (x, y) => kind[y][x] === 2 || kind[y][x] === 4, dirt(r), r);
     for (let y = 0; y < z.th; y++) for (let x = 0; x < z.tw; x++) {
       if (kind[y][x] === 3 || kind[y][x] === 4) water(g, x * T, y * T);
-      if (kind[y][x] === 4) { g.fillStyle = '#6e4a2c'; g.fillRect(x * T, y * T + 1, T, T - 2); g.fillStyle = '#8a6038'; for (let i = 0; i < 4; i++) g.fillRect(x * T + i * 4, y * T + 2, 3, T - 4); g.fillStyle = '#3a2618'; g.fillRect(x * T, y * T + 1, T, 1); g.fillRect(x * T, y * T + T - 2, T, 1); }
+      if (kind[y][x] === 4) { g.fillStyle = '#4e3420'; g.fillRect(x * T, y * T + 1, T, T - 2); g.fillStyle = '#8a6038'; for (let i = 0; i < 4; i++) { g.fillRect(x * T + i * 4, y * T + 1 + 2 * F, 4 - 2 * F, T - 2 - 4 * F); g.fillStyle = '#a07448'; g.fillRect(x * T + i * 4, y * T + 1 + 2 * F, F, T - 2 - 4 * F); g.fillStyle = '#8a6038'; } g.fillStyle = '#2a1a10'; g.fillRect(x * T, y * T + 1, T, 2 * F); g.fillRect(x * T, y * T + T - 1 - 2 * F, T, 2 * F); }
       if (kind[y][x] === 0) { g.fillStyle = 'rgba(20,40,18,.55)'; g.fillRect(x * T, y * T, T, T); }
     }
   };
@@ -201,7 +203,7 @@ function buildMina() {
     for (let y = 0; y < z.th; y++) for (let x = 0; x < z.tw; x++) {
       const fake = x >= MINE_FAKE[0] && x <= MINE_FAKE[2] && y >= MINE_FAKE[1] && y <= MINE_FAKE[3];
       if (open[y][x] || fake) rockFloor(r)(g, x * T, y * T);
-      else if ((open[y + 1] || [])[x] || fake) { g.fillStyle = '#2a2230'; g.fillRect(x * T, y * T, T, T); g.fillStyle = '#3a3040'; g.fillRect(x * T, y * T + 10, T, 6); g.fillStyle = '#4a3e50'; g.fillRect(x * T, y * T + 10, T, 1); }
+      else if ((open[y + 1] || [])[x] || fake) wallFace(g, x * T, y * T, r);
       else { g.fillStyle = ['#1a141e', '#1e1822', '#16111a'][Math.floor(r() * 3)]; g.fillRect(x * T, y * T, T, T); }
     }
   };
@@ -238,8 +240,8 @@ function buildCripta() {
   z.airFx = (t) => lightShaft(213, 60, H, 30, t);
   z.groundFn = (g, r) => {
     g.fillStyle = '#16152a'; g.fillRect(0, 0, W, H);
-    for (let y = 56; y < H; y += 12) for (let x = ((y / 12) % 2) * 8 - 8; x < W; x += 16) { g.fillStyle = ['#2e3050', '#34365a', '#2a2b48', '#30314f'][Math.floor(r() * 4)]; g.fillRect(x, y, 15, 11); g.fillStyle = 'rgba(170,180,255,.09)'; g.fillRect(x, y, 15, 1); g.fillStyle = 'rgba(0,0,20,.25)'; g.fillRect(x, y + 10, 15, 1); if (r() < 0.12) { g.fillStyle = 'rgba(10,10,30,.5)'; g.fillRect(x + 3 + Math.floor(r() * 8), y + 3, 1, 4); g.fillRect(x + 4 + Math.floor(r() * 6), y + 6, 3, 1); } }
-    g.fillStyle = '#211d38'; g.fillRect(0, 0, W, 56); for (let y = 0; y < 56; y += 7) for (let x = ((y / 7) % 2) * 8 - 8; x < W; x += 16) { g.fillStyle = ['#2c2848', '#302c4e', '#28244a'][Math.floor(r() * 3)]; g.fillRect(x, y, 15, 6); g.fillStyle = 'rgba(170,170,255,.07)'; g.fillRect(x, y, 15, 1); }
+    for (let y = 56; y < H; y += 12) for (let x = ((y / 12) % 2) * 8 - 8; x < W; x += 16) { g.fillStyle = ['#2e3050', '#34365a', '#2a2b48', '#30314f'][Math.floor(r() * 4)]; g.fillRect(x, y, 16 - 2 * F, 12 - 2 * F); g.fillStyle = 'rgba(170,180,255,.12)'; g.fillRect(x, y, 16 - 2 * F, F); g.fillStyle = 'rgba(0,0,20,.28)'; g.fillRect(x, y + 12 - 3 * F, 16 - 2 * F, F); if (r() < 0.12) { g.fillStyle = 'rgba(10,10,30,.5)'; const cx = x + 3 + Math.floor(r() * 8); g.fillRect(cx, y + 3, F, 4); g.fillRect(cx + F, y + 5, F, 2); g.fillRect(cx, y + 6, 3, F); } }
+    g.fillStyle = '#211d38'; g.fillRect(0, 0, W, 56); for (let y = 0; y < 56; y += 7) for (let x = ((y / 7) % 2) * 8 - 8; x < W; x += 16) { g.fillStyle = ['#2c2848', '#302c4e', '#28244a'][Math.floor(r() * 3)]; g.fillRect(x, y, 16 - 2 * F, 7 - 2 * F); g.fillStyle = 'rgba(170,170,255,.09)'; g.fillRect(x, y, 16 - 2 * F, F); }
     for (const ax of [60, 140, 286, 366]) { g.fillStyle = '#0c0912'; g.fillRect(ax - 14, 18, 28, 38); g.beginPath(); g.arc(ax, 18, 14, Math.PI, 0); g.fill(); }
     g.fillStyle = '#4b4066'; g.fillRect(0, 56, W, 2);
     for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#3a3248' : '#443a54'; g.fillRect(193 - i * 2, H - 12 + i * 3, 40 + i * 4, 3); }
@@ -258,8 +260,8 @@ function buildClaro() {
     grassBase(g, W, H, r); g.fillStyle = 'rgba(20,40,18,.55)'; g.fillRect(0, 0, W, 40); g.fillRect(0, 0, 20, H); g.fillRect(W - 20, 0, 20, H);
     // the trodden way in, and the beast's den: flattened, darker grass in a ring
     for (let i = 0; i < 60; i++) { const y = H - i * 1.6, x = 213 + Math.sin(i * 0.25) * 6; g.fillStyle = i % 3 ? '#7a6040' : '#8a6c48'; g.beginPath(); g.ellipse(x + (r() - 0.5) * 6, y, 8 - i * 0.08, 3, 0, 0, 6.29); g.fill(); }
-    for (let i = 0; i < 260; i++) { const a = r() * 6.29, d = 40 + r() * 34; g.fillStyle = r() < 0.5 ? '#3e5a26' : '#4a5a2a'; g.fillRect(Math.round(213 + Math.cos(a) * d * 1.5), Math.round(146 + Math.sin(a) * d * 0.75), 3, 1); }
-    for (let i = 0; i < 400; i++) { const x = 24 + r() * (W - 48), y = 50 + r() * (H - 60); g.fillStyle = r() < 0.5 ? '#6f9a42' : '#3f6226'; g.fillRect(Math.round(x), Math.round(y), 1, 2 + Math.floor(r() * 2)); }
+    for (let i = 0; i < 260; i++) { const a = r() * 6.29, d = 40 + r() * 34; g.fillStyle = r() < 0.5 ? '#3e5a26' : '#4a5a2a'; g.fillRect(snap(213 + Math.cos(a) * d * 1.5), snap(146 + Math.sin(a) * d * 0.75), 3, 2 * F); }
+    for (let i = 0; i < 400; i++) { const x = 24 + r() * (W - 48), y = 50 + r() * (H - 60); g.fillStyle = r() < 0.5 ? '#6f9a42' : '#3f6226'; g.fillRect(snap(x), snap(y), F, 2 + Math.floor(r() * 2)); g.fillRect(snap(x) + F, snap(y) + F, F, 1 + Math.floor(r() * 2)); }
   };
   for (let x = 0; x < W + 40; x += 34) put(z, 'tree', x, 44 + (x % 3) * 3);
   for (let y = 70; y < H; y += 40) { put(z, 'tree', 8, y); put(z, 'tree', W - 8, y); }
@@ -279,8 +281,8 @@ function buildEspejo() {
   const z = newZone('espejo', 'Sala del Espejo', 27, 15, { arena: true, dark: 0.62, bounds: { x0: 26, x1: W - 26, y0: 74, y1: H - 16 } });
   z.groundFn = (g, r) => {
     g.fillStyle = '#100c14'; g.fillRect(0, 0, W, H);
-    for (let y = 60; y < H; y += 12) for (let x = 0; x < W; x += 16) { g.fillStyle = ['#2c2a36', '#302e3a', '#28262f'][Math.floor(r() * 3)]; g.fillRect(x, y, 15, 11); g.fillStyle = 'rgba(200,220,255,.05)'; g.fillRect(x, y, 15, 1); }
-    g.fillStyle = '#1e1a26'; g.fillRect(0, 0, W, 60); for (let y = 0; y < 60; y += 7) for (let x = ((y / 7) % 2) * 8; x < W; x += 16) { g.fillStyle = '#28222f'; g.fillRect(x, y, 15, 6); }
+    for (let y = 60; y < H; y += 12) for (let x = 0; x < W; x += 16) { g.fillStyle = ['#2c2a36', '#302e3a', '#28262f'][Math.floor(r() * 3)]; g.fillRect(x, y, 16 - 2 * F, 12 - 2 * F); g.fillStyle = 'rgba(200,220,255,.07)'; g.fillRect(x, y, 16 - 2 * F, F); }
+    g.fillStyle = '#1e1a26'; g.fillRect(0, 0, W, 60); for (let y = 0; y < 60; y += 7) for (let x = ((y / 7) % 2) * 8; x < W; x += 16) { g.fillStyle = '#28222f'; g.fillRect(x, y, 16 - 2 * F, 7 - 2 * F); }
     g.fillStyle = '#3a3a4a'; g.fillRect(0, 60, W, 2);
   };
   z.floorFx = (t) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const r = makeRng(i * 31 + 7), x = 30 + r() * 366, y = 70 + r() * 150, a = 0.12 + 0.12 * Math.sin(t * 1.5 + i); ctx.fillStyle = `rgba(150,190,255,${a})`; ctx.fillRect(Math.round(x), Math.round(y), 6, 1); } ctx.restore(); glow(213, 150, 60, '120,160,255', 0.08 + 0.03 * Math.sin(t)); };
@@ -294,7 +296,7 @@ const BUILD = { plaza: buildPlaza, bosque: buildBosque, mina: buildMina, cripta:
 function makeZone(id) {
   const z = BUILD[id]();
   if (!groundCache[id]) groundCache[id] = fineGround(z, id);
-  z.ground = groundCache[id];
+  z.ground = groundCache[id]; z.wallTile = groundCache[id + '_wall'];
   buildMapPicture(z);
   z.cw = Math.ceil(z.w / 8); z.ch = Math.ceil(z.h / 8);
   const saved = P.maps[id]; z.fog = new Uint8Array(z.cw * z.ch);
@@ -312,14 +314,18 @@ function fineGround(z, id) {
   const c = document.createElement('canvas'); c.width = z.w * ART; c.height = z.h * ART; const g = c.getContext('2d');
   g.imageSmoothingEnabled = false; g.scale(ART, ART); z.groundFn(g, makeRng(77 + id.length));
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data, r = makeRng(991 + id.length), cw = c.width, n = cw * c.height;
-  for (let i = 0; i < n; i++) { const k = r(); if (k > 0.34) continue; const f = k < 0.17 ? 0.9 : 1.09, j = i * 4; a[j] *= f; a[j + 1] *= f; a[j + 2] *= f; }
+  grain(a, n, r);
   if (z.outdoor) for (let i = 0; i < n / 40; i++) {
     const p = Math.floor(r() * n), j = p * 4, R = a[j], G = a[j + 1], B = a[j + 2]; if (!(G > R + 8 && G > B + 8)) continue;
     const len = 2 + Math.floor(r() * 3), lit = r() < 0.5 ? 1.25 : 0.72;
     for (let y = 0; y < len; y++) { const q = (p - y * cw) * 4; if (q < 0) break; a[q] = R * lit; a[q + 1] = G * lit; a[q + 2] = B * lit; }
   }
-  g.putImageData(d, 0, 0); return c;
+  g.putImageData(d, 0, 0);
+  if (id === 'mina') { const t = document.createElement('canvas'); t.width = t.height = T * ART; const tg = t.getContext('2d'); tg.scale(ART, ART); wallFace(tg, 0, 0); const td = tg.getImageData(0, 0, t.width, t.height); grain(td.data, t.width * t.height, makeRng(5)); tg.putImageData(td, 0, 0); groundCache.mina_wall = t; }
+  return c;
 }
+/** Fine grain: a third of the art pixels a little darker or lighter. */
+function grain(a, n, r) { for (let i = 0; i < n; i++) { const k = r(); if (k > 0.34) continue; const f = k < 0.17 ? 0.9 : 1.09, j = i * 4; a[j] *= f; a[j + 1] *= f; a[j + 2] *= f; } }
 /** A picture of the zone for the map: ground plus houses, trees, rocks and brambles (no people, no secrets). */
 const mapCache = {};
 function buildMapPicture(z) {
