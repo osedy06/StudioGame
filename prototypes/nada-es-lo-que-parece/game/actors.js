@@ -45,7 +45,7 @@ function updateHero(dt, locked) {
 function swing() {
   const h = S.hero; h.atk = 0.2; h.atkCd = tune.attackCooldown; tone(520, 0.05, 'square', 0.1); makeNoise(h.x, h.y, tune.beastHearLoud);
   const [fx, fy] = DIRV[h.dir], hx = h.x + fx * 14, hy = h.y - 10 + fy * 10, reach = swordReach();
-  S.slash = { x: hx, y: hy, dir: h.dir, t: 0 };
+  S.slash = { x: hx, y: hy, dir: h.dir, t: 0 }; fxSlash(h, reach);
   if (Z.boss && Z.boss.onSwing && Z.boss.onSwing(hx, hy, reach)) return;
   let hitAny = false;
   for (const e of Z.enemies) {
@@ -67,7 +67,8 @@ function hurt(n, fx, fy) {
   return true;
 }
 function heroFrame(h) {
-  if (h.atk > 0) return `hero_${h.dir}_${h.atk > 0.1 ? 1 : 2}`;
+  // Edu's attack sheet: sword up, wind-up, strike, recovery (h.atk counts down from 0.2)
+  if (h.atk > 0) return `atk_${h.dir}_${h.atk > 0.17 ? 0 : h.atk > 0.13 ? 1 : h.atk > 0.06 ? 2 : 3}`;
   const cyc = h.dir === 3 ? [0, 1, 2, 1] : [0, 1, 2, 3];
   return `hero_${h.dir}_${h.moving ? cyc[Math.floor(h.walkT * 7) % 4] : 0}`;
 }
@@ -75,14 +76,13 @@ function drawHero() {
   const h = S.hero; if (S.fallen) return drawHeroFallen();
   shadow(h.x, h.y - 1, 7);
   if (h.inv > 0 && Math.floor(h.inv * 16) % 2) return;
-  const k = heroFrame(h), [fx, fy] = DIRV[h.dir], lunge = h.atk > 0.1 ? 2 : 0;
+  const k = heroFrame(h), [fx, fy] = DIRV[h.dir], lunge = h.atk > 0.06 && h.atk < 0.13 ? 2 : 0;
   if (h.dodge > 0) { for (let i = 1; i <= 2; i++) img(k, h.x - h.dodgeDir[0] * i * 6, h.y - h.dodgeDir[1] * i * 4, false, 0.25); }
   img(k, h.x + fx * lunge, h.y + fy * lunge);
-  if (S.slash && S.slash.t < 0.16) drawSlash(S.slash);
 }
 function drawHeroFallen() {
   const h = S.hero, im = IMG.hero_1_0; if (!im) return; shadow(h.x, h.y - 1, 10);
-  ctx.save(); ctx.translate(Math.round(h.x), Math.round(h.y - 4)); ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -im.width / 2, -im.height / 2); ctx.restore();
+  ctx.save(); ctx.translate(Math.round(h.x), Math.round(h.y - 4)); ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -im.width / ART / 2, -im.height / ART / 2, im.width / ART, im.height / ART); ctx.restore();
 }
 function drawSlash(s) {
   const a0 = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][s.dir], k = s.t / 0.16, r = swordReach() * 0.8;
@@ -105,7 +105,7 @@ function makeEnemy(kind, x, y, o) {
   e.maxhp = e.hp; return e;
 }
 function hitEnemy(e, dmg, fx, fy) {
-  e.flash = 0.12; tone(700, 0.06, 'square', 0.14);
+  e.flash = 0.12; tone(700, 0.06, 'square', 0.14); fxHit(e.x, e.y - 10, fx, fy);
   const away = (s) => { const dx = e.x - fx, dy = e.y - fy, l = Math.hypot(dx, dy) || 1; e.x += dx / l * s; e.y += dy / l * s; if (blocked(e.x, e.y)) { e.x -= dx / l * s; e.y -= dy / l * s; } };
   if (e.kind === 'critter') return revealCritter(e);
   if (e.kind === 'bunny' && e.state !== 'beast') { if (e.lies) return wakeBeast(e); e.gone = true; notice('Solo era un conejo. Pobre.'); events.push({ type: 'kill', kind: 'bunny' }); return; }
@@ -116,7 +116,7 @@ function hitEnemy(e, dmg, fx, fy) {
 }
 function killEnemy(e) {
   e.gone = true; events.push({ type: 'kill', kind: e.kind }); gainXp(e.kind === 'bunny' ? tune.xpBoss * 0.5 : tune.xpKill);
-  Z.fx.push({ type: 'puff', x: e.x, y: e.y - 8, t: 0 });
+  fxSpawn('poof', e.x, e.y, { px: 2 });
   const r = rng();
   if (e.kind === 'bunny') { dropItem('cristal', e.x, e.y); dropItem('cristal', e.x + 8, e.y); notice('La bestia pálida se deshace en polvo de cristal.'); return; }
   if (e.kind === 'wolf') { dropItem('esencia', e.x, e.y); dropItem('esencia', e.x + 8, e.y + 4); notice('El lobo manso no era manso. Pero ya no se levanta.'); return; }
@@ -182,7 +182,7 @@ function updateEnemies(dt) {
     }
   }
   // drops fly to you when close
-  for (const dr of Z.drops) { dr.t += dt; const d = Math.hypot(h.x - dr.x, h.y - dr.y); if (d < 40 && dr.t > 0.4) { dr.x += (h.x - dr.x) * dt * 6; dr.y += (h.y - dr.y) * dt * 6; } if (d < 8) { dr.taken = true; P.inv[dr.kind]++; tone(988, 0.06, 'square', 0.12); tone(1319, 0.08, 'square', 0.12, 0.06); notice(`+1 ${MAT_NAME[dr.kind]}`); } }
+  for (const dr of Z.drops) { dr.t += dt; const d = Math.hypot(h.x - dr.x, h.y - dr.y); if (d < 40 && dr.t > 0.4) { dr.x += (h.x - dr.x) * dt * 6; dr.y += (h.y - dr.y) * dt * 6; } if (d < 8) { dr.taken = true; P.inv[dr.kind]++; fxSpawn('collect', h.x, h.y - 10, { px: 2 }); tone(988, 0.06, 'square', 0.12); tone(1319, 0.08, 'square', 0.12, 0.06); notice(`+1 ${MAT_NAME[dr.kind]}`); } }
   Z.drops = Z.drops.filter(dr => !dr.taken);
 }
 function drawEnemy(e) {
@@ -216,7 +216,7 @@ function drawEnemy(e) {
   } else if (e.kind === 'critter') {
     shadow(e.x, e.y - 1, 10);
     if (e.state === 'reveal' || e.state === 'flee') img('critter_reveal', e.x, e.y - (e.state === 'flee' ? Math.abs(Math.sin(e.t * 14)) * 3 : 0));
-    else { const sx = e.state === 'roar' && e.t < 0.6 ? (Math.floor(e.t * 40) % 2 ? 1 : -1) : 0, puff = e.state === 'roar' ? 1 + Math.sin(e.t * 6) * 0.03 : 1, im = IMG.critter; ctx.save(); ctx.translate(Math.round(e.x + sx), Math.round(e.y)); ctx.scale(puff, puff); ctx.drawImage(im, -Math.round(im.width / 2), -im.height); ctx.restore(); }
+    else { const sx = e.state === 'roar' && e.t < 0.6 ? (Math.floor(e.t * 40) % 2 ? 1 : -1) : 0, puff = e.state === 'roar' ? 1 + Math.sin(e.t * 6) * 0.03 : 1, im = IMG.critter; ctx.save(); ctx.translate(Math.round(e.x + sx), Math.round(e.y)); ctx.scale(puff, puff); ctx.drawImage(im, -im.width / ART / 2, -im.height / ART, im.width / ART, im.height / ART); ctx.restore(); }
     if (e.state === 'roar' && Math.floor(e.t * 2) % 2 === 0) text('¡GRRRAAAH!', e.x - S.cam.x, e.y - 48 - S.cam.y, 7, '#ffb08a');
   }
   if (e.hp < e.maxhp && e.maxhp >= 5 && e.kind !== 'critter' && !(e.kind === 'wolf' && e.lies)) { /* no bars: you judge by how it reacts */ }

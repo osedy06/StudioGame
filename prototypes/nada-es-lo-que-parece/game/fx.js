@@ -72,7 +72,7 @@ function pedestal(x, y) {
 // ---- Readable characters ------------------------------------------------------------------------------
 /** Gives every character sprite a one-pixel dark outline so it never melts into the ground. */
 function outlineSprites() {
-  const pick = /^(hero_|v_|wolf_|bunny|slime|bat|skeleton|stump_alive|critter|beast)/;
+  const pick = /^(hero_|atk_|v_|wolf_|bunny|slime|bat|skeleton|stump_alive|critter|beast)/;
   for (const [k, im] of Object.entries(IMG)) {
     if (!pick.test(k) || !im.width) continue;
     const c = document.createElement('canvas'); c.width = im.width + 2; c.height = im.height + 2; const g = c.getContext('2d');

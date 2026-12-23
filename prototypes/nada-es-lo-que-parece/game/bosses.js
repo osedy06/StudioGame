@@ -9,7 +9,7 @@ function makeQueen() {
   const b = { name: 'queen', flames, done: [], q: { x: 213, y: 120, state: 'float', t: 0, gap: 2.0, fade: 1, face: 1, cast: 0 }, hazards: [], wisps: [], rage: 0, mistakes: 0, won: false, channel: 0, channelOn: null, soulT: 8, t: 0 };
   b.blocks = (x, y) => flames.some(f => Math.abs(f.x - x) < 12 && y > f.y - 7 && y < f.y + 2);
   b.onSwing = (hx, hy, reach) => {
-    for (const w of b.wisps) if (Math.hypot(w.x - hx, w.y - hy) < reach + 4) { w.dead = true; Z.fx.push({ type: 'puff', x: w.x, y: w.y, t: 0 }); tone(880, 0.08, 'triangle', 0.15); wearSword(1); dropItem('esencia', w.x, w.y + 8); gainXp(tune.xpKill); }
+    for (const w of b.wisps) if (Math.hypot(w.x - hx, w.y - hy) < reach + 4) { w.dead = true; fxSpawn('poof', w.x, w.y + 8, { px: 2 }); tone(880, 0.08, 'triangle', 0.15); wearSword(1); dropItem('esencia', w.x, w.y + 8); gainXp(tune.xpKill); }
     if (!b.won && Math.hypot(b.q.x - hx, b.q.y - 30 - hy) < reach + 22 && b.q.fade > 0.5) Z.fx.push({ type: 'txt', x: b.q.x, y: b.q.y - 80, t: 0, s: 'Inmune: tus golpes la atraviesan' });
     return true;
   };
@@ -78,7 +78,7 @@ function putOut(b, f) {
     f.lit = false; b.done.push(f.id); S.shake = 0.15; gainXp(tune.xpFlame); chord([660, 880], 0.12, 'triangle', 0.25); events.push({ type: 'flameOut', id: f.id });
     for (let i = 0; i < 6; i++) Z.fx.push({ type: 'smoke', x: f.x + (rng() - 0.5) * 8, y: f.y - 18, t: -i * 0.05 });
     if (b.done.length === 4) {
-      gainXp(tune.xpBoss); b.won = true; b.hazards = []; b.wisps = []; P.bosses.reina = true; saveGame();
+      gainXp(tune.xpBoss); b.won = true; b.hazards = []; b.wisps = []; fxSpawn('magic', b.q.x, b.q.y, { px: 2, glow: 0.8 }); P.bosses.reina = true; saveGame();
       const names = WORLD.queen.answer.map(id => FLAME_NAME[id]);
       say('La Reina Sin Vida', 'q_calm', [`${names[0][0].toUpperCase() + names[0].slice(1)}, ${names[1]}, ${names[2]}... y ${names[3]}. Así fue.`, 'Por fin alguien entendió mi historia en vez de golpearla. Gracias... ya puedo descansar.'], 'reina', 0.12);
     } else notice(`Se apaga ${f.name}. La Reina se debilita... y se enfurece.`);
@@ -135,7 +135,7 @@ function makeBeast() {
     if (b.dead) return true;
     if (Math.hypot(b.x - hx, b.y - 22 - hy) > reach + 22) return true;
     if (b.state === 'stun') {
-      b.hits += 1 + Math.floor(P.stats.fuerza / 4); b.flash = 0.12; wearSword(1); tone(300, 0.08, 'square', 0.18);
+      b.hits += 1 + Math.floor(P.stats.fuerza / 4); b.flash = 0.12; fxHit(b.x, b.y - 30, S.hero.x, S.hero.y, true); wearSword(1); tone(300, 0.08, 'square', 0.18);
       if (b.hits >= tune.beastHits) beastDown(b);
     } else { Z.fx.push({ type: 'txt', x: b.x, y: b.y - 66, t: 0, s: 'Te oye venir y aparta tu espada' }); b.counter = 0.35; b.flip = S.hero.x < b.x; tone(150, 0.1, 'square', 0.15); }
     return true;
@@ -179,7 +179,7 @@ function makeBeast() {
       ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y + bob));
       if (b.state === 'stun' || b.dead) ctx.rotate((b.dead ? 0.5 : 0.12) * (b.flip ? -1 : 1));
       if (b.flip) ctx.scale(-1, 1);
-      const im = b.flash > 0 ? flashImg('beast') : IMG.beast; ctx.globalAlpha = b.dead ? Math.max(0, 1 - (b.deadT - 1.5) / 1.5) : 1; ctx.drawImage(im, -im.width / 2 + lean, -im.height); ctx.restore(); ctx.globalAlpha = 1;
+      const im = b.flash > 0 ? flashImg('beast') : IMG.beast; ctx.globalAlpha = b.dead ? Math.max(0, 1 - (b.deadT - 1.5) / 1.5) : 1; ctx.drawImage(im, -im.width / ART / 2 + lean, -im.height / ART, im.width / ART, im.height / ART); ctx.restore(); ctx.globalAlpha = 1;
       if (b.state === 'tell') text('!', b.x - S.cam.x, b.y - 64 - S.cam.y, 12, '#ffdf6a');
       if (b.state === 'stun') for (let i = 0; i < 3; i++) { const a = b.t * 4 + i * 2.1; ctx.fillStyle = '#ffe94a'; ctx.fillRect(Math.round(b.x + Math.cos(a) * 12), Math.round(b.y - 60 + Math.sin(a) * 4), 2, 2); }
       if (b.rage > 0 && b.state !== 'stun') { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 66, 2, 2); }
@@ -201,7 +201,7 @@ function drawBellPost(bl, b) {
   if (b.nearBell === bl && !S.talk) S.hint = { s: `E: tocar la campana de ${bl.metal}`, x: x - S.cam.x, y: y - 56 - S.cam.y };
 }
 function beastDown(b) {
-  b.dead = true; b.deadT = 0; P.bosses.bestia = true; gainXp(tune.xpBoss); P.inv.cristal += 2; P.inv.esencia += 3; saveGame(); chord([392, 523, 659, 784]);
+  b.dead = true; b.deadT = 0; fxSpawn('blunt', b.x, b.y, { px: 2 }); P.bosses.bestia = true; gainXp(tune.xpBoss); P.inv.cristal += 2; P.inv.esencia += 3; saveGame(); chord([392, 523, 659, 784]);
   say('El Que Escucha', 'beast', ['(La bestia se desploma. Por primera vez en años, el claro queda en silencio.)', 'Entre sus campanas encuentras cristales y esencias.'], 'bestia', 0.15);
 }
 
@@ -213,7 +213,7 @@ function makeKnight() {
   b.onSwing = (hx, hy, reach) => {
     if (b.dead || b.state === 'fall') return true;
     const h = S.hero;
-    if (Math.hypot(b.x - hx, b.y - 24 - hy) < reach + 14) { Z.fx.push({ type: 'txt', x: h.x, y: h.y - 44, t: 0, s: 'Tu golpe rebota en el espejo' }); hurt(1, b.x, b.y); tone(1200, 0.1, 'square', 0.15); }
+    if (Math.hypot(b.x - hx, b.y - 24 - hy) < reach + 14) { fxHit(b.x, b.y - 24, h.x, h.y); Z.fx.push({ type: 'txt', x: h.x, y: h.y - 44, t: 0, s: 'Tu golpe rebota en el espejo' }); hurt(1, b.x, b.y); tone(1200, 0.1, 'square', 0.15); }
     return true;
   };
   b.update = (dt) => {
@@ -223,7 +223,7 @@ function makeKnight() {
     for (const c of cracks) if (!c.broken && Math.hypot(c.x - h.x, (c.y - h.y) * 1.3) < 9 && h.dodge <= 0) { c.broken = true; S.shake = 0.3; tone(90, 0.4, 'sawtooth', 0.3); if (hurt(1)) { h.x = 120; h.y = 212; notice('El suelo cede bajo tus pies. Vuelves a la entrada, magullado.'); } }
     if (b.state === 'mirror') {
       b.x += ((W - h.x) - b.x) * Math.min(1, dt * 12); b.y += (h.y - b.y) * Math.min(1, dt * 12); b.flip = h.dir === 2 ? true : h.dir === 1 ? false : b.flip;
-      for (const c of cracks) if (!c.broken && Math.hypot(c.x - b.x, (c.y - b.y) * 1.3) < 9) { c.broken = true; b.state = 'fall'; b.t = 0; b.falls++; S.shake = 0.4; tone(70, 0.6, 'sawtooth', 0.35); notice(b.falls >= tune.knightFalls ? '¡El suelo se lo traga y su armadura estalla!' : '¡El suelo cede bajo su peso! Su armadura se agrieta.'); events.push({ type: 'knightFall', n: b.falls }); }
+      for (const c of cracks) if (!c.broken && Math.hypot(c.x - b.x, (c.y - b.y) * 1.3) < 9) { c.broken = true; b.state = 'fall'; b.t = 0; b.falls++; fxSpawn('blunt', b.x, b.y, { px: 2 }); S.shake = 0.4; tone(70, 0.6, 'sawtooth', 0.35); notice(b.falls >= tune.knightFalls ? '¡El suelo se lo traga y su armadura estalla!' : '¡El suelo cede bajo su peso! Su armadura se agrieta.'); events.push({ type: 'knightFall', n: b.falls }); }
       b.cool = Math.max(0, (b.cool || 0) - dt);
       if (b.cool <= 0 && (h.still > tune.knightStill || Math.abs(h.x - 213) < 14) && b.state === 'mirror') { b.state = 'wind'; b.t = 0; tone(200, 0.2, 'square', 0.2); }
     } else if (b.state === 'wind') { if (b.t > 0.7 * warnMult()) { b.state = 'lunge'; b.t = 0; const dx = h.x - b.x, dy = h.y - b.y, l = Math.hypot(dx, dy) || 1; b.v = [dx / l * 220, dy / l * 220]; } }
@@ -257,7 +257,7 @@ function makeKnight() {
   return b;
 }
 function knightDown(b) {
-  b.dead = true; b.deadT = 0; P.bosses.caballero = true; gainXp(tune.xpBoss); P.inv.hierro += 4; P.inv.cristal += 2; P.bonus++; P.hp = Math.min(maxHearts(), P.hp + 1); saveGame(); chord([523, 659, 784, 1046]);
+  b.dead = true; b.deadT = 0; fxSpawn('crit', b.x, b.y - 30, { px: 2 }); P.bosses.caballero = true; gainXp(tune.xpBoss); P.inv.hierro += 4; P.inv.cristal += 2; P.bonus++; P.hp = Math.min(maxHearts(), P.hp + 1); saveGame(); chord([523, 659, 784, 1046]);
   say('Caballero del Espejo', 'knight', ['Mi reflejo... por fin... roto.', '(Entre los pedazos de armadura encuentras hierro, cristal... y un corazón de cristal. Te sientes más entero.)'], 'caballero', 0.1);
 }
 function attachBoss(z) {

@@ -29,9 +29,9 @@ function updateTalk(dt) {
 }
 function portrait(image, x, y, w, h, focus) {
   const im = IMG[image]; panel(x, y, w, h, '#2a1e36'); if (!im) return;
-  const s = Math.max(1, Math.min(3, Math.floor((w - 4) / im.width) || 1, Math.floor(h * 2.2 / im.height) || 1));
+  const iw = im.width / ART, ih = im.height / ART, s = Math.max(1, Math.min(3, Math.floor((w - 4) / iw) || 1, Math.floor(h * 2.2 / ih) || 1));
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  const fy = im.height * s * focus; ctx.drawImage(im, Math.round(x + w / 2 - im.width * s / 2), Math.round(y + h * 0.42 - fy), im.width * s, im.height * s); ctx.restore();
+  const fy = ih * s * focus; ctx.drawImage(im, snap(x + w / 2 - iw * s / 2), snap(y + h * 0.42 - fy), iw * s, ih * s); ctx.restore();
 }
 function drawTalk() {
   const k = S.talk, p = k.pages[Math.min(k.i, k.pages.length - 1)], x = 8, y = H - 64, w = W - 16, h = 58;
@@ -192,7 +192,7 @@ function openMap() {
 }
 function mapZone() { return S.map.zones[S.map.zi]; }
 function mapGeom(id) {
-  const g = groundCache[id], zw = g ? g.width : W, zh = g ? g.height : H, s = Math.min((W - 40) / zw, (H - 60) / zh);
+  const g = groundCache[id], zw = g ? g.width / ART : W, zh = g ? g.height / ART : H, s = Math.min((W - 40) / zw, (H - 60) / zh);
   return { s, x: Math.round((W - zw * s) / 2), y: Math.round(30 + (H - 60 - zh * s) / 2), zw, zh };
 }
 function updateMap(dt) {
@@ -207,7 +207,7 @@ function updateMap(dt) {
   if (near && anyPressed('KeyE', 'Enter')) { S.panel = null; say('Pluma' + (near.life !== P.n ? ' (de otra vida)' : ''), null, [near.text || '(sin nota)']); }
 }
 function placeFeather(zone, x, y) {
-  askText('¿Qué quieres recordar aquí?', 80, (t) => { if (t === null) return; P.feathers.push({ zone, x: Math.round(x), y: Math.round(y), text: t, life: P.n }); tone(880, 0.06, 'triangle', 0.12); notice('Pluma clavada.'); events.push({ type: 'feather', zone, text: t }); saveGame(); });
+  askText('¿Qué quieres recordar aquí?', 80, (t) => { if (t === null) return; P.feathers.push({ zone, x: Math.round(x), y: Math.round(y), text: t, life: P.n }); tone(880, 0.06, 'triangle', 0.12); if (Z && zone === Z.id) fxSpawn('feather', x, y - 4, { px: 2 }); notice('Pluma clavada.'); events.push({ type: 'feather', zone, text: t }); saveGame(); });
 }
 function featherIcon(x, y, old) {
   x = Math.round(x); y = Math.round(y);
@@ -263,8 +263,12 @@ function openPause() {
   menu('Pausa', [
     { label: 'Seguir', fn: () => {} },
     { label: 'Controles', fn: () => { S.panel = 'help'; } },
+    { label: 'Créditos', fn: () => { S.panel = 'credits'; } },
     { label: muted ? 'Activar sonido' : 'Silenciar', fn: () => { muted = !muted; } },
     { label: 'Guardar y volver al título', fn: () => { syncFog(); saveGame(); toTitle(); } },
   ]);
 }
+const CREDITS = ['Arte: Edu (imágenes propias hechas con Google Flow)', 'Diseño y código: Edu con Claude',
+  'Efectos: pixelfx, de Patch y Hugo Duprez (licencia MIT)', 'Incluye trabajo de Sprite Fusion (Hugo Duprez, MIT)', 'y de Hollow Crown (rehan-remade, MIT).', 'Textos completos de las licencias dentro del archivo del juego.'];
+function drawCredits() { const x = 40, y = 40, w = W - 80, h = 140; panel(x, y, w, h); text('Créditos', W / 2, y + 10, 8, '#ffd36a'); CREDITS.forEach((l, i) => text(l, x + 12, y + 30 + i * 14, 7, '#f4ead8', 'left')); text('Esc o E: cerrar', W / 2, y + h - 8, 6, '#cbbba6'); }
 function drawHelp() { const x = 60, y = 40, w = W - 120, h = 140; panel(x, y, w, h); text('Controles', W / 2, y + 10, 8, '#ffd36a'); HELP.forEach((l, i) => text(l, x + 12, y + 30 + i * 14, 7, '#f4ead8', 'left')); text('Esc o E: cerrar', W / 2, y + h - 8, 6, '#cbbba6'); }

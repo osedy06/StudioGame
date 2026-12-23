@@ -2,6 +2,9 @@
 // Core: canvas, seeded random, images, input, sound, text and small drawing helpers.
 'use strict';
 const W = 426, H = 240, T = 16, STEP = 1 / 60;
+// ART: the art is cut ART times finer than the world grid. Positions, sizes and collisions stay in world
+// units; one world unit holds ART x ART art pixels, so faces and clothes keep their detail.
+const ART = 3, snap = (v) => Math.round(v * ART) / ART;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => (CONFIG[k] && typeof CONFIG[k] === 'object' ? CONFIG[k].value : CONFIG[k]) });
@@ -32,7 +35,7 @@ const IMG = {}; let loading = 0;
 for (const [k, src] of Object.entries(window.ASSETS || {})) { loading++; const im = new Image(); im.onload = () => loading--; im.onerror = () => loading--; im.src = src; IMG[k] = im; }
 /** Draws image k with its foot at (x,y). */
 function img(k, x, y, flip, alpha, scale) {
-  const im = IMG[k]; if (!im) return; const s = scale || 1, w = im.width * s, h = im.height * s, dx = Math.round(x - w / 2), dy = Math.round(y - h);
+  const im = IMG[k]; if (!im) return; const s = (scale || 1) / ART, w = im.width * s, h = im.height * s, dx = snap(x - w / 2), dy = snap(y - h);
   if (alpha !== undefined) ctx.globalAlpha = alpha;
   if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, w, h); ctx.restore(); } else ctx.drawImage(im, dx, dy, w, h);
   ctx.globalAlpha = 1;
@@ -45,7 +48,9 @@ function flashImg(k) {
   g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
   return (flashCache[k] = c);
 }
-function imgFlash(k, x, y, flip) { const c = flashImg(k); if (!c) return; const dx = Math.round(x - c.width / 2), dy = Math.round(y - c.height); if (flip) { ctx.save(); ctx.translate(dx + c.width, dy); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0); ctx.restore(); } else ctx.drawImage(c, dx, dy); }
+function imgFlash(k, x, y, flip) { const c = flashImg(k); if (!c) return; const w = c.width / ART, h = c.height / ART, dx = snap(x - w / 2), dy = snap(y - h); if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0, w, h); ctx.restore(); } else ctx.drawImage(c, dx, dy, w, h); }
+/** World size of image k (its art is ART times finer). */
+function isize(k) { const im = IMG[k]; return im && im.width ? [im.width / ART, im.height / ART] : [0, 0]; }
 function shadow(x, y, w) { ctx.fillStyle = 'rgba(16,10,24,.32)'; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y), w, w * 0.32, 0, 0, 6.29); ctx.fill(); }
 
 // ---- Input --------------------------------------------------------------------------------------

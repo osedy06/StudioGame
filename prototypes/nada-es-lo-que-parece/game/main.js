@@ -71,7 +71,7 @@ function update(dt) {
     if (S.panel === 'map') { updateMap(dt); if (pressed('KeyM') || pressed('Escape')) S.panel = null; }
     else if (S.panel === 'notes') { if (anyPressed('ArrowUp', 'KeyW')) S.noteScroll -= 3; if (anyPressed('ArrowDown', 'KeyS')) S.noteScroll += 3; if (pressed('KeyQ') || pressed('Escape')) S.panel = null; }
     else if (S.panel === 'growth') { updateGrowth(); if (pressed('KeyC') || pressed('Escape')) S.panel = null; }
-    else if (S.panel === 'help') { if (anyPressed('Escape', 'KeyE', 'Enter', 'Space')) S.panel = null; }
+    else if (S.panel === 'help' || S.panel === 'credits') { if (anyPressed('Escape', 'KeyE', 'Enter', 'Space')) S.panel = null; }
     return;
   } else {
     if (pressed('Escape')) { openPause(); return; }
@@ -90,7 +90,7 @@ function update(dt) {
   for (const nd of Z.nodes) nd.back -= dt;
   if (Z.boss && !S.talk) Z.boss.update(dt);
   if (!locked && !S.talk) interact();
-  holes(); exits(); updateFx(dt); moveCam(dt);
+  holes(); exits(); updateFx(dt); fxUpdate(dt); moveCam(dt);
   revealAround(S.hero.x, S.hero.y - 8, Z.dark ? (lanternOn() ? tune.lanternLight : tune.heroLight + 12) : tune.revealRadius);
   S.saveT += dt; if (S.saveT > 20) { S.saveT = 0; P.at = { zone: Z.id, x: S.hero.x, y: S.hero.y }; syncFog(); saveGame(); }
 }
@@ -118,7 +118,7 @@ function interact() {
   if (best.kind === 'npc') { talkTo(o); events.push({ type: 'talk', id: o.id }); }
   else if (best.kind === 'node') gather(o);
   else if (best.kind === 'feather') say('Pluma' + (o.life !== P.n ? ' (de otra vida)' : ''), null, [o.text || '(sin nota)']);
-  else if (o.rest) { P.rest = { zone: Z.id, x: h.x, y: h.y, id: o.rest }; P.hp = maxHearts(); P.at = { zone: Z.id, x: h.x, y: h.y }; syncFog(); saveGame(); chord([392, 494, 587]); say(o.name, null, o.pages); events.push({ type: 'rest', id: o.rest }); }
+  else if (o.rest) { P.rest = { zone: Z.id, x: h.x, y: h.y, id: o.rest }; P.hp = maxHearts(); P.at = { zone: Z.id, x: h.x, y: h.y }; syncFog(); saveGame(); chord([392, 494, 587]); fxSpawn('healring', h.x, h.y, { px: 2 }); say(o.name, null, o.pages); events.push({ type: 'rest', id: o.rest }); }
   else if (o.use) o.use();
   else { say(o.name, null, o.pages, o.name); firstTime('leer_' + o.id, tune.xpNew); }
 }
@@ -139,7 +139,6 @@ function exits() {
 function updateFx(dt) {
   for (const f of Z.fx) f.t += dt;
   Z.fx = Z.fx.filter(f => f.t < (f.type === 'txt' ? 1.6 : f.type === 'smoke' ? 2.2 : f.type === 'dust' ? 0.6 : f.type === 'spark' ? f.life : 0.45));
-  for (const p of Z.props) if (p.img === 'campfire' && visible(p.x, p.y)) emitSparks(p.x, p.y - 10, 1);
   if (Z.outdoor || Z.id === 'plaza') for (const [x, y] of Z.smokes) if (rng() < dt * 3) Z.fx.push({ type: 'smoke', x: x + (rng() - 0.5) * 3, y, t: 0 });
 }
 
@@ -167,8 +166,8 @@ function buildList() {
     if (!visible(p.x, p.y)) continue;
     if (p.bramble) list.push({ y: p.y, f: () => drawBramble(p.x, p.y) });
     else if (p.illusion) list.push({ y: p.y, f: () => { const near = lit && Math.hypot(p.x - h.x, p.y - h.y) < tune.lanternLight; img(p.img, p.x + (near ? Math.sin(S.t * 9 + p.x) : 0), p.y, p.flip, near ? 0.3 + Math.sin(S.t * 5) * 0.1 : 1); } });
-    else if (p.img === 'torch') list.push({ y: p.y, f: () => { img('torch', p.x, p.y); glow(p.x, p.y - 15, 16, '255,150,60', 0.4); drawFire(p.x, p.y - 13, 0.7, S.t, p.x); } });
-    else if (p.img === 'campfire') list.push({ y: p.y, f: () => { img('campfire', p.x, p.y); glow(p.x, p.y - 6, 22, '255,140,50', 0.4); drawFire(p.x, p.y - 4, 1.1, S.t, p.x); } });
+    else if (p.img === 'torch') list.push({ y: p.y, f: () => { glow(p.x, p.y - 15, 16, '255,150,60', 0.3); fxDraw(fxLoop('torch' + p.x + ',' + p.y, 'torch', p.x, p.y + 4, { px: 2 })); } });
+    else if (p.img === 'campfire') list.push({ y: p.y, f: () => { glow(p.x, p.y - 6, 22, '255,140,50', 0.3); fxDraw(fxLoop('fire' + p.x + ',' + p.y, 'campfire', p.x, p.y + 2, { px: 2 })); } });
     else list.push({ y: p.y, f: () => img(p.img, p.x, p.y, p.flip) });
   }
   for (const n of Z.npcs) list.push({ y: n.y, act: true, f: () => drawNpc(n) });
@@ -205,7 +204,7 @@ function drawFx() {
 function drawWorld() {
   const sx = S.shake > 0 ? (rng() - 0.5) * 4 : 0, sy = S.shake > 0 ? (rng() - 0.5) * 4 : 0;
   ctx.save(); ctx.translate(-Math.round(S.cam.x + sx), -Math.round(S.cam.y + sy));
-  ctx.drawImage(Z.ground, 0, 0);
+  ctx.drawImage(Z.ground, 0, 0, Z.w, Z.h);
   const h = S.hero, lit = lanternOn();
   for (const o of Z.holes) { const d = Math.hypot(o.x - h.x, o.y - h.y), a = lit && d < tune.lanternLight ? 1 : d < 40 ? Math.min(1, (40 - d) / 22) : 0; if (a <= 0) continue; ctx.globalAlpha = a; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r + 2, o.r * 0.7 + 1, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#4a3e50'; ctx.fillRect(o.x - o.r, o.y - o.r * 0.7, o.r * 2, 1); ctx.globalAlpha = 1; }
   for (const il of Z.illusions) if (il.wall) { const near = lit && Math.hypot(il.x - h.x, il.y - h.y) < tune.lanternLight; ctx.globalAlpha = near ? 0.25 + Math.sin(S.t * 6) * 0.1 : 1; ctx.fillStyle = '#2a2230'; ctx.fillRect(il.x - 8, il.y - 16, 16, 16); ctx.fillStyle = '#3a3040'; ctx.fillRect(il.x - 8, il.y - 6, 16, 6); ctx.fillStyle = '#4a3e50'; ctx.fillRect(il.x - 8, il.y - 6, 16, 1); ctx.globalAlpha = 1; }
@@ -214,7 +213,7 @@ function drawWorld() {
   for (const dr of Z.drops) drawDrop(dr);
   const list = buildList(); for (const it of list) it.f();
   if (Z.airFx) Z.airFx(S.t);
-  drawFx();
+  drawFx(); fxDrawLive();
   ctx.restore();
   return list;
 }
@@ -224,7 +223,7 @@ const LC = document.createElement('canvas'); LC.width = W; LC.height = H; const 
 let VIG = null;
 function drawLight(list) {
   const N = Z.outdoor ? nightK() : 0, D = Z.outdoor ? duskK() : 0, h = S.hero, cx = S.cam.x, cy = S.cam.y;
-  const a = Z.outdoor ? Math.min(0.8, 0.74 * N + 0.12 * D) : Z.dark;
+  const a = Z.outdoor ? Math.min(tune.nightDark, tune.nightDark * N + 0.1 * D) : Z.dark;
   // dusk: warm and contrasty, never muddy
   if (D > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = `rgba(255,120,50,${0.32 * D})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,190,120,${0.25 * D})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   const lights = [];
@@ -251,10 +250,8 @@ function drawLight(list) {
   if (N > 0.2 || D > 0.6) for (const [x, y] of Z.wins) { glow(x, y, 10, '255,180,80', 0.45 * Math.max(N, D)); ctx.fillStyle = `rgba(255,210,120,${0.7 * Math.max(N, D)})`; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 3, 4, 5); }
   for (const nd of Z.nodes) if (nd.kind === 'cristal' && nd.back <= 0 && visible(nd.x, nd.y)) glow(nd.x + 2, nd.y - 14, 14, '120,220,255', 0.35 + 0.15 * Math.sin(S.t * 3 + nd.x));
   for (const dr of Z.drops) glow(dr.x, dr.y - 8, 10, dr.kind === 'esencia' ? '140,200,255' : '255,230,160', 0.4);
-  ambientLife(S.t, N, D, S.cam);
+  ambientLife(S.t, N, D, S.cam); fxDrawLights();
   ctx.restore();
-  // mist
-  if (Z.outdoor && (N + D) > 0.05) { ctx.fillStyle = `rgba(200,200,230,${tune.fogAlpha * Math.min(1, N + D)})`; for (let i = 0; i < 6; i++) { const x = ((i * 131 + S.t * tune.fogSpeed * (1 + i % 3)) % (W + 160)) - 80, y = 40 + i * 33 + Math.sin(S.t * 0.3 + i) * 6; ctx.beginPath(); ctx.ellipse(x, y, 70, 9, 0, 0, 6.29); ctx.fill(); } }
   // in the dark, eyes still shine: you can tell something is there before it reaches you
   if (!Z.outdoor && a > 0.4) for (const e of Z.enemies) { if (e.gone) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d > 150) continue; const ex = Math.round(e.x - cx), ey = Math.round(e.y - cy - (e.kind === 'bat' ? 8 : e.kind === 'skeleton' ? 23 : 10)); const bl = Math.floor(S.t * 1.3 + e.x) % 5 === 0; if (bl) continue; ctx.fillStyle = e.kind === 'bat' ? '#ffd23b' : '#ff4a3a'; ctx.fillRect(ex - 2, ey, 1, 1); ctx.fillRect(ex + 2, ey, 1, 1); }
   if (!VIG) { VIG = document.createElement('canvas'); VIG.width = W; VIG.height = H; const g = VIG.getContext('2d'), gr = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${tune.vignette})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
@@ -334,7 +331,7 @@ function tick() {
   if (scene === 'title') updateTitle();
   else if (scene === 'name') updateName();
   else if (scene === 'motive') updateMotive();
-  else if (scene === 'play') update(STEP);
+  else if (scene === 'play') { if (S.freeze > 0) { S.freeze -= STEP; fxUpdate(STEP * 0.2); return; } update(STEP); }   // hit-stop keeps the keys you press
   else if (scene === 'ending') { S.endingT += STEP; if (S.endingT > 10 && anyPressed('KeyE', 'Enter', 'Space')) { scene = 'play'; S.endT = 0; } }
   for (const k in justPressed) delete justPressed[k];
   if (!(S && S.input) && scene !== 'name') typed.length = 0;
@@ -350,7 +347,7 @@ function draw() {
   const list = drawWorld(); drawLight(list);
   drawHud();
   if (S.fallen && S.fallen.t > 0.6) { ctx.fillStyle = `rgba(20,0,10,${Math.min(0.7, (S.fallen.t - 0.6))})`; ctx.fillRect(0, 0, W, H); text('Has caído', W / 2, H / 2 - 10, 14, '#ff9a8a'); if (S.fallen.t > 1.6) text('E: despertar', W / 2, H / 2 + 12, 7, '#f4ead8'); }
-  if (S.panel === 'map') drawMap(); else if (S.panel === 'notes') drawNotebook(); else if (S.panel === 'growth') drawGrowth(); else if (S.panel === 'help') drawHelp();
+  if (S.panel === 'map') drawMap(); else if (S.panel === 'notes') drawNotebook(); else if (S.panel === 'growth') drawGrowth(); else if (S.panel === 'help') drawHelp(); else if (S.panel === 'credits') drawCredits();
   if (S.menu) drawMenu();
   if (S.talk) drawTalk();
   if (S.input) drawInput();
@@ -365,8 +362,9 @@ function frame(ts) {
 function makeOpenChest() {
   const im = IMG.chest; if (!im || !im.width) return;
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height + 3; const g = c.getContext('2d');
-  g.drawImage(im, 0, 3); g.fillStyle = '#1a0c08'; g.fillRect(2, 5, im.width - 4, 5); g.fillStyle = '#ffd36a'; g.fillRect(5, 6, 2, 1);
-  g.drawImage(im, 0, 0, im.width, 5, 0, 0, im.width, 4);
+  const A = ART; c.height = im.height + 3 * A;
+  g.drawImage(im, 0, 3 * A); g.fillStyle = '#1a0c08'; g.fillRect(2 * A, 5 * A, im.width - 4 * A, 5 * A); g.fillStyle = '#ffd36a'; g.fillRect(5 * A, 6 * A, 2 * A, A);
+  g.drawImage(im, 0, 0, im.width, 5 * A, 0, 0, im.width, 4 * A);
   IMG.chest_open = c;
 }
 function boot() {

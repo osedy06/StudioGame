@@ -5,9 +5,9 @@ import numpy as np, os
 from PIL import Image
 from scipy import ndimage
 from seg import comps, mask_of
-from cut import cutout, shrink
+from cut import cutout, shrink, K
 F2 = '/mnt/project-files/arte/flow-2/'; F1 = '/mnt/project-files/arte/flow/'
-OUT = '/tmp/flow/out2/'; os.makedirs(OUT, exist_ok=True)
+OUT = os.environ.get('ART_OUT', '/tmp/flow/out2/'); os.makedirs(OUT, exist_ok=True)
 def f(d, prefix): return d + [x for x in os.listdir(d) if x.startswith(prefix)][0]
 S = {}
 def pick(path, pts, specs):
@@ -41,7 +41,7 @@ t = f(F1, 'Creature_holding'); S['thief'] = shrink(cutout(t, comps(t)[0]), h=44)
 il = Image.open(f(F2, 'Four_pixel_art_illustrations_grid_0cf874b1')).convert('RGB'); Wd, Hd = il.size
 for i, n in enumerate(['m_lost', 'm_flee', 'm_gold', 'm_dream']):
     x0 = (i % 2) * Wd // 2; y0 = (i // 2) * Hd // 2
-    p = il.crop((x0 + 40, y0 + 40, x0 + Wd // 2 - 40, y0 + Hd // 2 - 40)).resize((84, 150), Image.LANCZOS).quantize(colors=48, dither=Image.NONE).convert('RGBA')
+    p = il.crop((x0 + 40, y0 + 40, x0 + Wd // 2 - 40, y0 + Hd // 2 - 40)).resize((84 * K, 150 * K), Image.LANCZOS).convert('RGBA')
     S[n] = p
 for k2, v in S.items(): v.save(OUT + k2 + '.png')
 print({k2: v.size for k2, v in S.items()})

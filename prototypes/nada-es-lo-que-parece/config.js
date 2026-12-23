@@ -2,6 +2,7 @@
 // Nada es lo que parece: every tuning value lives here (value, min, max, step).
 window.CONFIG = {
   seed: 7,
+  hitStop: { value: 0.06, min: 0, max: 0.2, step: 0.01 },
   // moving and fighting
   walkSpeed: { value: 66, min: 30, max: 120, step: 1 },
   talkRange: { value: 24, min: 10, max: 40, step: 1 },
@@ -70,10 +71,9 @@ window.CONFIG = {
   windowGlow: { value: 22, min: 0, max: 50, step: 1 },
   heroLight: { value: 44, min: 0, max: 100, step: 1 },
   lanternLight: { value: 80, min: 20, max: 160, step: 1 },
-  fogAlpha: { value: 0.08, min: 0, max: 0.4, step: 0.01 },
-  fogSpeed: { value: 4, min: 0, max: 20, step: 1 },
+  nightDark: { value: 0.6, min: 0.2, max: 0.9, step: 0.02 },
   vignette: { value: 0.35, min: 0, max: 1, step: 0.05 },
-  actorPop: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  actorPop: { value: 0.6, min: 0, max: 1, step: 0.05 },
   revealRadius: { value: 80, min: 20, max: 200, step: 4 },
   volume: { value: 0.35, min: 0, max: 1, step: 0.05 },
 };

@@ -20,8 +20,8 @@ const BLD = { // windows, chimneys and fires on each building image
   ruin: { win: [], smoke: [] },
 };
 function building(z, kind, x, y, flip) {
-  const im = IMG[kind]; put(z, kind, x, y, [im.width - 12, 26], { flip });
-  const pt = (sx, sy) => [flip ? x - im.width / 2 + im.width - sx : x - im.width / 2 + sx, y - im.height + sy];
+  const [iw, ih] = isize(kind); put(z, kind, x, y, [iw - 12, 26], { flip });
+  const pt = (sx, sy) => [flip ? x - iw / 2 + iw - sx : x - iw / 2 + sx, y - ih + sy];
   for (const w of BLD[kind].win) z.wins.push(pt(...w));
   for (const s of BLD[kind].smoke) z.smokes.push(pt(...s));
   for (const f of BLD[kind].fire || []) z.fires.push(pt(...f));
@@ -54,7 +54,7 @@ function surface(g, tw, th, test, paint, r) {
     }
   }
 }
-const cobble = (g, x, y, tx, ty) => g.drawImage(IMG.cobble, (tx % 2) * T, (ty % 2) * T, T, T, x, y, T, T);
+const cobble = (g, x, y, tx, ty) => g.drawImage(IMG.cobble, (tx % 2) * T * ART, (ty % 2) * T * ART, T * ART, T * ART, x, y, T, T);
 function dirt(r) { return (g, x, y) => { g.fillStyle = '#8a6a44'; g.fillRect(x, y, T, T); for (let i = 0; i < 10; i++) { g.fillStyle = ['#7a5c3a', '#9a7a52', '#6e5234'][Math.floor(r() * 3)]; g.fillRect(x + Math.floor(r() * 15), y + Math.floor(r() * 15), 2, 1); } }; }
 function water(g, x, y) { g.fillStyle = '#2f5f86'; g.fillRect(x, y, T, T); g.fillStyle = '#3a72a0'; g.fillRect(x, y + 4, T, 2); g.fillRect(x + 3, y + 11, 9, 1); }
 function rockFloor(r) { return (g, x, y) => { g.fillStyle = '#3d3540'; g.fillRect(x, y, T, T); for (let i = 0; i < 8; i++) { g.fillStyle = ['#463e4a', '#352e38', '#4e4552'][Math.floor(r() * 3)]; g.fillRect(x + Math.floor(r() * 14), y + Math.floor(r() * 14), 3, 2); } g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(x, y, T, 1); }; }
@@ -234,7 +234,7 @@ function buildMina() {
 // ---- Boss rooms (one screen each) ---------------------------------------------------------------------
 function buildCripta() {
   const z = newZone('cripta', 'Cripta de la Reina', 27, 15, { arena: true, dark: 0.42, bounds: { x0: 20, x1: W - 20, y0: 70, y1: H - 14 } });
-  z.floorFx = (t) => runeCircle(213, 150, 72, 44, t, P.bosses.reina ? 0.2 : 1);
+  z.floorFx = (t) => { runeCircle(213, 150, 72, 44, t, P.bosses.reina ? 0.2 : 1); const e = fxLoop('runes', 'runes', 213, 168, { px: 2, palette: ['#0c1030', '#1a2460', '#2a3c9a', '#3a64d0', '#5a9cf0', '#8cd0ff', '#c8eeff', '#ffffff'] }); if (e) { e.alpha = P.bosses.reina ? 0.35 : 1; e.glow = P.bosses.reina ? 0.3 : 1; fxDraw(e); } };
   z.airFx = (t) => lightShaft(213, 60, H, 30, t);
   z.groundFn = (g, r) => {
     g.fillStyle = '#16152a'; g.fillRect(0, 0, W, H);
@@ -293,7 +293,7 @@ function buildEspejo() {
 const BUILD = { plaza: buildPlaza, bosque: buildBosque, mina: buildMina, cripta: buildCripta, claro: buildClaro, espejo: buildEspejo };
 function makeZone(id) {
   const z = BUILD[id]();
-  if (!groundCache[id]) { const c = document.createElement('canvas'); c.width = z.w; c.height = z.h; z.groundFn(c.getContext('2d'), makeRng(77 + id.length)); groundCache[id] = c; }
+  if (!groundCache[id]) groundCache[id] = fineGround(z, id);
   z.ground = groundCache[id];
   buildMapPicture(z);
   z.cw = Math.ceil(z.w / 8); z.ch = Math.ceil(z.h / 8);
@@ -303,17 +303,34 @@ function makeZone(id) {
 }
 function syncFog() { if (Z && Z.fog) { let s = ''; for (let i = 0; i < Z.fog.length; i++) s += String.fromCharCode(48 + Z.fog[i]); P.maps[Z.id] = s; } }
 
+/**
+ * The ground is drawn ART times finer than the world: the zone's own painter works in world units on a
+ * scaled canvas, then a fine pass breaks every big block into small pixels (grain, and blades on grass)
+ * so the floor has the same pixel size as the characters standing on it.
+ */
+function fineGround(z, id) {
+  const c = document.createElement('canvas'); c.width = z.w * ART; c.height = z.h * ART; const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false; g.scale(ART, ART); z.groundFn(g, makeRng(77 + id.length));
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data, r = makeRng(991 + id.length), cw = c.width, n = cw * c.height;
+  for (let i = 0; i < n; i++) { const k = r(); if (k > 0.34) continue; const f = k < 0.17 ? 0.9 : 1.09, j = i * 4; a[j] *= f; a[j + 1] *= f; a[j + 2] *= f; }
+  if (z.outdoor) for (let i = 0; i < n / 40; i++) {
+    const p = Math.floor(r() * n), j = p * 4, R = a[j], G = a[j + 1], B = a[j + 2]; if (!(G > R + 8 && G > B + 8)) continue;
+    const len = 2 + Math.floor(r() * 3), lit = r() < 0.5 ? 1.25 : 0.72;
+    for (let y = 0; y < len; y++) { const q = (p - y * cw) * 4; if (q < 0) break; a[q] = R * lit; a[q + 1] = G * lit; a[q + 2] = B * lit; }
+  }
+  g.putImageData(d, 0, 0); return c;
+}
 /** A picture of the zone for the map: ground plus houses, trees, rocks and brambles (no people, no secrets). */
 const mapCache = {};
 function buildMapPicture(z) {
   const c = document.createElement('canvas'); c.width = z.w; c.height = z.h; const g = c.getContext('2d');
-  g.drawImage(z.ground, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(z.ground, 0, 0, z.w, z.h);
   const props = [...z.props].sort((a, b) => a.y - b.y);
   for (const p of props) {
     if (p.bramble) { g.fillStyle = '#2e4a1c'; g.beginPath(); g.ellipse(p.x, p.y - 6, 9, 7, 0, 0, 6.29); g.fill(); g.fillStyle = '#7a2a2a'; g.fillRect(p.x - 1, p.y - 8, 2, 2); continue; }
     const im = IMG[p.img]; if (!im || !im.width) continue;
-    const dx = Math.round(p.x - im.width / 2), dy = Math.round(p.y - im.height);
-    if (p.flip) { g.save(); g.translate(dx + im.width, dy); g.scale(-1, 1); g.drawImage(im, 0, 0); g.restore(); } else g.drawImage(im, dx, dy);
+    const [iw, ih] = isize(p.img), dx = Math.round(p.x - iw / 2), dy = Math.round(p.y - ih);
+    if (p.flip) { g.save(); g.translate(dx + iw, dy); g.scale(-1, 1); g.drawImage(im, 0, 0, iw, ih); g.restore(); } else g.drawImage(im, dx, dy, iw, ih);
   }
   for (const il of z.illusions) if (il.wall) { g.fillStyle = '#2a2230'; g.fillRect(il.x - 8, il.y - 16, 16, 16); }
   mapCache[z.id] = c;

@@ -24,7 +24,9 @@ window.human = (() => {
   let lastSwing = 0, t = 0;
   /** One step of play. target: {x,y} to approach (or null), foe: something to hit (or null). */
   function step(target, foe) {
-    t += 1 / 60; const h = G.S.hero;
+    const h = G.S.hero;
+    if (G.S.freeze > 0) { G.step(1); return; }   // a hit-stop is frozen time for a person too
+    t += 1 / 60;
     if (G.S.talk) { G.tap('Enter'); G.step(1); return; }
     let dodged = false;
     for (const th of threats()) {

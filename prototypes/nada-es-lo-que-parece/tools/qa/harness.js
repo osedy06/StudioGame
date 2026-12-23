@@ -28,6 +28,7 @@ window.qa = (() => {
     while (steps < maxSteps) {
       const S = G.S; if (!S || G.Z.id !== zone || S.fallen) break;
       const h = S.hero; if (Math.hypot(h.x - tx, h.y - ty) < near) break;
+      if (S.freeze > 0) { G.step(1); continue; }   // hit-stop: frozen time
       if (S.talk) { G.tap('Enter'); G.step(1); steps++; continue; }
       if (steps % 40 === 0) { p = path(tx, ty); k = 0; }
       while (k < p.pts.length - 1 && Math.hypot(p.pts[k][0] - h.x, p.pts[k][1] - h.y) < 3) k++;

@@ -15,3 +15,13 @@ notes:
 evaluated_not_used:
   - pack: Ninja Adventure (Pixel-boy and AAA, CC0, https://pixel-boy.itch.io/ninja-adventure-asset-pack)
     why: good and free for commercial use, but its chibi look does not match Edu's art
+vendor:
+  - file: vendor/pixelfx.js
+    source: https://github.com/patch-gg/pixelfx (commit a84159688af3ca37a4be05a0d422b94451b2e24e)
+    license: MIT (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez); notices from NOTICE.md (Sprite Fusion, Hugo Duprez, MIT; Hollow Crown, rehan-remade, MIT)
+    what: core plus 13 effects, unmodified, bundled with tools/build_pixelfx.sh; the licence text is at the top of the file, so it travels inside the single HTML
+    not_included: gallery/fonts (Patch Pixel typeface, all rights reserved)
+    full_texts: vendor/pixelfx-LICENSE.txt, vendor/pixelfx-NOTICE.md
+art_detail_2026_12_23:
+  note: every sprite was cut again from Edu's sheets at 3x the old size (tools/cut.py and tools/cut2.py with ART=3) and keeps its own colours; the game draws them at ART=3 art pixels per world unit
+  atk_*.png: Edu's attack sheet in /mnt/project-files/arte/flow-3/ (ce2bc895), cut with tools/cut3.py; left side is the right side mirrored
