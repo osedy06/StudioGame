@@ -1,12 +1,12 @@
 class_name Heroe
 extends CharacterBody3D
-## El héroe: el dibujo de Edu de pie en el mundo 3D, con altura, sombra y luz de verdad.
+## El héroe: lo que se puede hacer con él. Cómo se ve y se mueve su cuerpo está en cuerpo_heroe.gd.
+## Bloquear y dash no se saben al principio: se aprenden explorando (Partida.sabe).
 
 signal corazones_cambiados(quedan: int)
 signal empieza_golpe
 signal caido
-
-const DIRECCIONES := ["frente", "izquierda", "derecha", "espalda"]
+signal bloqueado
 
 @export var ajustes: AjustesHeroe
 
@@ -15,12 +15,13 @@ var rumbo := PI                 ## hacia dónde mira (0 = hacia la cámara)
 var vivo := true
 var control := {}               ## las pruebas automáticas mandan aquí; vacío = teclado o mando
 
+var corriendo := false
+var bloqueando := false
+var guardia := 1.0              ## aguante del bloqueo; a cero, se abre
+var derribado := 0.0            ## segundos en el suelo tras un golpe fuerte
 var esquivando := 0.0
 var aturdido := 0.0
 var invulnerable := 0.0
-var _dir := 3
-var _paso := 0.0
-var _ultimo_paso := 0
 var _golpe := {}                ## vacío si no está atacando
 var _combo := 0
 var _encadena := 0.0
@@ -31,16 +32,15 @@ var _perfecta := false
 var _fantasma := 0.0
 var _empujon := Vector3.ZERO
 var _rojo := 0.0
-var _muerto := 0.0
 var _moviendo := false
 var _y_visible := 0.0
 var _inicio: Transform3D
 var _t := 0.0
-var _cuadros := {}
-var _cuadro := ""
+var _bloquea_desde := 0.0
 
-@onready var _dibujo: MeshInstance3D = $Dibujo
-@onready var _silueta: MeshInstance3D = $Silueta
+@onready var cuerpo: CuerpoHeroe = $Cuerpo
+@onready var _piel: ShaderMaterial = cuerpo.malla.material_override
+@onready var _tela: ShaderMaterial = cuerpo.capa.piel
 
 
 func _ready() -> void:
@@ -51,41 +51,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(50)
 	_inicio = global_transform
 	corazones = ajustes.corazones
-	_cargar_cuadros()
-	_poner_cuadro("quieto")
 	_y_visible = global_position.y
-
-
-func _cargar_cuadros() -> void:
-	var nombres := ["quieto"]
-	for d: String in DIRECCIONES:
-		for i in 4:
-			nombres.append("andar_%s_%d" % [d, i])
-			nombres.append("ataque_%s_%d" % [d, i])
-	for n: String in nombres:
-		var t: Texture2D = load("res://arte/heroe/%s.png" % n)
-		# En los ataques la espada descentra el dibujo: el centro son los pies.
-		var centro := 0.5
-		if n.begins_with("ataque"):
-			var img := t.get_image()
-			var suma := 0.0
-			var cuantos := 0
-			for y in range(int(img.get_height() * 0.82), img.get_height()):
-				for x in img.get_width():
-					if img.get_pixel(x, y).a > 0.5:
-						suma += x
-						cuantos += 1
-			centro = suma / maxi(1, cuantos) / img.get_width()
-		_cuadros[n] = {"dibujo": t, "relieve": load("res://arte/heroe/%s_relieve.png" % n), "tam": t.get_size(), "centro": centro}
-
-
-func _poner_cuadro(n: String) -> void:
-	if n == _cuadro:
-		return
-	_cuadro = n
-	_dibujo.material_override.set_shader_parameter(&"dibujo", _cuadros[n].dibujo)
-	_dibujo.material_override.set_shader_parameter(&"relieve", _cuadros[n].relieve)
-	_silueta.material_override.set_shader_parameter(&"dibujo", _cuadros[n].dibujo)
 
 
 func reponer() -> void:
@@ -94,15 +60,49 @@ func reponer() -> void:
 	corazones = ajustes.corazones
 	vivo = true
 	rumbo = PI
-	_dir = 3
 	_golpe = {}
 	esquivando = 0.0
 	aturdido = 0.0
 	invulnerable = 0.0
-	_muerto = 0.0
+	derribado = 0.0
+	bloqueando = false
+	guardia = 1.0
 	_empujon = Vector3.ZERO
 	_y_visible = global_position.y
 	corazones_cambiados.emit(corazones)
+
+
+## Lo pone en otro sitio (al cambiar de zona) sin que la capa ni la cámara den un tirón.
+func colocar(donde: Transform3D) -> void:
+	global_position = donde.origin
+	rumbo = donde.basis.get_euler().y
+	velocity = Vector3.ZERO
+	_y_visible = donde.origin.y
+	cuerpo.capa.recolocar()
+
+
+func andando() -> bool:
+	return _moviendo
+
+
+## Al cubrirse puede retroceder sin dar la espalda.
+func andar_atras() -> bool:
+	return bloqueando and Vector3(velocity.x, 0, velocity.z).dot(adelante()) < -0.1
+
+
+## Punto del golpe, de 0 a 1; -1 si no está atacando.
+func golpe_k() -> float:
+	return -1.0 if _golpe.is_empty() else clampf(_golpe.t / ajustes.golpe_tiempo, 0, 1)
+
+
+func combo() -> int:
+	return _combo
+
+
+## El pie toca el suelo.
+func pisa(donde: Vector3) -> void:
+	Sonido.tocar("paso", 0.5 if corriendo else 0.3)
+	Efectos.polvo(donde, 2 if corriendo else 1, 0.15, 0.3 if corriendo else 0.2, 0.6)
 
 
 func adelante() -> Vector3:
@@ -114,11 +114,12 @@ func _leer() -> Dictionary:
 		var c := control.duplicate()
 		control.golpe = false
 		control.esquiva = false
-		return c
+		return c.merged({"corre": true, "bloquea": false})
 	if Juego.modo != Juego.Modo.JUGANDO:
-		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false}
+		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "corre": false, "bloquea": false}
 	return {"mueve": Input.get_vector("izquierda", "derecha", "arriba", "abajo"),
-		"golpe": Input.is_action_just_pressed("atacar"), "esquiva": Input.is_action_just_pressed("esquivar")}
+		"golpe": Input.is_action_just_pressed("atacar"), "esquiva": Input.is_action_just_pressed("esquivar"),
+		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear")}
 
 
 func _physics_process(delta: float) -> void:
@@ -129,20 +130,26 @@ func _physics_process(delta: float) -> void:
 	_encadena -= delta
 	var orden := _leer()
 	var mueve: Vector2 = orden.mueve.limit_length(1.0)
+	derribado -= delta
 	if not vivo:
-		_muerto += delta
 		mueve = Vector2.ZERO
 	var quiere := Basis(Vector3.UP, Juego.giro) * Vector3(mueve.x, 0, mueve.y)
-	var ocupado := esquivando > 0.0 or aturdido > 0.0 or not vivo
+	var ocupado := esquivando > 0.0 or aturdido > 0.0 or derribado > 0.0 or not vivo
 	_quiere_esquiva = 0.18 if orden.esquiva else _quiere_esquiva - delta
 	_quiere_golpe = 0.2 if orden.golpe else _quiere_golpe - delta
-	if _quiere_esquiva > 0.0 and not ocupado and _espera_esquiva <= 0.0:
+	var cubre: bool = orden.bloquea and not ocupado and _golpe.is_empty() and guardia > 0.0 and Partida.sabe(&"bloquear")
+	if cubre and not bloqueando:
+		_bloquea_desde = _t
+	bloqueando = cubre
+	guardia = minf(1.0, guardia + delta * ajustes.guardia_vuelve) if not bloqueando else guardia
+	corriendo = orden.corre and not bloqueando
+	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0:
 		_esquivar(quiere)
 	elif _quiere_golpe > 0.0 and not ocupado and (_golpe.is_empty() or _golpe.t > ajustes.golpe_tiempo * 0.8):
 		_quiere_golpe = 0.0
 		_atacar(atan2(quiere.x, quiere.z) if quiere.length() > 0.1 else rumbo)
 
-	var plano := quiere * ajustes.velocidad
+	var plano := quiere * (ajustes.velocidad_correr if corriendo else ajustes.velocidad_bloqueo if bloqueando else ajustes.velocidad)
 	_moviendo = quiere.length() > 0.1 and not ocupado and _golpe.is_empty()
 	if esquivando > 0.0:
 		esquivando -= delta
@@ -150,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		_fantasma -= delta
 		if _fantasma <= 0.0:
 			_fantasma = 0.045
-			Efectos.fantasma(_dibujo.mesh, _marco_fantasma(), _cuadros[_cuadro].dibujo)
+			Efectos.fantasma(cuerpo.foto(), cuerpo.global_transform)
 	elif not _golpe.is_empty():
 		_golpe.t += delta
 		plano = adelante() * (ajustes.golpe_avance if _golpe.t < 0.16 else 0.5)
@@ -161,15 +168,15 @@ func _physics_process(delta: float) -> void:
 			_golpe = {}
 			_encadena = ajustes.golpe_encadenar
 	elif _moviendo:
-		rumbo = atan2(quiere.x, quiere.z)
-		_dir = _direccion(rumbo)
-		_paso += delta * ajustes.velocidad * 1.75 * quiere.length()
-		if int(_paso / 2.0) != _ultimo_paso:
-			_ultimo_paso = int(_paso / 2.0)
-			Sonido.tocar("paso", 0.35)
-			Efectos.polvo(global_position, 1, 0.15, 0.28, 0.6)
+		var hacia := atan2(quiere.x, quiere.z)
+		if bloqueando and is_instance_valid(Juego.criatura) and Juego.criatura.viva():
+			var d := Juego.criatura.global_position - global_position
+			hacia = atan2(d.x, d.z)
+		rumbo = lerp_angle(rumbo, hacia, 1.0 - exp(-ajustes.giro * delta))
 	if aturdido > 0.0:
 		plano = _empujon * aturdido * 3.0
+	elif derribado > 0.0:
+		plano = Vector3.ZERO
 	_mover(plano, delta)
 
 
@@ -177,6 +184,8 @@ func _mover(plano: Vector3, delta: float) -> void:
 	velocity = Vector3(plano.x, velocity.y, plano.z)
 	var en_suelo := is_on_floor()
 	velocity.y = maxf(velocity.y, 0.0) if en_suelo and velocity.y <= 0.0 else velocity.y - ajustes.gravedad * delta
+	if esquivando > 0.0 and not en_suelo:
+		velocity.y = maxf(velocity.y, 0.0) # el dash no pierde altura: cruza huecos
 	if en_suelo and plano.length() > 0.1:
 		_subir_escalon(plano, delta)
 	var caida := velocity.y
@@ -211,15 +220,6 @@ func _subir_escalon(plano: Vector3, delta: float) -> void:
 			global_position += Vector3.UP * (sube + 0.01) + plano.normalized() * 0.05
 
 
-func _direccion(r: float) -> int:
-	var a := angle_difference(Juego.giro, r)
-	var s := sin(a)
-	var c := cos(a)
-	if absf(s) > absf(c) * 0.9:
-		return 2 if s > 0.0 else 1
-	return 0 if c > 0.0 else 3
-
-
 func _esquivar(quiere: Vector3) -> void:
 	_quiere_esquiva = 0.0
 	_golpe = {}
@@ -227,7 +227,6 @@ func _esquivar(quiere: Vector3) -> void:
 	_espera_esquiva = ajustes.esquiva_espera
 	if quiere.length() > 0.1:
 		rumbo = atan2(quiere.x, quiere.z)
-	_dir = _direccion(rumbo)
 	invulnerable = maxf(invulnerable, ajustes.esquiva_invulnerable)
 	_perfecta = false
 	_fantasma = 0.0
@@ -242,7 +241,6 @@ func _atacar(hacia: float) -> void:
 		if Vector2(d.x, d.z).length() < 3.8 and absf(angle_difference(hacia, atan2(d.x, d.z))) < 1.0:
 			hacia = atan2(d.x, d.z)
 	rumbo = hacia
-	_dir = _direccion(rumbo)
 	_combo = (_combo + 1) % 3 if _encadena > 0.0 or not _golpe.is_empty() else 0
 	_golpe = {"t": 0.0, "hecho": false}
 	Sonido.tocar("espada")
@@ -340,10 +338,36 @@ func _golpear_criatura(f: Vector3, grande: bool) -> void:
 			Juego.acercar = 0.07 if grande else 0.03
 
 
-## Devuelve &"golpe", &"esquiva" (perfecta) o &"nada".
+## Para el golpe con la espada. Los golpes fuertes gastan toda la guardia.
+func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
+	var a_tiempo := _t - _bloquea_desde < ajustes.bloqueo_perfecto
+	if not a_tiempo:
+		guardia -= 1.0 if fuerza > 1.0 else ajustes.guardia_por_golpe
+	var d := ((global_position - desde) * Vector3(1, 0, 1)).normalized()
+	var donde := global_position + Vector3.UP * 1.1 - d * 0.6
+	invulnerable = 0.3
+	Efectos.chispas(donde, 40 if a_tiempo else 22, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 9.0, d)
+	Efectos.destello(donde, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 5.0, 0.25)
+	Sonido.tocar("bloqueo", 1.2)
+	Juego.congelar(0.08)
+	Juego.sacudir(0.3)
+	if guardia <= 0.0: # se le abre la guardia
+		bloqueando = false
+		aturdido = ajustes.aturdido * 2.0
+		_empujon = d * 7.0
+	elif not a_tiempo:
+		aturdido = 0.08
+		_empujon = d * 30.0
+	bloqueado.emit()
+	return &"bloqueo"
+
+
+## Devuelve &"golpe", &"bloqueo", &"esquiva" (perfecta) o &"nada".
 func recibir_golpe(desde: Vector3, fuerza := 1.0) -> StringName:
 	if not vivo or Juego.paseo or Juego.modo == Juego.Modo.FIN:
 		return &"nada"
+	if bloqueando and invulnerable <= 0.0 and adelante().dot(((desde - global_position) * Vector3(1, 0, 1)).normalized()) > 0.1:
+		return _parar_golpe(desde, fuerza)
 	if esquivando > 0.0 or invulnerable > 0.0:
 		if esquivando > 0.0 and not _perfecta:
 			_perfecta = true
@@ -361,7 +385,9 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0) -> StringName:
 	var d := (global_position - desde) * Vector3(1, 0, 1)
 	_empujon = d.normalized() * (15.0 if fuerza > 1.0 else 10.0)
 	if fuerza > 1.0:
-		velocity.y = 6.0
+		velocity.y = 4.0
+		derribado = ajustes.derribo
+		invulnerable += ajustes.derribo
 	Sonido.tocar("dano")
 	Juego.congelar(0.09)
 	Juego.sacudir(0.5)
@@ -387,48 +413,15 @@ func empujar(d: Vector3) -> void:
 	move_and_collide(d * Vector3(1, 0, 1))
 
 
-func _marco_fantasma() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, Juego.giro) * _dibujo.basis, _dibujo.global_position)
-
-
 func _process(delta: float) -> void:
-	var gira := 0.0
-	var estira := 1.0
-	var sube := 0.0
-	var d: String = DIRECCIONES[_dir]
-	if not _golpe.is_empty():
-		var k: float = _golpe.t / ajustes.golpe_tiempo
-		_poner_cuadro("ataque_%s_%d" % [d, 0 if k < 0.2 else 1 if k < 0.42 else 2 if k < 0.78 else 3])
-	elif _moviendo:
-		_poner_cuadro("andar_%s_%d" % [d, int(_paso) % 4])
-		sube = absf(sin(_paso * 1.57)) * 0.04
-	else:
-		_poner_cuadro("quieto" if _dir == 0 else "andar_%s_%d" % [d, 0 if _dir == 3 else 1])
-		estira = 1.0 + sin(_t * 3.0) * 0.008
-	var c: Dictionary = _cuadros[_cuadro]
-	var metros := ajustes.altura / 92.0
-	var tam := Vector2(c.tam.x * metros, c.tam.y * metros * 1.12)
-	var medio := tam.y / 2
-	if esquivando > 0.0:
-		var k := 1.0 - esquivando / ajustes.esquiva_tiempo
-		gira = -(-1.0 if _dir == 1 else 1.0) * k * TAU
-		sube = sin(k * PI) * 0.35 + medio * (1.0 - cos(gira))
-		estira = 0.82
-	elif not vivo:
-		gira = clampf(_muerto * 4.0, 0.0, 1.5)
-		sube = 0.12
-	elif aturdido > 0.0:
-		gira = 0.2 * (-1.0 if _empujon.x > 0.0 else 1.0)
 	_y_visible = lerpf(_y_visible, global_position.y, 1.0 - exp(-22.0 * delta)) if absf(_y_visible - global_position.y) < 0.6 else global_position.y
-	var de_lado := (0.5 - float(c.centro)) * tam.x
-	var plano: QuadMesh = _dibujo.mesh
-	plano.size = tam
-	plano.center_offset = Vector3(0, medio, 0)
-	for m: MeshInstance3D in [_dibujo, _silueta]:
-		m.basis = Basis(Vector3.BACK, gira) * Basis.from_scale(Vector3(1, estira, 1))
-		var ox := de_lado + (sin(gira) * medio if esquivando > 0.0 else 0.0)
-		m.global_position = Vector3(global_position.x, _y_visible + sube - 0.03, global_position.z) + Basis(Vector3.UP, Juego.giro) * Vector3(ox, 0, 0)
+	cuerpo.global_position = Vector3(global_position.x, _y_visible, global_position.z)
+	var gira := lerp_angle(cuerpo.rotation.y, rumbo, 1.0 - exp(-28.0 * delta))
+	cuerpo.rotation = Vector3(0, gira, 0)
+	cuerpo.animar(delta, self)
 	_rojo = maxf(0.0, _rojo - delta)
-	_dibujo.material_override.set_shader_parameter(&"golpe", _rojo * 2.5)
-	_dibujo.visible = not (invulnerable > 0.0 and esquivando <= 0.0 and vivo and int(_t * 14.0) % 2 == 1)
+	_piel.set_shader_parameter(&"golpe", _rojo * 2.5)
+	_tela.set_shader_parameter(&"golpe", _rojo * 2.5)
+	cuerpo.visible = not (invulnerable > 0.0 and esquivando <= 0.0 and derribado <= 0.0 and vivo and corazones < ajustes.corazones and int(_t * 14.0) % 2 == 1)
+	cuerpo.capa.visible = cuerpo.visible
 	$Luz.global_position = global_position + Basis(Vector3.UP, Juego.giro) * Vector3(0, 1.7, 1.2)

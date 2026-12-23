@@ -3,10 +3,12 @@ extends Node
 ## Se guarda en la carpeta de datos del jugador (user://partida.json).
 
 signal edificio_cambiado(id: StringName, estado: int)
+signal habilidad_aprendida(id: StringName)
 
 const RUTA := "user://partida.json"
 
 var edificios := {}
+var habilidades := {}
 
 
 func _ready() -> void:
@@ -23,10 +25,22 @@ func poner_estado_edificio(id: StringName, estado: int) -> void:
 	guardar()
 
 
+func sabe(id: StringName) -> bool:
+	return habilidades.has(String(id))
+
+
+func aprender(id: StringName) -> void:
+	if sabe(id):
+		return
+	habilidades[String(id)] = true
+	habilidad_aprendida.emit(id)
+	guardar()
+
+
 func guardar() -> void:
 	var f := FileAccess.open(RUTA, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"version": 1, "edificios": edificios}))
+		f.store_string(JSON.stringify({"version": 1, "edificios": edificios, "habilidades": habilidades}))
 
 
 func cargar() -> void:
@@ -35,3 +49,5 @@ func cargar() -> void:
 	var datos: Variant = JSON.parse_string(FileAccess.get_file_as_string(RUTA))
 	if datos is Dictionary and datos.get("edificios") is Dictionary:
 		edificios = datos.edificios
+	if datos is Dictionary and datos.get("habilidades") is Dictionary:
+		habilidades = datos.habilidades
