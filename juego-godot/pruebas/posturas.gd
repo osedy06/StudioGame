@@ -2,7 +2,7 @@ extends Node3D
 ## Enseña al héroe solo, en varias posturas, para revisar el modelo. Uso:
 ## godot --path juego-godot res://pruebas/posturas.tscn -- salida.png
 
-const LISTA := ["frente", "lado", "espalda", "tres", "andar", "correr", "golpe0", "golpe2", "bloqueo", "dash", "dolor", "tendido"]
+const LISTA := ["frente", "lado", "espalda", "tres", "andar", "correr", "levanta1", "levanta2", "bloqueo", "dash", "dolor", "tendido"]
 
 
 func _ready() -> void:
@@ -37,6 +37,8 @@ func _ready() -> void:
 		match LISTA[i]:
 			"andar": p = c._marcha(0.0)
 			"correr": p = c._marcha(1.0)
+			"levanta1": p = c._levantarse(0.3)
+			"levanta2": p = c._levantarse(0.6)
 			"golpe0": p = c._ataque(0, 0.4)
 			"golpe2": p = c._ataque(2, 0.1)
 			"bloqueo": p = c._guardia(p, 0.0)

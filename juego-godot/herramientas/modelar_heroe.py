@@ -70,7 +70,7 @@ def partes(p):
     out.append(('piel', cara))
     pelo = smin(eli(p, (0, 1.745, -.018), (.128, .120, .132)), eli(p, (0, 1.665, -.05), (.115, .100, .100)), .04)
     pelo = np.maximum(pelo, -np.maximum(eli(p, (0, 1.63, .125), (.108, .118, .125)), -(z - .015)))
-    for a, b, r in MECHONES: pelo = smin(pelo, cap(p, a, b, r * 1.12, .003), .034)
+    for a, b, r in MECHONES: pelo = smin(pelo, cap(p, a, b, r * 1.12, .008), .034)
     for a, b, r, r2 in COLETA: pelo = smin(pelo, cap(p, a, b, r, r2), .025)
     out.append(('pelo', pelo))
     out.append(('capa', np.hypot(np.hypot(x, y - 1.648) - .036, z + .165) - .014))              # cinta de la coleta
@@ -115,7 +115,7 @@ def partes(p):
     # hombrera izquierda: tres láminas de acero y una roja debajo
     for k, (cx, cy, R, mat) in enumerate(((.205, 1.425, .098, 'hierro'), (.255, 1.415, .094, 'hierro'), (.305, 1.405, .088, 'hierro'), (.350, 1.398, .078, 'capa'))):
         c = p - np.array([cx, cy, 0]); l = np.linalg.norm(c / np.array([1, 1, 1.05]), axis=-1)
-        lam = np.maximum(np.abs(l - R) - .007, np.maximum(-c[..., 1] - .012 + .25 * np.abs(c[..., 2]), np.abs(c[..., 0] - .012) - .042))
+        lam = np.maximum(np.abs(l - R) - .0105, np.maximum(-c[..., 1] - .012 + .25 * np.abs(c[..., 2]), np.abs(c[..., 0] - .012) - .042))
         out.append((mat, lam))
     # piernas
     out.append(('pantalon', smin(cap(m, (.092, .95, 0), (.100, .52, .010), .088, .063), eli(p, (0, .97, 0), (.140, .085, .098)), .04)))
@@ -242,8 +242,8 @@ def pesos(P, metal):
 
 f = lambda p: np.min(np.stack([d for _, d in partes(p)]), 0)
 fe = lambda p: np.min(np.stack([d for _, d in espada(p)]), 0)
-P, N, T = redes(f, LO, HI, .0105)
-Pe, Ne, Te = redes(fe, np.array([-.835, .44, -.19]), np.array([-.735, 1.64, .19]), .0062)
+P, N, T = redes(f, LO, HI, .0145)
+Pe, Ne, Te = redes(fe, np.array([-.835, .44, -.19]), np.array([-.735, 1.64, .19]), .0085)
 metal = np.r_[np.zeros(len(P), bool), np.ones(len(Pe), bool)]
 T = np.r_[T, Te + len(P)]; P = np.r_[P, Pe]; N = np.r_[N, Ne]
 W = pesos(P, metal)
