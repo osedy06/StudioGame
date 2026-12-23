@@ -1,0 +1,10 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Every image in assets/flow/ is Edu's own art, made by him in Google Flow (Dec 2026).
+# Source sheets: /mnt/project-files/arte/flow/ (JPG on magenta). Cut out, shrunk to one pixel
+# size and put on one shared 56-colour palette by a script (cut.py, kept in the brief).
+source: Edu (project owner), generated with Google Flow
+files: assets/flow/*.png
+critter.png: the costume hole is patched with cloth from the same image while it pretends; critter_reveal.png is the original
+evaluated_not_used:
+  - pack: Ninja Adventure (Pixel-boy and AAA, CC0, https://pixel-boy.itch.io/ninja-adventure-asset-pack)
+    why: good and free for commercial use, but its chibi look does not match Edu's art

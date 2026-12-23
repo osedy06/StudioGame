@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Nada es lo que parece: Plaza de Robleda, art test.
+     Characters, buildings and objects are Edu's own images (made in Google Flow), cut out,
+     shrunk to one pixel size and put on one shared palette. Grass, light, mist, smoke,
+     fireflies and every effect are drawn in code. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nada es lo que parece · Plaza de Robleda</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0a12; overflow: hidden; }
+  canvas { display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    image-rendering: pixelated; image-rendering: crisp-edges; }
+</style>
+<script src="config.js"></script>
+<script src="assets.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// ---- Setup ------------------------------------------------------------------------------------
+const W = 426, H = 240, T = 16, TW = 44, TH = 32, MW = TW * T, MH = TH * T, STEP = 1 / 60;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+canvas.width = W; canvas.height = H; ctx.imageSmoothingEnabled = false;
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => (CONFIG[k] && typeof CONFIG[k] === 'object' ? CONFIG[k].value : CONFIG[k]) });
+function fit() { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); canvas.style.width = W * s + 'px'; canvas.style.height = H * s + 'px'; }
+addEventListener('resize', fit); fit();
+/** Seeded random: the same seed always builds the same plaza. */
+function makeRng(s) { return () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+let rng = makeRng(Number(params.get('seed')) || CONFIG.seed);
+
+// ---- Images -----------------------------------------------------------------------------------
+const IMG = {}; let loading = 0;
+for (const [k, src] of Object.entries(window.ASSETS || {})) { loading++; const im = new Image(); im.onload = () => loading--; im.onerror = () => loading--; im.src = src; IMG[k] = im; }
+
+// ---- Ground: cobbles for the square and roads, grass drawn in code ------------------------------
+const paved = []; for (let y = 0; y < TH; y++) paved.push(new Array(TW).fill(false));
+function pave(x0, y0, x1, y1) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) paved[y][x] = true; }
+pave(12, 11, 31, 21); pave(20, 0, 23, 10); pave(20, 22, 23, TH - 1); pave(0, 15, 11, 17); pave(32, 15, TW - 1, 17);
+const isPaved = (x, y) => paved[Math.max(0, Math.min(TH - 1, y))][Math.max(0, Math.min(TW - 1, x))];
+
+// ---- What stands on the map (x,y is the foot point; solid is a box at the foot) ---------------
+const props = [], solids = [];
+function put(img, x, y, solid, extra) { props.push({ img, x, y, ...extra }); if (solid) solids.push({ x: x - solid[0] / 2, y: y - solid[1], w: solid[0], h: solid[1] }); }
+const B = { // where the windows, chimneys and fires are on each building image
+  tavern: { win: [[43, 46], [85, 46], [31, 70], [59, 70], [86, 70]], smoke: [] },
+  cottage: { win: [[54, 50], [18, 52]], smoke: [[67, 4]] },
+  smithy: { win: [], smoke: [[29, 2]], fire: [[36, 57]] },
+  ruin: { win: [], smoke: [] },
+};
+const buildings = [];
+function building(kind, x, y, flip) {
+  const im = IMG[kind] || { width: 96, height: 72 };
+  put(kind, x, y, [im.width - 12, 26], { flip });
+  buildings.push({ kind, x, y, flip });
+}
+const LAMPS = [[12 * T + 6, 11 * T + 6], [31 * T + 10, 11 * T + 6], [12 * T + 6, 21 * T + 14], [31 * T + 10, 21 * T + 14], [19 * T + 8, 5 * T], [24 * T + 8, 27 * T], [6 * T, 15 * T - 2], [39 * T, 15 * T - 2]];
+const WELL = { x: 22 * T, y: 16 * T + 8 };
+const NPCS = [
+  { id: 'marta', name: 'Marta, la tabernera', img: 'v_woman', home: [15 * T, 12 * T + 4], wander: 8 },
+  { id: 'bruno', name: 'Bruno, el herrero', img: 'v_smith', home: [36 * T + 4, 17 * T + 12], wander: 6 },
+  { id: 'tobias', name: 'Tobías, el anciano', img: 'v_oldbroom', home: [19 * T, 18 * T + 8], wander: 14, sweeps: true },
+  { id: 'nico', name: 'Nico, el pescador', img: 'v_fisher', home: [27 * T, 20 * T], wander: 10 },
+  { id: 'lia', name: 'Lía', img: 'v_girl', home: [25 * T, 14 * T], wander: 26, quick: true },
+  { id: 'emi', name: 'Emi, el aprendiz', img: 'v_young', home: [33 * T, 19 * T + 4], wander: 10 },
+  { id: 'capa', name: '¿...?', img: 'v_hood', home: [10 * T + 4, 24 * T + 4], wander: 3 },
+];
+function layout() {
+  props.length = 0; solids.length = 0; buildings.length = 0;
+  building('tavern', 17 * T, 11 * T - 2);
+  building('cottage', 27 * T, 11 * T - 2);
+  building('cottage', 6 * T, 13 * T + 8, true);
+  building('smithy', 37 * T, 15 * T - 2);
+  building('ruin', 8 * T, 27 * T);
+  building('cottage', 34 * T, 27 * T);
+  put('well', WELL.x, WELL.y, [30, 14]);
+  put('stall', 14 * T + 4, 15 * T + 2, [38, 12]); put('crate', 16 * T + 4, 15 * T + 2, [10, 6]); put('barrel', 12 * T + 14, 14 * T + 4, [10, 6]);
+  put('stall', 29 * T, 20 * T, [38, 12]); put('barrel', 30 * T + 14, 20 * T, [10, 6]); put('crate', 31 * T + 2, 20 * T + 2, [10, 6]); put('crate', 27 * T + 6, 20 * T + 4, [10, 6]);
+  put('bench', 18 * T, 21 * T + 4, [22, 6]); put('bench', 26 * T, 13 * T, [22, 6]);
+  put('barrel', 23 * T + 4, 11 * T + 4, [10, 6]); put('barrel', 24 * T, 11 * T + 8, [10, 6]); put('crate', 32 * T + 4, 17 * T + 4, [10, 6]);
+  put('sign', 23 * T + 12, 25 * T, [6, 4]); put('chest', 11 * T + 8, 28 * T, [12, 6]); put('campfire', 22 * T, 30 * T + 4);
+  for (const [x, y] of LAMPS) put('lamp', x, y, [6, 4]);
+  const trees = [[2, 4], [6, 2], [12, 3], [15, 5], [29, 4], [33, 3], [38, 5], [42, 9], [2, 10], [3, 21], [2, 30], [6, 31], [15, 28], [17, 31], [27, 30], [29, 26], [39, 31], [42, 22], [42, 29], [41, 12]];
+  for (const [tx, ty] of trees) put('tree', tx * T + 8, ty * T + 12, [12, 6]);
+  const r = makeRng(42);
+  for (let i = 0; i < 110; i++) {
+    const tx = Math.floor(r() * TW), ty = Math.floor(r() * TH);
+    if (isPaved(tx, ty) || isPaved(tx - 1, ty) || isPaved(tx + 1, ty)) continue;
+    const k = ['bush', 'flowers', 'flowers', 'rocks', 'mushrooms', 'stump', 'bush', 'flowers'][Math.floor(r() * 8)];
+    const x = tx * T + 8, y = ty * T + 14;
+    if (solids.some(s => x > s.x - 6 && x < s.x + s.w + 6 && y > s.y - 6 && y < s.y + s.h + 14)) continue;
+    put(k, x, y, k === 'bush' || k === 'rocks' || k === 'stump' ? [12, 5] : null);
+  }
+}
+
+// ---- State --------------------------------------------------------------------------------------
+const MOTIVES = [
+  { s: 'Busco a alguien que perdí.', line: 'Dicen que vienes buscando a alguien. Aquí nadie se pierde... del todo.' },
+  { s: 'Huyo de algo que hice.', line: 'Corren rumores de que huyes de algo. En Robleda todos huimos de algo.' },
+  { s: 'Quiero oro y fama.', line: '¿Oro y fama? La cripta del sur guarda las dos cosas. Y algo más.' },
+  { s: 'Soñé con este pueblo.', line: 'Soñaste con Robleda, ¿verdad? No eres el primero. Ni el último.' },
+];
+let scene = 'title', state, events = [];
+const keys = {}, justPressed = {}, typed = [];
+addEventListener('keydown', e => {
+  if (!keys[e.code]) justPressed[e.code] = true; keys[e.code] = true;
+  if (e.key.length === 1) typed.push(e.key);
+  if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Backspace') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+const pressed = k => justPressed[k];
+function savedName() { try { return localStorage.getItem('nada-nombre') || ''; } catch (e) { return ''; } }
+function reset() {
+  rng = makeRng(Number(params.get('seed')) || CONFIG.seed);
+  layout();
+  state = { t: 0, time: Number(params.get('time') ?? tune.timeOfDay), talk: null, near: null, notice: null, name: savedName(), motive: 0, pick: 0,
+    hero: { x: 22 * T, y: 23 * T, dir: 3, walkT: 0, moving: false },
+    npcs: NPCS.map(n => ({ ...n, x: n.home[0], y: n.home[1], flip: false, walkT: 0, goal: null, wait: 1 + rng() * 3, talked: 0 })),
+    critter: { x: 36 * T, y: 23 * T, state: 'still', t: 0, shake: 0 },
+    queen: { x: 22 * T, y: 29 * T, a: 0, seen: false },
+    flies: Array.from({ length: 80 }, () => ({ x: rng() * MW, y: rng() * MH, p: rng() * 6.28, s: 0.5 + rng() })),
+    leaves: [], smoke: [], cam: { x: 0, y: 0 } };
+}
+
+// ---- Dialogue -----------------------------------------------------------------------------------
+function linesFor(n) {
+  const nm = state.name || 'forastero', mv = MOTIVES[state.motive];
+  const L = {
+    marta: [[`¡Tú debes de ser ${nm}! Las noticias vuelan en El Jarro Torcido.`, mv.line], ['Esta noche hay estofado. Y rumores, si pagas la ronda.']],
+    bruno: [['Hmpf. Si se te rompe la espada, ya sabes dónde está la forja.'], ['El hierro no miente. La gente, sí.']],
+    tobias: [[`${nm}... buen nombre para grabarlo en una lápida. Es broma, muchacho.`, 'Este pozo lleva aquí más años que yo. Nada es lo que parece en Robleda.'], ['Barro, hojas, secretos. Todo se barre, menos lo último.']],
+    nico: [['En el río no pica nada desde que la Reina despertó. Los peces también le tienen miedo.']],
+    lia: [['¿Has visto al monstruo del prado? ¡Yo creo que es pequeñito por dentro!'], ['¡No se lo digas a mi madre!']],
+    emi: [['Bruno dice que algún día me dejará tocar el yunque. Algún día.']],
+    capa: [['...'], ['No todos los que se esconden son malos. Ni todos los que sonríen, buenos.']],
+  }[n.id];
+  return L[Math.min(n.talked, L.length - 1)];
+}
+function say(name, img, lines, focus) { state.talk = { name, img, lines, i: 0, t: 0, focus: focus || 0 }; }
+
+// ---- Movement -----------------------------------------------------------------------------------
+function blocked(x, y) {
+  if (x < 6 || y < 12 || x > MW - 6 || y > MH - 4) return true;
+  for (const s of solids) if (x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h) return true;
+  return false;
+}
+function moveBy(e, dx, dy) { if (!blocked(e.x + dx, e.y)) e.x += dx; if (!blocked(e.x, e.y + dy)) e.y += dy; }
+function walkTo(e, tx, ty, speed, dt) {
+  const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < 1.5) return true;
+  const ox = e.x, oy = e.y; moveBy(e, dx / d * speed * dt, dy / d * speed * dt);
+  if (Math.abs(dx) > 0.5) e.flip = dx < 0; e.walkT += dt;
+  return Math.hypot(e.x - ox, e.y - oy) < 0.01;
+}
+
+function updatePlay(dt) {
+  state.t += dt;
+  if (pressed('KeyT')) { state.time = (state.time + 1) % 3; events.push({ type: 'time', v: state.time }); }
+  const h = state.hero, cr = state.critter;
+  if (state.talk) {
+    if (pressed('KeyE') || pressed('Enter') || pressed('Space')) { const tk = state.talk, full = tk.lines[tk.i]; if (tk.t * 45 < full.length) tk.t = 99; else { tk.i++; tk.t = 0; if (tk.i >= tk.lines.length) state.talk = null; } }
+  } else {
+    const mx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), my = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+    h.moving = !!(mx || my);
+    if (h.moving) { const l = Math.hypot(mx, my), sp = tune.walkSpeed * (keys.ShiftLeft || keys.ShiftRight ? tune.runFactor : 1); moveBy(h, mx / l * sp * dt, my / l * sp * dt); h.walkT += dt * sp / tune.walkSpeed; h.dir = mx ? (mx < 0 ? 1 : 2) : (my < 0 ? 3 : 0); }
+    state.near = null; let best = tune.talkRange;
+    for (const n of state.npcs) { const d = Math.hypot(n.x - h.x, n.y - h.y); if (d < best) { best = d; state.near = n; } }
+    const dc = Math.hypot(cr.x - h.x, cr.y - h.y);
+    if (state.near && (pressed('KeyE') || pressed('Enter'))) {
+      const n = state.near; n.goal = null; n.wait = 5; n.flip = h.x < n.x;
+      say(n.name, n.img, linesFor(n)); n.talked++; events.push({ type: 'talk', who: n.id });
+    } else if ((cr.state === 'still' || cr.state === 'roar') && dc < 26 && (pressed('KeyE') || pressed('Space'))) {
+      cr.state = 'reveal'; cr.t = 0; events.push({ type: 'critter' });
+      say('Monstruo del prado', 'critter_reveal', ['¡¿Iiiik?! ¡No me hagas daño! ¡El disfraz era para que nadie me molestara!'], 0.5);
+    }
+  }
+  if (state.talk) state.talk.t += dt;
+  for (const n of state.npcs) {
+    if (state.talk && state.talk.name === n.name) continue;
+    const sp = n.quick ? 34 : 18;
+    if (n.goal) { if (walkTo(n, n.goal[0], n.goal[1], sp, dt)) { n.goal = null; n.wait = 2 + rng() * 4; } }
+    else if ((n.wait -= dt) <= 0) n.goal = [n.home[0] + (rng() - 0.5) * 2 * n.wander, n.home[1] + (rng() - 0.5) * n.wander];
+  }
+  // the meadow monster: puffs up when you come near, but never attacks
+  cr.t += dt; cr.shake = Math.max(0, cr.shake - dt);
+  const dch = Math.hypot(cr.x - h.x, cr.y - h.y);
+  if (cr.state === 'still' && dch < 46) { cr.state = 'roar'; cr.t = 0; cr.shake = 0.6; }
+  if (cr.state === 'roar' && dch > 70) cr.state = 'still';
+  if (cr.state === 'reveal' && !state.talk) { cr.state = 'flee'; cr.t = 0; }
+  if (cr.state === 'flee') { cr.x += 70 * dt; cr.y += 14 * dt; if (cr.x > MW + 30) cr.state = 'gone'; }
+  // the queen shows herself on the crypt road after dusk, and fades when you come close
+  const q = state.queen, dq = Math.hypot(q.x - h.x, q.y - h.y);
+  const want = state.time > 0 && dq > 40 && dq < 105 ? 0.75 : 0;
+  q.a += (want - q.a) * Math.min(1, dt * (want ? 0.8 : 3));
+  if (dq < 40 && !q.seen && state.time > 0) { q.seen = true; state.notice = { s: 'Una voz fría: «Mis llamas aún arden...»', t: 0 }; events.push({ type: 'queen' }); }
+  if (state.notice) { state.notice.t += dt; if (state.notice.t > 4) state.notice = null; }
+  for (const f of state.flies) { f.p += dt * f.s; f.x += Math.cos(f.p * 1.3) * 6 * dt; f.y += Math.sin(f.p) * 5 * dt; }
+  if (state.leaves.length < tune.leaves && rng() < dt * 2) { const tr = props.filter(p => p.img === 'tree'); const t0 = tr[Math.floor(rng() * tr.length)]; state.leaves.push({ x: t0.x + (rng() - 0.5) * 36, y: t0.y - 40 + rng() * 10, vy: 7 + rng() * 6, p: rng() * 6.28, life: 0, c: rng() < 0.5 ? '#c98a3a' : '#8aa23a' }); }
+  for (const l of state.leaves) { l.life += dt; l.y += l.vy * dt; l.x += Math.sin(state.t * 1.7 + l.p) * 9 * dt; }
+  state.leaves = state.leaves.filter(l => l.life < 6);
+  for (const b of buildings) for (const [sx, sy] of B[b.kind].smoke) if (rng() < dt * 2.5) { const p = bpt(b, sx, sy); state.smoke.push({ x: p[0], y: p[1], r: 1.5, a: 0.5, vx: 3 + rng() * 3 }); }
+  for (const s of state.smoke) { s.y -= 9 * dt; s.x += s.vx * dt; s.r += 2 * dt; s.a -= 0.09 * dt; }
+  state.smoke = state.smoke.filter(s => s.a > 0);
+  state.cam.x = Math.round(Math.max(0, Math.min(MW - W, h.x - W / 2)));
+  state.cam.y = Math.round(Math.max(0, Math.min(MH - H, h.y - H / 2 - 10)));
+}
+/** A point on a building image, in map coordinates. */
+function bpt(b, sx, sy) { const im = IMG[b.kind]; const left = b.x - im.width / 2, top = b.y - im.height; return [b.flip ? left + im.width - sx : left + sx, top + sy]; }
+
+function updateTitle(dt) {
+  state.t += dt; typed.length = 0;
+  if (pressed('Enter') || pressed('Space') || pressed('KeyE')) { scene = 'name'; state.pick = 0; events.push({ type: 'name' }); }
+}
+function updateName(dt) {
+  state.t += dt;
+  if (state.pick === 0) {
+    for (const ch of typed) if (/^[\p{L} '-]$/u.test(ch) && state.name.length < 12) state.name += ch;
+    if (pressed('Backspace')) state.name = state.name.slice(0, -1);
+    if (pressed('Enter') && state.name.trim()) { state.name = state.name.trim(); state.pick = 1; }
+  } else {
+    if (pressed('ArrowUp') || pressed('KeyW')) state.motive = (state.motive + MOTIVES.length - 1) % MOTIVES.length;
+    if (pressed('ArrowDown') || pressed('KeyS')) state.motive = (state.motive + 1) % MOTIVES.length;
+    if (pressed('Escape') || pressed('Backspace')) state.pick = 0;
+    else if (pressed('Enter') || pressed('KeyE')) { try { localStorage.setItem('nada-nombre', state.name); } catch (e) { /* private mode */ } scene = 'play'; events.push({ type: 'start', motive: state.motive }); }
+  }
+  typed.length = 0;
+}
+
+// ---- Drawing ------------------------------------------------------------------------------------
+let ground = null;
+function buildGround() {
+  ground = document.createElement('canvas'); ground.width = MW; ground.height = MH;
+  const g = ground.getContext('2d'), r = makeRng(77);
+  const greens = ['#3f5a2c', '#46632f', '#4d6b33', '#3a5329', '#557438'];
+  g.fillStyle = '#46632f'; g.fillRect(0, 0, MW, MH);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = greens[Math.floor(r() * greens.length)]; g.fillRect(Math.floor(r() * MW), Math.floor(r() * MH), 2 + Math.floor(r() * 3), 1 + Math.floor(r() * 2)); }
+  for (let i = 0; i < 1600; i++) { const x = Math.floor(r() * MW), y = Math.floor(r() * MH); g.fillStyle = r() < 0.5 ? '#6a8a40' : '#2e4422'; g.fillRect(x, y, 1, 2); g.fillRect(x + 1, y - 1, 1, 2); }
+  for (let i = 0; i < 160; i++) { const x = Math.floor(r() * MW), y = Math.floor(r() * MH); g.fillStyle = 'rgba(92,72,44,.35)'; g.fillRect(x, y, 4 + Math.floor(r() * 8), 2 + Math.floor(r() * 3)); }
+  // cobbles, then a ragged grass edge over them
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (paved[y][x]) g.drawImage(IMG.cobble, (x % 2) * T, (y % 2) * T, T, T, x * T, y * T, T, T);
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+    if (!paved[y][x]) continue;
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      if (x + dx < 0 || y + dy < 0 || x + dx >= TW || y + dy >= TH || paved[y + dy][x + dx]) continue;
+      for (let k = 0; k < 16; k++) {
+        const depth = 1 + Math.floor(r() * 4); g.fillStyle = greens[Math.floor(r() * greens.length)];
+        if (dy === -1) g.fillRect(x * T + k, y * T, 1, depth); if (dy === 1) g.fillRect(x * T + k, y * T + T - depth, 1, depth);
+        if (dx === -1) g.fillRect(x * T, y * T + k, depth, 1); if (dx === 1) g.fillRect(x * T + T - depth, y * T + k, depth, 1);
+      }
+    }
+  }
+}
+function img(k, x, y, flip, alpha) {
+  const im = IMG[k]; if (!im) return; const dx = Math.round(x - im.width / 2), dy = Math.round(y - im.height);
+  if (alpha !== undefined) ctx.globalAlpha = alpha;
+  if (flip) { ctx.save(); ctx.translate(dx + im.width, dy); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0); ctx.restore(); } else ctx.drawImage(im, dx, dy);
+  ctx.globalAlpha = 1;
+}
+function shadow(x, y, w) { ctx.fillStyle = 'rgba(16,10,24,.32)'; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y), w, w * 0.32, 0, 0, 6.29); ctx.fill(); }
+const HERO_CYCLE = [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1, 2, 3], [0, 1, 2, 1]]; // facing away: the last frame swaps the sword, so it is skipped
+function drawHero(h) {
+  shadow(h.x, h.y - 1, 7);
+  const f = h.moving ? HERO_CYCLE[h.dir][Math.floor(h.walkT * 7) % 4] : 0;
+  img(`hero_${h.dir}_${f}`, h.x, h.y);
+}
+function drawNpc(n) {
+  const bob = n.goal ? (Math.floor(n.walkT * 6) % 2) : 0, sweep = n.sweeps && !n.goal ? Math.round(Math.sin(state.t * 3)) : 0;
+  shadow(n.x, n.y - 1, 6);
+  img(n.img, n.x + sweep, n.y - bob, n.flip);
+}
+function drawCritter() {
+  const c = state.critter; if (c.state === 'gone') return;
+  const sx = c.shake > 0 ? (Math.floor(c.t * 40) % 2 ? 1 : -1) : 0, puff = c.state === 'roar' ? 1 + Math.sin(c.t * 6) * 0.03 : 1;
+  shadow(c.x, c.y - 1, 10);
+  if (c.state === 'reveal' || c.state === 'flee') img('critter_reveal', c.x, c.y - (c.state === 'flee' ? Math.abs(Math.sin(c.t * 14)) * 3 : 0));
+  else { const im = IMG.critter; ctx.save(); ctx.translate(Math.round(c.x + sx), Math.round(c.y)); ctx.scale(puff, puff); ctx.drawImage(im, -Math.round(im.width / 2), -im.height); ctx.restore(); }
+}
+function drawQueen() {
+  const q = state.queen; if (q.a < 0.02) return;
+  const y = q.y - 6 + Math.sin(state.t * 1.4) * 2;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(q.x, y - 28, 0, q.x, y - 28, 40); g.addColorStop(0, `rgba(120,170,220,${0.25 * q.a})`); g.addColorStop(1, 'rgba(120,170,220,0)'); ctx.fillStyle = g; ctx.fillRect(q.x - 40, y - 68, 80, 80); ctx.restore();
+  img('queen', q.x, y, false, q.a * (0.85 + Math.sin(state.t * 5) * 0.1));
+}
+
+const light = document.createElement('canvas'); light.width = W; light.height = H; const lctx = light.getContext('2d');
+const TIMES = [
+  { tint: 'rgba(255,240,200,0.05)', dark: 0.0, glow: 0.0, fog: 0.4 },
+  { tint: 'rgba(255,110,60,0.16)', dark: 0.5, glow: 0.7, fog: 0.8 },
+  { tint: 'rgba(40,60,150,0.2)', dark: 0.72, glow: 0.9, fog: 1 },
+];
+function lightPoints() {
+  const win = [], fire = [];
+  for (const b of buildings) { for (const [sx, sy] of B[b.kind].win) win.push(bpt(b, sx, sy)); for (const [sx, sy] of (B[b.kind].fire || [])) fire.push(bpt(b, sx, sy)); }
+  return { win, fire };
+}
+function drawLight(cam) {
+  const tm = TIMES[state.time]; ctx.fillStyle = tm.tint; ctx.fillRect(0, 0, W, H);
+  if (tm.dark <= 0) return;
+  const { win, fire } = lightPoints(), camp = [22 * T, 30 * T];
+  lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, W, H);
+  lctx.fillStyle = state.time === 2 ? `rgba(8,10,36,${tm.dark})` : `rgba(36,18,56,${tm.dark})`; lctx.fillRect(0, 0, W, H);
+  lctx.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { const g = lctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lctx.fillStyle = g; lctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  const fl = i => 1 + Math.sin(state.t * 11 + i * 2.1) * 0.04 + Math.sin(state.t * 5.7 + i) * 0.05;
+  LAMPS.forEach(([x, y], i) => hole(x - cam.x, y - 26 - cam.y, tune.lampRadius * fl(i), 1));
+  win.forEach(([x, y], i) => hole(x - cam.x, y - cam.y, tune.windowGlow * fl(i + 9), 0.8));
+  fire.forEach(([x, y], i) => hole(x - cam.x, y - cam.y, 44 * fl(i + 3), 1));
+  hole(camp[0] - cam.x, camp[1] - 6 - cam.y, 40 * fl(5), 1);
+  hole(state.hero.x - cam.x, state.hero.y - 10 - cam.y, tune.heroLight, 0.55);
+  if (state.queen.a > 0.05) hole(state.queen.x - cam.x, state.queen.y - 30 - cam.y, 34, 0.5 * state.queen.a);
+  ctx.drawImage(light, 0, 0);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const glow = (x, y, r, a, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  LAMPS.forEach(([x, y], i) => glow(x - cam.x, y - 26 - cam.y, tune.lampRadius * 0.7 * fl(i), 0.3 * tm.glow, '255,170,80'));
+  win.forEach(([x, y]) => glow(x - cam.x, y - cam.y, tune.windowGlow * 0.6, 0.35 * tm.glow, '255,190,90'));
+  fire.forEach(([x, y], i) => glow(x - cam.x, y - cam.y, 30 * fl(i), 0.5 * tm.glow, '255,120,40'));
+  glow(camp[0] - cam.x, camp[1] - 6 - cam.y, 30 * fl(5), 0.45 * tm.glow, '255,140,50');
+  ctx.restore();
+}
+function drawMist(cam) {
+  const a = tune.fogAlpha * TIMES[state.time].fog; if (a <= 0) return;
+  for (let i = 0; i < 7; i++) {
+    const x = ((i * 173 + state.t * tune.fogSpeed * (1 + i * 0.2) - cam.x * 0.6) % (W + 200) + W + 200) % (W + 200) - 100, y = ((i * 97 - cam.y * 0.6) % (H + 60) + H + 60) % (H + 60) - 30;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 90); g.addColorStop(0, `rgba(170,190,220,${a})`); g.addColorStop(1, 'rgba(170,190,220,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 90, y - 90, 180, 180);
+  }
+}
+function drawVignette() { const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(8,4,16,${tune.vignette})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, color, align) { ctx.font = `${size}px monospace`; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#0c0812'; ctx.fillText(s, x + 1, y + 1); ctx.fillStyle = color; ctx.fillText(s, x, y); }
+function wrap(s, maxW, size) { ctx.font = `${size}px monospace`; const out = []; let line = ''; for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } out.push(line); return out; }
+
+function drawWorld() {
+  if (!ground) buildGround();
+  const cam = state.cam;
+  ctx.drawImage(ground, cam.x, cam.y, W, H, 0, 0, W, H);
+  ctx.save(); ctx.translate(-cam.x, -cam.y);
+  const list = props.filter(p => p.x > cam.x - 80 && p.x < cam.x + W + 80 && p.y > cam.y - 10 && p.y < cam.y + H + 110).map(p => ({ y: p.y, f: () => img(p.img, p.x, p.y, p.flip) }));
+  list.push({ y: state.hero.y, f: () => drawHero(state.hero) });
+  for (const n of state.npcs) list.push({ y: n.y, f: () => drawNpc(n) });
+  list.push({ y: state.critter.y, f: drawCritter });
+  list.push({ y: state.queen.y, f: drawQueen });
+  list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  for (const s of state.smoke) { ctx.fillStyle = `rgba(190,185,200,${s.a * 0.55})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.29); ctx.fill(); }
+  for (const l of state.leaves) { ctx.globalAlpha = Math.min(1, (6 - l.life) / 2); ctx.fillStyle = l.c; const fl = Math.floor(state.t * 5 + l.p) % 2; ctx.fillRect(Math.round(l.x), Math.round(l.y), fl ? 3 : 2, fl ? 1 : 2); ctx.globalAlpha = 1; }
+  ctx.restore();
+  drawMist(cam); drawLight(cam);
+  if (state.time > 0) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const f of state.flies.slice(0, tune.fireflies)) {
+      const a = (0.5 + Math.sin(f.p * 3) * 0.5) * (state.time === 2 ? 1 : 0.6), x = Math.round(f.x - cam.x), y = Math.round(f.y - cam.y);
+      if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+      ctx.fillStyle = `rgba(210,255,120,${a * 0.25})`; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = `rgba(240,255,170,${a})`; ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.restore();
+  }
+  drawVignette();
+}
+function drawPlayHud() {
+  const cam = state.cam, cr = state.critter;
+  ctx.fillStyle = 'rgba(16,10,22,.75)'; ctx.fillRect(6, 6, 122, 22); ctx.strokeStyle = '#c9a04a'; ctx.strokeRect(6.5, 6.5, 121, 21);
+  text('Plaza de Robleda', 67, 13, 8, '#f3dfa6'); text(['Mediodía', 'Atardecer', 'Noche'][state.time] + '  ·  T: cambiar', 67, 22, 6, '#c8b8d8');
+  if (cr.state === 'roar' && Math.floor(cr.t * 2) % 2 === 0) text('¡GRRRAAAH!', cr.x - cam.x, cr.y - cam.y - 46, 7, '#ffb08a');
+  if (state.near && !state.talk) { const n = state.near; text('E: hablar', n.x - cam.x, n.y - cam.y - 36, 6, '#ffe9a8'); }
+  if (!state.talk && !state.near && cr.state === 'roar' && Math.hypot(cr.x - state.hero.x, cr.y - state.hero.y) < 26) text('E: acercarte', cr.x - cam.x, cr.y - cam.y - 56, 6, '#ffe9a8');
+  if (state.notice) text(state.notice.s, W / 2, 40, 7, '#bfe0ff');
+  if (state.talk) {
+    const tk = state.talk, bx = 10, by = H - 60, bw = W - 20, bh = 52;
+    ctx.fillStyle = 'rgba(18,10,24,.93)'; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = '#c9a04a'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    ctx.fillStyle = '#2a1c30'; ctx.fillRect(bx + 6, by + 6, 40, 40);
+    const im = IMG[tk.img]; if (im) { ctx.save(); ctx.beginPath(); ctx.rect(bx + 6, by + 6, 40, 40); ctx.clip(); const s = 2, w = im.width * s, hh = im.height * s; ctx.drawImage(im, Math.round(bx + 26 - w / 2), Math.round(by + 8 - tk.focus * hh), w, hh); ctx.restore(); }
+    text(tk.name, bx + 54, by + 11, 7, '#f3dfa6', 'left');
+    const full = tk.lines[tk.i], shown = full.slice(0, Math.floor(tk.t * 45));
+    wrap(shown, bw - 66, 7).forEach((ln, i) => text(ln, bx + 54, by + 24 + i * 10, 7, '#ece2d0', 'left'));
+    if (shown.length >= full.length && Math.floor(state.t * 2) % 2) text('▶', bx + bw - 10, by + bh - 8, 7, '#f3dfa6');
+  }
+  text('Flechas: andar · Shift: correr · E: hablar', W - 6, H - 6, 6, 'rgba(230,220,240,.7)', 'right');
+}
+function drawTitle() {
+  const sv = state.time; state.time = 2; state.cam.x = 22 * T - W / 2; state.cam.y = 18 * T - H / 2; drawWorld(); state.time = sv;
+  ctx.fillStyle = 'rgba(8,6,20,.45)'; ctx.fillRect(0, 0, W, H);
+  const q = IMG.queen; if (q) { ctx.save(); ctx.globalAlpha = 0.75 + Math.sin(state.t * 2) * 0.1; ctx.drawImage(q, Math.round(W / 2 - q.width), Math.round(70 + Math.sin(state.t) * 3), q.width * 2, q.height * 2); ctx.restore(); }
+  const hs = IMG.hero_3_0; if (hs) { shadow(W / 2, H - 20, 9); ctx.drawImage(hs, Math.round(W / 2 - hs.width / 2), H - 20 - hs.height); }
+  text('NADA ES LO QUE PARECE', W / 2, 24, 18, '#f3dfa6'); text('Robleda · prueba de arte', W / 2, 42, 7, '#c8b8d8');
+  if (Math.floor(state.t * 2) % 2) text('Pulsa Enter para empezar', W / 2, H - 8, 7, '#ffe9a8');
+}
+function drawName() {
+  const sv = state.time; state.time = 1; state.cam.x = 22 * T - W / 2; state.cam.y = 17 * T - H / 2; drawWorld(); state.time = sv;
+  ctx.fillStyle = 'rgba(10,6,18,.72)'; ctx.fillRect(0, 0, W, H);
+  const hs = IMG.hero_stand; if (hs) ctx.drawImage(hs, 50, 66, hs.width * 3, hs.height * 3);
+  text('¿Cómo te llamas?', 260, 46, 9, '#f3dfa6');
+  ctx.fillStyle = 'rgba(30,20,40,.9)'; ctx.fillRect(180, 58, 160, 18); ctx.strokeStyle = state.pick === 0 ? '#ffe9a8' : '#6a5a7a'; ctx.strokeRect(180.5, 58.5, 159, 17);
+  text(state.name + (state.pick === 0 && Math.floor(state.t * 2) % 2 ? '_' : ''), 260, 67, 9, '#ece2d0');
+  if (state.pick === 0) text('Escribe y pulsa Enter', 260, 86, 6, '#a898b8');
+  text('¿Por qué vienes a Robleda?', 260, 104, 9, state.pick === 1 ? '#f3dfa6' : '#6a5a7a');
+  MOTIVES.forEach((m, i) => { const on = state.pick === 1 && state.motive === i; text((on ? '▶ ' : '  ') + m.s, 180, 124 + i * 15, 7, on ? '#ffe9a8' : state.pick === 1 ? '#c8b8d8' : '#5a4a6a', 'left'); });
+  if (state.pick === 1) text('Flechas: elegir · Enter: empezar', 260, 194, 6, '#a898b8');
+}
+function draw() {
+  if (loading > 0) { ctx.fillStyle = '#0c0a12'; ctx.fillRect(0, 0, W, H); text('Cargando...', W / 2, H / 2, 8, '#e8dcc0'); return; }
+  if (scene === 'title') drawTitle(); else if (scene === 'name') drawName(); else { drawWorld(); drawPlayHud(); }
+}
+
+// ---- Loop and test hooks ------------------------------------------------------------------------
+let ready = false;
+function step() {
+  if (loading <= 0) {
+    if (!ready) { ready = true; layout(); } // building sizes are known once the images load
+    if (scene === 'title') updateTitle(STEP); else if (scene === 'name') updateName(STEP); else updatePlay(STEP);
+  }
+  for (const k in justPressed) delete justPressed[k];
+}
+reset();
+if (params.get('skip')) { scene = 'play'; if (!state.name) state.name = 'Aren'; }
+window.game = {
+  get scene() { return scene; }, get state() { return state; }, events,
+  press(code) { justPressed[code] = true; step(); }, hold(code, on) { keys[code] = on; }, step(n = 1) { for (let i = 0; i < n; i++) step(); draw(); },
+};
+let last = performance.now(), acc = 0;
+function frame(now) { acc += Math.min(0.25, (now - last) / 1000); last = now; while (acc >= STEP) { step(); acc -= STEP; } draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

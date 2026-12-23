@@ -1,6 +1,6 @@
 # Diseño del juego
 
-**Título provisional:** *Nada es lo que parece* (sin confirmar)
+**Título:** ✅ *Nada es lo que parece*
 **Actualizado:** 22 de diciembre de 2026
 
 > **Cómo leerlo:** ✅ lo decidió Edu · 💡 es una propuesta sin confirmar, se puede cambiar.
@@ -20,12 +20,18 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 - ✅ Equitativo: nada de pagar para ganar.
 - 💡 Si algún día se vende algo, solo cosas estéticas.
 
+### El héroe
+
+- ✅ El jugador decide cómo se llama y por qué sale de aventura.
+- 💡 Al empezar escribe su nombre y elige un motivo. Los vecinos lo recuerdan y puede cambiar algunas conversaciones.
+
 ## 3. Estilo visual
 
 - ✅ Pixel art.
 - ✅ Referencias, solo como inspiración: el pueblo medieval de Drakantos visto desde arriba, y una imagen de un héroe pequeño frente a un grifo enorme, con colores vivos.
 - 💡 Todo visto desde arriba, también las peleas, con jefes enormes y muy detallados.
-- Todo el arte, los nombres y los mapas son propios.
+- ✅ Arte principal creado por Edu en Google Flow: héroe, vecinos, jefes, casas y objetos. Los packs gratis, con licencia que permita vender, solo para lo que falte.
+- Los nombres y los mapas son propios.
 
 ## 4. Exploración y misiones
 
@@ -113,13 +119,12 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 
 - **Jugable:** pueblo de Robleda, cripta de La Reina Sin Vida, forja, desgaste de la espada, crecimiento sin cifras y dos animales que engañan.
 - **También jugable:** una versión aparte en la que, al morir, cambian los vecinos, lo que saben, el secreto de la Reina y quién engaña. Las casas y los caminos aún no cambian.
+- **En construcción:** la nueva plaza de Robleda con el arte de Edu.
 - **Guardado aparte:** el prototipo de jefes contra héroes, en el que un nombre crea un personaje.
 - **Plataforma:** 💡 navegador primero. Después, app de escritorio o un motor como Godot.
 
 ## 11. Falta decidir
 
-1. ¿Cómo se llama el héroe y por qué sale de aventura?
-2. ¿Cuál es el título definitivo?
-3. ¿Cuál será el siguiente jefe y en qué zona estará?
-4. Al morir, ¿se pierden los materiales y se gasta más el equipo?
-5. ¿Los materiales solo se buscan, o también se juntan mientras no juegas?
+1. ¿Cuál será el siguiente jefe y en qué zona estará?
+2. Al morir, ¿se pierden los materiales y se gasta más el equipo?
+3. ¿Los materiales solo se buscan, o también se juntan mientras no juegas?
