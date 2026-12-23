@@ -144,19 +144,20 @@ function updateFx(dt) {
 
 // ---- Drawing the world ---------------------------------------------------------------------------------------------------
 function drawBramble(x, y) {
-  // a tangle of thorny stems, seeded by position so it never flickers
+  // a thorny bush: green mound, brown stems, pale thorns, a few berries; seeded so it never flickers
   const r = makeRng(Math.round(x * 31 + y * 17)); shadow(x, y - 1, 10);
-  for (let i = 0; i < 7; i++) {
-    let px = x - 8 + r() * 16, py = y - 1, a = -Math.PI / 2 + (r() - 0.5) * 1.6; const len = 6 + Math.floor(r() * 9);
+  ctx.fillStyle = '#24381a'; ctx.beginPath(); ctx.ellipse(x, y - 6, 10, 7, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = '#3a5a24'; ctx.beginPath(); ctx.ellipse(x - 1, y - 8, 8, 5, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = '#4f7a2e'; for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(x - 7 + r() * 13), Math.round(y - 13 + r() * 8), 2, 1);
+  for (let i = 0; i < 5; i++) {
+    let px = x - 8 + r() * 16, py = y - 2, a = -Math.PI / 2 + (r() - 0.5) * 2.2; const len = 7 + Math.floor(r() * 8);
     for (let k = 0; k < len; k++) {
-      ctx.fillStyle = '#16100c'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3);
-      ctx.fillStyle = k % 3 ? '#4a3a1e' : '#5e6a2a'; ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
-      if (k % 3 === 2) { ctx.fillStyle = '#e8dcb0'; ctx.fillRect(Math.round(px + Math.cos(a + 1.6) * 2), Math.round(py + Math.sin(a + 1.6) * 2), 1, 1); }
-      px += Math.cos(a); py += Math.sin(a); a += (r() - 0.5) * 0.6;
+      ctx.fillStyle = k % 2 ? '#6a4428' : '#7e5432'; ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+      if (k % 3 === 2) { ctx.fillStyle = '#f0e4bc'; ctx.fillRect(Math.round(px + Math.cos(a + 1.6) * 1.5), Math.round(py + Math.sin(a + 1.6) * 1.5), 1, 1); }
+      px += Math.cos(a); py += Math.sin(a); a += (r() - 0.5) * 0.7;
     }
-    if (r() < 0.35) { ctx.fillStyle = '#3f6a2a'; ctx.fillRect(Math.round(px) - 1, Math.round(py), 3, 2); }
   }
-  if (r() < 0.5) { ctx.fillStyle = '#9a1a2a'; ctx.fillRect(Math.round(x + 3), Math.round(y - 10), 2, 2); }
+  for (let i = 0; i < 2; i++) if (r() < 0.6) { ctx.fillStyle = '#c42a3a'; ctx.fillRect(Math.round(x - 5 + r() * 10), Math.round(y - 11 + r() * 6), 2, 2); }
 }
 function visible(x, y) { return x > S.cam.x - 80 && x < S.cam.x + W + 80 && y > S.cam.y - 10 && y < S.cam.y + H + 120; }
 function buildList() {
@@ -202,7 +203,7 @@ function drawWorld() {
   ctx.save(); ctx.translate(-Math.round(S.cam.x + sx), -Math.round(S.cam.y + sy));
   ctx.drawImage(Z.ground, 0, 0);
   const h = S.hero, lit = lanternOn();
-  for (const o of Z.holes) { const d = Math.hypot(o.x - h.x, o.y - h.y), a = lit && d < tune.lanternLight ? 1 : d < 22 ? (22 - d) / 22 : 0; if (a <= 0) continue; ctx.globalAlpha = a; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r + 2, o.r * 0.7 + 1, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#4a3e50'; ctx.fillRect(o.x - o.r, o.y - o.r * 0.7, o.r * 2, 1); ctx.globalAlpha = 1; }
+  for (const o of Z.holes) { const d = Math.hypot(o.x - h.x, o.y - h.y), a = lit && d < tune.lanternLight ? 1 : d < 40 ? Math.min(1, (40 - d) / 22) : 0; if (a <= 0) continue; ctx.globalAlpha = a; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r + 2, o.r * 0.7 + 1, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#4a3e50'; ctx.fillRect(o.x - o.r, o.y - o.r * 0.7, o.r * 2, 1); ctx.globalAlpha = 1; }
   for (const il of Z.illusions) if (il.wall) { const near = lit && Math.hypot(il.x - h.x, il.y - h.y) < tune.lanternLight; ctx.globalAlpha = near ? 0.25 + Math.sin(S.t * 6) * 0.1 : 1; ctx.fillStyle = '#2a2230'; ctx.fillRect(il.x - 8, il.y - 16, 16, 16); ctx.fillStyle = '#3a3040'; ctx.fillRect(il.x - 8, il.y - 6, 16, 6); ctx.fillStyle = '#4a3e50'; ctx.fillRect(il.x - 8, il.y - 6, 16, 1); ctx.globalAlpha = 1; }
   if (Z.boss) Z.boss.draw();
   for (const dr of Z.drops) drawDrop(dr);
@@ -240,6 +241,8 @@ function drawLight(list) {
   if (Z.outdoor && a + D * 0.3 > 0.1) { const pop = tune.actorPop * Math.min(1, a + D * 0.4); ctx.save(); ctx.translate(-Math.round(cx), -Math.round(cy)); for (const it of list) if (it.act) { ctx.globalAlpha = pop; it.f(); } ctx.globalAlpha = 1; ctx.restore(); }
   // mist
   if (Z.outdoor && (N + D) > 0.05) { ctx.fillStyle = `rgba(200,200,230,${tune.fogAlpha * Math.min(1, N + D)})`; for (let i = 0; i < 6; i++) { const x = ((i * 131 + S.t * tune.fogSpeed * (1 + i % 3)) % (W + 160)) - 80, y = 40 + i * 33 + Math.sin(S.t * 0.3 + i) * 6; ctx.beginPath(); ctx.ellipse(x, y, 70, 9, 0, 0, 6.29); ctx.fill(); } }
+  // in the dark, eyes still shine: you can tell something is there before it reaches you
+  if (!Z.outdoor && a > 0.4) for (const e of Z.enemies) { if (e.gone) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d > 150) continue; const ex = Math.round(e.x - cx), ey = Math.round(e.y - cy - (e.kind === 'bat' ? 8 : e.kind === 'skeleton' ? 23 : 10)); const bl = Math.floor(S.t * 1.3 + e.x) % 5 === 0; if (bl) continue; ctx.fillStyle = e.kind === 'bat' ? '#ffd23b' : '#ff4a3a'; ctx.fillRect(ex - 2, ey, 1, 1); ctx.fillRect(ex + 2, ey, 1, 1); }
   if (!VIG) { VIG = document.createElement('canvas'); VIG.width = W; VIG.height = H; const g = VIG.getContext('2d'), gr = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${tune.vignette})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
   ctx.drawImage(VIG, 0, 0);
 }
@@ -251,15 +254,14 @@ function sky(t) {
   for (let x = -20; x < W + 40; x += 30) img('tree', x, H + 8 + (x % 7), false, 1);
 }
 function drawTitle(t) {
-  sky(t);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(W / 2, 110, 0, W / 2, 110, 90); g.addColorStop(0, 'rgba(120,160,230,.25)'); g.addColorStop(1, 'rgba(120,160,230,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
-  img('q_calm', W / 2, 172 + Math.sin(t * 1.2) * 3, false, 0.5 + Math.sin(t * 2) * 0.1, 1.4);
-  img('hero_3_0', W / 2 - 60, 214, false, 1, 1.5); img('v_hood', W / 2 + 64, 214, true, 1, 1.5);
-  text('Nada es lo que parece', W / 2, 36, 18, '#ffe7a0');
-  text('un juego de Edu', W / 2, 56, 7, '#d8c0a0');
+  const im = IMG.cover;
+  if (im && im.width) { const oy = Math.round(290 - Math.cos(t * 0.12) * 130); ctx.drawImage(im, 0, -oy); } else sky(t);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,6,24,.75)'); g.addColorStop(0.3, 'rgba(10,6,24,0)'); g.addColorStop(0.7, 'rgba(10,6,24,0)'); g.addColorStop(1, 'rgba(10,6,24,.85)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  text('Nada es lo que parece', W / 2, 26, 18, '#ffe7a0');
+  text('un juego de Edu', W / 2, 44, 7, '#e8d4b8');
   const opts = hasSave() ? ['Continuar', 'Nueva partida'] : ['Nueva partida'];
-  opts.forEach((o, i) => text((NEW.opt === i ? '▶ ' : '  ') + o, W / 2, 196 + i * 13, 8, NEW.opt === i ? '#ffffff' : '#bfae98'));
-  text('Flechas y Enter', W / 2, H - 8, 6, '#9a8a7a');
+  opts.forEach((o, i) => text((NEW.opt === i ? '▶ ' : '  ') + o, W / 2, 200 + i * 13, 8, NEW.opt === i ? '#ffffff' : '#bfae98'));
+  text('Flechas y Enter', W / 2, H - 7, 6, '#bfae98');
   return opts;
 }
 function updateTitle() {

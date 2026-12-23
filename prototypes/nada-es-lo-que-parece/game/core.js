@@ -64,6 +64,8 @@ function text(s, x, y, size, color, align) {
   // always screen space: world code passes world position minus the camera
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.font = `${size}px monospace`; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(s).width;
+  if (!align || align === 'center') x = Math.max(tw / 2 + 3, Math.min(W - tw / 2 - 3, x)); else if (align === 'left') x = Math.max(3, Math.min(W - tw - 3, x)); else x = Math.max(tw + 3, Math.min(W - 3, x));
   ctx.fillStyle = '#0c0812'; ctx.fillText(s, Math.round(x) + 1, Math.round(y) + 1); ctx.fillStyle = color; ctx.fillText(s, Math.round(x), Math.round(y));
   ctx.restore();
 }

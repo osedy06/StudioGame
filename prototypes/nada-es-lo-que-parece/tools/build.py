@@ -3,8 +3,9 @@
 import base64, glob, os, json
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 art = {}
-for f in sorted(glob.glob(os.path.join(root, 'assets/art/*.png'))):
-    art[os.path.basename(f)[:-4]] = 'data:image/png;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+for f in sorted(glob.glob(os.path.join(root, 'assets/art/*.png')) + glob.glob(os.path.join(root, 'assets/art/*.jpg'))):
+    mime = 'image/jpeg' if f.endswith('.jpg') else 'image/png'
+    art[os.path.basename(f)[:-4]] = f'data:{mime};base64,' + base64.b64encode(open(f, 'rb').read()).decode()
 open(os.path.join(root, 'assets.js'), 'w').write('// PROTOTYPE - NOT FOR PRODUCTION\n// Edu\'s art, cut out and inlined (built by tools/build.py).\nwindow.ASSETS = ' + json.dumps(art) + ';\n')
 html = open(os.path.join(root, 'index.html')).read()
 import re

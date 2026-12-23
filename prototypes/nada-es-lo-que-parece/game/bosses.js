@@ -106,7 +106,7 @@ function drawBrazier(f, b) {
     ctx.fillStyle = '#ffd23b'; ctx.fillRect(Math.round(x - 3 * s), Math.round(y - 18 * s - 14 + fl), Math.round(6 * s), Math.round(6 * s));
     ctx.fillStyle = '#fff6c8'; ctx.fillRect(Math.round(x - 1), Math.round(y - 15 * s - 14 + fl), 2, 3);
   } else { ctx.fillStyle = 'rgba(160,150,170,.5)'; ctx.fillRect(x - 2, y - 20 - (b.t * 8 % 6), 2, 3); }
-  if (b.nearFlame === f && !S.talk) { const lab = b.channelOn === f ? 'Apagando...' : 'Mantén E: apagar'; text(lab, x - S.cam.x, y - 40 - S.cam.y, 6, '#ffe9a8'); if (b.channelOn === f) { ctx.fillStyle = '#120c1c'; ctx.fillRect(x - 13, y - 34, 26, 4); ctx.fillStyle = '#ffd23b'; ctx.fillRect(x - 12, y - 33, Math.round(24 * b.channel / (tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1))), 2); } }
+  if (b.nearFlame === f && !S.talk) { const lab = b.channelOn === f ? 'Apagando...' : 'Mantén E: apagar'; S.hint = { s: lab, x: x - S.cam.x, y: y - 40 - S.cam.y }; if (b.channelOn === f) { ctx.fillStyle = '#120c1c'; ctx.fillRect(x - 13, y - 34, 26, 4); ctx.fillStyle = '#ffd23b'; ctx.fillRect(x - 12, y - 33, Math.round(24 * b.channel / (tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1))), 2); } }
 }
 
 // ---- El Que Escucha (the forest clearing) ----------------------------------------------------------------
@@ -183,12 +183,17 @@ function makeBeast() {
   return b;
 }
 function drawBellPost(bl, b) {
-  const o = '#1a120e', x = bl.x, y = bl.y, sw = bl.swing > 0 ? Math.sin(bl.swing * 20) * 3 : 0;
-  shadow(x, y, 8);
-  ctx.fillStyle = o; ctx.fillRect(x - 3, y - 34, 6, 34); ctx.fillRect(x - 12, y - 36, 24, 4); ctx.fillStyle = '#7a5434'; ctx.fillRect(x - 2, y - 33, 4, 33); ctx.fillRect(x - 11, y - 35, 22, 2);
-  const col = { bronce: '#c8843a', plata: '#d8dde8', hierro: '#6e6a78', hueso: '#e8dcbc' }[bl.metal];
-  ctx.fillStyle = o; ctx.fillRect(Math.round(x + 6 + sw) - 4, y - 32, 9, 10); ctx.fillStyle = col; ctx.fillRect(Math.round(x + 6 + sw) - 3, y - 31, 7, 8); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(Math.round(x + 6 + sw) - 2, y - 30, 2, 4);
-  if (b.nearBell === bl && !S.talk) text(`E: tocar la campana de ${bl.metal}`, x - S.cam.x, y - 46 - S.cam.y, 6, '#ffe9a8');
+  const o = '#1a120e', x = bl.x, y = bl.y, sw = bl.swing > 0 ? Math.sin(bl.swing * 20) * 4 : 0;
+  shadow(x, y, 10);
+  ctx.fillStyle = o; ctx.fillRect(x - 3, y - 44, 7, 44); ctx.fillRect(x - 15, y - 47, 30, 5); ctx.fillStyle = '#7a5434'; ctx.fillRect(x - 2, y - 43, 5, 43); ctx.fillRect(x - 14, y - 46, 28, 3); ctx.fillStyle = '#a07048'; ctx.fillRect(x - 2, y - 43, 1, 43);
+  const col = { bronce: ['#c8843a', '#8a5420'], plata: ['#e8edf6', '#9aa4b8'], hierro: ['#7e7a88', '#4a4654'], hueso: ['#efe4c6', '#b0a080'] }[bl.metal];
+  const bx = Math.round(x + 9 + sw), by = y - 42;
+  ctx.fillStyle = o; ctx.fillRect(bx, by, 1, 3); ctx.fillRect(bx - 6, by + 3, 13, 13); ctx.fillRect(bx - 7, by + 13, 15, 4);
+  ctx.fillStyle = col[1]; ctx.fillRect(bx - 5, by + 4, 11, 11); ctx.fillRect(bx - 6, by + 14, 13, 2);
+  ctx.fillStyle = col[0]; ctx.fillRect(bx - 4, by + 4, 7, 10); ctx.fillRect(bx - 5, by + 14, 9, 1);
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(bx - 3, by + 5, 1, 6);
+  ctx.fillStyle = o; ctx.fillRect(bx - 1, by + 16, 3, 2);
+  if (b.nearBell === bl && !S.talk) S.hint = { s: `E: tocar la campana de ${bl.metal}`, x: x - S.cam.x, y: y - 56 - S.cam.y };
 }
 function beastDown(b) {
   b.dead = true; b.deadT = 0; P.bosses.bestia = true; gainXp(tune.xpBoss); P.inv.cristal += 2; P.inv.esencia += 3; saveGame(); chord([392, 523, 659, 784]);
@@ -214,9 +219,10 @@ function makeKnight() {
     if (b.state === 'mirror') {
       b.x += ((W - h.x) - b.x) * Math.min(1, dt * 12); b.y += (h.y - b.y) * Math.min(1, dt * 12); b.flip = h.dir === 2 ? true : h.dir === 1 ? false : b.flip;
       for (const c of cracks) if (!c.broken && Math.hypot(c.x - b.x, (c.y - b.y) * 1.3) < 9) { c.broken = true; b.state = 'fall'; b.t = 0; b.falls++; S.shake = 0.4; tone(70, 0.6, 'sawtooth', 0.35); notice(b.falls >= tune.knightFalls ? '¡El suelo se lo traga y su armadura estalla!' : '¡El suelo cede bajo su peso! Su armadura se agrieta.'); events.push({ type: 'knightFall', n: b.falls }); }
-      if (h.still > tune.knightStill && b.state === 'mirror') { b.state = 'wind'; b.t = 0; tone(200, 0.2, 'square', 0.2); }
+      b.cool = Math.max(0, (b.cool || 0) - dt);
+      if (b.cool <= 0 && (h.still > tune.knightStill || Math.abs(h.x - 213) < 14) && b.state === 'mirror') { b.state = 'wind'; b.t = 0; tone(200, 0.2, 'square', 0.2); }
     } else if (b.state === 'wind') { if (b.t > 0.7 * warnMult()) { b.state = 'lunge'; b.t = 0; const dx = h.x - b.x, dy = h.y - b.y, l = Math.hypot(dx, dy) || 1; b.v = [dx / l * 220, dy / l * 220]; } }
-    else if (b.state === 'lunge') { b.x += b.v[0] * dt; b.y += b.v[1] * dt; if (Math.hypot(h.x - b.x, h.y - b.y) < 16) hurt(1, b.x, b.y); if (b.t > 0.45) { b.state = 'mirror'; h.still = 0; } }
+    else if (b.state === 'lunge') { b.x += b.v[0] * dt; b.y += b.v[1] * dt; if (Math.hypot(h.x - b.x, h.y - b.y) < 16) hurt(1, b.x, b.y); if (b.t > 0.45) { b.state = 'mirror'; h.still = 0; b.cool = 1.5; } }
     else if (b.state === 'fall') { if (b.t > 1.6) { if (b.falls >= tune.knightFalls) knightDown(b); else { b.state = 'mirror'; b.x = W - h.x; b.y = h.y; } } }
     b.x = clamp(b.x, 26, W - 26); b.y = clamp(b.y, 74, H - 16);
   };

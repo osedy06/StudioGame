@@ -9,6 +9,7 @@ files: assets/art/*.png
 notes:
   critter.png: the costume hole is patched with cloth from the same image while it pretends; critter_reveal.png is the original
   chest_open: not a file; drawn at load time from chest.png
+  cover.jpg: Edu's illustration of the hero facing the ghost queen (flow-2), shrunk to 426 px wide for the title
   drawn_in_code: grass, cobble edges, paths, water, bridges, brambles, light, mist, smoke, flames, bells, hearts, feathers, the map
   hero_animation: attack, dodge and fall are animated in code from the red-cloak walking hero (the separate attack sheet shows a different character and is not used)
 evaluated_not_used:

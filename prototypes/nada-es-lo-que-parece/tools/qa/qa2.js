@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION (automated play-test, run with node from /tmp/qa)
 const { open } = require('./lib');
 (async () => {
   const { b, p, errs, shot } = await open();
@@ -16,7 +15,7 @@ const { open } = require('./lib');
       }
       if (!goods.length) { game.step(30); t += 0.5; continue; }
       const bl = goods.sort((a, c) => Math.hypot(a.x - game.S.hero.x, a.y - game.S.hero.y) - Math.hypot(c.x - game.S.hero.x, c.y - game.S.hero.y))[0];
-      qa.walk(bl.x, bl.y + 14, 400, 6); game.tap('KeyE'); game.step(1); rings++; log.push(bl.metal + ':' + B().state);
+      qa.walk(bl.x, bl.y + 14, 400, 6); game.tap('KeyE'); game.step(1); rings++; log.push(bl.metal + ':' + (B() ? B().state : 'gone'));
       qa.walk(bl.x + (bl.x < 213 ? 40 : -40), bl.y + 40, 40, 4); game.step(70); t += 2;
     }
     return { dead: !B() || B().dead, rings, swings, hits: B() ? B().hits : 'gone', hpLeft: game.P.hp, fallen: !!game.S.fallen, log: log.slice(0, 12), bossesFlag: game.P.bosses.bestia };

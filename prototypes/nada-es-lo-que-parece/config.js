@@ -62,13 +62,13 @@ window.CONFIG = {
   bellCooldown: { value: 5, min: 0, max: 15, step: 0.5 },
   // the mirror knight (mine)
   knightFalls: { value: 3, min: 1, max: 6, step: 1 },
-  knightStill: { value: 3, min: 1, max: 8, step: 0.5 },
+  knightStill: { value: 2.5, min: 1, max: 8, step: 0.5 },
   // world and light
   dayLength: { value: 480, min: 60, max: 1800, step: 30 },
   startTime: { value: 0.47, min: 0, max: 1, step: 0.01 },
   lampRadius: { value: 56, min: 20, max: 120, step: 1 },
   windowGlow: { value: 22, min: 0, max: 50, step: 1 },
-  heroLight: { value: 34, min: 0, max: 100, step: 1 },
+  heroLight: { value: 44, min: 0, max: 100, step: 1 },
   lanternLight: { value: 80, min: 20, max: 160, step: 1 },
   fogAlpha: { value: 0.08, min: 0, max: 0.4, step: 0.01 },
   fogSpeed: { value: 4, min: 0, max: 20, step: 1 },

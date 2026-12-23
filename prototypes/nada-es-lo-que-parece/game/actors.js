@@ -100,7 +100,7 @@ const ENEMY = {
 };
 function makeEnemy(kind, x, y, o) {
   const e = Object.assign({ kind, x, y, home: [x, y], t: rng() * 2, state: 'idle', flip: false, flash: 0, wait: rng() * 2, walkT: 0, vx: 0, vy: 0, gone: false, lies: false }, ENEMY[kind], o || {});
-  if (kind === 'wolf' && !e.lies) e.hp = 8;        // looks meek, is not
+  if (kind === 'wolf' && !e.lies) e.hp = 6;        // looks meek, is not
   e.maxhp = e.hp; return e;
 }
 function hitEnemy(e, dmg, fx, fy) {
@@ -155,7 +155,7 @@ function updateEnemies(dt) {
         if (d < (e.lies ? tune.wolfSight : tune.wolfSight * 0.5)) { e.state = 'roar'; e.t = 0; if (e.lies) { tone(80, 0.6, 'sawtooth', 0.3); tone(70, 0.5, 'sawtooth', 0.25, 0.2); } }
       } else if (e.state === 'roar') {
         e.flip = h.x < e.x;
-        if (e.t > (e.lies ? tune.wolfRoar : 0.5 * warnMult())) { e.state = 'charge'; e.t = 0; const l = d || 1; e.cv = [(h.x - e.x) / l, (h.y - e.y) / l]; if (!e.lies) tone(90, 0.3, 'sawtooth', 0.3); }
+        if (e.t > (e.lies ? tune.wolfRoar : 0.65 * warnMult())) { e.state = 'charge'; e.t = 0; const l = d || 1; e.cv = [(h.x - e.x) / l, (h.y - e.y) / l]; if (!e.lies) tone(90, 0.3, 'sawtooth', 0.3); }
       } else if (e.state === 'charge') {
         moveBy(e, e.cv[0] * tune.wolfCharge * (e.lies ? 1 : 1.25) * dt, e.cv[1] * tune.wolfCharge * (e.lies ? 1 : 1.25) * dt); touch(e.lies ? 1 : 2, 12);
         if (e.t > 0.45) { e.state = 'roar'; e.t = e.lies ? tune.wolfRoar * 0.3 : -0.7; }

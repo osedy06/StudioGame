@@ -216,7 +216,7 @@ function featherIcon(x, y, old) {
   ctx.fillStyle = old ? '#6a6a7a' : '#d83a3a'; ctx.fillRect(x + 1, y - 9, 1, 2);
 }
 function drawMap() {
-  const m = S.map, id = mapZone(), gm = mapGeom(id), g = groundCache[id];
+  const m = S.map, id = mapZone(), gm = mapGeom(id), g = mapCache[id] || groundCache[id];
   ctx.fillStyle = '#d9c7a0'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c8b28a'; for (let i = 0; i < 60; i++) ctx.fillRect((i * 97) % W, (i * 53) % H, 2, 1);
   text(`Mapa · ${ZONE_NAME[id]}`, W / 2, 12, 8, '#4a2a10');
   ctx.fillStyle = '#3a2410'; ctx.fillRect(gm.x - 2, gm.y - 2, gm.zw * gm.s + 4, gm.zh * gm.s + 4);
@@ -249,9 +249,11 @@ function drawHud() {
   if (P.gear.snuffer) img('i_bell', bx + 64, by + 14);
   let mx = W - 8;
   for (const kk of ['llave', 'esencia', 'cristal', 'hierro']) { const n = P.inv[kk]; if (!n && kk === 'llave') continue; text(String(n), mx, 12, 7, '#ffffff', 'right'); img(MAT_ICON[kk], mx - 14, 18); mx -= 30; }
-  if (P.points) text('C', bx + 80, by + 9, 7, Math.floor(S.t * 2) % 2 ? '#ffd36a' : '#ffffff');
+  if (P.points) { const on = Math.floor(S.t * 2) % 2; ctx.fillStyle = 'rgba(12,8,18,.7)'; ctx.fillRect(bx, by + 20, 122, 11); text('Algo cambió en ti: pulsa C', bx + 3, by + 26, 6, on ? '#ffd36a' : '#ffffff', 'left'); }
+  if (P.playTime < 90 && !S.panel && !S.talk) { ctx.globalAlpha = Math.min(1, (90 - P.playTime) / 10); text('Esc: controles · E: hablar y usar · M: mapa', 4, H - 6, 6, '#e8dcc0', 'left'); ctx.globalAlpha = 1; }
   S.notices.forEach((nn, i) => { const a = Math.min(1, nn.t); ctx.globalAlpha = a; const w = Math.min(W - 40, ctx.measureText ? nn.s.length * 4.3 + 16 : 200); ctx.fillStyle = 'rgba(12,8,18,.7)'; ctx.fillRect(W / 2 - w / 2, 32 + i * 12, w, 11); text(nn.s, W / 2, 38 + i * 12, 7, '#fff2c8'); ctx.globalAlpha = 1; });
   if (S.banner && S.banner.t > 0) { const a = Math.min(1, S.banner.t); ctx.globalAlpha = a; text(S.banner.s, W / 2, H / 2 - 24, 10, '#ffe7a0'); ctx.globalAlpha = 1; }
+  if (S.hint && !S.talk && !S.menu && !S.panel) { text(S.hint.s, S.hint.x, S.hint.y, 7, '#ffe9a8'); } S.hint = null;
   if (S.prompt && !S.talk && !S.menu && !S.panel) text(S.prompt.s, S.prompt.x - S.cam.x, S.prompt.y - S.cam.y, 6, '#ffe9a8');
 }
 
