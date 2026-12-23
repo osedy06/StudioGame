@@ -168,7 +168,7 @@ func _norte() -> void:
 		if absf(x) > 1.8:
 			bloque(x, 6.8, -25.7, Vector3(1.5, 0.8, 0.5))
 	for x: float in [-3.4, 3.4]:
-		bloque(x, 7.6, -25.0, Vector3(1.0, 1.6, 1.8), "muro", "losa", 0.3)
+		bloque(x, 7.6, -25.65, Vector3(1.0, 1.6, 0.7), "muro", "losa", 0.3)
 	bloque(-45.5, 9.5, -25.2, Vector3(3.4, 7.5, 3.4), "muro", "losa", 0.34)
 	bloque(55.5, 9.5, -25.2, Vector3(3.4, 7.5, 3.4), "muro", "losa", 0.34)
 	escalera(-30, -18.5, 2.4, 3.6, 0.0, 0.46)

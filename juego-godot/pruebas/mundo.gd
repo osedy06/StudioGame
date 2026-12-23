@@ -61,7 +61,9 @@ func _ready() -> void:
 	await _segundos(1.0)
 	await _foto("bosque")
 	await _usar_todo()
-	# --- caerse al río
+	# --- caerse al río (sin criaturas cerca que también puedan pegar)
+	for b in get_tree().get_nodes_in_group(&"criaturas"):
+		b.queue_free()
 	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(60, 48) + Vector3.UP * 0.1))
 	await _segundos(0.6)
 	var c: int = Juego.heroe.corazones

@@ -1,6 +1,7 @@
 # Nada es lo que parece, en Godot 2.5D
 
-Primera entrega: la plaza de Robleda y una pelea contra la bestia de las ruinas.
+Versión 0.2.0: Robleda entera y el Bosque de las Campanas, abiertos para explorar, con partida guardada.
+Todavía cerrados: la cripta, la Mina del Espejo y los tres jefes. Su sitio ya está preparado.
 
 ## Cómo abrirlo
 
@@ -17,7 +18,10 @@ Primera entrega: la plaza de Robleda y una pelea contra la bestia de las ruinas.
 | Correr | Mantener Shift | Gatillo derecho |
 | Bloquear (hay que aprenderlo) | Clic derecho o L | Gatillo izquierdo |
 | Dash (hay que aprenderlo) | Shift o K | A |
-| Hablar | F | Y |
+| Hablar, leer, abrir, descansar | F | Y |
+| Mapa | M | Select |
+| Cuaderno | C | Cruceta arriba |
+| Clavar una pluma con una nota en el mapa | V | Cruceta abajo |
 | Girar la vista | Q y E | Palanca derecha |
 | Pausa | Esc o P | Start |
 
@@ -36,6 +40,8 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 | Menús | `escenas/interfaz/interfaz.tscn` |
 
 - `codigo/nucleo`: reglas generales, cámara, efectos, sonido y guardado.
+- `codigo/zonas`: Robleda y el bosque, hechas con guion (alturas, caminos, cosas). **Ojo: ahí se leen los secretos.**
+- `codigo/mundo`: terreno, horizonte, cofres, campanas, forja, diálogos.
 - `codigo/entorno`: muros que se rompen, escombros, casas, barriles.
 - `codigo/personajes` y `codigo/criaturas`: héroe, vecinos y criaturas.
 - `pruebas`: jugadores automáticos, comprobaciones y capturas. No van dentro del .exe.
