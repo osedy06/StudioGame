@@ -138,7 +138,8 @@ function exits() {
 }
 function updateFx(dt) {
   for (const f of Z.fx) f.t += dt;
-  Z.fx = Z.fx.filter(f => f.t < (f.type === 'txt' ? 1.6 : f.type === 'smoke' ? 2.2 : f.type === 'dust' ? 0.6 : 0.45));
+  Z.fx = Z.fx.filter(f => f.t < (f.type === 'txt' ? 1.6 : f.type === 'smoke' ? 2.2 : f.type === 'dust' ? 0.6 : f.type === 'spark' ? f.life : 0.45));
+  for (const p of Z.props) if (p.img === 'campfire' && visible(p.x, p.y)) emitSparks(p.x, p.y - 10, 1);
   if (Z.outdoor || Z.id === 'plaza') for (const [x, y] of Z.smokes) if (rng() < dt * 3) Z.fx.push({ type: 'smoke', x: x + (rng() - 0.5) * 3, y, t: 0 });
 }
 
@@ -166,6 +167,8 @@ function buildList() {
     if (!visible(p.x, p.y)) continue;
     if (p.bramble) list.push({ y: p.y, f: () => drawBramble(p.x, p.y) });
     else if (p.illusion) list.push({ y: p.y, f: () => { const near = lit && Math.hypot(p.x - h.x, p.y - h.y) < tune.lanternLight; img(p.img, p.x + (near ? Math.sin(S.t * 9 + p.x) : 0), p.y, p.flip, near ? 0.3 + Math.sin(S.t * 5) * 0.1 : 1); } });
+    else if (p.img === 'torch') list.push({ y: p.y, f: () => { img('torch', p.x, p.y); glow(p.x, p.y - 15, 16, '255,150,60', 0.4); drawFire(p.x, p.y - 13, 0.7, S.t, p.x); } });
+    else if (p.img === 'campfire') list.push({ y: p.y, f: () => { img('campfire', p.x, p.y); glow(p.x, p.y - 6, 22, '255,140,50', 0.4); drawFire(p.x, p.y - 4, 1.1, S.t, p.x); } });
     else list.push({ y: p.y, f: () => img(p.img, p.x, p.y, p.flip) });
   }
   for (const n of Z.npcs) list.push({ y: n.y, act: true, f: () => drawNpc(n) });
@@ -195,6 +198,7 @@ function drawFx() {
     if (f.type === 'txt') text(f.s, f.x - S.cam.x, f.y - f.t * 10 - S.cam.y, 6, '#ffe9c8');
     else if (f.type === 'puff') { ctx.fillStyle = `rgba(240,240,255,${1 - f.t / 0.45})`; const r = 3 + f.t * 20; for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(f.x + Math.cos(i * 1.26) * r), Math.round(f.y + Math.sin(i * 1.26) * r * 0.6), 2, 2); }
     else if (f.type === 'smoke') { const a = 0.35 * (1 - f.t / 2.2); ctx.fillStyle = `rgba(200,195,210,${a})`; const s = 2 + f.t * 3; ctx.fillRect(Math.round(f.x + Math.sin(f.t * 2 + f.x) * 4 + f.t * 4), Math.round(f.y - f.t * 14), Math.round(s), Math.round(s)); }
+    else if (f.type === 'spark') drawSpark(f);
     else if (f.type === 'dust') { ctx.fillStyle = `rgba(200,180,140,${0.6 - f.t})`; ctx.fillRect(Math.round(f.x + f.t * 8), Math.round(f.y - f.t * 6), 2, 1); }
   }
 }
@@ -205,9 +209,11 @@ function drawWorld() {
   const h = S.hero, lit = lanternOn();
   for (const o of Z.holes) { const d = Math.hypot(o.x - h.x, o.y - h.y), a = lit && d < tune.lanternLight ? 1 : d < 40 ? Math.min(1, (40 - d) / 22) : 0; if (a <= 0) continue; ctx.globalAlpha = a; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r + 2, o.r * 0.7 + 1, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#4a3e50'; ctx.fillRect(o.x - o.r, o.y - o.r * 0.7, o.r * 2, 1); ctx.globalAlpha = 1; }
   for (const il of Z.illusions) if (il.wall) { const near = lit && Math.hypot(il.x - h.x, il.y - h.y) < tune.lanternLight; ctx.globalAlpha = near ? 0.25 + Math.sin(S.t * 6) * 0.1 : 1; ctx.fillStyle = '#2a2230'; ctx.fillRect(il.x - 8, il.y - 16, 16, 16); ctx.fillStyle = '#3a3040'; ctx.fillRect(il.x - 8, il.y - 6, 16, 6); ctx.fillStyle = '#4a3e50'; ctx.fillRect(il.x - 8, il.y - 6, 16, 1); ctx.globalAlpha = 1; }
+  if (Z.floorFx) Z.floorFx(S.t);
   if (Z.boss) Z.boss.draw();
   for (const dr of Z.drops) drawDrop(dr);
   const list = buildList(); for (const it of list) it.f();
+  if (Z.airFx) Z.airFx(S.t);
   drawFx();
   ctx.restore();
   return list;
@@ -226,7 +232,7 @@ function drawLight(list) {
   if (lampsOn) for (const [x, y] of Z.lamps) lights.push([x, y, tune.lampRadius, 1]);
   for (const [x, y] of Z.fires) lights.push([x, y, tune.lampRadius * 0.9, 1]);
   if (N > 0.2 || D > 0.6) for (const [x, y] of Z.wins) lights.push([x, y, tune.windowGlow, 1]);
-  if (Z.boss && Z.boss.lights) for (const l of Z.boss.lights()) lights.push([l[0], l[1], l[2], 0.6]);
+  if (Z.boss && Z.boss.lights) for (const l of Z.boss.lights()) lights.push([l[0], l[1], l[2], l[3] === undefined ? 0.6 : l[3]]);
   lights.push([h.x, h.y - 12, lanternOn() ? tune.lanternLight : tune.heroLight, 0]);
   if (a > 0.02) {
     lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, W, H);
@@ -236,9 +242,17 @@ function drawLight(list) {
     ctx.imageSmoothingEnabled = true; ctx.drawImage(LC, 0, 0); ctx.imageSmoothingEnabled = false;
   }
   // warm glows
-  if (a > 0.15) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [x, y, r, warm] of lights) { if (!warm) continue; const sx = x - cx, sy = y - cy; if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 0.6); g.addColorStop(0, `rgba(255,170,80,${0.22 * a})`); g.addColorStop(1, 'rgba(255,170,80,0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); } if (lanternOn()) { const g = ctx.createRadialGradient(h.x - cx, h.y - 12 - cy, 0, h.x - cx, h.y - 12 - cy, tune.lanternLight * 0.7); g.addColorStop(0, 'rgba(150,200,255,.12)'); g.addColorStop(1, 'rgba(150,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(h.x - cx - 80, h.y - cy - 92, 160, 160); } ctx.restore(); }
+  if (a > 0.15) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [x, y, r, warm] of lights) { if (!warm) continue; const sx = x - cx, sy = y - cy; if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 0.6); g.addColorStop(0, `rgba(255,150,60,${0.45 * a})`); g.addColorStop(1, 'rgba(255,170,80,0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); } if (lanternOn()) { const g = ctx.createRadialGradient(h.x - cx, h.y - 12 - cy, 0, h.x - cx, h.y - 12 - cy, tune.lanternLight * 0.7); g.addColorStop(0, 'rgba(150,200,255,.12)'); g.addColorStop(1, 'rgba(150,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(h.x - cx - 80, h.y - cy - 92, 160, 160); } ctx.restore(); }
   // characters pop out of the dusk and the night so they never melt into the ground
   if (Z.outdoor && a + D * 0.3 > 0.1) { const pop = tune.actorPop * Math.min(1, a + D * 0.4); ctx.save(); ctx.translate(-Math.round(cx), -Math.round(cy)); for (const it of list) if (it.act) { ctx.globalAlpha = pop; it.f(); } ctx.globalAlpha = 1; ctx.restore(); }
+  // after the dark: lamps, windows and crystals shine, and the air is alive
+  ctx.save(); ctx.translate(-Math.round(cx), -Math.round(cy));
+  if (lampsOn && Z.outdoor) for (const [x, y] of Z.lamps) { glow(x, y, 16, '255,150,50', 0.4); ctx.fillStyle = '#ffe6a0'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); }
+  if (N > 0.2 || D > 0.6) for (const [x, y] of Z.wins) { glow(x, y, 10, '255,180,80', 0.45 * Math.max(N, D)); ctx.fillStyle = `rgba(255,210,120,${0.7 * Math.max(N, D)})`; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 3, 4, 5); }
+  for (const nd of Z.nodes) if (nd.kind === 'cristal' && nd.back <= 0 && visible(nd.x, nd.y)) glow(nd.x + 2, nd.y - 14, 14, '120,220,255', 0.35 + 0.15 * Math.sin(S.t * 3 + nd.x));
+  for (const dr of Z.drops) glow(dr.x, dr.y - 8, 10, dr.kind === 'esencia' ? '140,200,255' : '255,230,160', 0.4);
+  ambientLife(S.t, N, D, S.cam);
+  ctx.restore();
   // mist
   if (Z.outdoor && (N + D) > 0.05) { ctx.fillStyle = `rgba(200,200,230,${tune.fogAlpha * Math.min(1, N + D)})`; for (let i = 0; i < 6; i++) { const x = ((i * 131 + S.t * tune.fogSpeed * (1 + i % 3)) % (W + 160)) - 80, y = 40 + i * 33 + Math.sin(S.t * 0.3 + i) * 6; ctx.beginPath(); ctx.ellipse(x, y, 70, 9, 0, 0, 6.29); ctx.fill(); } }
   // in the dark, eyes still shine: you can tell something is there before it reaches you
@@ -357,7 +371,7 @@ function makeOpenChest() {
 }
 function boot() {
   if (loading > 0) return setTimeout(boot, 30);
-  makeOpenChest(); scene = 'title';
+  makeOpenChest(); outlineSprites(); scene = 'title';
   if (params.has('autostart')) { NEW.name = params.get('name') || 'Edu'; NEW.motive = Number(params.get('motive') || 0); startGame(true); S.panel = null; }
 }
 boot(); requestAnimationFrame(frame);

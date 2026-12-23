@@ -86,6 +86,7 @@ function drawHeroFallen() {
 }
 function drawSlash(s) {
   const a0 = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][s.dir], k = s.t / 0.16, r = swordReach() * 0.8;
+  glow(s.x + Math.cos(a0) * r * 0.5, s.y + Math.sin(a0) * r * 0.5, r * 0.9, '255,240,200', 0.25 * (1 - k));
   ctx.save(); ctx.strokeStyle = `rgba(255,250,230,${0.9 - k * 0.7})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x - Math.cos(a0) * 6, s.y - Math.sin(a0) * 6, r, a0 - 1.1 + k * 0.6, a0 + 1.1 - k * 0.4); ctx.stroke();
   ctx.strokeStyle = `rgba(200,230,255,${0.6 - k * 0.5})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(s.x - Math.cos(a0) * 6, s.y - Math.sin(a0) * 6, r - 4, a0 - 0.9, a0 + 0.9); ctx.stroke(); ctx.restore();
 }

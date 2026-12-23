@@ -7,7 +7,7 @@
 function makeQueen() {
   const flames = WORLD.queen.flames.map(f => ({ ...f, lit: true }));
   const b = { name: 'queen', flames, done: [], q: { x: 213, y: 120, state: 'float', t: 0, gap: 2.0, fade: 1, face: 1, cast: 0 }, hazards: [], wisps: [], rage: 0, mistakes: 0, won: false, channel: 0, channelOn: null, soulT: 8, t: 0 };
-  b.blocks = (x, y) => flames.some(f => Math.abs(f.x - x) < 9 && y > f.y - 6 && y < f.y + 2);
+  b.blocks = (x, y) => flames.some(f => Math.abs(f.x - x) < 12 && y > f.y - 7 && y < f.y + 2);
   b.onSwing = (hx, hy, reach) => {
     for (const w of b.wisps) if (Math.hypot(w.x - hx, w.y - hy) < reach + 4) { w.dead = true; Z.fx.push({ type: 'puff', x: w.x, y: w.y, t: 0 }); tone(880, 0.08, 'triangle', 0.15); wearSword(1); dropItem('esencia', w.x, w.y + 8); gainXp(tune.xpKill); }
     if (!b.won && Math.hypot(b.q.x - hx, b.q.y - 30 - hy) < reach + 22 && b.q.fade > 0.5) Z.fx.push({ type: 'txt', x: b.q.x, y: b.q.y - 80, t: 0, s: 'Inmune: tus golpes la atraviesan' });
@@ -56,12 +56,14 @@ function makeQueen() {
       else if (q.state === 'windup' || q.state === 'slash') { k = 'q_lunge'; flip = q.face < 0; }
       else if (b.rage > 0) k = 'q_scream'; else if (q.cast > 0) k = 'q_cast';
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(q.x, yb - 36, 0, q.x, yb - 36, 46); g.addColorStop(0, `rgba(120,170,230,${0.25 * q.fade})`); g.addColorStop(1, 'rgba(120,170,230,0)'); ctx.fillStyle = g; ctx.fillRect(q.x - 46, yb - 82, 92, 92); ctx.restore();
-      img(k, q.x, yb, flip, q.fade * (0.88 + Math.sin(b.t * 5) * 0.08));
+      glow(q.x, yb - 34, 52, '90,160,255', 0.22 * q.fade);
+      img(k, q.x, yb, flip, q.fade * (0.9 + Math.sin(b.t * 5) * 0.08));
+      if (!b.won && q.fade > 0.3) { const hy = yb - 44, sp = k === 'q_cast' ? 15 : 10; for (const sx of [-1, 1]) { const hx = q.x + sx * sp + Math.sin(b.t * 6 + sx) * 1.5; glow(hx, hy, k === 'q_cast' ? 12 : 7, '120,200,255', 0.55 * q.fade); ctx.fillStyle = `rgba(210,240,255,${q.fade})`; ctx.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 2, 2); } }
       if (q.state === 'windup') { ctx.strokeStyle = 'rgba(255,90,90,.7)'; ctx.beginPath(); ctx.arc(q.x, q.y - 4, 34, q.face > 0 ? -1.2 : Math.PI - 1.2, q.face > 0 ? 1.2 : Math.PI + 1.2); ctx.stroke(); }
     } });
     for (const w of b.wisps) list.push({ y: w.y + 12, f: () => { shadow(w.x, w.y + 12, 4); img('i_essence', w.x, w.y + 6 + Math.sin(w.t * 6) * 2); } });
   };
-  b.lights = () => flames.filter(f => f.lit).map(f => [f.x, f.y - 18, 40]);
+  b.lights = () => flames.filter(f => f.lit).map(f => [f.x, f.y - 30, 58, 1]);
   return b;
 }
 function queenAttack(b) {
@@ -96,17 +98,20 @@ function flameSymbol(id, x, y) {
   else { ctx.fillStyle = o; ctx.fillRect(x - 4, y - 3, 9, 6); ctx.fillStyle = '#f2c14e'; ctx.fillRect(x - 3, y - 1, 7, 3); ctx.fillRect(x - 3, y - 2, 1, 1); ctx.fillRect(x, y - 2, 1, 1); ctx.fillRect(x + 3, y - 2, 1, 1); }
 }
 function drawBrazier(f, b) {
-  const x = f.x, y = f.y, o = '#120c1c';
-  shadow(x, y, 10);
-  ctx.fillStyle = o; ctx.fillRect(x - 9, y - 14, 18, 14); ctx.fillStyle = '#4a4058'; ctx.fillRect(x - 8, y - 13, 16, 12); ctx.fillStyle = '#5e5470'; ctx.fillRect(x - 8, y - 13, 16, 2);
-  flameSymbol(f.id, x, y - 6);
+  const x = f.x, y = f.y;
+  const [px, py] = pedestal(x, y);
+  flameSymbol(f.id, px, py);
+  const ct = tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1), ch = b.channelOn === f ? b.channel / ct : 0;
   if (f.lit) {
-    const fl = Math.sin(b.t * 12 + x) * 1.5, ch = b.channelOn === f ? b.channel / (tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1)) : 0, s = 1 - ch * 0.7;
-    ctx.fillStyle = '#ff6a1a'; ctx.fillRect(Math.round(x - 5 * s), Math.round(y - 22 * s - 14 + fl), Math.round(10 * s), Math.round(10 * s));
-    ctx.fillStyle = '#ffd23b'; ctx.fillRect(Math.round(x - 3 * s), Math.round(y - 18 * s - 14 + fl), Math.round(6 * s), Math.round(6 * s));
-    ctx.fillStyle = '#fff6c8'; ctx.fillRect(Math.round(x - 1), Math.round(y - 15 * s - 14 + fl), 2, 3);
-  } else { ctx.fillStyle = 'rgba(160,150,170,.5)'; ctx.fillRect(x - 2, y - 20 - (b.t * 8 % 6), 2, 3); }
-  if (b.nearFlame === f && !S.talk) { const lab = b.channelOn === f ? 'Apagando...' : 'Mantén E: apagar'; S.hint = { s: lab, x: x - S.cam.x, y: y - 40 - S.cam.y }; if (b.channelOn === f) { ctx.fillStyle = '#120c1c'; ctx.fillRect(x - 13, y - 34, 26, 4); ctx.fillStyle = '#ffd23b'; ctx.fillRect(x - 12, y - 33, Math.round(24 * b.channel / (tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1))), 2); } }
+    const s = 1.5 * (1 - ch * 0.75);
+    glow(x, y - 32, 30, '255,150,60', 0.35 * (1 - ch * 0.6));
+    drawFire(x, y - 26, s, b.t, x);
+    if (!ch) emitSparks(x, y - 34, 1.4);
+  } else { ctx.fillStyle = 'rgba(170,160,190,.5)'; const k = (b.t * 8) % 8; ctx.fillRect(x - 1 + Math.round(Math.sin(b.t * 3)), Math.round(y - 30 - k), 2, 2); ctx.fillStyle = '#3a1a10'; ctx.fillRect(x - 5, y - 27, 10, 1); }
+  if (b.nearFlame === f && !S.talk) {
+    S.hint = { s: b.channelOn === f ? 'Apagando...' : 'Mantén E: apagar', x: x - S.cam.x, y: y - 50 - S.cam.y };
+    if (b.channelOn === f) { ctx.fillStyle = '#120c1c'; ctx.fillRect(x - 13, y - 44, 26, 4); ctx.fillStyle = '#ffd23b'; ctx.fillRect(x - 12, y - 43, Math.round(24 * ch), 2); }
+  }
 }
 
 // ---- El Que Escucha (the forest clearing) ----------------------------------------------------------------

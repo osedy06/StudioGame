@@ -190,7 +190,7 @@ function buildBosque() {
 const MINE_ROOMS = [[2, 12, 14, 22], [14, 16, 26, 17], [26, 10, 38, 24], [38, 16, 45, 17], [44, 10, 45, 16], [38, 2, 48, 9]];
 const MINE_FAKE = [44, 12, 45, 13]; // a wall that is not a wall
 function buildMina() {
-  const z = newZone('mina', 'Mina del Espejo', 50, 30, { dark: 0.84 });
+  const z = newZone('mina', 'Mina del Espejo', 50, 30, { dark: 0.76 });
   const open = []; for (let y = 0; y < z.th; y++) open.push(new Array(z.tw).fill(false));
   for (const r of MINE_ROOMS) for (let y = r[1]; y <= r[3]; y++) for (let x = r[0]; x <= r[2]; x++) open[y][x] = true;
   for (let y = 16; y <= 18; y++) open[y][1] = open[y][0] = true;
@@ -233,12 +233,13 @@ function buildMina() {
 
 // ---- Boss rooms (one screen each) ---------------------------------------------------------------------
 function buildCripta() {
-  const z = newZone('cripta', 'Cripta de la Reina', 27, 15, { arena: true, dark: 0.55, bounds: { x0: 20, x1: W - 20, y0: 70, y1: H - 14 } });
+  const z = newZone('cripta', 'Cripta de la Reina', 27, 15, { arena: true, dark: 0.42, bounds: { x0: 20, x1: W - 20, y0: 70, y1: H - 14 } });
+  z.floorFx = (t) => runeCircle(213, 150, 72, 44, t, P.bosses.reina ? 0.2 : 1);
+  z.airFx = (t) => lightShaft(213, 60, H, 30, t);
   z.groundFn = (g, r) => {
-    g.fillStyle = '#17121f'; g.fillRect(0, 0, W, H);
-    for (let y = 56; y < H; y += 12) for (let x = ((y / 12) % 2) * 8; x < W; x += 16) { g.fillStyle = ['#2a2433', '#2f2839', '#262030'][Math.floor(r() * 3)]; g.fillRect(x, y, 15, 11); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, 15, 1); }
-    g.fillStyle = '#3a2f4a'; for (let a = 0; a < Math.PI * 2; a += 0.04) { g.fillRect(Math.round(213 + Math.cos(a) * 70), Math.round(150 + Math.sin(a) * 44), 2, 1); g.fillRect(Math.round(213 + Math.cos(a) * 56), Math.round(150 + Math.sin(a) * 35), 1, 1); }
-    g.fillStyle = '#231c2e'; g.fillRect(0, 0, W, 56); for (let y = 0; y < 56; y += 7) for (let x = ((y / 7) % 2) * 8; x < W; x += 16) { g.fillStyle = '#2e2639'; g.fillRect(x, y, 15, 6); }
+    g.fillStyle = '#16152a'; g.fillRect(0, 0, W, H);
+    for (let y = 56; y < H; y += 12) for (let x = ((y / 12) % 2) * 8 - 8; x < W; x += 16) { g.fillStyle = ['#2e3050', '#34365a', '#2a2b48', '#30314f'][Math.floor(r() * 4)]; g.fillRect(x, y, 15, 11); g.fillStyle = 'rgba(170,180,255,.09)'; g.fillRect(x, y, 15, 1); g.fillStyle = 'rgba(0,0,20,.25)'; g.fillRect(x, y + 10, 15, 1); if (r() < 0.12) { g.fillStyle = 'rgba(10,10,30,.5)'; g.fillRect(x + 3 + Math.floor(r() * 8), y + 3, 1, 4); g.fillRect(x + 4 + Math.floor(r() * 6), y + 6, 3, 1); } }
+    g.fillStyle = '#211d38'; g.fillRect(0, 0, W, 56); for (let y = 0; y < 56; y += 7) for (let x = ((y / 7) % 2) * 8 - 8; x < W; x += 16) { g.fillStyle = ['#2c2848', '#302c4e', '#28244a'][Math.floor(r() * 3)]; g.fillRect(x, y, 15, 6); g.fillStyle = 'rgba(170,170,255,.07)'; g.fillRect(x, y, 15, 1); }
     for (const ax of [60, 140, 286, 366]) { g.fillStyle = '#0c0912'; g.fillRect(ax - 14, 18, 28, 38); g.beginPath(); g.arc(ax, 18, 14, Math.PI, 0); g.fill(); }
     g.fillStyle = '#4b4066'; g.fillRect(0, 56, W, 2);
     for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#3a3248' : '#443a54'; g.fillRect(193 - i * 2, H - 12 + i * 3, 40 + i * 4, 3); }
@@ -275,13 +276,14 @@ function buildClaro() {
   return z;
 }
 function buildEspejo() {
-  const z = newZone('espejo', 'Sala del Espejo', 27, 15, { arena: true, dark: 0.74, bounds: { x0: 26, x1: W - 26, y0: 74, y1: H - 16 } });
+  const z = newZone('espejo', 'Sala del Espejo', 27, 15, { arena: true, dark: 0.62, bounds: { x0: 26, x1: W - 26, y0: 74, y1: H - 16 } });
   z.groundFn = (g, r) => {
     g.fillStyle = '#100c14'; g.fillRect(0, 0, W, H);
     for (let y = 60; y < H; y += 12) for (let x = 0; x < W; x += 16) { g.fillStyle = ['#2c2a36', '#302e3a', '#28262f'][Math.floor(r() * 3)]; g.fillRect(x, y, 15, 11); g.fillStyle = 'rgba(200,220,255,.05)'; g.fillRect(x, y, 15, 1); }
     g.fillStyle = '#1e1a26'; g.fillRect(0, 0, W, 60); for (let y = 0; y < 60; y += 7) for (let x = ((y / 7) % 2) * 8; x < W; x += 16) { g.fillStyle = '#28222f'; g.fillRect(x, y, 15, 6); }
     g.fillStyle = '#3a3a4a'; g.fillRect(0, 60, W, 2);
   };
+  z.floorFx = (t) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const r = makeRng(i * 31 + 7), x = 30 + r() * 366, y = 70 + r() * 150, a = 0.12 + 0.12 * Math.sin(t * 1.5 + i); ctx.fillStyle = `rgba(150,190,255,${a})`; ctx.fillRect(Math.round(x), Math.round(y), 6, 1); } ctx.restore(); glow(213, 150, 60, '120,160,255', 0.08 + 0.03 * Math.sin(t)); };
   put(z, 'statue', 60, 64); put(z, 'statue', 366, 64, null, { flip: true }); put(z, 'column', 140, 70); put(z, 'column', 286, 70);
   for (const [x, y] of [[100, 44], [326, 44]]) { put(z, 'torch', x, y); z.lamps.push([x, y - 12]); }
   put(z, 'gate', 120, H - 2);
