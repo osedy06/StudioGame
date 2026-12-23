@@ -1,0 +1,8 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+source: Edu (project owner), generated with Google Flow; sheets in /mnt/project-files/arte/
+license: owned by Edu
+files: [assets/atlas.png, assets/cover.png]
+made_with: tools/build_art.py (samples each sheet at its original pixel size, removes the magenta, cuts joints)
+drawn_in_code: walls, floors, arches, sky, woods, mist, light, slashes, sparks, cape, hearts, gates, spikes
+sound: synthesised in src/core.js, no recordings
+third_party: none
