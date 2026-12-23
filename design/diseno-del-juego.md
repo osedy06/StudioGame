@@ -112,7 +112,7 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 ## 10. Estado actual
 
 - **Jugable:** pueblo de Robleda, cripta de La Reina Sin Vida, forja, desgaste de la espada, crecimiento sin cifras y dos animales que engañan.
-- **En construcción:** la versión en la que el mundo cambia al morir.
+- **También jugable:** una versión aparte en la que, al morir, cambian los vecinos, lo que saben, el secreto de la Reina y quién engaña. Las casas y los caminos aún no cambian.
 - **Guardado aparte:** el prototipo de jefes contra héroes, en el que un nombre crea un personaje.
 - **Plataforma:** 💡 navegador primero. Después, app de escritorio o un motor como Godot.
 

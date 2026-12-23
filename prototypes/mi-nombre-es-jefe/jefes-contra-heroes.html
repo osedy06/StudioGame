@@ -1,0 +1,1357 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: ¿da ganas de probar con más nombres y de mandar el enlace a un amigo? -->
+<!-- Date: 2026-12-23 -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Nombre es Jefe</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0712; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; font-family: monospace; }
+  canvas { display: block; margin: 0 auto; touch-action: manipulation; }
+  #nameBox { position: absolute; display: none; box-sizing: border-box; text-align: center;
+    background: #120c1e; color: #ffd27a; border: 3px solid #c9a043; outline: none;
+    font-family: monospace; font-weight: bold; letter-spacing: 1px; }
+  #nameBox::placeholder { color: #6d5a86; }
+  #share { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(5, 2, 10, .75); }
+  #share .card { background: #1b1428; border: 3px solid #c9a043; padding: 18px; width: min(560px, 90vw);
+    color: #eadcff; font-family: monospace; }
+  #share h2 { margin: 0 0 8px; color: #ffd27a; font-size: 18px; }
+  #share p { margin: 4px 0 10px; font-size: 13px; color: #b9a7d6; }
+  #share input { width: 100%; box-sizing: border-box; background: #0f0a18; color: #fff; border: 2px solid #5b4780;
+    padding: 8px; font-family: monospace; font-size: 12px; }
+  #share button { margin-top: 10px; margin-right: 8px; background: #c9a043; color: #1b1020; border: 0;
+    padding: 8px 14px; font-family: monospace; font-weight: bold; cursor: pointer; }
+  #share button.alt { background: #3a2c55; color: #eadcff; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<input id="nameBox" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Escribe un nombre">
+<div id="share"><div class="card">
+  <h2 id="shareTitle">Reta a un amigo</h2>
+  <p id="shareText">Manda este enlace. Tu amigo escribe su nombre, nace su héroe y tiene que derrotar a tu jefe.</p>
+  <input id="shareLink" readonly>
+  <button id="shareCopy">Copiar enlace</button><button id="shareNative" class="alt">Compartir</button><button id="shareClose" class="alt">Cerrar</button>
+  <p id="shareMsg"></p>
+</div></div>
+<script>
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: ¿da ganas de probar con más nombres y de mandar el enlace a un amigo?
+// Date: 2026-12-23
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+
+  // --- Jefe: base stats before the name's roll (the name multiplies each by nameSpread) ---
+  bossHp: { value: 120, min: 40, max: 400, step: 5 },          // HP
+  bossAtk: { value: 12, min: 4, max: 40, step: 1 },            // damage per hit
+  bossDef: { value: 4, min: 0, max: 20, step: 1 },             // flat damage removed from each hit taken
+  bossAtkEvery: { value: 1.0, min: 0.4, max: 2, step: 0.05 },  // seconds between boss hits
+  bossRegen: { value: 0.03, min: 0, max: 0.1, step: 0.005 },   // fraction of max HP healed per second with nobody in front
+  nameSpread: { value: 0.18, min: 0, max: 0.5, step: 0.01 },   // ± how much a name moves each base stat
+  minDamage: { value: 0.2, min: 0.05, max: 0.5, step: 0.05 },  // a hit never does less than this fraction of attack
+
+  // --- Click: the boss's extra hit on the front hero ---
+  clickPower: { value: 0.35, min: 0, max: 1, step: 0.05 },     // fraction of attack
+  clickCooldown: { value: 0.45, min: 0.1, max: 2, step: 0.05 },// seconds
+
+  // --- Héroes que atacan ---
+  spawnEvery: { value: 4.5, min: 1, max: 12, step: 0.5 },      // seconds between arrivals
+  maxQueue: { value: 4, min: 1, max: 8, step: 1 },             // heroes on screen at once
+  walkSpeed: { value: 130, min: 20, max: 200, step: 5 },        // px per second
+  heroHp: { value: 30, min: 10, max: 100, step: 1 },           // hero #0 HP
+  heroAtk: { value: 6, min: 2, max: 30, step: 1 },             // hero #0 damage per hit
+  heroAtkEvery: { value: 1.2, min: 0.4, max: 3, step: 0.05 },  // seconds between hero hits
+  heroHpGrowth: { value: 1.12, min: 1.01, max: 1.3, step: 0.01 },  // HP × this per hero number
+  heroAtkGrowth: { value: 1.105, min: 1.01, max: 1.3, step: 0.005 },// attack × this per hero number
+  championEvery: { value: 10, min: 3, max: 25, step: 1 },      // every Nth hero is a champion
+  championHp: { value: 3, min: 1, max: 10, step: 0.5 },        // champion HP multiplier
+  championAtk: { value: 1.25, min: 1, max: 4, step: 0.05 },    // champion attack multiplier
+  goalHero: { value: 50, min: 10, max: 200, step: 5 },         // the Gran Campeón: beat it to win
+  grandHp: { value: 6, min: 1, max: 20, step: 0.5 },           // Gran Campeón HP multiplier
+  grandAtk: { value: 1.6, min: 1, max: 5, step: 0.05 },        // Gran Campeón attack multiplier
+
+  // --- Oro y mejoras ---
+  goldBase: { value: 5, min: 1, max: 30, step: 1 },            // gold from hero #0
+  goldGrowth: { value: 1.11, min: 1.01, max: 1.3, step: 0.005 },// gold × this per hero number
+  championGold: { value: 5, min: 1, max: 20, step: 1 },        // champion gold multiplier
+  costGrowth: { value: 1.17, min: 1.05, max: 1.5, step: 0.01 },// each level costs this × the last
+  costAtk: { value: 10, min: 1, max: 100, step: 1 },           // Fuerza level 1 cost
+  costHp: { value: 12, min: 1, max: 100, step: 1 },            // Vida level 1 cost
+  costDef: { value: 15, min: 1, max: 100, step: 1 },           // Armadura level 1 cost
+  costGold: { value: 25, min: 1, max: 200, step: 1 },          // Guarida level 1 cost
+  atkPerLvl: { value: 0.16, min: 0.02, max: 0.5, step: 0.01 }, // attack +this fraction of base per level
+  hpPerLvl: { value: 0.22, min: 0.02, max: 0.6, step: 0.01 },  // HP +this fraction of base per level
+  defPerLvl: { value: 1.6, min: 0.2, max: 6, step: 0.1 },      // flat defence per level
+  goldPerLvl: { value: 0.2, min: 0.05, max: 1, step: 0.05 },   // gold +this fraction per Guarida level
+
+  // --- Botín ---
+  lootChance: { value: 0.22, min: 0, max: 1, step: 0.01 },     // chance a fallen hero drops an item
+  weightCommon: { value: 60, min: 0, max: 100, step: 1 },     // drop weight: común (gris)
+  weightUncommon: { value: 26, min: 0, max: 100, step: 1 },   // poco común (verde)
+  weightRare: { value: 10, min: 0, max: 100, step: 0.5 },     // raro (azul)
+  weightEpic: { value: 3.5, min: 0, max: 50, step: 0.5 },     // épico (morado)
+  weightLegend: { value: 0.5, min: 0, max: 20, step: 0.1 },   // legendario (naranja)
+  powerUncommon: { value: 1.6, min: 1, max: 5, step: 0.1 },   // item power multiplier by rarity (común is 1)
+  powerRare: { value: 2.6, min: 1, max: 8, step: 0.1 },
+  powerEpic: { value: 4.2, min: 1, max: 12, step: 0.1 },
+  powerLegend: { value: 7, min: 1, max: 20, step: 0.1 },
+  itemGrowth: { value: 0.14, min: 0.02, max: 0.5, step: 0.01 },// item power +this per hero number
+
+  // --- Reliquias (al caer) ---
+  relicPerHeroes: { value: 5, min: 1, max: 20, step: 1 },      // one relic per N heroes defeated in the run
+  relicBonus: { value: 0.06, min: 0.01, max: 0.3, step: 0.01 },// +this to HP, attack and gold per relic
+
+  // --- Ganancias con el juego cerrado ---
+  awayShare: { value: 0.5, min: 0, max: 1, step: 0.05 },       // fraction of the live rate earned while away
+  awayCapHours: { value: 8, min: 1, max: 48, step: 1 },
+
+  // --- Reto: el héroe del amigo ---
+  trainEvery: { value: 1.2, min: 0.5, max: 8, step: 0.1 },     // seconds between training monsters
+  dummyEvery: { value: 5, min: 2, max: 20, step: 1 },          // every Nth training target is a dummy (no attack, ×dummyGold)
+  dummyGold: { value: 3, min: 1, max: 10, step: 0.5 },
+  reviveTime: { value: 3, min: 1, max: 10, step: 0.5 },        // seconds a knocked-out hero waits
+  reviveDrop: { value: 3, min: 0, max: 10, step: 1 },          // training level lost on a knock-out
+};
+
+</script>
+<script>
+'use strict';
+// Mi Nombre es Jefe: a name makes a boss; heroes come to beat it; a link lets a friend's
+// name-born hero try. Every value lives in config.js and is read through tune.<name>.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 640, H = 360;         // logical size: pixel art
+const PIXEL = true;             // pixel looks: whole-number scale, no smoothing
+const FONT = 'monospace';
+const TITLE = 'Mi Nombre es Jefe';
+const CONTROLS = ['Escribe un nombre y pulsa Enter', 'Clic en un héroe o Espacio: golpe extra',
+  '1-4: mejorar  ·  S: retar a un amigo', 'P: pausa  ·  M: silencio'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap';
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+/** A separate generator for things a name decides, so a name is always the same character. */
+function nameRng(str) {
+  let h = 2166136261;
+  for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  let s = h | 0;
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const events = [];
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let viewScale = 1;
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const s = PIXEL ? Math.max(1, Math.floor(k)) : k;
+  const r = PIXEL ? 1 : s * (devicePixelRatio || 1);
+  viewScale = s;
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  canvas.style.imageRendering = PIXEL ? 'pixelated' : 'auto';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = !PIXEL;
+  placeNameBox();
+}
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center', bold = true) {
+  ctx.fillStyle = c; ctx.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+function shadowText(s, x, y, size, c, align = 'center') {
+  text(s, x + 1, y + 1, size, '#07030c', align); text(s, x, y, size, c, align);
+}
+/** The name in letters of fire: the boss's signature detail. */
+function fireText(s, x, y, size, t) {
+  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const f = Math.sin(t * 9) * 0.6;
+  ctx.fillStyle = '#3a0b05'; ctx.fillText(s, x + 1, y + 2);
+  ctx.fillStyle = '#c2340f'; ctx.fillText(s, x, y + 1 + f * 0.5);
+  ctx.fillStyle = '#ff8a1e'; ctx.fillText(s, x, y);
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 200, y - size, 400, size * 0.85); ctx.clip();
+  ctx.fillStyle = '#ffe27a'; ctx.fillText(s, x, y - 1 + f); ctx.restore();
+}
+function wrap(s, maxW, size) {
+  ctx.font = `bold ${size}px ${FONT}`;
+  const words = s.split(' '), lines = []; let line = '';
+  for (const w of words) {
+    const tryL = line ? line + ' ' + w : w;
+    if (ctx.measureText(tryL).width > maxW && line) { lines.push(line); line = w; } else line = tryL;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function fmt(n) {
+  n = Math.floor(n);
+  if (n < 1000) return String(n);
+  const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi'];
+  let i = -1; let v = n;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + u[i];
+}
+function frame9(x, y, w, h, fill = '#1b1428') {
+  ctx.fillStyle = '#07030c'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#c9a043'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = '#6e5420'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = fill; ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+  ctx.fillStyle = '#ffe9a8'; // corner studs
+  for (const [cx, cy] of [[x + 1, y + 1], [x + w - 3, y + 1], [x + 1, y + h - 3], [x + w - 3, y + h - 3]]) ctx.fillRect(cx, cy, 2, 2);
+}
+function bar(x, y, w, h, f, c, back = '#2a1d3d') {
+  ctx.fillStyle = '#07030c'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = back; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = c; ctx.fillRect(x, y, Math.max(0, Math.round(w * Math.min(1, f))), h);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x, y, Math.max(0, Math.round(w * Math.min(1, f))), 1);
+}
+
+// ---- Pixel sprites: every figure is a drawn map, never an emoji or a plain shape ---------
+// K outline · A/B the name's colours · D darker A · S skin/bone · E eyes · W white · G metal · C gold · R red
+const SPR = {
+  esqueleto: [
+    '......C.C.C.C.......', '......CCCCCCC.......', '.....KSSSSSSSK......', '....KSSSSSSSSSK.....',
+    '....KSEESSSEESK.....', '....KSEESSSEESK.....', '....KSSSSKSSSSK.....', '.....KSSSSSSSK......',
+    '.....KSKSKSKSK......', '......KKKKKKK.......', '....KAAAAAAAAAK.....', '...KAAABBBBBAAAK....',
+    '..KSAAAABBBAAAASK...', '..KS.KAAABAAAK.SK...', '..KS.KAAAAAAAK.SK.G.', '.....KAAAAAAAK...GEG',
+    '....KAAAAAAAAAK...G.', '....KAAAAAAAAAK...G.', '...KAAAAAAAAAAAK..G.', '...KAAADAAADAAAK..G.',
+    '..KAAAAAAAAAAAAAK.G.', '..KDDDDDDDDDDDDDK.G.', '..KKKKKKKKKKKKKKK...'],
+  dragon: [
+    '..............K.....K...', '.............KBK...KBK..', '............KBBBK.KBBBK.', '...KK......KBBBBBKBBBBK.',
+    '..KAAK....KBBBBBBBBBBK..', '.KAEAAK...KBBBBBBBBBK...', 'KAAAAAAK..KBBBBBBBK.....', 'KWAWAAAAK.KAAAAAAAK.....',
+    '.KKKKAAAAKAAAAAAAAAK....', '.....KAAAAAAAAAAAAAAK...', '......KAACCCAAAAAAAAAK..', '......KACCCCCAAAAAAAAAK.',
+    '......KACCCCCAAAAAAAAAAK', '.......KCCCCAAAAAKAAAAAK', '........KAAAAAAK.KKAAAAK', '........KAAKKAAK...KAAK.',
+    '.......KAAK.KAAK...KAK..', '.......KWK..KWK....KK...'],
+  golem: [
+    '.......KKKKKK.......', '......KAAAAAAK......', '......KAEAAEAK......', '......KAAAAAAK......',
+    '...KKKKKAAAAKKKKK...', '..KAAAAKKKKKKAAAAK..', '.KAAAAAACCCCAAAAAAK.', '.KAAKAAAACCAAAAKAAK.',
+    '.KAAKAAAAAAAAAAKAAK.', '.KAAKAADAAAADAAKAAK.', 'KAAAKAAAAAAAAAAKAAAK', 'KAAAKAAAAAAAAAAKAAAK',
+    'KDDDK.KAAAAAAK.KDDDK', '.KKK..KAAKKAAK..KKK.', '......KAAK.KAAK.....', '.....KAAAK.KAAAK....',
+    '.....KDDDK.KDDDK....', '.....KKKKK.KKKKK....'],
+  bruja: [
+    '..........K.........', '.........KAK........', '........KAAK........', '.......KAAAK........',
+    '......KAAAAAK.......', '.....KAAAAAAAK......', '...KKKKKKKKKKKKK....', '......KSSSSSK.......',
+    '......KSESSESK.C....', '......KSSSSSSKCEC...', '.......KSKKSK..C....', '......KBBBBBBK.G....',
+    '.....KBBAAABBBKG....', '....KBBAAAAABBKG....', '....KSBAAAAABKSG....', '....K.KBAAAABK.G....',
+    '.....KBBBAAABBKG....', '....KBBBBBBBBBBK....', '...KBBBBBBBBBBBBK...', '...KDDDDDDDDDDDDK...',
+    '...KKKKKKKKKKKKKK...'],
+  orco: [
+    '.....KKKKKKKK.......', '....KAAAAAAAAK......', '....KAEAAAAEAK......', '....KAAAAAAAAK..GGG.',
+    '....KWKAAAAKWK.GGGGG', '.....KKAAAAKK..GGGGG', '...KKBBBBBBBBKK.GGG.', '..KAABBBBBBBBAAK.K..',
+    '.KAAKBBCCCCBBKAAKK..', '.KAAKBBBBBBBBKAAK...', '.KAAKBBBBBBBBKAAK...', '..KK.KBBBBBBK..K....',
+    '.....KDDDDDDK.......', '.....KAAKKAAK.......', '.....KAAK.KAAK......', '....KDDDK.KDDDK.....',
+    '....KKKKK.KKKKK.....'],
+  ojo: [
+    '......KKKKKKK.......', '....KKAAAAAAAKK.....', '...KAAAAAAAAAAAK....', '..KAAAWWWWWWWAAAK...',
+    '..KAAWWWWWWWWWAAK...', '.KAAWWWEEEEEWWWAAK..', '.KAAWWEEKKKEEWWAAK..', '.KAAWWEEKKKEEWWAAK..',
+    '.KAAWWWEEEEEWWWAAK..', '..KAAWWWWWWWWWAAK...', '..KAAAWWWWWWWAAAK...', '...KAAAAAAAAAAAK....',
+    '....KKAKAKAKAKK.....', '....KA.KA.KA.KA.....', '...KA.KA..KA.KA.....', '...KA..KA.KA..KA....',
+    '..KD...KD..KD.KD....', '..K....K...K...K....'],
+  guerrero: [
+    '....KKKK....', '...KGGGGK...', '...KGKSSK...', '...KGSESK...', '....KSSK....', '..KKAAAAKK..',
+    '.KGKAAAAKSK.', '.KGKAAAAKSKW', '.KGKAAAAK.KW', '.KGKBBBBK.KW', '..K.KAAK..KW', '....KAAK...C',
+    '...KA.KA....', '...KK.KK....'],
+  arquera: [
+    '....KKKK.....', '...KBBBBK....', '...KBSSSK.K..', '...KBSESK.KC.', '....KSSK..K.C', '..KKAAAAK.K.C',
+    '..KSAAAAKSK.C', '...KAAAAK.K.C', '...KAAAAK.K.C', '...KBBBBK.KC.', '....KAAK..K..', '....KAAK.....',
+    '...KA.KA.....', '...KK.KK.....'],
+  mago: [
+    '......K.....', '.....KAK....', '....KAAK....', '...KAAAAK...', '..KKKKKKKK..', '...KSSSSK.C.',
+    '...KSESEK.K.', '...KWWWWK.K.', '...KWWWWK.K.', '..KAAAAAAKK.', '..KAAAAAASK.', '..KAAAAAAKK.',
+    '..KAAAAAAK..', '..KAAAAAAK..', '..KKKKKKKK..'],
+  picaro: [
+    '...KKKKK....', '..KDDDDDK...', '..KDKSSSK...', '..KDSESEK...', '...KDSSK....', '..KKDDDDK...',
+    '.KSKDDDDKSKG', '...KDBBDK..G', '...KDDDDK...', '....KDDK....', '....KDDK....', '...KD.KD....',
+    '...KK.KK....'],
+  paladin: [
+    '....KKKK....', '...KCCCCK...', '...KCKKCK...', '...KCCCCK...', '..KKAAAAKK..', '.KWKAAAAKGK.',
+    '.KWKACCAKGG.', '.KWKAAAAKGGG', '.KWKAAAAK.G.', '..K.KBBK..G.', '....KBBK....', '...KG.KG....',
+    '...KK.KK....'],
+  campeon: [
+    '.....KKKKK......', '....KCCCCCK.....', '....KCKEKEK.....', '....KCSSSSK.....', '.....KSSSK......',
+    '..BBKKAAAAKK....', '.BBKGKAAAAKSK...', 'BBBKGKACCAKSK.W.', 'BBBKGKAAAAK.KW..', 'BBBKGKAAAAK.KW..',
+    '.BBKGKBBBBK.KW..', '..B.K.KAAK..KW..', '......KAAK..CC..', '.....KAA.KAK....', '.....KAK..KAK...',
+    '.....KKK..KKK...'],
+  muneco: [
+    '....KKKK....', '...KSSSSK...', '...KSKKSK...', '...KSSSSK...', '..KKKKKKKK..', '.KSSSSSSSSK.',
+    '..KKKSSKKK..', '....KSSK....', '....KSSK....', '....KSSK....', '....KGGK....', '...KGGGGK...'],
+  limo: [
+    '............', '....KKKK....', '..KKAAAAKK..', '.KAWAAAAWAK.', '.KAKAAAAKAK.', 'KAAAAAAAAAAK',
+    'KAAAKKKKAAAK', '.KKKKKKKKKK.'],
+  // item icons, 8x8
+  iAtk: ['......KW', '.....KWK', '....KWK.', '.K.KWK..', '..KCK...', '..CK....', '.C.CK...', 'C.....K.'],
+  iDef: ['.KKKKKK.', 'KGGCCGGK', 'KGGCCGGK', 'KCCCCCCK', 'KGGCCGGK', '.KGCCGK.', '..KGGK..', '...KK...'],
+  iHp: ['.KK..KK.', 'KRRKKRRK', 'KRWRRRRK', 'KRRRRRRK', '.KRRRRK.', '..KRRK..', '...KK...', '........'],
+  iGold: ['..KKKK..', '.KCCCCK.', 'KCCKKCCK', 'KCK..KCK', 'KCCKKCCK', '.KCCCCK.', '..KEEK..', '...KK...'],
+  coin: ['.KKK.', 'KCCCK', 'KCWCK', 'KCCCK', '.KKK.'],
+};
+const BASE_PAL = { K: '#1a1020', S: '#e8d8b8', E: '#ff3b2e', W: '#f4efe2', G: '#8a93a6', C: '#f2c14e', R: '#d8333a' };
+function darken(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+  return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+}
+const spriteCache = new Map();
+function spriteCanvas(name, pal, flash) {
+  const key = name + JSON.stringify(pal) + (flash ? 'f' : '');
+  let c = spriteCache.get(key);
+  if (c) return c;
+  const map = SPR[name], w = Math.max(...map.map(r => r.length)), h = map.length;
+  c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const full = Object.assign({}, BASE_PAL, pal);
+  if (full.A && !full.D) full.D = darken(full.A, 0.62);
+  map.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === '.') return;
+    g.fillStyle = flash ? (ch === 'K' ? '#ffffff' : '#fff6e0') : (full[ch] || '#ff00ff');
+    g.fillRect(x, y, 1, 1);
+  }));
+  spriteCache.set(key, c);
+  return c;
+}
+/** Draws a sprite with its feet at (x, y). face -1 looks left. */
+function drawSprite(name, pal, x, y, scale, face = 1, opts = {}) {
+  const c = spriteCanvas(name, pal, opts.flash);
+  const w = c.width * scale, h = c.height * scale;
+  ctx.save();
+  if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
+  ctx.translate(Math.round(x), Math.round(y));
+  if (opts.rot) ctx.rotate(opts.rot);
+  if (face < 0) ctx.scale(-1, 1);
+  if (!opts.noShadow) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(Math.round(-w * 0.4), -2, Math.round(w * 0.8), 3); }
+  ctx.drawImage(c, Math.round(-w / 2), -h, w, h);
+  ctx.restore();
+  return { w, h };
+}
+
+// ---- Who a name makes ---------------------------------------------------------------------
+const BOSS_KINDS = [
+  { id: 'esqueleto', name: 'Rey Esqueleto', hp: 0.9, atk: 1.12, def: 1.0, every: 1.0 },
+  { id: 'dragon', name: 'Dragón', hp: 1.05, atk: 1.15, def: 0.9, every: 1.05 },
+  { id: 'golem', name: 'Gólem', hp: 1.3, atk: 0.85, def: 1.35, every: 1.18 },
+  { id: 'bruja', name: 'Bruja Ancestral', hp: 0.85, atk: 1.25, def: 0.85, every: 0.9 },
+  { id: 'orco', name: 'Señor Orco', hp: 1.15, atk: 1.1, def: 0.9, every: 1.0 },
+  { id: 'ojo', name: 'Ojo Abismal', hp: 0.92, atk: 1.0, def: 1.2, every: 0.85 },
+];
+const HERO_KINDS = [
+  { id: 'guerrero', name: 'Guerrero', hp: 1.15, atk: 1.0, def: 1.2, every: 1.0 },
+  { id: 'arquera', name: 'Arquera', hp: 0.9, atk: 1.15, def: 0.9, every: 0.9 },
+  { id: 'mago', name: 'Mago', hp: 0.85, atk: 1.3, def: 0.8, every: 1.05 },
+  { id: 'picaro', name: 'Pícaro', hp: 0.9, atk: 1.05, def: 0.9, every: 0.8 },
+  { id: 'paladin', name: 'Paladín', hp: 1.25, atk: 0.9, def: 1.3, every: 1.1 },
+];
+const HUES_A = ['#4b3a8c', '#7a2638', '#2f6b4f', '#8a5a1f', '#2b5d8a', '#6b2f7a', '#3d4a5c', '#8c3a1e', '#1f6f6b', '#5e1f2e'];
+const HUES_B = ['#c9a043', '#9b2d2d', '#3fa36b', '#d9d2c0', '#5b8fd9', '#b65bd1', '#e0702b', '#2a2a3a', '#8fd14f', '#d14f8f'];
+const EYES = ['#ff3b2e', '#7cf2ff', '#b6ff4a', '#ffd23b', '#ff5bd6', '#ffffff'];
+const EPITHETS = ['del Eterno Lunes', 'Devorador de Siestas', 'Señor del Wifi Lento', 'el Inevitable',
+  'de las Mil Excusas', 'Terror de los Grupos de Chat', 'que Nunca Contesta', 'Rompe Tutoriales',
+  'Guardián del Último Trozo de Pizza', 'el Que Deja en Visto', 'de la Batería al 1%', 'Señor de las Reuniones Largas',
+  'el Madrugador', 'Comedor de Calcetines', 'de la Fila del Banco', 'el Spoileador'];
+const BOSS_LINES = ['Nadie pasa de esta puerta.', 'Traed más héroes, tengo hambre.', 'Mi nombre se escribe con miedo.',
+  'Aquí no se cobra peaje: se cobran vidas.', 'He visto héroes mejores en un sueño.', 'Limpiad los pies antes de morir.',
+  'Mi guarida, mis reglas.', '¿Otro? Qué pereza.'];
+const HERO_FIRST = ['Pepito', 'Croqueta', 'Kevin', 'Brayan', 'Lucía', 'Paco', 'Chema', 'Yolanda', 'Manolo', 'Jenny',
+  'Timoteo', 'Rigoberto', 'Sandra', 'Bob', 'Maripili', 'Ramón', 'Estefanía', 'Toño', 'Gertrudis', 'Jonathan',
+  'Nerea', 'Fermín', 'Vanesa', 'Pancho'];
+const HERO_TITLE = ['el Valiente', 'la Imparable', 'Nivel 3', 'sin Armadura', 'el Breve', 'de la Aldea', 'el Optimista',
+  'Mata Dragones en Prácticas', 'el Influencer', 'la Que Leyó el Manual', 'el del Gimnasio', 'el Elegido (o eso dice)',
+  'la Recién Llegada', 'el Sobrino del Rey', 'el Que Vino a Mirar'];
+const LAST_WORDS = ['Dile a mi madre que... mejor no le digas nada.', 'Solo vine por el wifi.', '¡Era un tutorial!',
+  'Mi build era buena, lo juro.', 'Debí ser panadero.', 'Lag.', 'Volveré... con un primo más fuerte.',
+  '¿Esto da experiencia?', 'Me dejé la estufa encendida.', 'Me dijeron que eras de nivel 1.',
+  'Ni siquiera sé cómo se pronuncia tu nombre.', 'Pausa, pausa, que me llaman.', 'Pensé que eras un jefe opcional.',
+  'Esto no salía en el folleto.', 'Exijo hablar con el gremio.', 'Al menos llegué más lejos que Kevin.',
+  'Mi abuela pega más fuerte que yo.', 'Vale, ahora sí lo entiendo.', 'Quiero un reembolso.',
+  '¿Puedo guardar partida?', 'Era mi primer día.', 'Para la próxima traigo pociones.'];
+const RANKS = [['Aguante', '#3fd36b'], ['Furia', '#ff6a3d'], ['Muralla', '#4aa3ff'], ['Rapidez', '#ffd23b']]; // a style, never a rank: every name starts equal
+const RARITY = ['Común', 'Poco común', 'Raro', 'Épico', 'Legendario'];
+const RARITY_C = ['#9aa0a6', '#5fd35f', '#4aa3ff', '#b56bff', '#ff9a2e'];
+const BOSS_SLOTS = { atk: 'Garra', def: 'Coraza', hp: 'Corona', gold: 'Amuleto' };
+const HERO_SLOTS = { atk: 'Espada', def: 'Escudo', hp: 'Yelmo', gold: 'Talismán' };
+const SLOT_ICON = { atk: 'iAtk', def: 'iDef', hp: 'iHp', gold: 'iGold' };
+
+function normName(s) { return (s || '').trim().replace(/\s+/g, ' ').slice(0, 14); }
+function pick(r, arr) { return arr[Math.floor(r() * arr.length) % arr.length]; }
+/** Everything a name decides: kind, colours, rolls, rank, title and line. Never changes for that name. */
+function birth(name, side) {
+  const r = nameRng((side === 'boss' ? 'jefe:' : 'heroe:') + name.toLowerCase());
+  const kinds = side === 'boss' ? BOSS_KINDS : HERO_KINDS;
+  const kind = pick(r, kinds);
+  const pal = { A: pick(r, HUES_A), B: pick(r, HUES_B), E: pick(r, EYES) };
+  // Fair by design: a name moves stats around but never adds any. The offsets sum to zero,
+  // and stats() scales every character to the same starting Poder.
+  const off = [r(), r(), r(), r()].map(x => (x * 2 - 1) * tune.nameSpread);
+  const mean = off.reduce((a, b) => a + b, 0) / 4;
+  const o = off.map(x => x - mean);
+  const rolls = { hp: 1 + o[0], atk: 1 + o[1], def: 1 + o[2], every: 1 / (1 + o[3]) };
+  const rank = o.indexOf(Math.max(...o)); // the style: what this name leans on
+  const epithet = pick(r, EPITHETS), line = pick(r, side === 'boss' ? BOSS_LINES : LAST_WORDS);
+  return { name, side, kind, pal, rolls, rank, epithet, line };
+}
+/** Live stats from a birth and progress. Base values come from config each call. */
+function stats(b, prog) {
+  const lv = prog.lv, it = prog.items || {}, rm = 1 + (prog.relics || 0) * tune.relicBonus;
+  const iv = k => (it[k] ? it[k].v : 0);
+  const k = b.kind, ro = b.rolls;
+  // the same starting Poder for every name and kind: scale HP and attack to the reference
+  const hp0 = tune.bossHp * k.hp * ro.hp, atk0 = tune.bossAtk * k.atk * ro.atk;
+  const def0 = tune.bossDef * k.def * ro.def, every = tune.bossAtkEvery * k.every * ro.every;
+  const ref = tune.bossHp * 0.5 + (tune.bossAtk / tune.bossAtkEvery) * 6 + tune.bossDef * 10;
+  const nf = (ref - def0 * 10) / (hp0 * 0.5 + (atk0 / every) * 6);
+  const maxHp = hp0 * nf * (1 + lv.hp * tune.hpPerLvl) * rm + iv('hp') * 10;
+  const atk = atk0 * nf * (1 + lv.atk * tune.atkPerLvl) * rm + iv('atk') * 1.5;
+  const def = def0 + lv.def * tune.defPerLvl + iv('def') * 0.6;
+  const goldMult = (1 + lv.gold * tune.goldPerLvl) * rm * (1 + iv('gold') * 0.03);
+  const power = Math.round(maxHp * 0.5 + (atk / every) * 6 + def * 10);
+  return { maxHp, atk, def, every, goldMult, power };
+}
+function dmg(atk, def) { return Math.max(atk * tune.minDamage, atk - def); }
+function upCost(kind, lvl) {
+  const base = { atk: tune.costAtk, hp: tune.costHp, def: tune.costDef, gold: tune.costGold }[kind];
+  return Math.ceil(base * Math.pow(tune.costGrowth, lvl));
+}
+const UPS = [
+  { k: 'atk', name: 'Fuerza', key: 'Digit1', what: 'ATQ' },
+  { k: 'hp', name: 'Vida', key: 'Digit2', what: 'VIDA' },
+  { k: 'def', name: 'Armadura', key: 'Digit3', what: 'DEF' },
+  { k: 'gold', name: 'Guarida', key: 'Digit4', what: 'ORO' },
+];
+function rollLoot(level) {
+  const w = [tune.weightCommon, tune.weightUncommon, tune.weightRare, tune.weightEpic, tune.weightLegend];
+  const p = [1, tune.powerUncommon, tune.powerRare, tune.powerEpic, tune.powerLegend];
+  let x = rng() * w.reduce((a, b) => a + b, 0), rar = 0;
+  while (rar < 4 && x >= w[rar]) { x -= w[rar]; rar++; }
+  const slot = ['atk', 'def', 'hp', 'gold'][Math.floor(rng() * 4)];
+  return { slot, rar, v: +((1 + level * tune.itemGrowth) * p[rar]).toFixed(2) };
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+const nameBox = document.getElementById('nameBox');
+addEventListener('keydown', e => {
+  startAudio();
+  const inInput = e.target && (e.target.tagName === 'INPUT');
+  if (inInput && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+  if (document.getElementById('share').style.display === 'flex') { if (e.code === 'Escape') closeShare(); return; }
+  if (!e.repeat) { down.add(e.code === 'NumpadEnter' ? 'Enter' : e.code); hit.add(e.code === 'NumpadEnter' ? 'Enter' : e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('blur', () => down.clear());
+let buttons = [], clicks = [];
+canvas.addEventListener('pointerdown', e => {
+  startAudio();
+  const rc = canvas.getBoundingClientRect();
+  clicks.push({ x: (e.clientX - rc.left) / rc.width * W, y: (e.clientY - rc.top) / rc.height * H });
+});
+/** Draws a button and remembers it for the next click. */
+function button(x, y, w, h, label, onClick, opts = {}) {
+  const on = opts.enabled !== false;
+  ctx.fillStyle = '#07030c'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = on ? (opts.color || '#c9a043') : '#3a3050'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = on ? (opts.dark || '#7a5a1c') : '#241c34'; ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
+  ctx.fillStyle = on ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.05)'; ctx.fillRect(x + 1, y + 1, w - 2, 1);
+  const lines = Array.isArray(label) ? label : [label];
+  lines.forEach((l, i) => text(l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * 10, i ? 8 : 9,
+    on ? (i ? '#3b2a10' : '#1b1020') : '#7d6f96'));
+  buttons.push({ x, y, w, h, onClick, on });
+}
+function handleClicks() {
+  for (const c of clicks) {
+    const b = [...buttons].reverse().find(b => c.x >= b.x && c.x <= b.x + b.w && c.y >= b.y && c.y <= b.y + b.h);
+    if (b) { if (b.on) b.onClick(); continue; }
+    if (scenes[scene].click) scenes[scene].click(c.x, c.y);
+  }
+  clicks = [];
+}
+
+// ---- Name box (an HTML input over the canvas, so phones get a keyboard) -------------------
+let nameBoxAt = null;
+function placeNameBox() {
+  if (!nameBoxAt) { nameBox.style.display = 'none'; return; }
+  const rc = canvas.getBoundingClientRect(), s = rc.width / W;
+  const [x, y, w, h] = nameBoxAt;
+  Object.assign(nameBox.style, { display: 'block', left: rc.left + x * s + 'px', top: rc.top + y * s + 'px',
+    width: w * s + 'px', height: h * s + 'px', fontSize: Math.round(h * s * 0.5) + 'px' });
+}
+function showNameBox(at, value) {
+  nameBoxAt = at; if (value != null) nameBox.value = value; placeNameBox();
+  setTimeout(() => { try { nameBox.focus(); } catch (e) { /* no focus in some views */ } }, 30);
+}
+function hideNameBox() { nameBoxAt = null; nameBox.blur(); placeNameBox(); }
+addEventListener('resize', fit);
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    try {
+      const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+      const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+      out.connect(ac.destination); audio = { ac, out };
+    } catch (e) { return; }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3, slide = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  hit: () => tone(140, 0.08, 'square', 0.15, 0.5),
+  bossHit: () => tone(90, 0.14, 'sawtooth', 0.2, 0.4),
+  die: () => { tone(420, 0.18, 'square', 0.15, 0.3); },
+  coin: () => { tone(988, 0.06, 'square', 0.1); setTimeout(() => tone(1319, 0.08, 'square', 0.1), 50); },
+  buy: () => { tone(523, 0.07, 'triangle', 0.25); setTimeout(() => tone(784, 0.1, 'triangle', 0.25), 60); },
+  loot: r => [523, 659, 784, 1047, 1319].slice(0, 2 + r).forEach((f, i) => setTimeout(() => tone(f, 0.12, 'triangle', 0.22), i * 70)),
+  champ: () => { tone(110, 0.5, 'sawtooth', 0.2, 1.5); },
+  fall: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'sawtooth', 0.2), i * 160)),
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'square', 0.18), i * 120)),
+  birth: () => [196, 247, 294, 392].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sawtooth', 0.15), i * 70)),
+};
+
+// ---- Saves ---------------------------------------------------------------------------------
+const SAVE_KEY = 'mi-nombre-es-jefe';
+function loadAll() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || { bosses: {}, last: '' }; } catch (e) { return { bosses: {}, last: '' }; } }
+function saveAll(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* private mode */ } }
+
+// ---- The world's backdrop (drawn once) -----------------------------------------------------
+const GROUND = 178, ARENA_H = 204;
+let backdrop = null;
+function makeBackdrop() {
+  const c = document.createElement('canvas'); c.width = W; c.height = ARENA_H;
+  const g = c.getContext('2d');
+  const bands = ['#120a24', '#170d2c', '#1d1135', '#23143d', '#2a1846', '#311c4e'];
+  bands.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, i * 22, W, 22); });
+  for (let i = 0; i < bands.length - 1; i++) { // dithered seams
+    g.fillStyle = bands[i + 1];
+    for (let x = (i % 2); x < W; x += 2) g.fillRect(x, i * 22 + 21, 1, 1);
+  }
+  const r = nameRng('estrellas');
+  for (let i = 0; i < 70; i++) { g.fillStyle = r() < 0.2 ? '#ffe9a8' : '#8f7fb8'; g.fillRect(Math.floor(r() * W), Math.floor(r() * 90), 1, 1); }
+  g.fillStyle = '#e9dcb8'; g.beginPath(); g.arc(90, 38, 14, 0, 7); g.fill();
+  g.fillStyle = '#c9b98f'; g.fillRect(84, 34, 3, 3); g.fillRect(95, 42, 4, 3);
+  const ridge = (col, base, amp, seedS) => {
+    const rr = nameRng(seedS); g.fillStyle = col; g.beginPath(); g.moveTo(0, ARENA_H);
+    let y = base;
+    for (let x = 0; x <= W; x += 8) { y = Math.max(base - amp, Math.min(base + amp * 0.4, y + (rr() - 0.5) * 18)); g.lineTo(x, Math.round(y)); }
+    g.lineTo(W, ARENA_H); g.fill();
+  };
+  ridge('#2b1a45', 120, 40, 'm1'); ridge('#22143a', 145, 30, 'm2');
+  // the lair: stone wall and gate on the right
+  g.fillStyle = '#2c2a3e'; g.fillRect(430, 60, 210, GROUND - 60);
+  for (let y = 60; y < GROUND; y += 8) for (let x = 430 + ((y / 8) % 2) * 8; x < W; x += 16) {
+    g.fillStyle = '#3a3852'; g.fillRect(x, y, 15, 7); g.fillStyle = '#25233a'; g.fillRect(x, y + 7, 16, 1);
+  }
+  for (let x = 430; x < W; x += 20) { g.fillStyle = '#3a3852'; g.fillRect(x, 50, 12, 10); g.fillStyle = '#1a1826'; g.fillRect(x, 50, 12, 1); }
+  g.fillStyle = '#0d0815'; g.fillRect(480, 92, 84, GROUND - 92); g.beginPath(); g.arc(522, 92, 42, Math.PI, 0); g.fill();
+  g.fillStyle = '#3d2a14'; for (let x = 486; x < 560; x += 12) g.fillRect(x, 70, 3, GROUND - 70 - 40); // portcullis bars (raised)
+  g.fillStyle = '#5e1f2e'; g.fillRect(452, 70, 14, 40); g.fillRect(592, 70, 14, 40); // banners
+  g.fillStyle = '#c9a043'; g.fillRect(457, 80, 4, 4); g.fillRect(597, 80, 4, 4);
+  g.fillStyle = '#5e1f2e'; g.beginPath(); g.moveTo(452, 110); g.lineTo(459, 104); g.lineTo(466, 110); g.fill();
+  g.beginPath(); g.moveTo(592, 110); g.lineTo(599, 104); g.lineTo(606, 110); g.fill();
+  // floor: stone tiles
+  g.fillStyle = '#2a2236'; g.fillRect(0, GROUND, W, ARENA_H - GROUND);
+  for (let y = GROUND; y < ARENA_H; y += 7) for (let x = ((y - GROUND) / 7 % 2) * 10; x < W; x += 20) {
+    g.fillStyle = '#3a3050'; g.fillRect(x, y, 19, 6); g.fillStyle = '#1c1628'; g.fillRect(x, y + 6, 20, 1);
+  }
+  g.fillStyle = '#4b4066'; g.fillRect(0, GROUND, W, 1);
+  // bones and a skull by the gate
+  g.fillStyle = '#c8bca0'; g.fillRect(420, GROUND + 5, 8, 2); g.fillRect(419, GROUND + 4, 2, 4); g.fillRect(427, GROUND + 4, 2, 4);
+  g.fillRect(600, GROUND + 8, 5, 4); g.fillStyle = '#1a1020'; g.fillRect(601, GROUND + 9, 1, 1); g.fillRect(603, GROUND + 9, 1, 1);
+  return c;
+}
+function drawArena(t) {
+  if (!backdrop) backdrop = makeBackdrop();
+  ctx.drawImage(backdrop, 0, 0);
+  for (const tx of [445, 615]) { // torches
+    ctx.fillStyle = '#3d2a14'; ctx.fillRect(tx - 1, 120, 3, 10);
+    const f = Math.floor(t * 12 + tx) % 3;
+    ctx.fillStyle = '#c2340f'; ctx.fillRect(tx - 2, 113 - f, 5, 7 + f);
+    ctx.fillStyle = '#ff8a1e'; ctx.fillRect(tx - 1, 115 - f, 3, 5 + f);
+    ctx.fillStyle = '#ffe27a'; ctx.fillRect(tx, 117, 1, 3);
+    ctx.fillStyle = 'rgba(255,138,30,.06)'; ctx.fillRect(tx - 14, 104, 29, 30);
+  }
+}
+
+// ---- Effects: numbers, coins, bubbles, toasts ----------------------------------------------
+function fxNum(x, y, s, c, size = 9) { state.fx.push({ type: 'num', x, y, s, c, t: 0, size }); }
+function fxCoins(x, y, n) { for (let i = 0; i < n; i++) state.fx.push({ type: 'coin', x: x + (rng() - 0.5) * 16, y: y - rng() * 16, t: -i * 0.05, sx: x, sy: y }); }
+function fxPuff(x, y, c) { for (let i = 0; i < 8; i++) state.fx.push({ type: 'puff', x, y, vx: (rng() - 0.5) * 60, vy: -rng() * 50, t: 0, c }); }
+function toast(title, sub, color = '#ffd27a') { state.toasts.push({ title, sub, color, t: 0 }); }
+function bubble(x, y, s) { state.bubbles.push({ x, y, s, t: 0 }); }
+function updateFx(dt) {
+  for (const f of state.fx) {
+    f.t += dt;
+    if (f.type === 'puff') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 80 * dt; }
+  }
+  state.fx = state.fx.filter(f => f.t < (f.type === 'coin' ? 0.9 : f.type === 'puff' ? 0.6 : 0.9));
+  state.bubbles.forEach(b => (b.t += dt)); state.bubbles = state.bubbles.filter(b => b.t < 3.2);
+  state.toasts.forEach(b => (b.t += dt)); state.toasts = state.toasts.filter(b => b.t < 2.8);
+}
+function drawFx() {
+  for (const f of state.fx) {
+    if (f.type === 'num') shadowText(f.s, f.x, f.y - f.t * 26, f.size, f.c);
+    else if (f.type === 'puff') { ctx.fillStyle = f.c; ctx.globalAlpha = 1 - f.t / 0.6; ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2); ctx.globalAlpha = 1; }
+    else if (f.type === 'coin' && f.t > 0) {
+      const k = Math.min(1, f.t / 0.8), e = k * k;
+      const x = f.x + (22 - f.x) * e, y = f.y + (14 - f.y) * e - Math.sin(k * Math.PI) * 30;
+      drawSprite('coin', {}, x, y + 3, 1, 1, { noShadow: true });
+    }
+  }
+  for (const b of state.bubbles) {
+    const lines = wrap(b.s, 120, 8), w = Math.min(128, Math.max(...lines.map(l => ctx.measureText(l).width)) + 10), h = lines.length * 9 + 6;
+    const x = Math.max(4, Math.min(W - w - 4, Math.round(b.x - w / 2))), y = Math.round(b.y - h - 8 - Math.min(b.t, 0.2) * 20);
+    ctx.globalAlpha = b.t > 2.7 ? Math.max(0, (3.2 - b.t) / 0.5) : 1;
+    ctx.fillStyle = '#1a1020'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = '#f4efe2'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#f4efe2'; ctx.fillRect(Math.round(b.x) - 2, y + h, 4, 3); ctx.fillStyle = '#1a1020'; ctx.fillRect(Math.round(b.x) - 3, y + h, 1, 3); ctx.fillRect(Math.round(b.x) + 2, y + h, 1, 3);
+    lines.forEach((l, i) => text(l, x + w / 2, y + 7 + i * 9, 8, '#2a1830'));
+    ctx.globalAlpha = 1;
+  }
+  state.toasts.forEach((tt, i) => {
+    const a = tt.t < 0.2 ? tt.t / 0.2 : tt.t > 2.3 ? (2.8 - tt.t) / 0.5 : 1;
+    ctx.globalAlpha = Math.max(0, a);
+    const y = 34 + i * 30;
+    ctx.fillStyle = 'rgba(10,5,18,.85)'; ctx.fillRect(W / 2 - 130, y - 12, 260, 26);
+    ctx.fillStyle = tt.color; ctx.fillRect(W / 2 - 130, y - 12, 260, 1); ctx.fillRect(W / 2 - 130, y + 13, 260, 1);
+    text(tt.title, W / 2, y - 3, 10, tt.color); if (tt.sub) text(tt.sub, W / 2, y + 7, 8, '#d9cbef');
+    ctx.globalAlpha = 1;
+  });
+}
+
+// ---- Scenes ----------------------------------------------------------------------------------
+let scene, state;
+const BOSS_X = 524;
+function freshProgress() { return { lv: { atk: 0, hp: 0, def: 0, gold: 0 }, items: {}, gold: 0, n: 1, killed: 0 }; }
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { t: 0, score: 0, gained: '', fx: [], bubbles: [], toasts: [], heroes: [], preview: null };
+}
+/** Starts (or continues) the boss a name makes. */
+function startBoss(nameRaw) {
+  const name = normName(nameRaw) || 'Gruñón';
+  const all = loadAll(), saved = all.bosses[name.toLowerCase()];
+  reset();
+  const b = birth(name, 'boss');
+  Object.assign(state, { mode: 'boss', boss: b, relics: 0, record: 0, won: false, spawnT: 1.2, cd: 0.6, clickCd: 0,
+    lunge: 0, flash: 0, saveT: 0, champWarned: 0 }, freshProgress());
+  if (saved) {
+    Object.assign(state, { lv: saved.lv, items: saved.items || {}, gold: saved.gold, n: saved.n, killed: saved.killed || 0,
+      relics: saved.relics || 0, record: saved.record || 0, won: !!saved.won });
+    const st = stats(b, state);
+    state.hp = Math.min(st.maxHp, saved.hp || st.maxHp);
+    const away = Math.min(tune.awayCapHours * 3600, Math.max(0, (Date.now() - (saved.savedAt || Date.now())) / 1000));
+    if (away > 60) {
+      const perHero = heroGold(state.n) * st.goldMult, heroes = away / (tune.spawnEvery + 2) * tune.awayShare;
+      const g = Math.floor(perHero * heroes);
+      state.gold += g; state.awayMsg = { mins: Math.round(away / 60), heroes: Math.floor(heroes), gold: g };
+    }
+  } else {
+    state.hp = stats(b, state).maxHp;
+    sfx.birth();
+  }
+  all.last = name; saveAll(all);
+  hideNameBox();
+  events.push({ type: 'boss', name, kind: b.kind.id });
+  scene = 'play';
+  if (state.awayMsg) toast(`Mientras no estabas (${state.awayMsg.mins} min)`, `${state.awayMsg.heroes} héroes cayeron · +${fmt(state.awayMsg.gold)} oro`);
+  else if (!saved) toast(`¡Ha nacido ${name}!`, `${b.kind.name} ${b.epithet}`);
+}
+function saveBoss() {
+  const all = loadAll();
+  all.bosses[state.boss.name.toLowerCase()] = { lv: state.lv, items: state.items, gold: state.gold, n: state.n, killed: state.killed,
+    relics: state.relics, record: state.record, won: state.won, hp: state.hp, savedAt: Date.now() };
+  all.last = state.boss.name; saveAll(all);
+}
+function heroGold(n) { return tune.goldBase * Math.pow(tune.goldGrowth, n); }
+function isChampion(n) { return n % tune.championEvery === 0; }
+/** The nth attacking hero: name, kind and stats come from the run's seeded rng and its number. */
+function makeHero(n) {
+  const grand = n === tune.goalHero, champ = !grand && isChampion(n);
+  const kind = grand || champ ? null : pick(rng, HERO_KINDS);
+  let hp = tune.heroHp * Math.pow(tune.heroHpGrowth, n), atk = tune.heroAtk * Math.pow(tune.heroAtkGrowth, n);
+  if (champ) { hp *= tune.championHp; atk *= tune.championAtk; }
+  if (grand) { hp *= tune.grandHp; atk *= tune.grandAtk; }
+  const nm = `${pick(rng, HERO_FIRST)} ${pick(rng, HERO_TITLE)}`;
+  return {
+    n, champ, grand, name: grand ? 'El Gran Campeón' : champ ? `Campeón ${pick(rng, HERO_FIRST)}` : nm,
+    sprite: grand || champ ? 'campeon' : kind.id,
+    pal: grand ? { A: '#e8e0c8', B: '#c22a2a', E: '#ffd23b' } : champ ? { A: '#8a93a6', B: '#2b5d8a', E: '#7cf2ff' } : { A: pick(rng, HUES_A), B: pick(rng, HUES_B), E: '#1a1020' },
+    scale: grand ? 3 : champ ? 2.5 : 2,
+    hp, maxHp: hp, atk, def: 0, every: tune.heroAtkEvery * (kind ? kind.every : 1.1),
+    x: -20, cd: tune.heroAtkEvery * 0.6, state: 'walk', t: 0, lunge: 0, flash: 0,
+    words: pick(rng, LAST_WORDS),
+  };
+}
+function bossFront() { return BOSS_X - 34; }
+function bossStrike(power, isClick) {
+  const h = state.heroes.find(h => h.state === 'fight');
+  if (!h) return false;
+  const st = stats(state.boss, state);
+  const d = isClick ? st.atk * tune.clickPower : dmg(st.atk, h.def);
+  h.hp -= d; h.flash = 0.08;
+  fxNum(h.x, GROUND - h.scale * 16 - 4, fmt(Math.max(1, d)), isClick ? '#7cf2ff' : '#ffffff', isClick ? 10 : 9);
+  isClick ? sfx.hit() : sfx.bossHit();
+  if (h.hp <= 0) heroDies(h);
+  return true;
+}
+function heroDies(h) {
+  h.state = 'dead'; h.t = 0; h.hp = 0;
+  const st = stats(state.boss, state);
+  let g = heroGold(h.n) * st.goldMult * (h.champ ? tune.championGold : 1) * (h.grand ? tune.championGold * 3 : 1);
+  state.gold += g; state.killed++; state.score = state.killed;
+  state.record = Math.max(state.record, h.n);
+  fxCoins(h.x, GROUND - 20, h.champ || h.grand ? 8 : 3); fxPuff(h.x, GROUND - 14, '#e8d8b8');
+  fxNum(h.x, GROUND - h.scale * 16 - 16, `+${fmt(g)} oro`, '#f2c14e', 9);
+  bubble(h.x, GROUND - h.scale * 16 - 4, h.words);
+  sfx.die(); setTimeout(sfx.coin, 120);
+  events.push({ type: 'heroDown', n: h.n });
+  if (h.champ || h.grand || rng() < tune.lootChance) {
+    const it = rollLoot(h.n); if (h.champ || h.grand) it.rar = Math.max(it.rar, h.grand ? 4 : 2);
+    const p = [1, tune.powerUncommon, tune.powerRare, tune.powerEpic, tune.powerLegend];
+    it.v = +((1 + h.n * tune.itemGrowth) * p[it.rar]).toFixed(2);
+    const cur = state.items[it.slot];
+    if (!cur || it.v > cur.v) {
+      state.items[it.slot] = it; sfx.loot(it.rar);
+      toast(`¡${BOSS_SLOTS[it.slot]} ${RARITY[it.rar]}!`, `Equipada · el Poder sube`, RARITY_C[it.rar]);
+    }
+  }
+  if (h.grand && !state.won) { state.won = true; state.gained = `¡${state.boss.name} venció al Gran Campeón!`; saveBoss(); sfx.win(); scene = 'results'; }
+}
+function bossFalls() {
+  const gain = Math.floor(state.killed / tune.relicPerHeroes);
+  state.fallInfo = { killed: state.killed, reached: state.n - 1, gain, record: state.record };
+  state.gained = `${state.boss.name} ha caído`;
+  sfx.fall(); scene = 'over';
+  events.push({ type: 'fall', killed: state.killed });
+}
+function rebirth() {
+  const keep = { relics: state.relics + state.fallInfo.gain, record: state.record, won: state.won };
+  Object.assign(state, freshProgress(), keep, { heroes: [], spawnT: 1.2, fx: [], bubbles: [] });
+  state.hp = stats(state.boss, state).maxHp;
+  saveBoss(); sfx.birth(); scene = 'play';
+  toast(`${state.boss.name} renace`, `${state.relics} reliquias: +${Math.round(state.relics * tune.relicBonus * 100)}% a todo`);
+}
+function buy(k) {
+  const c = upCost(k, state.lv[k]);
+  if (state.gold < c) return;
+  const before = stats(state.boss, state);
+  state.gold -= c; state.lv[k]++;
+  const after = stats(state.boss, state);
+  if (k === 'hp') state.hp += after.maxHp - before.maxHp;
+  sfx.buy(); fxNum(BOSS_X, GROUND - 80, `PODER +${fmt(after.power - before.power)}`, '#ffd27a', 10);
+  events.push({ type: 'buy', k });
+}
+function updateBoss(dt) {
+  const st = stats(state.boss, state);
+  state.t += dt; state.saveT += dt; state.clickCd -= dt; state.lunge = Math.max(0, state.lunge - dt); state.flash = Math.max(0, state.flash - dt);
+  // arrivals
+  const alive = state.heroes.filter(h => h.state !== 'dead');
+  state.spawnT -= dt;
+  if (state.spawnT <= 0 && alive.length < tune.maxQueue) {
+    const h = makeHero(state.n); state.heroes.push(h); state.n++; state.spawnT = tune.spawnEvery;
+    if (h.champ || h.grand) { sfx.champ(); toast(h.grand ? '¡Llega El Gran Campeón!' : `¡Llega un Campeón! (héroe #${h.n})`, 'Haz clic o pulsa Espacio para golpear más', '#ff6a3d'); }
+  }
+  // walk into line; the first alive fights
+  let slot = 0, fighting = null;
+  for (const h of state.heroes) {
+    h.t += dt; h.lunge = Math.max(0, h.lunge - dt); h.flash = Math.max(0, h.flash - dt);
+    if (h.state === 'dead') continue;
+    const target = bossFront() - 8 * h.scale - slot * 30;
+    if (h.x < target) { h.x = Math.min(target, h.x + tune.walkSpeed * dt); h.state = 'walk'; }
+    else h.state = slot === 0 ? 'fight' : 'wait';
+    if (h.state === 'fight') fighting = h;
+    slot++;
+  }
+  if (fighting) {
+    fighting.cd -= dt;
+    if (fighting.cd <= 0) {
+      fighting.cd = fighting.every; fighting.lunge = 0.12;
+      const d = dmg(fighting.atk, st.def); state.hp -= d; state.flash = 0.08;
+      fxNum(BOSS_X - 6, GROUND - 70, fmt(Math.max(1, d)), '#ff5a4a');
+      sfx.hit();
+      if (state.hp <= 0) { state.hp = 0; bossFalls(); return; }
+    }
+    state.cd -= dt;
+    if (state.cd <= 0) { state.cd = st.every; state.lunge = 0.14; bossStrike(st.atk, false); }
+  } else {
+    state.cd = Math.min(state.cd, st.every * 0.5);
+    state.hp = Math.min(st.maxHp, state.hp + st.maxHp * tune.bossRegen * dt);
+  }
+  state.heroes = state.heroes.filter(h => h.state !== 'dead' || h.t < 1.2);
+  if (pressed('Space') && state.clickCd <= 0) { if (bossStrike(st.atk, true)) state.clickCd = tune.clickCooldown; }
+  for (const u of UPS) if (pressed(u.key)) buy(u.k);
+  if (pressed('KeyS')) openShare();
+  if (state.saveT > 5) { state.saveT = 0; saveBoss(); }
+  updateFx(dt);
+}
+function drawBossArena() {
+  const t = state.t, b = state.boss, st = stats(b, state);
+  drawArena(t);
+  // heroes
+  for (const h of state.heroes) {
+    const bob = h.state === 'walk' ? Math.abs(Math.sin(h.t * 10)) * 2 : 0;
+    const lx = h.lunge > 0 ? 5 : 0;
+    if (h.state === 'dead') {
+      drawSprite(h.sprite, h.pal, h.x - h.t * 10, GROUND, h.scale, 1, { alpha: Math.max(0, 1 - h.t / 1.2), rot: -Math.min(1.4, h.t * 4) });
+      continue;
+    }
+    drawSprite(h.sprite, h.pal, h.x + lx, GROUND - bob, h.scale, 1, { flash: h.flash > 0 });
+    if (h.state !== 'walk' || h.champ || h.grand) {
+      const w = h.grand ? 50 : h.champ ? 36 : 24;
+      bar(Math.round(h.x - w / 2), GROUND - h.scale * 16 - 6, w, 2, h.hp / h.maxHp, h.champ || h.grand ? '#ff6a3d' : '#d8333a');
+    }
+    if ((h.champ || h.grand) && h.state !== 'dead') shadowText(h.name, h.x, GROUND - h.scale * 16 - 14, 8, '#ff9a6a');
+  }
+  // boss
+  const lx = state.lunge > 0 ? -7 : 0, breathe = Math.round(Math.sin(t * 2.2));
+  const bh = drawSprite(b.kind.id, b.pal, BOSS_X + lx, GROUND + (b.kind.id === 'ojo' ? -8 + breathe * 2 : 0), 3, -1, { flash: state.flash > 0 }).h;
+  const top = GROUND - bh - 10;
+  fireText(b.name, BOSS_X, top - 10, 16, t);
+  bar(BOSS_X - 40, top, 80, 4, state.hp / st.maxHp, '#3fd36b');
+  drawFx();
+  // top HUD
+  drawSprite('coin', {}, 14, 18, 2, 1, { noShadow: true });
+  shadowText(fmt(state.gold), 26, 13, 12, '#ffd27a', 'left');
+  const next = Math.ceil(state.n / tune.championEvery) * tune.championEvery;
+  shadowText(`Héroe #${state.n}`, 180, 10, 10, '#eadcff');
+  shadowText(state.n <= tune.goalHero ? `Campeón en #${next} · Gran Campeón en #${tune.goalHero}` : 'Modo infinito', 180, 22, 8, '#b9a7d6');
+}
+function drawBossPanel() {
+  const b = state.boss, st = stats(b, state);
+  const y0 = ARENA_H;
+  ctx.fillStyle = '#120c1e'; ctx.fillRect(0, y0, W, H - y0);
+  // left: the boss card
+  frame9(4, y0 + 4, 206, H - y0 - 8);
+  text(b.kind.name.toUpperCase(), 14, y0 + 16, 9, '#b9a7d6', 'left');
+  const [rk, rc] = RANKS[b.rank];
+  ctx.fillStyle = rc; ctx.fillRect(150, y0 + 9, 52, 14); text(rk, 176, y0 + 16, 8, '#1a1020');
+  text(b.epithet, 14, y0 + 28, 8, '#8f7fb8', 'left');
+  text('PODER', 14, y0 + 46, 9, '#c9a043', 'left');
+  const pulse = 0.85 + Math.sin(state.t * 3) * 0.15;
+  ctx.globalAlpha = pulse; text(fmt(st.power), 14, y0 + 62, 20, '#ffd27a', 'left'); ctx.globalAlpha = 1;
+  text(`VIDA ${fmt(state.hp)}/${fmt(st.maxHp)}`, 14, y0 + 82, 8, '#9ff0b4', 'left');
+  bar(14, y0 + 88, 186, 4, state.hp / st.maxHp, '#3fd36b');
+  text(`ATQ ${fmt(st.atk)}`, 14, y0 + 104, 8, '#ffb3a8', 'left');
+  text(`DEF ${fmt(st.def)}`, 84, y0 + 104, 8, '#a8d4ff', 'left');
+  text(`VEL ${(1 / st.every).toFixed(2)}/s`, 144, y0 + 104, 8, '#eadcff', 'left');
+  text(`Reliquias ${state.relics} (+${Math.round(state.relics * tune.relicBonus * 100)}%)`, 14, y0 + 120, 8, '#d9b8ff', 'left');
+  text(`Récord: héroe #${state.record}`, 14, y0 + 132, 8, '#d9b8ff', 'left');
+  text(`"${b.line}"`, 14, y0 + 146, 8, '#6d5a86', 'left', false);
+  // middle: upgrades
+  frame9(214, y0 + 4, 224, H - y0 - 8);
+  text('MEJORAS', 326, y0 + 15, 9, '#c9a043');
+  UPS.forEach((u, i) => {
+    const x = 222 + (i % 2) * 106, y = y0 + 24 + Math.floor(i / 2) * 44;
+    const c = upCost(u.k, state.lv[u.k]);
+    button(x, y, 102, 38, [`[${i + 1}] ${u.name} Nv${state.lv[u.k]}`, `${u.what} +  ·  ${fmt(c)} oro`], () => buy(u.k), { enabled: state.gold >= c });
+  });
+  text('Clic en un héroe o Espacio: golpe extra', 326, y0 + 120, 8, '#8f7fb8');
+  const cdf = Math.max(0, state.clickCd) / tune.clickCooldown;
+  bar(256, y0 + 128, 140, 3, 1 - cdf, '#7cf2ff');
+  // right: equipment and the challenge
+  frame9(442, y0 + 4, 194, H - y0 - 8);
+  text('EQUIPO', 539, y0 + 15, 9, '#c9a043');
+  ['atk', 'def', 'hp', 'gold'].forEach((k, i) => {
+    const x = 452 + i * 46, y = y0 + 24, it = state.items[k];
+    ctx.fillStyle = '#07030c'; ctx.fillRect(x, y, 38, 38);
+    ctx.fillStyle = it ? RARITY_C[it.rar] : '#3a3050'; ctx.fillRect(x + 1, y + 1, 36, 36);
+    ctx.fillStyle = '#160f24'; ctx.fillRect(x + 3, y + 3, 32, 32);
+    drawSprite(SLOT_ICON[k], {}, x + 19, y + 32, 3, 1, { noShadow: true, alpha: it ? 1 : 0.25 });
+    text(it ? `+${it.v}` : BOSS_SLOTS[k], x + 19, y + 46, 7, it ? RARITY_C[it.rar] : '#6d5a86');
+  });
+  button(452, y0 + 76, 176, 30, ['[S] Retar a un amigo', 'comparte tu jefe con un enlace'], openShare, { color: '#ff8a1e', dark: '#8c3a1e' });
+  button(452, y0 + 112, 84, 22, 'Otro nombre', () => { saveBoss(); toTitle(); }, { color: '#5b4780', dark: '#2b1d45' });
+  button(544, y0 + 112, 84, 22, muted ? 'Sonido: no' : 'Sonido: sí', () => setMuted(!muted), { color: '#5b4780', dark: '#2b1d45' });
+  text('P: pausa', 539, y0 + 146, 8, '#6d5a86');
+}
+
+// ---- The challenge link ---------------------------------------------------------------------
+function encodeReto() {
+  const it = state.items, iv = k => (it[k] ? it[k].v : 0);
+  const o = { b: state.boss.name, l: [state.lv.atk, state.lv.hp, state.lv.def, state.lv.gold], r: state.relics,
+    i: [iv('atk'), iv('def'), iv('hp'), iv('gold')], k: state.record };
+  return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeReto(s) {
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+    const name = normName(String(o.b || '')); if (!name) return null;
+    const items = {}; ['atk', 'def', 'hp', 'gold'].forEach((k, j) => { const v = +(o.i || [])[j] || 0; if (v > 0) items[k] = { slot: k, rar: 0, v }; });
+    const l = (o.l || []).map(x => Math.max(0, Math.min(999, Math.floor(+x || 0))));
+    return { name, lv: { atk: l[0] || 0, hp: l[1] || 0, def: l[2] || 0, gold: l[3] || 0 }, relics: Math.max(0, Math.min(999, Math.floor(+o.r || 0))), items, record: +o.k || 0 };
+  } catch (e) { return null; }
+}
+const shareEl = document.getElementById('share');
+function openShare() {
+  if (state.mode !== 'boss') return;
+  saveBoss();
+  const url = location.href.split('?')[0].split('#')[0] + '?reto=' + encodeReto();
+  document.getElementById('shareTitle').textContent = `Reta a un amigo con ${state.boss.name}`;
+  document.getElementById('shareText').textContent = `Poder ${fmt(stats(state.boss, state).power)}. Tu amigo escribe su nombre, nace su héroe, lo entrena y tiene que derrotar a tu jefe.`;
+  document.getElementById('shareLink').value = url;
+  document.getElementById('shareMsg').textContent = location.protocol === 'file:' ? 'Ojo: este enlace solo funciona en este ordenador hasta que el juego esté publicado en internet.' : '';
+  document.getElementById('shareNative').style.display = navigator.share ? '' : 'none';
+  shareEl.style.display = 'flex'; prevScene = scene; scene = 'pause'; sharing = true;
+}
+let prevScene = 'play', sharing = false;
+function closeShare() { shareEl.style.display = 'none'; if (sharing) { scene = prevScene; sharing = false; } }
+document.getElementById('shareClose').onclick = closeShare;
+document.getElementById('shareCopy').onclick = () => {
+  const inp = document.getElementById('shareLink'); inp.select();
+  const done = () => (document.getElementById('shareMsg').textContent = '¡Copiado! Pégalo en el chat de tus amigos.');
+  if (navigator.clipboard) navigator.clipboard.writeText(inp.value).then(done, () => { document.execCommand('copy'); done(); });
+  else { document.execCommand('copy'); done(); }
+};
+document.getElementById('shareNative').onclick = () => {
+  navigator.share && navigator.share({ title: TITLE, text: `¿Puede tu héroe vencer a mi jefe ${state.boss ? state.boss.name : ''}?`, url: document.getElementById('shareLink').value }).catch(() => {});
+};
+
+// ---- Hero side: train, then fight the friend's boss ----------------------------------------
+const HERO_X = 150;
+function startHero(nameRaw, reto) {
+  const name = normName(nameRaw) || 'Valiente';
+  reset();
+  const h = birth(name, 'hero');
+  const key = `reto:${reto.name.toLowerCase()}:${name.toLowerCase()}`;
+  const all = loadAll(), saved = (all.retos || {})[key];
+  Object.assign(state, { mode: 'hero', hero: h, reto, retoBoss: birth(reto.name, 'boss'), key,
+    lv: { atk: 0, hp: 0, def: 0, gold: 0 }, items: {}, gold: 0, m: 1, relics: 0,
+    cd: 0.5, mon: null, monT: 0.8, ko: 0, lunge: 0, flash: 0, clickCd: 0, saveT: 0, tries: 0, wins: 0 });
+  if (saved) Object.assign(state, { lv: saved.lv, items: saved.items || {}, gold: saved.gold, m: saved.m, tries: saved.tries || 0, wins: saved.wins || 0 });
+  state.hp = stats(h, state).maxHp;
+  hideNameBox(); sfx.birth(); scene = 'train';
+  toast(`¡Ha nacido ${name}!`, `${h.kind.name} · Estilo ${RANKS[h.rank][0]}`);
+}
+function saveHero() {
+  const all = loadAll(); all.retos = all.retos || {};
+  all.retos[state.key] = { lv: state.lv, items: state.items, gold: state.gold, m: state.m, tries: state.tries, wins: state.wins };
+  saveAll(all);
+}
+function retoBossStats() { return stats(state.retoBoss, state.reto); }
+function makeMonster(m) {
+  const dummy = m % tune.dummyEvery === 0;
+  let hp = tune.heroHp * Math.pow(tune.heroHpGrowth, m) * (dummy ? 1.5 : 1);
+  return { m, dummy, sprite: dummy ? 'muneco' : 'limo', pal: dummy ? {} : { A: pick(rng, ['#3fa36b', '#5b8fd9', '#b65bd1', '#d9a13f']) },
+    hp, maxHp: hp, atk: dummy ? 0 : tune.heroAtk * Math.pow(tune.heroAtkGrowth, m), every: tune.heroAtkEvery,
+    cd: tune.heroAtkEvery, x: 340, t: 0, flash: 0, state: 'walk', name: dummy ? 'Muñeco de práctica' : `Limo nv${m}` };
+}
+function heroStrike(target, isClick, onKill) {
+  const st = stats(state.hero, state);
+  const d = isClick ? st.atk * tune.clickPower : dmg(st.atk, target.def || 0);
+  target.hp -= d; target.flash = 0.08;
+  fxNum(target.x, target.top - 4, fmt(Math.max(1, d)), isClick ? '#7cf2ff' : '#ffffff', isClick ? 10 : 9);
+  sfx.hit();
+  if (target.hp <= 0) onKill();
+}
+function updateTrain(dt) {
+  const st = stats(state.hero, state);
+  state.t += dt; state.saveT += dt; state.clickCd -= dt; state.lunge = Math.max(0, state.lunge - dt); state.flash = Math.max(0, state.flash - dt);
+  if (state.ko > 0) {
+    state.ko -= dt;
+    if (state.ko <= 0) { state.hp = st.maxHp; toast(`${state.hero.name} se levanta`, 'Entrena más y vuelve a intentarlo'); }
+  } else {
+    if (!state.mon) { state.monT -= dt; if (state.monT <= 0) state.mon = makeMonster(state.m); }
+    const mon = state.mon;
+    if (mon) {
+      mon.t += dt; mon.flash = Math.max(0, mon.flash - dt);
+      const target = HERO_X + 34;
+      mon.top = GROUND - (mon.dummy ? 24 : 16) - 4;
+      if (mon.state === 'dead') { if (mon.t > 0.6) { state.mon = null; state.monT = tune.trainEvery; } }
+      else if (mon.x > target) mon.x = Math.max(target, mon.x - tune.walkSpeed * 1.4 * dt);
+      else {
+        state.cd -= dt;
+        const kill = () => {
+          mon.state = 'dead'; mon.t = 0; state.m++;
+          const g = heroGold(mon.m) * st.goldMult * (mon.dummy ? tune.dummyGold : 1);
+          state.gold += g; fxCoins(mon.x, GROUND - 10, 3); fxPuff(mon.x, GROUND - 8, mon.dummy ? '#e8d8b8' : mon.pal.A);
+          fxNum(mon.x, mon.top - 12, `+${fmt(g)} oro`, '#f2c14e'); sfx.die(); setTimeout(sfx.coin, 100);
+          if (rng() < tune.lootChance) {
+            const it = rollLoot(mon.m), cur = state.items[it.slot];
+            if (!cur || it.v > cur.v) { state.items[it.slot] = it; sfx.loot(it.rar); toast(`¡${HERO_SLOTS[it.slot]} ${RARITY[it.rar]}!`, 'Equipada · el Poder sube', RARITY_C[it.rar]); }
+          }
+        };
+        if (state.cd <= 0) { state.cd = st.every; state.lunge = 0.12; heroStrike(mon, false, kill); }
+        if (mon.state !== 'dead' && pressed('Space') && state.clickCd <= 0) { state.clickCd = tune.clickCooldown; heroStrike(mon, true, kill); }
+        if (mon.state !== 'dead' && mon.atk > 0) {
+          mon.cd -= dt;
+          if (mon.cd <= 0) {
+            mon.cd = mon.every; const d = dmg(mon.atk, st.def); state.hp -= d; state.flash = 0.08;
+            fxNum(HERO_X, GROUND - 40, fmt(Math.max(1, d)), '#ff5a4a'); sfx.bossHit();
+            if (state.hp <= 0) { state.hp = 0; state.ko = tune.reviveTime; state.m = Math.max(1, state.m - tune.reviveDrop); state.mon = null; state.monT = tune.trainEvery; sfx.fall(); }
+          }
+        }
+      }
+    }
+    if (state.ko <= 0) state.hp = Math.min(st.maxHp, state.hp + st.maxHp * tune.bossRegen * 0.5 * dt);
+  }
+  for (const u of UPS) if (pressed(u.key)) buyHero(u.k);
+  if (pressed('KeyA') || pressed('Enter')) startDuel();
+  if (state.saveT > 5) { state.saveT = 0; saveHero(); }
+  updateFx(dt);
+}
+function buyHero(k) {
+  const c = upCost(k, state.lv[k]); if (state.gold < c) return;
+  const before = stats(state.hero, state); state.gold -= c; state.lv[k]++;
+  const after = stats(state.hero, state); if (k === 'hp') state.hp += after.maxHp - before.maxHp;
+  sfx.buy(); fxNum(HERO_X, GROUND - 60, `PODER +${fmt(after.power - before.power)}`, '#ffd27a', 10);
+}
+function startDuel() {
+  if (state.ko > 0) return;
+  const bs = retoBossStats();
+  state.duel = { bhp: bs.maxHp, bcd: bs.every, hcd: 0.6, x: HERO_X, lunge: 0, blunge: 0, bflash: 0, t: 0 };
+  state.hp = stats(state.hero, state).maxHp; state.tries++; state.mon = null; state.fx = []; state.bubbles = [];
+  sfx.champ(); scene = 'duel';
+  bubble(BOSS_X, GROUND - 80, state.retoBoss.line);
+}
+function updateDuel(dt) {
+  const d = state.duel, hs = stats(state.hero, state), bs = retoBossStats();
+  state.t += dt; d.t += dt; state.clickCd -= dt;
+  d.lunge = Math.max(0, d.lunge - dt); d.blunge = Math.max(0, d.blunge - dt); d.bflash = Math.max(0, d.bflash - dt); state.flash = Math.max(0, state.flash - dt);
+  const target = bossFront() - 22;
+  if (d.x < target) { d.x = Math.min(target, d.x + tune.walkSpeed * 1.6 * dt); updateFx(dt); return; }
+  const boss = { x: BOSS_X - 6, top: GROUND - 70, def: bs.def, hp: d.bhp, flash: 0 };
+  const win = () => { d.over = true; state.duelWon = true; state.wins++; saveHero(); sfx.win(); scene = 'duelEnd'; };
+  d.hcd -= dt;
+  if (d.hcd <= 0) { d.hcd = hs.every; d.lunge = 0.12; heroStrike(boss, false, win); d.bhp = boss.hp; d.bflash = 0.08; }
+  if (!d.over && pressed('Space') && state.clickCd <= 0) { state.clickCd = tune.clickCooldown; boss.hp = d.bhp; heroStrike(boss, true, win); d.bhp = boss.hp; d.bflash = 0.08; }
+  if (d.over) return;
+  d.bcd -= dt;
+  if (d.bcd <= 0) {
+    d.bcd = bs.every; d.blunge = 0.14;
+    const dd = dmg(bs.atk, hs.def); state.hp -= dd; state.flash = 0.08; fxNum(d.x, GROUND - 40, fmt(Math.max(1, dd)), '#ff5a4a'); sfx.bossHit();
+    if (state.hp <= 0) { state.hp = 0; state.duelWon = false; saveHero(); sfx.fall(); scene = 'duelEnd'; }
+  }
+  updateFx(dt);
+}
+function drawHeroFigure(x, ko) {
+  const h = state.hero, lx = state.lunge > 0 || (state.duel && state.duel.lunge > 0) ? 6 : 0;
+  if (ko) drawSprite(h.kind.id, h.pal, x, GROUND, 2.5, 1, { rot: -1.3, alpha: 0.7 });
+  else drawSprite(h.kind.id, h.pal, x + lx, GROUND, 2.5, 1, { flash: state.flash > 0 });
+  fireText(h.name, x, GROUND - 60, 12, state.t);
+}
+function drawTrainArena() {
+  drawArena(state.t);
+  const b = state.retoBoss; // the target waits in its lair, dimmed
+  drawSprite(b.kind.id, b.pal, BOSS_X, GROUND + (b.kind.id === 'ojo' ? -8 : 0), 3, -1, { alpha: 0.45 });
+  shadowText(`${b.name} te espera`, BOSS_X, GROUND - 90, 9, '#ff9a6a');
+  const mon = state.mon;
+  if (mon) {
+    const bob = mon.state === 'walk' ? Math.abs(Math.sin(mon.t * 8)) * 2 : 0;
+    drawSprite(mon.sprite, mon.pal, mon.x, GROUND - bob, 2, -1, { flash: mon.flash > 0, alpha: mon.state === 'dead' ? Math.max(0, 1 - mon.t / 0.6) : 1 });
+    if (mon.state !== 'dead') bar(Math.round(mon.x - 12), mon.top - 2, 24, 2, mon.hp / mon.maxHp, '#d8333a');
+  }
+  drawHeroFigure(HERO_X, state.ko > 0);
+  const st = stats(state.hero, state);
+  bar(HERO_X - 20, GROUND - 44, 40, 3, state.hp / st.maxHp, '#3fd36b');
+  if (state.ko > 0) shadowText(`K.O. · se levanta en ${Math.ceil(state.ko)}`, HERO_X, GROUND - 70, 9, '#ff6a3d');
+  drawFx();
+  drawSprite('coin', {}, 14, 18, 2, 1, { noShadow: true });
+  shadowText(fmt(state.gold), 26, 13, 12, '#ffd27a', 'left');
+  shadowText(`Entrenamiento · nivel ${state.m}`, 200, 12, 10, '#eadcff');
+}
+function drawHeroPanel(inDuel) {
+  const h = state.hero, st = stats(h, state), bs = retoBossStats();
+  const y0 = ARENA_H;
+  ctx.fillStyle = '#120c1e'; ctx.fillRect(0, y0, W, H - y0);
+  frame9(4, y0 + 4, 206, H - y0 - 8);
+  text(`HÉROE · ${h.kind.name.toUpperCase()}`, 14, y0 + 16, 9, '#b9a7d6', 'left');
+  const [rk, rc] = RANKS[h.rank]; ctx.fillStyle = rc; ctx.fillRect(150, y0 + 9, 52, 14); text(rk, 176, y0 + 16, 8, '#1a1020');
+  text('TU PODER', 14, y0 + 38, 9, '#c9a043', 'left');
+  text(fmt(st.power), 14, y0 + 54, 20, '#ffd27a', 'left');
+  text(`VIDA ${fmt(state.hp)}/${fmt(st.maxHp)}`, 14, y0 + 74, 8, '#9ff0b4', 'left');
+  bar(14, y0 + 80, 186, 4, state.hp / st.maxHp, '#3fd36b');
+  text(`ATQ ${fmt(st.atk)}`, 14, y0 + 96, 8, '#ffb3a8', 'left');
+  text(`DEF ${fmt(st.def)}`, 84, y0 + 96, 8, '#a8d4ff', 'left');
+  text(`VEL ${(1 / st.every).toFixed(2)}/s`, 144, y0 + 96, 8, '#eadcff', 'left');
+  text(`PODER DE ${state.retoBoss.name.toUpperCase()}`, 14, y0 + 116, 8, '#ff9a6a', 'left');
+  text(fmt(bs.power), 14, y0 + 130, 14, '#ff9a6a', 'left');
+  text(`Intentos ${state.tries} · Victorias ${state.wins}`, 14, y0 + 146, 8, '#8f7fb8', 'left');
+  frame9(214, y0 + 4, 224, H - y0 - 8);
+  text(inDuel ? 'COMBATE' : 'MEJORAS', 326, y0 + 15, 9, '#c9a043');
+  if (!inDuel) {
+    UPS.forEach((u, i) => {
+      const x = 222 + (i % 2) * 106, y = y0 + 24 + Math.floor(i / 2) * 44, c = upCost(u.k, state.lv[u.k]);
+      const nm = u.k === 'gold' ? 'Botín' : u.name;
+      button(x, y, 102, 38, [`[${i + 1}] ${nm} Nv${state.lv[u.k]}`, `${u.what} +  ·  ${fmt(c)} oro`], () => buyHero(u.k), { enabled: state.gold >= c });
+    });
+    text('Clic o Espacio: golpe extra', 326, y0 + 120, 8, '#8f7fb8');
+  } else {
+    text('¡Haz clic o pulsa Espacio', 326, y0 + 60, 10, '#eadcff');
+    text('para golpear más fuerte!', 326, y0 + 74, 10, '#eadcff');
+  }
+  const cdf = Math.max(0, state.clickCd) / tune.clickCooldown; bar(256, y0 + 128, 140, 3, 1 - cdf, '#7cf2ff');
+  frame9(442, y0 + 4, 194, H - y0 - 8);
+  text('EQUIPO', 539, y0 + 15, 9, '#c9a043');
+  ['atk', 'def', 'hp', 'gold'].forEach((k, i) => {
+    const x = 452 + i * 46, y = y0 + 24, it = state.items[k];
+    ctx.fillStyle = '#07030c'; ctx.fillRect(x, y, 38, 38);
+    ctx.fillStyle = it ? RARITY_C[it.rar] : '#3a3050'; ctx.fillRect(x + 1, y + 1, 36, 36);
+    ctx.fillStyle = '#160f24'; ctx.fillRect(x + 3, y + 3, 32, 32);
+    drawSprite(SLOT_ICON[k], {}, x + 19, y + 32, 3, 1, { noShadow: true, alpha: it ? 1 : 0.25 });
+    text(it ? `+${it.v}` : HERO_SLOTS[k], x + 19, y + 46, 7, it ? RARITY_C[it.rar] : '#6d5a86');
+  });
+  if (!inDuel) {
+    const ratio = st.power / Math.max(1, bs.power);
+    const hint = ratio > 1.15 ? '¡Estás listo!' : ratio > 0.8 ? 'Pelea igualada' : 'Aún eres débil';
+    button(452, y0 + 76, 176, 30, [`[A] ¡Atacar a ${state.retoBoss.name}!`, hint], startDuel, { color: '#ff8a1e', dark: '#8c3a1e', enabled: state.ko <= 0 });
+    button(452, y0 + 112, 176, 22, 'Crear mi propio jefe', () => { saveHero(); history.replaceState(null, '', location.pathname); retoData = null; toTitle(); }, { color: '#5b4780', dark: '#2b1d45' });
+  }
+}
+
+function toTitle() { reset(); scene = 'title'; const all = loadAll(); showNameBox([200, 228, 240, 26], all.last || ''); }
+let retoData = params.get('reto') ? decodeReto(params.get('reto')) : null;
+
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      drawArena(0); ctx.fillStyle = 'rgba(10,5,18,.6)'; ctx.fillRect(0, 0, W, H);
+      text('Jefes', 20, 14, 10, '#ffd27a', 'left');
+      BOSS_KINDS.forEach((k, i) => {
+        const x = 54 + i * 106; drawSprite(k.id, { A: HUES_A[i], B: HUES_B[i], E: EYES[i] }, x, 110, 3, -1);
+        text(k.name, x, 122, 8, '#eadcff');
+      });
+      text('Héroes y entrenamiento', 20, 150, 10, '#ffd27a', 'left');
+      const hs = [...HERO_KINDS.map(k => [k.id, k.name, 2]), ['campeon', 'Campeón', 2.5], ['campeon', 'Gran Campeón', 3], ['muneco', 'Muñeco', 2], ['limo', 'Limo', 2]];
+      hs.forEach(([id, nm, sc], i) => {
+        const x = 40 + i * 70; drawSprite(id, i === 6 ? { A: '#e8e0c8', B: '#c22a2a', E: '#ffd23b' } : { A: HUES_A[(i + 3) % 10], B: HUES_B[(i + 5) % 10], E: '#1a1020' }, x, 250, sc, 1);
+        text(nm, x, 262, 8, '#eadcff');
+      });
+      text('Objetos', 20, 290, 10, '#ffd27a', 'left');
+      ['iAtk', 'iDef', 'iHp', 'iGold', 'coin'].forEach((id, i) => { drawSprite(id, {}, 60 + i * 60, 336, 3, 1, { noShadow: true }); });
+    },
+  },
+  title: {
+    update(dt) {
+      state.t += dt;
+      const nm = normName(nameBox.value);
+      if (nm && (!state.preview || state.preview.name !== nm)) { state.preview = birth(nm, 'boss'); state.bornT = 0; }
+      if (!nm) state.preview = null;
+      state.bornT = (state.bornT || 0) + dt;
+      if (pressed('Enter') || pressed('Space')) startBoss(nameBox.value);
+    },
+    draw() {
+      drawArena(state.t);
+      ctx.fillStyle = 'rgba(10,5,18,.35)'; ctx.fillRect(0, 0, W, H);
+      fireText('MI NOMBRE ES JEFE', W / 2, 28, 24, state.t);
+      shadowText('Cada nombre crea un jefe final único. Siempre el mismo. Todos empiezan igual de fuertes.', W / 2, 52, 9, '#d9cbef');
+      const p = state.preview;
+      if (p) {
+        const k = Math.min(1, state.bornT / 0.25);
+        drawSprite(p.kind.id, p.pal, BOSS_X - 4, GROUND + (p.kind.id === 'ojo' ? -8 : 0), 3 * k, -1);
+        frame9(36, 72, 300, 100, 'rgba(18,12,30,.92)');
+        fireText(p.name, 186, 90, 16, state.t);
+        text(`${p.kind.name} ${p.epithet}`, 186, 108, 8, '#eadcff');
+        const st = stats(p, freshProgress()), [rk, rc] = RANKS[p.rank];
+        ctx.fillStyle = rc; ctx.fillRect(48, 120, 56, 24); text('Estilo', 76, 126, 7, '#1a1020'); text(rk, 76, 137, 9, '#1a1020');
+        text(`PODER ${st.power}`, 110, 126, 10, '#ffd27a', 'left');
+        text(`VIDA ${fmt(st.maxHp)} · ATQ ${fmt(st.atk)} · DEF ${fmt(st.def)}`, 110, 140, 8, '#b9a7d6', 'left');
+        text(`"${p.line}"`, 186, 158, 8, '#8f7fb8', 'center', false);
+      } else {
+        drawSprite('esqueleto', { A: '#3d4a5c', B: '#2a2a3a', E: '#5b4780' }, BOSS_X - 4, GROUND, 3, -1, { alpha: 0.35 });
+        text('?', BOSS_X - 4, GROUND - 40, 22, '#c9a043');
+      }
+      shadowText('Escribe un nombre (el tuyo, el de un amigo, el de quien quieras)', W / 2, 218, 9, '#ffd27a');
+      button(250, 262, 140, 24, 'Crear jefe (Enter)', () => startBoss(nameBox.value), { color: '#ff8a1e', dark: '#8c3a1e' });
+      CONTROLS.slice(1).forEach((c, i) => shadowText(c, W / 2, 302 + i * 13, 8, '#b9a7d6'));
+      if (retoData) button(250, 340, 140, 16, `Volver al reto de ${retoData.name}`, () => toReto(), { color: '#5b4780', dark: '#2b1d45' });
+    },
+  },
+  reto: {
+    update(dt) { state.t += dt; if (pressed('Enter') || pressed('Space')) startHero(nameBox.value, retoData); },
+    draw() {
+      drawArena(state.t);
+      ctx.fillStyle = 'rgba(10,5,18,.35)'; ctx.fillRect(0, 0, W, H);
+      const rb = birth(retoData.name, 'boss'), st = stats(rb, retoData);
+      drawSprite(rb.kind.id, rb.pal, BOSS_X, GROUND + (rb.kind.id === 'ojo' ? -8 : 0), 3, -1);
+      fireText(rb.name, BOSS_X, GROUND - 92, 16, state.t);
+      frame9(30, 30, 330, 150, 'rgba(18,12,30,.92)');
+      text('¡TE HAN RETADO!', 195, 48, 14, '#ff8a1e');
+      text(`${rb.name}, ${rb.kind.name} ${rb.epithet}`, 195, 70, 8, '#eadcff');
+      text(`PODER ${fmt(st.power)}`, 195, 92, 14, '#ffd27a');
+      text(`Ha aguantado hasta el héroe #${retoData.record}`, 195, 112, 8, '#b9a7d6');
+      text(`"${rb.line}"`, 195, 128, 8, '#8f7fb8', 'center', false);
+      text('Escribe tu nombre: nacerá tu héroe.', 195, 150, 9, '#eadcff');
+      text('Entrénalo y derrota a este jefe.', 195, 164, 9, '#eadcff');
+      shadowText('Tu nombre', W / 2, 218, 9, '#ffd27a');
+      button(250, 262, 140, 24, 'Crear héroe (Enter)', () => startHero(nameBox.value, retoData), { color: '#ff8a1e', dark: '#8c3a1e' });
+      button(250, 296, 140, 18, 'Mejor crear mi jefe', () => toTitle(), { color: '#5b4780', dark: '#2b1d45' });
+    },
+  },
+  play: {
+    update(dt) {
+      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
+      updateBoss(dt);
+    },
+    click(x, y) {
+      if (y < ARENA_H && state.clickCd <= 0) { if (bossStrike(0, true)) state.clickCd = tune.clickCooldown; }
+    },
+    draw() { drawBossArena(); drawBossPanel(); },
+  },
+  train: {
+    update(dt) { if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; } updateTrain(dt); },
+    click(x, y) { if (y < ARENA_H) { hit.add('Space'); } },
+    draw() { drawTrainArena(); drawHeroPanel(false); },
+  },
+  duel: {
+    update(dt) { updateDuel(dt); },
+    click(x, y) { if (y < ARENA_H) hit.add('Space'); },
+    draw() {
+      const d = state.duel, b = state.retoBoss, bs = retoBossStats();
+      drawArena(state.t);
+      const lx = d.blunge > 0 ? -7 : 0;
+      const bh = drawSprite(b.kind.id, b.pal, BOSS_X + lx, GROUND + (b.kind.id === 'ojo' ? -8 : 0), 3, -1, { flash: d.bflash > 0 }).h;
+      fireText(b.name, BOSS_X, GROUND - bh - 20, 16, state.t);
+      bar(BOSS_X - 40, GROUND - bh - 10, 80, 4, d.bhp / bs.maxHp, '#ff6a3d');
+      drawHeroFigure(d.x, false);
+      bar(d.x - 20, GROUND - 44, 40, 3, state.hp / stats(state.hero, state).maxHp, '#3fd36b');
+      drawFx();
+      shadowText(`${state.hero.name} contra ${b.name}`, W / 2, 14, 11, '#ffd27a');
+      drawHeroPanel(true);
+    },
+  },
+  duelEnd: {
+    update(dt) {
+      state.t += dt; updateFx(dt);
+      if (pressed('Enter') || pressed('Space')) { state.hp = stats(state.hero, state).maxHp; state.duel = null; scene = 'train'; }
+    },
+    draw() {
+      scenes.duel.draw();
+      ctx.fillStyle = 'rgba(8,4,14,.78)'; ctx.fillRect(0, 0, W, H);
+      const won = state.duelWon, b = state.retoBoss;
+      frame9(150, 70, 340, 200);
+      if (won) {
+        fireText('¡VICTORIA!', W / 2, 100, 24, state.t);
+        text(`${state.hero.name} derrotó a ${b.name}`, W / 2, 128, 10, '#eadcff');
+        text(`en ${state.tries} intento${state.tries === 1 ? '' : 's'}`, W / 2, 142, 9, '#b9a7d6');
+        button(200, 160, 240, 26, 'Copiar resultado para presumir', () => {
+          const msg = `Mi héroe ${state.hero.name} derrotó a tu jefe ${b.name} en ${state.tries} intento${state.tries === 1 ? '' : 's'}. ¿Te atreves a crear un jefe más fuerte?`;
+          navigator.clipboard && navigator.clipboard.writeText(msg + ' ' + location.href.split('?')[0]).then(() => toast('¡Copiado!', 'Pégalo en el chat'), () => {});
+        }, { color: '#ff8a1e', dark: '#8c3a1e' });
+        button(200, 194, 240, 22, 'Crear mi propio jefe', () => { saveHero(); history.replaceState(null, '', location.pathname); retoData = null; toTitle(); });
+        button(200, 222, 240, 22, 'Seguir entrenando (Enter)', () => { hit.add('Enter'); }, { color: '#5b4780', dark: '#2b1d45' });
+      } else {
+        text('DERROTA', W / 2, 100, 22, '#ff5a4a');
+        text(`${b.name} dice:`, W / 2, 128, 9, '#b9a7d6');
+        text(`"${b.line}"`, W / 2, 144, 10, '#eadcff', 'center', false);
+        const bs = retoBossStats();
+        text(`Le quitaste ${Math.round((1 - state.duel.bhp / bs.maxHp) * 100)}% de vida`, W / 2, 166, 9, '#ffd27a');
+        button(200, 190, 240, 26, 'Entrenar más (Enter)', () => { hit.add('Enter'); }, { color: '#ff8a1e', dark: '#8c3a1e' });
+      }
+      drawFx();
+    },
+  },
+  pause: {
+    update() { if (!sharing && (pressed('KeyP') || pressed('Escape'))) scene = state.mode === 'hero' ? 'train' : 'play'; },
+    draw() {
+      if (state.mode === 'hero') { drawTrainArena(); drawHeroPanel(false); } else { drawBossArena(); drawBossPanel(); }
+      if (!sharing) { ctx.fillStyle = 'rgba(8,4,14,.6)'; ctx.fillRect(0, 0, W, H); fireText('PAUSA', W / 2, H / 2 - 10, 24, state.t); text('P para seguir', W / 2, H / 2 + 16, 10, '#eadcff'); }
+    },
+  },
+  over: { // the boss fell: soft failure, relics carry over
+    update(dt) { state.t += dt; updateFx(dt); if (pressed('Enter') || pressed('KeyR')) rebirth(); },
+    draw() {
+      drawBossArena(); drawBossPanel();
+      ctx.fillStyle = 'rgba(8,4,14,.8)'; ctx.fillRect(0, 0, W, H);
+      const f = state.fallInfo;
+      frame9(150, 60, 340, 220);
+      fireText(`${state.boss.name} HA CAÍDO`, W / 2, 90, 18, state.t);
+      text(`Aguantaste ${f.killed} héroes`, W / 2, 120, 11, '#eadcff');
+      text(`Récord: héroe #${f.record}`, W / 2, 138, 9, '#b9a7d6');
+      text(`+${f.gain} reliquias  (cada una: +${Math.round(tune.relicBonus * 100)}% vida, ataque y oro)`, W / 2, 162, 9, '#d9b8ff');
+      text('Pierdes mejoras, oro y equipo; las reliquias se quedan.', W / 2, 182, 8, '#8f7fb8');
+      button(220, 204, 200, 28, 'Renacer más fuerte (Enter)', rebirth, { color: '#ff8a1e', dark: '#8c3a1e' });
+      button(220, 240, 200, 22, 'Retar a un amigo', () => { rebirth(); openShare(); }, { color: '#5b4780', dark: '#2b1d45' });
+    },
+  },
+  results: { // beat the Gran Campeón
+    update(dt) { state.t += dt; updateFx(dt); if (pressed('Enter')) scene = 'play'; },
+    draw() {
+      drawBossArena(); drawBossPanel();
+      ctx.fillStyle = 'rgba(8,4,14,.8)'; ctx.fillRect(0, 0, W, H);
+      frame9(130, 60, 380, 220);
+      fireText('¡LEYENDA!', W / 2, 92, 26, state.t);
+      text(state.gained, W / 2, 124, 10, '#eadcff');
+      text(`Poder ${fmt(stats(state.boss, state).power)} · ${state.killed} héroes vencidos`, W / 2, 144, 9, '#ffd27a');
+      text('Ahora reta a tus amigos: ¿alguien puede contigo?', W / 2, 166, 9, '#b9a7d6');
+      button(200, 190, 240, 28, 'Retar a un amigo', () => { scene = 'play'; openShare(); }, { color: '#ff8a1e', dark: '#8c3a1e' });
+      button(200, 226, 240, 22, 'Seguir sin fin (Enter)', () => { scene = 'play'; });
+    },
+  },
+};
+function toReto() { reset(); scene = 'reto'; showNameBox([200, 228, 240, 26], ''); }
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  handleClicks();
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { buttons = []; scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+addEventListener('beforeunload', () => { if (state && state.mode === 'boss' && state.boss) saveBoss(); if (state && state.mode === 'hero') saveHero(); });
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset();
+fit();
+const startScene = params.get('scene');
+if (startScene === 'play') startBoss(params.get('name') || 'Gruñón');
+else if (startScene && scenes[startScene] && startScene !== 'title') scene = startScene;
+else if (retoData) toReto();
+else toTitle();
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>
