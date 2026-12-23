@@ -1,0 +1,256 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Three bosses, three ways to win, none by brute force:
+// the Queen (a story told in the right order), the One Who Listens (sound), the Mirror Knight (space).
+'use strict';
+
+// ---- La Reina Sin Vida ----------------------------------------------------------------------------
+function makeQueen() {
+  const flames = WORLD.queen.flames.map(f => ({ ...f, lit: true }));
+  const b = { name: 'queen', flames, done: [], q: { x: 213, y: 120, state: 'float', t: 0, gap: 2.0, fade: 1, face: 1, cast: 0 }, hazards: [], wisps: [], rage: 0, mistakes: 0, won: false, channel: 0, channelOn: null, soulT: 8, t: 0 };
+  b.blocks = (x, y) => flames.some(f => Math.abs(f.x - x) < 9 && y > f.y - 6 && y < f.y + 2);
+  b.onSwing = (hx, hy, reach) => {
+    for (const w of b.wisps) if (Math.hypot(w.x - hx, w.y - hy) < reach + 4) { w.dead = true; Z.fx.push({ type: 'puff', x: w.x, y: w.y, t: 0 }); tone(880, 0.08, 'triangle', 0.15); wearSword(1); dropItem('esencia', w.x, w.y + 8); gainXp(tune.xpKill); }
+    if (!b.won && Math.hypot(b.q.x - hx, b.q.y - 30 - hy) < reach + 22 && b.q.fade > 0.5) Z.fx.push({ type: 'txt', x: b.q.x, y: b.q.y - 80, t: 0, s: 'Inmune: tus golpes la atraviesan' });
+    return true;
+  };
+  b.update = (dt) => {
+    const h = S.hero, q = b.q; b.t += dt; b.rage = Math.max(0, b.rage - dt); q.cast = Math.max(0, q.cast - dt);
+    if (b.won) { b.winT = (b.winT || 0) + dt; q.fade = Math.max(0, 1 - Math.max(0, b.winT - 3) / 2.5); if (b.winT > 6 && !b.ended) { b.ended = true; Z.boss = null; checkEnding(); } return; }
+    // hold E beside a lit flame to put it out
+    const near = flames.find(f => f.lit && Math.hypot(f.x - h.x, f.y + 6 - h.y) < 24);
+    b.nearFlame = near;
+    if (near && held('KeyE') && h.dodge <= 0 && !S.talk) { b.channelOn = near; b.channel += dt; S.lock = true; if (b.channel >= tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1)) { b.channel = 0; b.channelOn = null; putOut(b, near); } }
+    else { b.channel = 0; b.channelOn = null; }
+    q.t += dt;
+    if (q.state === 'float') {
+      q.x += (213 + Math.sin(b.t * 0.7) * 60 - q.x) * dt * 0.8; q.y += (128 + Math.sin(b.t * 1.1) * 14 - q.y) * dt * 0.8; q.fade = Math.min(1, q.fade + dt * 2);
+      q.gap -= dt; if (q.gap <= 0) { queenAttack(b); q.gap = Math.max(0.6, tune.queenGap - b.done.length * tune.queenGapPerFlame) * (b.rage > 0 ? 0.5 : 1); }
+    } else if (q.state === 'vanish') { q.fade = Math.max(0, 1 - q.t / 0.35); if (q.t > 0.4) { q.x = q.target[0]; q.y = q.target[1]; q.state = 'windup'; q.t = 0; q.face = h.x < q.x ? -1 : 1; } }
+    else if (q.state === 'windup') { q.fade = Math.min(1, q.t / 0.2); if (q.t > tune.slashWarn * warnMult()) { q.state = 'slash'; q.t = 0; tone(160, 0.15, 'sawtooth', 0.2); const dx = h.x - q.x; if (Math.hypot(dx, h.y - q.y) < 34 && Math.sign(dx || q.face) === q.face) hurt(1, q.x, q.y); } }
+    else if (q.state === 'slash') { if (q.t > 0.35) { q.state = 'float'; q.t = 0; q.gap = 1.6; } }
+    for (const hz of b.hazards) {
+      const was = hz.t; hz.t += dt; if (was < 0 && hz.t >= 0) tone(hz.type === 'wail' ? 220 : 140, 0.18, 'sawtooth', 0.15);
+      if (hz.t >= 0 && hz.t < hz.life) { const hit = hz.type === 'hands' ? Math.hypot(h.x - hz.x, (h.y - hz.y) * 1.4) < hz.r : hz.vertical ? Math.abs(h.x - hz.at) < hz.w / 2 : Math.abs(h.y - 4 - hz.at) < hz.w / 2; if (hit) hurt(1, hz.x || h.x, hz.y || h.y); }
+    }
+    b.hazards = b.hazards.filter(hz => hz.t < hz.life);
+    for (const w of b.wisps) { const dx = h.x - w.x, dy = h.y - 10 - w.y, d = Math.hypot(dx, dy) || 1; w.x += dx / d * tune.wispSpeed * dt; w.y += dy / d * tune.wispSpeed * dt; w.t += dt; if (d < 8) { if (hurt(1, w.x, w.y)) w.dead = true; } }
+    b.wisps = b.wisps.filter(w => !w.dead);
+    b.soulT -= dt; if (b.soulT <= 0 && b.wisps.length < 3) { b.soulT = 10; b.wisps.push({ x: q.x, y: q.y - 30, t: 0 }); }
+  };
+  b.draw = () => {
+    const q = b.q;
+    for (const hz of b.hazards) {
+      const k = hz.t < 0 ? 1 + hz.t / hz.warn : 1;
+      if (hz.type === 'hands') { ctx.strokeStyle = `rgba(140,220,255,${0.3 + k * 0.5})`; ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.7, 0, 0, 6.29); ctx.stroke(); if (hz.t >= 0) { ctx.fillStyle = 'rgba(160,230,255,.6)'; for (let i = -2; i <= 2; i++) ctx.fillRect(Math.round(hz.x + i * 4), Math.round(hz.y - 10 + Math.abs(i) * 2), 2, 10 - Math.abs(i) * 2); } }
+      else { ctx.fillStyle = `rgba(150,210,255,${hz.t < 0 ? 0.1 + k * 0.2 : 0.55})`; if (hz.vertical) ctx.fillRect(hz.at - hz.w / 2, 60, hz.w, H - 60); else ctx.fillRect(0, hz.at - hz.w / 2, W, hz.w); }
+    }
+    for (const f of flames) drawBrazier(f, b);
+  };
+  b.drawActors = (list) => {
+    const q = b.q;
+    list.push({ y: q.y, f: () => {
+      if (q.fade <= 0.01) return;
+      const yb = q.y + Math.sin(b.t * 2) * 2;
+      let k = 'q_calm', flip = false;
+      if (b.won) k = b.winT > 3 ? 'q_fade' : 'q_kneel';
+      else if (q.state === 'windup' || q.state === 'slash') { k = 'q_lunge'; flip = q.face < 0; }
+      else if (b.rage > 0) k = 'q_scream'; else if (q.cast > 0) k = 'q_cast';
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(q.x, yb - 36, 0, q.x, yb - 36, 46); g.addColorStop(0, `rgba(120,170,230,${0.25 * q.fade})`); g.addColorStop(1, 'rgba(120,170,230,0)'); ctx.fillStyle = g; ctx.fillRect(q.x - 46, yb - 82, 92, 92); ctx.restore();
+      img(k, q.x, yb, flip, q.fade * (0.88 + Math.sin(b.t * 5) * 0.08));
+      if (q.state === 'windup') { ctx.strokeStyle = 'rgba(255,90,90,.7)'; ctx.beginPath(); ctx.arc(q.x, q.y - 4, 34, q.face > 0 ? -1.2 : Math.PI - 1.2, q.face > 0 ? 1.2 : Math.PI + 1.2); ctx.stroke(); }
+    } });
+    for (const w of b.wisps) list.push({ y: w.y + 12, f: () => { shadow(w.x, w.y + 12, 4); img('i_essence', w.x, w.y + 6 + Math.sin(w.t * 6) * 2); } });
+  };
+  b.lights = () => flames.filter(f => f.lit).map(f => [f.x, f.y - 18, 40]);
+  return b;
+}
+function queenAttack(b) {
+  const h = S.hero, q = b.q, roll = rng(); q.cast = 0.7;
+  if (roll < 0.4) { const spots = [[h.x, h.y]]; for (let i = 0; i < 2 + b.done.length; i++) spots.push([h.x + (rng() - 0.5) * 90, h.y + (rng() - 0.5) * 60]); for (const [x, y] of spots) b.hazards.push({ type: 'hands', x, y, r: 15, t: -tune.handsWarn * warnMult(), warn: tune.handsWarn * warnMult(), life: 0.35 }); }
+  else if (roll < 0.7) { const vertical = rng() < 0.5; b.hazards.push({ type: 'wail', vertical, at: vertical ? h.x : h.y, w: 26, t: -tune.wailWarn * warnMult(), warn: tune.wailWarn * warnMult(), life: 0.3 }); }
+  else { q.state = 'vanish'; q.t = 0; q.target = [h.x + (rng() < 0.5 ? -26 : 26), h.y - 4]; }
+}
+function putOut(b, f) {
+  const expected = WORLD.queen.answer[b.done.length];
+  if (f.id === expected) {
+    f.lit = false; b.done.push(f.id); S.shake = 0.15; gainXp(tune.xpFlame); chord([660, 880], 0.12, 'triangle', 0.25); events.push({ type: 'flameOut', id: f.id });
+    for (let i = 0; i < 6; i++) Z.fx.push({ type: 'smoke', x: f.x + (rng() - 0.5) * 8, y: f.y - 18, t: -i * 0.05 });
+    if (b.done.length === 4) {
+      gainXp(tune.xpBoss); b.won = true; b.hazards = []; b.wisps = []; P.bosses.reina = true; saveGame();
+      const names = WORLD.queen.answer.map(id => FLAME_NAME[id]);
+      say('La Reina Sin Vida', 'q_calm', [`${names[0][0].toUpperCase() + names[0].slice(1)}, ${names[1]}, ${names[2]}... y ${names[3]}. Así fue.`, 'Por fin alguien entendió mi historia en vez de golpearla. Gracias... ya puedo descansar.'], 'reina', 0.12);
+    } else notice(`Se apaga ${f.name}. La Reina se debilita... y se enfurece.`);
+  } else {
+    b.mistakes++; b.done = []; for (const fl of b.flames) fl.lit = true; b.rage = tune.rageTime; S.shake = 0.35;
+    for (let i = 0; i < 2; i++) b.wisps.push({ x: b.q.x + (rng() - 0.5) * 30, y: b.q.y - 20, t: 0 });
+    tone(98, 0.6, 'sawtooth', 0.25);
+    const taunts = ['Ja. Esa llama no me traicionó entonces.', '¿Pruebas al azar? Así no se cuenta una historia.', 'Equivocado. Todas vuelven a arder.'];
+    notice(`La Reina ríe: «${taunts[b.mistakes % taunts.length]}»`); events.push({ type: 'mistake', id: f.id });
+  }
+}
+function flameSymbol(id, x, y) {
+  const o = '#120c1c';
+  if (id === 'sol') { ctx.fillStyle = o; ctx.fillRect(x - 3, y - 3, 7, 7); ctx.fillStyle = '#ffd23b'; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillRect(x, y - 5, 1, 2); ctx.fillRect(x, y + 4, 1, 2); ctx.fillRect(x - 5, y, 2, 1); ctx.fillRect(x + 4, y, 2, 1); }
+  else if (id === 'luna') { ctx.fillStyle = o; ctx.fillRect(x - 3, y - 4, 6, 8); ctx.fillStyle = '#dfe8ff'; ctx.fillRect(x - 2, y - 3, 3, 6); ctx.fillRect(x + 1, y - 3, 1, 1); ctx.fillRect(x + 1, y + 2, 1, 1); }
+  else if (id === 'rosa') { ctx.fillStyle = o; ctx.fillRect(x - 3, y - 4, 7, 6); ctx.fillStyle = '#e8384a'; ctx.fillRect(x - 2, y - 3, 5, 4); ctx.fillStyle = '#3f8a3a'; ctx.fillRect(x, y + 2, 1, 4); ctx.fillRect(x + 1, y + 3, 2, 1); }
+  else { ctx.fillStyle = o; ctx.fillRect(x - 4, y - 3, 9, 6); ctx.fillStyle = '#f2c14e'; ctx.fillRect(x - 3, y - 1, 7, 3); ctx.fillRect(x - 3, y - 2, 1, 1); ctx.fillRect(x, y - 2, 1, 1); ctx.fillRect(x + 3, y - 2, 1, 1); }
+}
+function drawBrazier(f, b) {
+  const x = f.x, y = f.y, o = '#120c1c';
+  shadow(x, y, 10);
+  ctx.fillStyle = o; ctx.fillRect(x - 9, y - 14, 18, 14); ctx.fillStyle = '#4a4058'; ctx.fillRect(x - 8, y - 13, 16, 12); ctx.fillStyle = '#5e5470'; ctx.fillRect(x - 8, y - 13, 16, 2);
+  flameSymbol(f.id, x, y - 6);
+  if (f.lit) {
+    const fl = Math.sin(b.t * 12 + x) * 1.5, ch = b.channelOn === f ? b.channel / (tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1)) : 0, s = 1 - ch * 0.7;
+    ctx.fillStyle = '#ff6a1a'; ctx.fillRect(Math.round(x - 5 * s), Math.round(y - 22 * s - 14 + fl), Math.round(10 * s), Math.round(10 * s));
+    ctx.fillStyle = '#ffd23b'; ctx.fillRect(Math.round(x - 3 * s), Math.round(y - 18 * s - 14 + fl), Math.round(6 * s), Math.round(6 * s));
+    ctx.fillStyle = '#fff6c8'; ctx.fillRect(Math.round(x - 1), Math.round(y - 15 * s - 14 + fl), 2, 3);
+  } else { ctx.fillStyle = 'rgba(160,150,170,.5)'; ctx.fillRect(x - 2, y - 20 - (b.t * 8 % 6), 2, 3); }
+  if (b.nearFlame === f && !S.talk) { const lab = b.channelOn === f ? 'Apagando...' : 'Mantén E: apagar'; text(lab, x - S.cam.x, y - 40 - S.cam.y, 6, '#ffe9a8'); if (b.channelOn === f) { ctx.fillStyle = '#120c1c'; ctx.fillRect(x - 13, y - 34, 26, 4); ctx.fillStyle = '#ffd23b'; ctx.fillRect(x - 12, y - 33, Math.round(24 * b.channel / (tune.channelTime * (P.gear.snuffer ? tune.snufferFactor : 1))), 2); } }
+}
+
+// ---- El Que Escucha (the forest clearing) ----------------------------------------------------------------
+const BELL_POSTS = [[64, 96], [362, 96], [64, 200], [362, 200]];
+const BELL_TONE = { bronce: 392, plata: 880, hierro: 523, hueso: 196 };
+function makeBeast() {
+  const bells = WORLD.bells.pos.map((metal, i) => ({ metal, x: BELL_POSTS[i][0], y: BELL_POSTS[i][1], cd: 0, swing: 0 }));
+  const b = { name: 'beast', bells, x: 213, y: 120, state: 'sniff', t: 0, hits: 0, stun: 0, rage: 0, target: null, head: 0, flip: false, counter: 0, dead: false };
+  b.blocks = (x, y) => bells.some(bl => Math.abs(bl.x - x) < 6 && y > bl.y - 5 && y < bl.y + 2);
+  b.hear = (x, y, r, metal) => {
+    if (b.dead || b.state === 'stun' || b.state === 'charge') return;
+    const d = Math.hypot(b.x - x, b.y - y);
+    if (metal) {
+      if (WORLD.bells.good.includes(metal)) { b.state = 'tell'; b.t = 0; b.target = { x, y, bell: metal }; }
+      else { b.rage = 6; b.state = 'tell'; b.t = 0; b.target = { x: S.hero.x, y: S.hero.y }; notice('¡Ese tañido le encanta! Ahora está hambriento.'); tone(70, 0.5, 'sawtooth', 0.3); }
+      return;
+    }
+    if (d < r) { b.state = 'tell'; b.t = 0; b.target = { x, y }; }
+  };
+  b.onSwing = (hx, hy, reach) => {
+    if (b.dead) return true;
+    if (Math.hypot(b.x - hx, b.y - 22 - hy) > reach + 22) return true;
+    if (b.state === 'stun') {
+      b.hits += 1 + Math.floor(P.stats.fuerza / 4); b.flash = 0.12; wearSword(1); tone(300, 0.08, 'square', 0.18);
+      if (b.hits >= tune.beastHits) beastDown(b);
+    } else { Z.fx.push({ type: 'txt', x: b.x, y: b.y - 66, t: 0, s: 'Te oye venir y aparta tu espada' }); b.counter = 0.35; b.flip = S.hero.x < b.x; tone(150, 0.1, 'square', 0.15); }
+    return true;
+  };
+  b.update = (dt) => {
+    const h = S.hero; b.t += dt; b.flash = Math.max(0, (b.flash || 0) - dt); b.rage = Math.max(0, b.rage - dt);
+    for (const bl of bells) { bl.cd = Math.max(0, bl.cd - dt); bl.swing = Math.max(0, bl.swing - dt); }
+    if (b.dead) { b.deadT = (b.deadT || 0) + dt; if (b.deadT > 3 && !b.ended) { b.ended = true; Z.boss = null; checkEnding(); } return; }
+    if (b.counter > 0) { b.counter -= dt; if (b.counter <= 0 && Math.hypot(h.x - b.x, h.y - b.y) < 34) hurt(1, b.x, b.y); }
+    // ring a bell: E beside a post
+    const near = bells.find(bl => Math.hypot(bl.x - h.x, bl.y + 6 - h.y) < 22); b.nearBell = near;
+    if (near && pressed('KeyE') && !S.talk) {
+      if (near.cd > 0) notice('La campana aún vibra.');
+      else { near.cd = tune.bellCooldown; near.swing = 0.8; tone(BELL_TONE[near.metal], 0.9, 'triangle', 0.35); tone(BELL_TONE[near.metal] * 2, 0.6, 'sine', 0.15, 0.05); b.hear(near.x, near.y, 999, near.metal); events.push({ type: 'bell', metal: near.metal }); }
+    }
+    if (h.moving && h.dodge <= 0 && b.state === 'sniff') b.hear(h.x, h.y, tune.beastHearWalk * (b.rage > 0 ? 2.5 : 1));
+    if (b.state === 'sniff') {
+      b.head = Math.sin(b.t * 1.3); const tx = 213 + Math.sin(b.t * 0.35) * 110, ty = 140 + Math.cos(b.t * 0.5) * 40;
+      if (b.rage > 0) { const dx = h.x - b.x, dy = h.y - b.y, l = Math.hypot(dx, dy) || 1; b.x += dx / l * 34 * dt; b.y += dy / l * 34 * dt; b.flip = dx < 0; if (l < 22) hurt(1, b.x, b.y); }
+      else { b.x += (tx - b.x) * dt * 0.4; b.y += (ty - b.y) * dt * 0.4; b.flip = tx < b.x; }
+    } else if (b.state === 'tell') {
+      b.flip = b.target.x < b.x;
+      if (b.t > tune.beastTell * warnMult() * (b.rage > 0 ? 0.6 : 1)) { b.state = 'charge'; b.t = 0; tone(80, 0.4, 'sawtooth', 0.3); }
+    } else if (b.state === 'charge') {
+      const dx = b.target.x - b.x, dy = b.target.y - b.y, l = Math.hypot(dx, dy) || 1, sp = tune.beastChargeSpeed * (b.rage > 0 ? 1.2 : 1) * dt;
+      if (l > sp) { b.x += dx / l * sp; b.y += dy / l * sp; }
+      if (Math.hypot(h.x - b.x, h.y - b.y) < 18) hurt(2, b.x, b.y);
+      if (l <= sp + 2 || b.t > 1.2) {
+        if (b.target.bell) { b.state = 'stun'; b.stun = tune.beastStun; S.shake = 0.3; tone(60, 0.5, 'square', 0.3); const bl = bells.find(q => q.metal === b.target.bell); if (bl) bl.swing = 1.4; notice('¡Se estrella contra la campana! Está aturdida.'); }
+        else { b.state = 'sniff'; b.t = 0; }
+      }
+    } else if (b.state === 'stun') { b.stun -= dt; if (b.stun <= 0) { b.state = 'sniff'; b.t = 0; } }
+    b.x = clamp(b.x, 40, W - 40); b.y = clamp(b.y, 80, H - 18);
+  };
+  b.draw = () => { for (const bl of bells) drawBellPost(bl, b); };
+  b.drawActors = (list) => {
+    if (b.dead && b.deadT > 3) return;
+    list.push({ y: b.y, f: () => {
+      shadow(b.x, b.y - 1, 20);
+      const lean = b.state === 'charge' ? 3 : 0, bob = b.state === 'sniff' ? Math.round(Math.sin(b.t * 3)) : 0;
+      ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y + bob));
+      if (b.state === 'stun' || b.dead) ctx.rotate((b.dead ? 0.5 : 0.12) * (b.flip ? -1 : 1));
+      if (b.flip) ctx.scale(-1, 1);
+      const im = b.flash > 0 ? flashImg('beast') : IMG.beast; ctx.globalAlpha = b.dead ? Math.max(0, 1 - (b.deadT - 1.5) / 1.5) : 1; ctx.drawImage(im, -im.width / 2 + lean, -im.height); ctx.restore(); ctx.globalAlpha = 1;
+      if (b.state === 'tell') text('!', b.x - S.cam.x, b.y - 64 - S.cam.y, 12, '#ffdf6a');
+      if (b.state === 'stun') for (let i = 0; i < 3; i++) { const a = b.t * 4 + i * 2.1; ctx.fillStyle = '#ffe94a'; ctx.fillRect(Math.round(b.x + Math.cos(a) * 12), Math.round(b.y - 60 + Math.sin(a) * 4), 2, 2); }
+      if (b.rage > 0 && b.state !== 'stun') { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 66, 2, 2); }
+    } });
+  };
+  return b;
+}
+function drawBellPost(bl, b) {
+  const o = '#1a120e', x = bl.x, y = bl.y, sw = bl.swing > 0 ? Math.sin(bl.swing * 20) * 3 : 0;
+  shadow(x, y, 8);
+  ctx.fillStyle = o; ctx.fillRect(x - 3, y - 34, 6, 34); ctx.fillRect(x - 12, y - 36, 24, 4); ctx.fillStyle = '#7a5434'; ctx.fillRect(x - 2, y - 33, 4, 33); ctx.fillRect(x - 11, y - 35, 22, 2);
+  const col = { bronce: '#c8843a', plata: '#d8dde8', hierro: '#6e6a78', hueso: '#e8dcbc' }[bl.metal];
+  ctx.fillStyle = o; ctx.fillRect(Math.round(x + 6 + sw) - 4, y - 32, 9, 10); ctx.fillStyle = col; ctx.fillRect(Math.round(x + 6 + sw) - 3, y - 31, 7, 8); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(Math.round(x + 6 + sw) - 2, y - 30, 2, 4);
+  if (b.nearBell === bl && !S.talk) text(`E: tocar la campana de ${bl.metal}`, x - S.cam.x, y - 46 - S.cam.y, 6, '#ffe9a8');
+}
+function beastDown(b) {
+  b.dead = true; b.deadT = 0; P.bosses.bestia = true; gainXp(tune.xpBoss); P.inv.cristal += 2; P.inv.esencia += 3; saveGame(); chord([392, 523, 659, 784]);
+  say('El Que Escucha', 'beast', ['(La bestia se desploma. Por primera vez en años, el claro queda en silencio.)', 'Entre sus campanas encuentras cristales y esencias.'], 'bestia', 0.15);
+}
+
+// ---- El Caballero del Espejo (deep in the mine) ------------------------------------------------------------
+function makeKnight() {
+  const cracks = WORLD.cracks.map(c => ({ ...c, broken: false }));
+  const b = { name: 'knight', cracks, x: W - 120, y: 212, state: 'mirror', t: 0, falls: 0, flip: false, dead: false };
+  b.blocks = (x, y) => cracks.some(c => c.broken && Math.hypot(c.x - x, (c.y - y) * 1.3) < 12);
+  b.onSwing = (hx, hy, reach) => {
+    if (b.dead || b.state === 'fall') return true;
+    const h = S.hero;
+    if (Math.hypot(b.x - hx, b.y - 24 - hy) < reach + 14) { Z.fx.push({ type: 'txt', x: h.x, y: h.y - 44, t: 0, s: 'Tu golpe rebota en el espejo' }); hurt(1, b.x, b.y); tone(1200, 0.1, 'square', 0.15); }
+    return true;
+  };
+  b.update = (dt) => {
+    const h = S.hero; b.t += dt;
+    if (b.dead) { b.deadT = (b.deadT || 0) + dt; if (b.deadT > 2.5 && !b.ended) { b.ended = true; Z.boss = null; checkEnding(); } return; }
+    // you fall too if you step on a crack
+    for (const c of cracks) if (!c.broken && Math.hypot(c.x - h.x, (c.y - h.y) * 1.3) < 9 && h.dodge <= 0) { c.broken = true; S.shake = 0.3; tone(90, 0.4, 'sawtooth', 0.3); if (hurt(1)) { h.x = 120; h.y = 212; notice('El suelo cede bajo tus pies. Vuelves a la entrada, magullado.'); } }
+    if (b.state === 'mirror') {
+      b.x += ((W - h.x) - b.x) * Math.min(1, dt * 12); b.y += (h.y - b.y) * Math.min(1, dt * 12); b.flip = h.dir === 2 ? true : h.dir === 1 ? false : b.flip;
+      for (const c of cracks) if (!c.broken && Math.hypot(c.x - b.x, (c.y - b.y) * 1.3) < 9) { c.broken = true; b.state = 'fall'; b.t = 0; b.falls++; S.shake = 0.4; tone(70, 0.6, 'sawtooth', 0.35); notice(b.falls >= tune.knightFalls ? '¡El suelo se lo traga y su armadura estalla!' : '¡El suelo cede bajo su peso! Su armadura se agrieta.'); events.push({ type: 'knightFall', n: b.falls }); }
+      if (h.still > tune.knightStill && b.state === 'mirror') { b.state = 'wind'; b.t = 0; tone(200, 0.2, 'square', 0.2); }
+    } else if (b.state === 'wind') { if (b.t > 0.7 * warnMult()) { b.state = 'lunge'; b.t = 0; const dx = h.x - b.x, dy = h.y - b.y, l = Math.hypot(dx, dy) || 1; b.v = [dx / l * 220, dy / l * 220]; } }
+    else if (b.state === 'lunge') { b.x += b.v[0] * dt; b.y += b.v[1] * dt; if (Math.hypot(h.x - b.x, h.y - b.y) < 16) hurt(1, b.x, b.y); if (b.t > 0.45) { b.state = 'mirror'; h.still = 0; } }
+    else if (b.state === 'fall') { if (b.t > 1.6) { if (b.falls >= tune.knightFalls) knightDown(b); else { b.state = 'mirror'; b.x = W - h.x; b.y = h.y; } } }
+    b.x = clamp(b.x, 26, W - 26); b.y = clamp(b.y, 74, H - 16);
+  };
+  b.draw = () => {
+    // the mirror line, and the cracks: plain to see in the lantern's light, nearly invisible without
+    ctx.fillStyle = `rgba(190,220,255,${0.08 + Math.sin(b.t * 2) * 0.04})`; ctx.fillRect(212, 62, 2, H - 62);
+    const lit = P.gear.lantern && P.gear.lampOn, h = S.hero;
+    for (const c of cracks) {
+      if (c.broken) { ctx.fillStyle = '#07050a'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 11, 7, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#4a4458'; ctx.fillRect(c.x - 8, c.y - 6, 4, 2); ctx.fillRect(c.x + 4, c.y + 3, 3, 2); continue; }
+      const a = lit ? 0.85 : Math.max(0, 1 - Math.hypot(c.x - h.x, c.y - h.y) / 26) * 0.5; if (a <= 0.02) continue;
+      ctx.strokeStyle = `rgba(${lit ? '170,230,255' : '20,16,24'},${a})`; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.moveTo(c.x - 9, c.y - 1); ctx.lineTo(c.x - 3, c.y + 2); ctx.lineTo(c.x + 1, c.y - 3); ctx.lineTo(c.x + 8, c.y + 1); ctx.moveTo(c.x - 3, c.y + 2); ctx.lineTo(c.x - 1, c.y + 6); ctx.moveTo(c.x + 1, c.y - 3); ctx.lineTo(c.x + 2, c.y - 6); ctx.stroke();
+    }
+  };
+  b.drawActors = (list) => {
+    if (b.dead && b.deadT > 2.4) return;
+    list.push({ y: b.y, f: () => {
+      if (b.state === 'fall') { const k = Math.min(1, b.t / 0.4); ctx.save(); ctx.beginPath(); ctx.rect(b.x - 30, b.y - 80, 60, 80); ctx.clip(); img('knight', b.x, b.y + k * 50, b.flip, 1 - k * 0.3); ctx.restore(); return; }
+      shadow(b.x, b.y - 1, 9);
+      const cracked = b.falls; ctx.globalAlpha = b.dead ? Math.max(0, 1 - b.deadT / 2) : 0.92;
+      img('knight', b.x, b.y, b.flip); ctx.globalAlpha = 1;
+      if (cracked) { ctx.strokeStyle = 'rgba(30,20,40,.8)'; for (let i = 0; i < cracked * 2; i++) { const yy = b.y - 50 + i * 9; ctx.beginPath(); ctx.moveTo(b.x - 6 + (i % 2) * 6, yy); ctx.lineTo(b.x + 2 - (i % 2) * 4, yy + 6); ctx.stroke(); } }
+      if (b.state === 'wind') text('!', b.x - S.cam.x, b.y - 68 - S.cam.y, 12, '#ffdf6a');
+    } });
+  };
+  b.lights = () => [[b.x, b.y - 30, 26]];
+  return b;
+}
+function knightDown(b) {
+  b.dead = true; b.deadT = 0; P.bosses.caballero = true; gainXp(tune.xpBoss); P.inv.hierro += 4; P.inv.cristal += 2; P.bonus++; P.hp = Math.min(maxHearts(), P.hp + 1); saveGame(); chord([523, 659, 784, 1046]);
+  say('Caballero del Espejo', 'knight', ['Mi reflejo... por fin... roto.', '(Entre los pedazos de armadura encuentras hierro, cristal... y un corazón de cristal. Te sientes más entero.)'], 'caballero', 0.1);
+}
+function attachBoss(z) {
+  if (z.id === 'cripta' && !P.bosses.reina) z.boss = makeQueen();
+  if (z.id === 'claro' && !P.bosses.bestia) z.boss = makeBeast();
+  if (z.id === 'espejo' && !P.bosses.caballero) z.boss = makeKnight();
+}

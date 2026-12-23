@@ -1,0 +1,36 @@
+// PROTOTYPE - NOT FOR PRODUCTION (automated play-test, run with node from /tmp/qa)
+const { chromium } = require('playwright');
+const fs = require('fs');
+const OUT = '/home/user/StudioGame/prototypes/nada-es-lo-que-parece/evidence/';
+const DIST = 'file:///home/user/StudioGame/prototypes/nada-es-lo-que-parece/dist/nada-es-lo-que-parece.html';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 852, height: 480 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto(DIST + '?manual=1'); await p.evaluate(() => localStorage.clear()); await p.goto(DIST + '?manual=1');
+  await p.waitForFunction(() => window.game && game.scene === 'title');
+  await p.addScriptTag({ content: fs.readFileSync('/tmp/qa/harness.js', 'utf8') });
+  const shot = n => p.screenshot({ path: OUT + n + '.png' });
+  const E = (f, a) => p.evaluate(f, a);
+  await E(() => game.step(30)); await shot('01-titulo');
+  await E(() => { game.tap('Enter'); game.step(1); game.type('Edu'); game.step(20); }); await shot('02-nombre');
+  await E(() => { game.tap('Enter'); game.step(1); game.tap('ArrowRight'); game.step(5); }); await shot('03-motivo');
+  await E(() => { game.tap('Enter'); game.step(2); }); await shot('04-controles');
+  await E(() => { game.tap('Escape'); game.step(200); const n = game.Z.npcs.find(n => n.id === 'marta'); qa.walk(n.x + 14, n.y + 2, 800, 8); game.tap('KeyE'); game.step(30); }); await shot('05-plaza-atardecer-marta');
+  await E(() => { qa.closeTalk(); game.P.time = 0.8; game.step(60); }); await shot('06-plaza-noche');
+  await E(() => { game.P.time = 0.3; game.P.hp = 99; game.go('bosque', 32, 344); qa.walk(11 * 16, 28 * 16, 3000, 6); game.step(30); }); await shot('07-bosque-zarzas');
+  await E(() => { qa.walk(21 * 16, 28 * 16, 3000, 6); game.step(40); }); await shot('08-bosque-prado');
+  await E(() => { game.P.time = 0.55; game.go('claro', 213, 214); game.step(30); const bl = game.Z.boss.bells[1]; qa.walk(bl.x, bl.y + 14, 300, 6); game.step(10); }); await shot('09-claro-bestia');
+  await E(() => { game.P.hp = 5; game.go('cripta', 213, 210); game.step(150); const f = game.Z.boss.flames[2]; qa.walk(f.x, f.y + 14, 400, 6); game.hold('KeyE', true); game.step(25); }); await shot('10-cripta-reina');
+  await E(() => { game.hold('KeyE', false); game.step(1); game.P.hp = 99; game.go('mina', 26 * 16 + 8, 17 * 16); game.step(40); }); await shot('11-mina-sin-luz');
+  await E(() => { game.P.gear.lantern = true; game.P.gear.lampOn = true; game.Z.things = game.Z.things.filter(t => t.id !== 'farol'); game.step(10); }); await shot('12-mina-con-farol');
+  await E(() => { game.go('espejo', 120, 212); game.step(30); qa.walk(250, 150, 300, 6); game.step(20); }); await shot('13-sala-del-espejo');
+  await E(() => { game.P.gear.lantern = false; game.go('plaza', 22 * 16, 19 * 16); game.tap('KeyF'); game.step(1); game.type('Aquí empezó todo'); game.step(20); }); await shot('14-pluma-nota');
+  await E(() => { game.tap('Enter'); game.step(1); game.go('bosque', 32, 344); qa.walk(40 * 16, 21 * 16, 3000, 6); game.tap('KeyM'); game.step(2); game.tap('Tab'); game.step(2); }); await shot('15-mapa');
+  await E(() => { game.tap('KeyM'); game.step(1); game.P.hp = 1; game.S.hero.inv = 0; hurt(1, game.S.hero.x + 4, game.S.hero.y); game.step(130); }); await shot('16-has-caido');
+  await E(() => { game.tap('KeyE'); game.step(1); qa.closeTalk(); game.tap('KeyM'); game.step(2); }); await shot('17-mapa-otra-vida');
+  await E(() => { game.tap('KeyM'); game.step(1); game.tap('KeyQ'); game.step(2); }); await shot('18-cuaderno');
+  await E(() => { game.tap('KeyQ'); game.step(1); game.P.inv.hierro = 6; game.P.inv.cristal = 2; const n = game.Z.npcs.find(n => n.id === 'bruno'); qa.walk(n.x + 14, n.y + 2, 2000, 8); game.tap('KeyE'); game.step(1); qa.talkLog(); game.step(2); }); await shot('19-forja');
+  await E(() => { game.tap('Escape'); game.step(1); game.P.bosses = { reina: true, bestia: true, caballero: true }; checkEnding(); game.step(1100); }); await shot('20-final');
+  console.log('errors', errs);
+  await b.close();
+})();

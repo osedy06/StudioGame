@@ -109,22 +109,25 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 
 - ✅ Vuelves a la fogata o la posada donde descansaste.
 - ✅ Todo cambia en el mundo y quedas más perdido.
-- 💡 Cambian los caminos, los vecinos y lo que dicen, quién engaña y el secreto del jefe.
-- 💡 Conservas la experiencia, el equipo y el cuaderno, pero las notas viejas pueden ya no ser ciertas.
+- ✅ (decidido por Claude con la autorización de Edu) Cambian las zarzas que cierran caminos del bosque, dónde está cada vecino y lo que sabe, el secreto de la Reina, el de la bestia del claro, el suelo del Caballero y qué criaturas engañan. Cada mundo se comprueba para que tenga una sola solución y todos los caminos sigan abiertos.
+- ✅ (decidido por Claude) Conservas experiencia, equipo, materiales y cuaderno. Las notas viejas quedan marcadas como «de otra vida».
+- ✅ (decidido por Claude) El mapa no se borra, pero lo que viste en otra vida queda sombreado en sepia: es un recuerdo y puede mentir. Las plumas se quedan, marcadas como de otra vida.
 - 💡 Siempre debe quedar una forma de ganar.
-- 💡 Los materiales que llevabas se quedan donde caíste y el equipo se gasta más.
 - 💡 El gran misterio: por qué vuelves siempre, y si cambia el mundo o eres tú quien despierta en otro.
 
 ## 10. Estado actual
 
-- **Jugable:** pueblo de Robleda, cripta de La Reina Sin Vida, forja, desgaste de la espada, crecimiento sin cifras y dos animales que engañan.
-- **También jugable:** una versión aparte en la que, al morir, cambian los vecinos, lo que saben, el secreto de la Reina y quién engaña. Las casas y los caminos aún no cambian.
-- **En construcción:** la nueva plaza de Robleda con el arte de Edu.
+- **Título:** ✅ «Nada es lo que parece». El jugador elige el nombre del héroe y por qué sale de aventura; los vecinos lo mencionan.
+- **Jugable (versión completa, dic 2026):** con el arte de Edu. Robleda, el Bosque de las Campanas, la Mina del Espejo y tres salas de jefe: la Reina Sin Vida, El Que Escucha y el Caballero del Espejo. Cada jefe se vence con una idea distinta, nunca a espadazos.
+- **También:** mapa que se dibuja al explorar, plumas con notas del jugador, cuaderno, forja de Bruno (reparar, templar, apagallamas), crecimiento sin cifras, criaturas que engañan, día y noche, descansos que guardan, guardado en el navegador y un objeto de la mina que abre atajos y secretos en zonas ya visitadas.
+- **Archivo:** prototypes/nada-es-lo-que-parece/dist/nada-es-lo-que-parece.html (un solo HTML).
+- **Versiones anteriores:** Robleda con La Reina Sin Vida y la versión de mundo cambiante, en prototypes/plaza-del-pueblo/.
 - **Guardado aparte:** el prototipo de jefes contra héroes, en el que un nombre crea un personaje.
 - **Plataforma:** 💡 navegador primero. Después, app de escritorio o un motor como Godot.
 
 ## 11. Falta decidir
 
-1. ¿Cuál será el siguiente jefe y en qué zona estará?
-2. Al morir, ¿se pierden los materiales y se gasta más el equipo?
-3. ¿Los materiales solo se buscan, o también se juntan mientras no juegas?
+1. ¿Qué le parece a Edu la versión completa (dificultad, ritmo, claridad de las pistas)?
+2. ¿Siguiente zona y jefe? En el arte de Edu ya hay un ladrón sin usar.
+3. ¿Al morir debería perderse algo más (materiales donde caíste, más desgaste)?
+4. ¿Los materiales solo se buscan, o también se juntan mientras no juegas?

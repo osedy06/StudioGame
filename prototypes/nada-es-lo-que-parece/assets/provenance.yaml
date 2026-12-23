@@ -1,0 +1,16 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Every image in assets/art/ is Edu's own art, made by him in Google Flow (Dec 2026).
+# Source sheets: /mnt/project-files/arte/flow/ (JPG on magenta). Cut out with tools/seg.py,
+# tools/cut.py and tools/cut2.py, shrunk to one pixel size and put on one shared palette
+# (tools/unify.py), then inlined into assets.js by tools/build.py.
+source: Edu (project owner), generated with Google Flow
+license: owned by Edu
+files: assets/art/*.png
+notes:
+  critter.png: the costume hole is patched with cloth from the same image while it pretends; critter_reveal.png is the original
+  chest_open: not a file; drawn at load time from chest.png
+  drawn_in_code: grass, cobble edges, paths, water, bridges, brambles, light, mist, smoke, flames, bells, hearts, feathers, the map
+  hero_animation: attack, dodge and fall are animated in code from the red-cloak walking hero (the separate attack sheet shows a different character and is not used)
+evaluated_not_used:
+  - pack: Ninja Adventure (Pixel-boy and AAA, CC0, https://pixel-boy.itch.io/ninja-adventure-asset-pack)
+    why: good and free for commercial use, but its chibi look does not match Edu's art
