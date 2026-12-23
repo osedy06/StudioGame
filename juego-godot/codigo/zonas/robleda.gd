@@ -320,20 +320,19 @@ func _vecinos() -> void:
 	var c := Mundo.actual.casas
 	_vecino("marta", "Marta, la tabernera", "marta", 1.72, CASAS[c.marta], 1.2)
 	_vecino("bruno", "Bruno, el herrero", "bruno", 1.9, CASAS[c.bruno], 0.8)
-	_vecino("tobias", "Tobías, el anciano", "barrendero", 1.78, CASAS[c.tobias], 3.0)
+	_vecino("tobias", "Tobías, el anciano", "tobias", 1.78, CASAS[c.tobias], 3.0)
 	_vecino("lia", "Lía", "lia", 1.25, CASAS[c.lia], 4.0, true)
 	_vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
-	_vecino("rosa", "Rosa, la del puesto", "marta", 1.68, Vector2(24.5, 9.2), 0.0, true, Color(0.75, 0.9, 1.25))
-	_vecino("tomas", "Tomás, el guarda", "nico", 1.85, Vector2(50, 2.8), 0.8, false, Color(1.1, 0.85, 0.8))
-	_vecino("ines", "Inés", "emi", 1.65, Vector2(-15.4, 29.4), 1.4, true, Color(1.05, 0.85, 1.15))
+	_vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(24.5, 9.2), 0.0, true)
+	_vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false)
+	_vecino("ines", "Inés", "ines", 1.65, Vector2(-15.4, 29.4), 1.4, true)
 
 
-func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false, _tinte := Color.WHITE) -> void:
+func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> void:
 	var v := Vecino.new()
 	v.id = ident
 	v.nombre = como
-	v.dibujo = load("res://arte/vecinos/%s.png" % dibujo)
-	v.relieve = load("res://arte/vecinos/%s_relieve.png" % dibujo)
+	v.modelo = dibujo
 	v.alto = alto
 	v.paseo = paseo
 	v.duerme = duerme

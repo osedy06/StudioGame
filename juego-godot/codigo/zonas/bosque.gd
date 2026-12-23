@@ -199,10 +199,9 @@ func _rio() -> void:
 	var v := Vecino.new()
 	v.id = "nico"
 	v.nombre = "Nico, el pescador"
-	v.dibujo = load("res://arte/vecinos/nico.png")
-	v.relieve = load("res://arte/vecinos/nico_relieve.png")
+	v.modelo = "nico"
 	v.alto = 1.85
-	anadir(v, 78.4, 51)
+	anadir(v, 79.6, 49.6)
 	puntos["nico"] = v.position
 	poner("entorno/barril", 80.2, 51.4)
 	poner("entorno/caja", 81, 52, 0.3, {"guarda_corazon": true})
@@ -219,8 +218,7 @@ func _campamento() -> void:
 	var v := Vecino.new()
 	v.id = "emi"
 	v.nombre = "Emi, el cazador"
-	v.dibujo = load("res://arte/vecinos/emi.png")
-	v.relieve = load("res://arte/vecinos/emi_relieve.png")
+	v.modelo = "emi"
 	v.alto = 1.75
 	v.paseo = 0.8
 	anadir(v, 87.4, 76)

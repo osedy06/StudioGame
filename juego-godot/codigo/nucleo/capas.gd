@@ -10,3 +10,17 @@ const ESCOMBROS := 32  ## trozos sueltos; el héroe y la criatura los apartan
 const LIMITE := 64     ## paredes invisibles del borde de la zona
 const OBJETOS := 128   ## barriles y cajas
 const ARENA := 256    ## borde invisible que solo frena a un jefe: el héroe entra y sale
+
+## Capas de dibujo. Lo que se mueve va aparte: el sol le da sombra, pero las hogueras y faroles solo la calculan
+## con lo quieto, que se dibuja una vez. Sin esto, cada fuego repite el pueblo entero seis veces por cuadro.
+const DIBUJO_VIVO := 2
+
+
+static func separar_vivo(n: Node, vivo := false) -> void:
+	vivo = vivo or n is Criatura or n is Heroe or n is Vecino or n is ObjetoLanzable
+	if n is OmniLight3D or n is SpotLight3D:
+		n.shadow_caster_mask = 0xFFFFFFFF & ~DIBUJO_VIVO
+	elif vivo and n is GeometryInstance3D:
+		n.layers = DIBUJO_VIVO
+	for h in n.get_children(true):
+		separar_vivo(h, vivo)

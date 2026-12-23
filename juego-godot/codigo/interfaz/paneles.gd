@@ -152,7 +152,7 @@ func _conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D, a
 	_retrato.texture = retrato
 	_retrato.visible = retrato != null
 	if retrato: # cada punto del dibujo ocupa puntos enteros de pantalla: así queda nítido
-		var k := maxi(2, int(440.0 / retrato.get_height()))
+		var k := maxi(1, int(440.0 / retrato.get_height()))
 		_retrato.size = retrato.get_size() * k
 		_retrato.position = Vector2(260, 1080 - 290 - _retrato.size.y)
 	_dialogo.visible = true
@@ -256,9 +256,10 @@ func abrir_cuaderno() -> void:
 	var notas := Partida.notas.duplicate()
 	notas.reverse()
 	for n: Dictionary in notas:
+		var dicho: String = n.texto if n.texto.begins_with("«") else "«%s»" % n.texto
 		var vieja := int(n.vida) != Partida.vida
 		var quien: String = n.quien + ": " if n.quien != "" else ""
-		hojas.add_child(_letrero("%s«%s»%s" % [quien, n.texto, "  (otra vida)" if vieja else ""], 26, Color("8a745c") if vieja else tinta))
+		hojas.add_child(_letrero("%s%s%s" % [quien, dicho, "  (otra vida)" if vieja else ""], 26, Color("8a745c") if vieja else tinta))
 	if notas.is_empty():
 		hojas.add_child(_letrero("Aún no has escrito nada.", 26, tinta))
 	var b := _boton("Cerrar", _cerrar)

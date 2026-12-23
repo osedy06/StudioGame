@@ -62,9 +62,7 @@ func _draw() -> void:
 		return
 	var tam := _tex.get_size()
 	# siempre a tamaño entero (o medio): cada punto del mapa ocupa los mismos puntos de pantalla
-	_escala = maxf(1.0, floorf(minf(size.x / tam.x, size.y / tam.y)))
-	if tam.x * _escala > size.x or tam.y * _escala > size.y:
-		_escala = 1.0
+	_escala = maxf(1.0, floorf(minf(size.x / tam.x, size.y / tam.y) * 2.0) / 2.0)
 	var o := ((size - tam * _escala) / 2).floor()
 	draw_texture_rect(_tex, Rect2(o, tam * _escala), false)
 	var a := func(x: float, z: float) -> Vector2:

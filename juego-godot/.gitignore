@@ -2,3 +2,6 @@
 # intermedios del modelo del héroe: los vuelve a crear herramientas/modelar_heroe.py
 herramientas/heroe_piezas.json
 herramientas/heroe_color.bin
+
+herramientas/vecino_*.json
+herramientas/vecino_*.bin

@@ -45,6 +45,7 @@ func _ready() -> void:
 
 func _atar_heroe() -> void:
 	var h := Juego.heroe
+	Capas.separar_vivo(h)
 	h.corazones_cambiados.connect(func(n: int) -> void:
 		if n < _ultimos:
 			hud.herida()
@@ -59,6 +60,7 @@ func cargar_zona(escena: PackedScene) -> void:
 		n.queue_free()
 	var z := escena.instantiate()
 	$Zona.add_child(z)
+	Capas.separar_vivo(z)
 	var criaturas := z.find_children("*", "Criatura", true, false)
 	Juego.criatura = criaturas[0] if not criaturas.is_empty() else null
 	_atar_heroe()
@@ -116,6 +118,7 @@ func _poner_zona(a: StringName) -> void:
 	zona_actual = a
 	var z: ZonaMapa = load(ZONAS[a]).new()
 	$Zona.add_child(z)
+	Capas.separar_vivo(z)
 	_sonar_fondo()
 
 

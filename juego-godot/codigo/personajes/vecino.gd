@@ -8,6 +8,8 @@ extends Figura
 @export var id := ""
 ## Metros que se aleja paseando de su sitio.
 @export var paseo := 0.0
+## Cuerpo en 3D (uno de CuerpoVecino.MANERAS). Sin él, se ve su dibujo.
+@export var modelo := ""
 ## De noche se mete en casa.
 @export var duerme := false
 @export_multiline var frases: PackedStringArray = []
@@ -20,6 +22,9 @@ var _huye := false
 var _t := 0.0
 var _meta := Vector3.INF
 var _espera := 2.0
+var _figura: CuerpoVecino
+var _rumbo := 0.0
+var _antes := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -27,6 +32,11 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_casa = position
+	_antes = position
+	if modelo != "":
+		_figura = CuerpoVecino.nuevo(modelo)
+		add_child(_figura)
+		_malla.visible = false
 	add_to_group(&"vecinos")
 	add_to_group(&"reponibles")
 	Juego.pelea_empezada.connect(func() -> void: _huye = true)
@@ -48,6 +58,33 @@ func _process(delta: float) -> void:
 	else:
 		_malla.position.y = 0.0
 		_malla.scale.y = 1.0 + sin(_t * 2.4 + _casa.x) * 0.012
+	if _figura and visible:
+		_mover_cuerpo(delta)
+
+
+## Anda hacia donde va; parado mira al sur, y si el héroe se acerca se vuelve hacia él.
+func _mover_cuerpo(delta: float) -> void:
+	var paso := (position - _antes) * Vector3(1, 0, 1)
+	_antes = position
+	var v := paso.length() / maxf(delta, 0.001)
+	_figura.velocidad = lerpf(_figura.velocidad, minf(v, 5.0), 1.0 - exp(-10.0 * delta))
+	if _figura.velocidad < 0.06:
+		_figura.velocidad = 0.0
+	var quiere := 0.0
+	_figura.mira = 0.0
+	if v > 0.1:
+		quiere = atan2(paso.x, paso.z)
+	elif is_instance_valid(Juego.heroe):
+		var d := Juego.heroe.global_position - global_position
+		if Vector2(d.x, d.z).length() < 4.5:
+			var hacia := atan2(d.x, d.z)
+			_figura.mira = clampf(wrapf(hacia - _rumbo, -PI, PI), -0.9, 0.9)
+			quiere = hacia if Vector2(d.x, d.z).length() < 2.8 else _rumbo
+	_rumbo = lerp_angle(_rumbo, quiere, 1.0 - exp(-7.0 * delta))
+	_figura.rotation.y = _rumbo
+	var c := get_viewport().get_camera_3d()
+	if not c or global_position.distance_squared_to(c.global_position) < 1600.0: # de lejos no hace falta moverlo
+		_figura.seguir(delta)
 
 
 func se_puede_hablar(quien: Node3D) -> bool:
@@ -66,11 +103,18 @@ func _pasear(delta: float) -> bool:
 	var cerca := is_instance_valid(Juego.heroe) and Juego.heroe.global_position.distance_to(global_position) < 2.6
 	if not cerca:
 		position = position.move_toward(Vector3(_meta.x, position.y, _meta.z), delta * 1.1)
-		_malla.scale.x = -1.0 if _meta.x < antes.x else 1.0
+		if not _figura:
+			_malla.scale.x = -1.0 if _meta.x < antes.x else 1.0
 	if cerca or Vector2(position.x - _meta.x, position.z - _meta.z).length() < 0.05:
 		_espera = Juego.uno_de(1.5, 5.0)
 		_meta = Vector3.INF
 	return not cerca
+
+
+## La cara que se ve al hablar.
+func retrato() -> Texture2D:
+	var r := "res://arte/retratos/%s.png" % modelo
+	return load(r) if modelo != "" and ResourceLoader.exists(r) else dibujo
 
 
 func hablar() -> void:
