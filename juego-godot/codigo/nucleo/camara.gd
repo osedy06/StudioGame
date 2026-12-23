@@ -42,10 +42,9 @@ func _process(delta: float) -> void:
 	var c := Juego.criatura
 	if is_instance_valid(c):
 		d = Vector2(c.global_position.x - meta.x, c.global_position.z - meta.z).length()
-		var k := clampf(0.42 - maxf(0.0, d - 9.0) * 0.03, 0.1, 0.42) if c.despierta() else 0.0
+		var k := clampf(0.42 - maxf(0.0, d - 9.0) * 0.03, 0.1, 0.42) * c.peso_camara if c.despierta() else 0.0
 		meta = meta.lerp(c.pies() + Vector3.UP, k)
-		if not c.despierta():
-			d = 8.0
+		d = lerpf(8.0, d, c.peso_camara) if c.despierta() else 8.0
 	_foco = _foco.lerp(meta, 1.0 - exp(-5.0 * real))
 	_distancia = _suave(_distancia, clampf(cerca + (d - 4.0) * 0.75, cerca, lejos), 2.6, real)
 	var falta := 0.0

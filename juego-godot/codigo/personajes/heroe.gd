@@ -50,7 +50,7 @@ func _ready() -> void:
 	floor_snap_length = 0.45
 	floor_max_angle = deg_to_rad(50)
 	_inicio = global_transform
-	corazones = ajustes.corazones
+	corazones = maximo()
 	_cargar_cuadros()
 	_poner_cuadro("quieto")
 	_y_visible = global_position.y
@@ -88,10 +88,20 @@ func _poner_cuadro(n: String) -> void:
 	_silueta.material_override.set_shader_parameter(&"dibujo", _cuadros[n].dibujo)
 
 
+## Lo lleva a otro sitio (al cambiar de zona, al despertar o al caer al agua). Desde aquí empieza de nuevo.
+func colocar(donde: Transform3D) -> void:
+	_inicio = donde
+	global_transform = donde
+	velocity = Vector3.ZERO
+	esquivando = 0.0
+	_golpe = {}
+	_y_visible = global_position.y
+
+
 func reponer() -> void:
 	global_transform = _inicio
 	velocity = Vector3.ZERO
-	corazones = ajustes.corazones
+	corazones = maximo()
 	vivo = true
 	rumbo = PI
 	_dir = 3
@@ -103,6 +113,10 @@ func reponer() -> void:
 	_empujon = Vector3.ZERO
 	_y_visible = global_position.y
 	corazones_cambiados.emit(corazones)
+
+
+func maximo() -> int:
+	return ajustes.corazones + Partida.corazones_extra
 
 
 func adelante() -> Vector3:
@@ -136,7 +150,7 @@ func _physics_process(delta: float) -> void:
 	var ocupado := esquivando > 0.0 or aturdido > 0.0 or not vivo
 	_quiere_esquiva = 0.18 if orden.esquiva else _quiere_esquiva - delta
 	_quiere_golpe = 0.2 if orden.golpe else _quiere_golpe - delta
-	if _quiere_esquiva > 0.0 and not ocupado and _espera_esquiva <= 0.0:
+	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0:
 		_esquivar(quiere)
 	elif _quiere_golpe > 0.0 and not ocupado and (_golpe.is_empty() or _golpe.t > ajustes.golpe_tiempo * 0.8):
 		_quiere_golpe = 0.0
@@ -237,10 +251,15 @@ func _esquivar(quiere: Vector3) -> void:
 
 func _atacar(hacia: float) -> void:
 	# Ayuda suave de puntería: solo si la criatura ya está cerca y casi de frente.
-	if is_instance_valid(Juego.criatura):
-		var d := Juego.criatura.global_position - global_position
-		if Vector2(d.x, d.z).length() < 3.8 and absf(angle_difference(hacia, atan2(d.x, d.z))) < 1.0:
-			hacia = atan2(d.x, d.z)
+	var cerca := 3.8
+	var apunta := hacia
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		var d := c.global_position - global_position
+		var lejos := Vector2(d.x, d.z).length()
+		if c.viva() and lejos < cerca and absf(d.y) < 2.0 and absf(angle_difference(hacia, atan2(d.x, d.z))) < 1.0:
+			cerca = lejos
+			apunta = atan2(d.x, d.z)
+	hacia = apunta
 	rumbo = hacia
 	_dir = _direccion(rumbo)
 	_combo = (_combo + 1) % 3 if _encadena > 0.0 or not _golpe.is_empty() else 0
@@ -263,7 +282,8 @@ func _dar_golpe() -> void:
 	_lanzar_objetos(centro + f * 0.9)
 	if grande: # el tercer golpe arranca ladrillos
 		_golpear_piedra(centro + f * 1.1, f)
-	_golpear_criatura(f, grande)
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		_golpear_criatura(c, f, grande)
 
 
 ## Barriles, cajas y piedras sueltas salen volando hacia la criatura si está más o menos delante.
@@ -306,8 +326,7 @@ func _golpear_piedra(punto: Vector3, f: Vector3) -> void:
 		Juego.sacudir(0.12)
 
 
-func _golpear_criatura(f: Vector3, grande: bool) -> void:
-	var c := Juego.criatura
+func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 	if not is_instance_valid(c) or not c.viva():
 		return
 	var d := c.global_position - global_position
@@ -315,8 +334,9 @@ func _golpear_criatura(f: Vector3, grande: bool) -> void:
 	var n := Vector3(d.x, 0, d.z) / lejos
 	if lejos - c.radio > ajustes.golpe_alcance or n.dot(f) < ajustes.golpe_arco or absf(c.pies().y - global_position.y) > 1.7:
 		return
-	var donde := Vector3(c.global_position.x, c.global_position.y + 0.1, c.global_position.z) - n * 1.4
-	match c.recibir_espada(1.6 if grande else 1.0, global_position):
+	var donde := Vector3(c.global_position.x, c.global_position.y + 0.1, c.global_position.z) - n * minf(1.4, c.radio)
+	var dano := (1.6 if grande else 1.0) * (1.6 if Partida.espada == "templada" else 1.0)
+	match c.recibir_espada(dano, global_position):
 		&"bloqueo":
 			Sonido.tocar("bloqueo")
 			Efectos.chispas(donde, 34, Color(0.5, 0.75, 1), 11.0, -n)
@@ -376,9 +396,9 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0) -> StringName:
 
 
 func curar(cuanto: int) -> bool:
-	if corazones >= ajustes.corazones or not vivo:
+	if corazones >= maximo() or not vivo:
 		return false
-	corazones = mini(ajustes.corazones, corazones + cuanto)
+	corazones = mini(maximo(), corazones + cuanto)
 	corazones_cambiados.emit(corazones)
 	return true
 

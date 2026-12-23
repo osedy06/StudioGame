@@ -17,6 +17,7 @@ var heroe: Heroe
 var criatura: Criatura   ## la criatura con la que se pelea ahora (puede no haber ninguna)
 var zona: Zona
 var giro := 0.12         ## hacia dónde mira la cámara, en radianes
+var en_mundo := false    ## verdadero en la partida normal; falso en la plaza suelta de las pruebas
 var paseo := false       ## modo paseo: la criatura solo sigue al héroe
 var azar := RandomNumberGenerator.new()
 var temblor := 0.0
@@ -47,6 +48,22 @@ func _process(delta: float) -> void:
 		RenderingServer.global_shader_parameter_set(&"pisa_criatura", criatura.pies())
 
 
+## La criatura que importa ahora: la despierta más cercana; si todas duermen, la más cercana.
+func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(heroe):
+		return
+	var mejor: Criatura = null
+	var nota := 1e9
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		if c.is_queued_for_deletion() or (en_mundo and not c.viva()):
+			continue
+		var lejos := c.global_position.distance_to(heroe.global_position) + (0.0 if c.despierta() else 1000.0) - (4.0 if c == criatura else 0.0)
+		if lejos < nota:
+			nota = lejos
+			mejor = c
+	criatura = mejor
+
+
 func congelar(segundos: float) -> void:
 	_congelado = maxf(_congelado, segundos)
 
@@ -70,7 +87,8 @@ func en_pelea() -> bool:
 func terminar(victoria: bool) -> void:
 	if modo == Modo.FIN:
 		return
-	modo = Modo.FIN
+	if not (victoria and en_mundo): # en el mundo abierto, vencer no acaba la partida
+		modo = Modo.FIN
 	pelea_terminada.emit(victoria)
 
 

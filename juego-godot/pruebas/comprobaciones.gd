@@ -7,14 +7,13 @@ var _fallos := 0
 
 func _ready() -> void:
 	Sonido.silencio = true
-	var antes := Partida.edificios.duplicate()
+	Partida.ruta = "user://partida_prueba.json"
+	Partida.nueva("Prueba", 0)
 	await _muro_sin_apoyo()
 	await _barril_a_la_bestia()
 	await _trucos()
 	_estado_de_edificio()
 	await _todo_vuelve_a_su_sitio()
-	Partida.edificios = antes
-	Partida.guardar()
 	print("COMPROBACIONES: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
 
