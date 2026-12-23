@@ -3,7 +3,7 @@ extends Node3D
 ## El suelo de una zona grande, hecho a partir de una cuadrícula de 1 metro: altura, tipo de suelo y qué es espesura.
 ## Los bordes de cada altura se redondean solos y salen acantilados o muros. Lo usa zona_mapa.gd.
 
-enum { HIERBA, TIERRA, EMPEDRADO, ROCA, LOSA, BOSQUE }
+enum { HIERBA, TIERRA, EMPEDRADO, ROCA, LOSA, BOSQUE, SOMBRA }
 enum Pared { NATURAL, MURO, CUEVA }
 
 var ancho := 0
@@ -195,6 +195,8 @@ func _lado(p: Vector2, q: Vector2, L: float, baja: float, lados: Array[SurfaceTo
 	var dentro := medio - Vector2(n.x, n.z) * 0.75
 	var clase := pared[indice(dentro.x, dentro.y)]
 	var tapado := h(dentro.x, dentro.y) > L + 0.01  # hay más pared encima: aquí no va el remate
+	var fuera := medio + Vector2(n.x, n.z) * 0.75
+	var maciza := t(dentro.x, dentro.y) == SOMBRA and t(fuera.x, fuera.y) == SOMBRA  # roca contra roca: a oscuras
 	var a := Vector3(p.x, L, p.y)
 	var b := Vector3(q.x, L, q.y)
 	var a2 := Vector3(p.x, baja, p.y)
@@ -204,7 +206,7 @@ func _lado(p: Vector2, q: Vector2, L: float, baja: float, lados: Array[SurfaceTo
 	for v: Vector3 in [a, a2, b2, a, b2, b]:
 		st.set_normal(n)
 		st.set_uv(Vector2((v.x if absf(n.z) >= absf(n.x) else -v.z) , L - v.y))
-		st.set_color(Color(1, 0 if tapado else 1, 1))
+		st.set_color(Color(0 if maciza else 1, 0 if tapado else 1, 1))
 		st.add_vertex(v)
 		choque.append(v)
 
@@ -257,7 +259,7 @@ func plano() -> ImageTexture:
 func dibujo_mapa() -> Image:
 	const E := 4
 	var img := Image.create(ancho * E, fondo * E, false, Image.FORMAT_RGB8)
-	var tonos := [Color("a9b06a"), Color("d2ae74"), Color("cfc0a4"), Color("8a7c78"), Color("b9aea0"), Color("93a05c")]
+	var tonos := [Color("a9b06a"), Color("d2ae74"), Color("cfc0a4"), Color("8a7c78"), Color("b9aea0"), Color("93a05c"), Color("4a3a34")]
 	for j in fondo:
 		for i in ancho:
 			var n := i + j * ancho
@@ -270,6 +272,8 @@ func dibujo_mapa() -> Image:
 	for j in fondo:
 		for i in ancho:
 			var n := i + j * ancho
+			if tipo[n] == SOMBRA:
+				continue
 			if j + 1 < fondo and altura[n] > altura[n + ancho] + 0.5:
 				img.fill_rect(Rect2i(i * E, j * E + 3, E, 1), tinta)
 				if i % 2 == 0:

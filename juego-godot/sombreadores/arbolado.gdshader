@@ -24,7 +24,8 @@ void vertex() {
 }
 void fragment() {
 	vec4 t = leer_nitido(dibujo, UV);
-	ALBEDO = t.rgb * tinte * tono;
+	float hoja = smoothstep(-0.02, 0.06, t.g - t.r); // el tinte es de las hojas: el tronco se queda como es
+	ALBEDO = t.rgb * mix(vec3(1.0), tinte, hoja) * tono;
 	ALPHA = t.a;
 	if (!IN_SHADOW_PASS) {
 		vec3 h = (VIEW_MATRIX * vec4(pisa_heroe + vec3(0.0, 0.9, 0.0), 1.0)).xyz;

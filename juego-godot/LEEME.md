@@ -1,7 +1,7 @@
 # Nada es lo que parece, en Godot 2.5D
 
-Versión 0.2.0: Robleda entera y el Bosque de las Campanas, abiertos para explorar, con partida guardada.
-Todavía cerrados: la cripta, la Mina del Espejo y los tres jefes. Su sitio ya está preparado.
+Versión 0.3.0: Robleda, el Bosque de las Campanas, la cripta y la Mina del Espejo, unidos y abiertos para explorar, con partida guardada.
+Todavía cerradas: las salas de los tres jefes. Su sitio ya está preparado.
 
 ## Cómo abrirlo
 

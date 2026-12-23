@@ -133,7 +133,7 @@ func _plaza() -> void:
 		_cercar()
 	casas_mapa.append_array([Rect2(-8.4, -16.5, 9, 6), Rect2(6.6, -16.5, 9, 6), Rect2(-18, -18, 9, 6)])
 	cosa(Cosas.Hoguera.nueva("posada", "Te sientas junto al fuego de El Jarro Torcido y descansas. Si caes, despertarás aquí.", false), -2.6, -9.9, "posada")
-	cosa(Cosas.Letrero.nuevo("Inscripción del pozo", ["«Quien apague las luces en el orden en que la traicionaron, la dejará descansar.»", "Del fondo sube un aire frío. Sin luz no ves nada ahí abajo."], ""), 8.2, -6.2, "pozo")
+	cosa(Pasos.Bajada.nueva("Asomarse al pozo", &"mina", &"pozo", Farol.encendido, "Inscripción del pozo", ["«Quien apague las luces en el orden en que la traicionaron, la dejará descansar.»", "Del fondo sube un aire frío. Sin luz no ves nada ahí abajo."]), 8.2, -6.2, "pozo")
 	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Sur: el cementerio y la cripta de la Reina.", "Este: el Bosque de las Campanas."]), 3.4, 13.6, "poste sur")
 
 
@@ -224,12 +224,14 @@ func _cementerio() -> void:
 	bloque(-32.4, 5.2, 23.0, Vector3(1.4, 5.2, 1.6), "muro", "losa", 0.3)
 	bloque(-24.6, 5.2, 23.0, Vector3(1.4, 5.2, 1.6), "muro", "losa", 0.3)
 	bloque(-28.5, 0.3, 23.4, Vector3(6.4, 0.3, 2.2), "borde", "losa")
-	figura("objetos/verja", 3.3, -28.5, 22.6, 0.0)
+	anadir(Pasos.Verja.nueva("cripta", 4.0), -28.5, 22.6)
+	salida(-28.5, 23.0, Vector2(3.0, 1.0), &"cripta", &"robleda")
 	var fondo := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(3.0, 3.4)
 	var negro := StandardMaterial3D.new()
 	negro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	negro.disable_fog = true
 	negro.albedo_color = Color(0.02, 0.015, 0.04)
 	q.material = negro
 	fondo.mesh = q
@@ -240,7 +242,8 @@ func _cementerio() -> void:
 		_fuego(x, 24.3, 1.7)
 	figura("objetos/estatua", 2.6, -33.6, 25.2, 0.5)
 	figura("objetos/estatua", 2.6, -23.4, 25.2, 0.5)
-	cosa(Cosas.Letrero.nuevo("Verja de la cripta", ["La verja no cede. Detrás, una escalera baja hacia la oscuridad.", "Alguien ha tallado en el dintel: «Aquí duerme la que nadie supo despedir»."], ""), -28.5, 23.9, "cripta")
+	if not Partida.bandera("verja_cripta"):
+		cosa(Cosas.Letrero.nuevo("Verja de la cripta", ["La verja no cede. No tiene cerradura: por este lado.", "Alguien ha tallado en el dintel: «Aquí duerme la que nadie supo despedir»."], ""), -28.5, 23.9, "cripta")
 	var filas := [[-38, 27], [-35, 27.4], [-22, 27.2], [-19, 27], [-38.4, 31], [-35.2, 31.2], [-21.8, 31], [-18.8, 31.4], [-38, 35], [-34.8, 35], [-22, 35.2], [-18.6, 35]]
 	var n := 0
 	for f: Array in filas:
@@ -250,6 +253,11 @@ func _cementerio() -> void:
 	cosa(Cosas.Letrero.nuevo("Lápida", ["«Barrió esta plaza setenta años. Descanse.»"], ""), -21.8, 31.7)
 	figura("objetos/calaveras", 0.7, -40, 24.6)
 	figura("objetos/ataud_abierto", 1.6, -16.6, 24.4, 0.5)
+	entrada(&"ataud", -16.6, 26.4, 0)
+	cosa(Pasos.Bajada.nueva("Mirar dentro del ataúd", &"cripta", &"ataud"), -16.6, 25.4, "ataúd")
+	var oculto := Cosas.Cofre.nuevo("tumba", {"cristal": 2, "esencia": 1}, ["Dos cristales y un alma, envueltos en un velo de novia."])
+	oculto.add_child(Mentiras.SoloConFarol.new())
+	cosa(oculto, -32.5, 18.6, "cofre oculto")
 	poner("entorno/farol", -13, 29)
 	poner("entorno/farol", -24.6, 33.4)
 	# arriba de la colina

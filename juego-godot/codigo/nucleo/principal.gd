@@ -2,7 +2,8 @@ extends Node
 ## Escena de arranque. En la partida normal lleva al héroe de zona en zona, guarda y lo despierta cuando cae.
 ## Con "zona_inicial" puesta funciona como una sala suelta: así la usan las pruebas de la plaza.
 
-const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"bosque": "res://codigo/zonas/bosque.gd"}
+const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"bosque": "res://codigo/zonas/bosque.gd",
+	&"cripta": "res://codigo/zonas/cripta.gd", &"mina": "res://codigo/zonas/mina.gd"}
 
 @export var zona_inicial: PackedScene
 
@@ -28,6 +29,8 @@ func _ready() -> void:
 		return
 	hud.comenzar.connect(_nueva)
 	Juego.viaje.connect(viajar)
+	Juego.caer.connect(_caer)
+	add_child(Farol.new())
 	Juego.descansado.connect(_descansar)
 	Juego.pelea_terminada.connect(_fin_de_pelea)
 	Partida.habilidad_aprendida.connect(func(_id: StringName) -> void: Sonido.tocar("aprender"))
@@ -252,6 +255,32 @@ func _apuntar_suelo_seguro() -> void:
 		if absf(Juego.suelo_en(p.x + d.x, p.z + d.z, p.y + 1.2) - p.y) > 0.7:
 			return
 	_segura = Transform3D(Basis(), p + Vector3.UP * 0.05)
+
+
+## El suelo no estaba: todo se oscurece y se despierta más abajo.
+func _caer(entrada: StringName) -> void:
+	if _cambiando:
+		return
+	_cambiando = true
+	var h := Juego.heroe
+	Sonido.tocar("derrumbe", 0.6)
+	Efectos.polvo(h.global_position, 14, 0.8, 0.6)
+	Juego.modo = Juego.Modo.LEYENDO
+	h.set_physics_process(false)
+	create_tween().tween_property(h, "global_position:y", h.global_position.y - 3.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await hud.velo(1.0, 0.35)
+	h.set_physics_process(true)
+	_colocar(Juego.zona.entradas[entrada])
+	camara.colocar_en_heroe()
+	Juego.sacudir(0.5)
+	Sonido.tocar("impacto", 0.7)
+	Efectos.polvo(h.global_position, 16, 0.9, 0.7)
+	h.invulnerable = 1.5
+	for s: Mentiras.SueloFalso in get_tree().get_nodes_in_group(&"suelos_falsos"):
+		s._cae = false
+	Juego.modo = Juego.Modo.JUGANDO
+	_cambiando = false
+	await hud.velo(0.0, 0.7)
 
 
 func _al_agua() -> void:

@@ -46,6 +46,19 @@ static func hablar(id: String, v: Vecino) -> void:
 		"capa":
 			paginas = ["..." if Partida.bandera("capa_vista") else "No me mires. Todavía no puedes verme bien."]
 			Partida.marcar("capa_vista")
+			if Farol.alumbra(v.global_position) > 0.3:
+				paginas = ["Baja esa luz... No. Déjala. Ya era hora de que me vieras.",
+					"Debajo de la capucha está tu cara. Más vieja, más cansada, y tuya.",
+					"Me llamo %s. Yo también vine porque %s." % [yo, String(MOTIVOS[Partida.motivo].dicho).replace("buscas", "buscaba").replace("perdiste", "perdí").replace("huyes", "huía").replace("dejaste", "dejé").replace("quieres", "quería").replace("te llama", "me llamaba")],
+					"No he caído nunca. Eso es lo que me asusta de ti: que aún no." if Partida.vida == 0 else "He caído %s. Las recuerdo todas. Tú, ninguna." % ("una vez" if Partida.vida == 1 else "%d veces" % Partida.vida)]
+				if not Partida.plumas.is_empty() and Partida.plumas[0].texto != "":
+					paginas.append("«%s». Eso lo escribí yo, en tu primera pluma." % Partida.plumas[0].texto)
+				if not Partida.bandera("capa_llave"):
+					paginas.append("Toma. Es la llave de un cofre que tengo a la espalda desde hace vidas. Nunca me atreví.")
+					al_acabar = func() -> void:
+						if not Partida.bandera("capa_llave"):
+							Partida.marcar("capa_llave")
+							Cosas.dar("llave", 1, v.global_position)
 		"rosa":
 			paginas = ["Pan de ayer, castañas de hoy. Del bosque ya no trae nada nadie.", "El último que fue volvió contando que un camino estaba hecho de aire. Le cobré igual."]
 		"tomas":

@@ -1,10 +1,10 @@
 extends Node
 ## Comprueba que el mundo se puede recorrer: desde la entrada se llega a cada sitio marcado y desde cualquier sitio se puede volver.
 ## Prueba casillas de medio metro con el cuerpo del héroe, subiendo escalones, bajando desniveles y, si se pide, con dash.
-## Uso: godot --headless --path . res://pruebas/recorrido.tscn -- <zona> <vida> [dash]
+## Uso: godot --headless --path . res://pruebas/recorrido.tscn -- <zona> <vida> [dash] [cerrado] [corre]
 
 const PASO := 0.5
-const NECESITAN_DASH := ["cofre muralla", "cofre río", "eco_vuelta"]
+const NECESITAN_DASH := ["cofre muralla", "cofre río", "eco_vuelta", "cofre capilla", "cofre lago"]
 var _espacio: PhysicsDirectSpaceState3D
 var _z: ZonaMapa
 var _nodos := {}                 # Vector3i(x, z, altura*4) -> índice
@@ -20,7 +20,10 @@ func _ready() -> void:
 	Partida.nueva("Prueba", 0)
 	Partida.vida = int(a[1])
 	Partida.hora = 0.2
-	var dash := a.size() > 2
+	var dash := "dash" in a
+	if not "cerrado" in a: # con las verjas ya levantadas
+		for v: String in ["cripta", "osario"]:
+			Partida.marcar("verja_" + v)
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
 	e._poner_zona(StringName(a[0]))
@@ -30,8 +33,9 @@ func _ready() -> void:
 	for i in 3:
 		await get_tree().physics_frame
 	_espacio = Juego.heroe.get_world_3d().direct_space_state
-	var ini: Vector3 = _z.entradas[&"robleda" if a[0] == "bosque" else &"inicio"].origin
-	var raiz := _nodo(_suelo(ini + Vector3.UP * 0.5, 2.0))
+	var ini: Vector3 = _z.entradas[&"ataud" if "cerrado" in a else &"robleda" if a[0] == "bosque" else &"inicio"].origin
+	var corre := 0.25 if "corre" in a else 0.0   # la misma prueba con las casillas un poco corridas
+	var raiz := _nodo(_suelo(ini + Vector3(corre, 0.5, corre), 2.0))
 	var pila := [raiz]
 	var visto := {raiz: true}
 	var subidas := []            # escalas que aún no se han soltado desde arriba

@@ -1,4 +1,4 @@
-// Suelo de las zonas grandes. "plano" guarda un tipo por metro: 0 hierba, 1 tierra, 2 empedrado, 3 roca, 4 losa, 5 hierba de bosque.
+// Suelo de las zonas grandes. "plano" guarda un tipo por metro: 0 hierba, 1 tierra, 2 empedrado, 3 roca, 4 losa, 5 hierba de bosque, 6 roca maciza a oscuras.
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 #include "res://sombreadores/pixel_nitido.gdshaderinc"
@@ -36,6 +36,13 @@ int tipo_suave(vec2 q) {
 	vec2 f = fract(p);
 	int a = tipo_en(c), b = tipo_en(c + ivec2(1, 0)), d = tipo_en(c + ivec2(0, 1)), e = tipo_en(c + ivec2(1, 1));
 	if (a == b && a == d && a == e) return a;
+	if (tipo_en(ivec2(floor(q - plano_origen))) == 6 || a == 6 || b == 6 || d == 6 || e == 6) { // la roca maciza acaba justo donde acaba su pared
+		p = q - plano_origen - 0.5;
+		c = ivec2(floor(p));
+		f = fract(p);
+		a = tipo_en(c); b = tipo_en(c + ivec2(1, 0)); d = tipo_en(c + ivec2(0, 1)); e = tipo_en(c + ivec2(1, 1));
+		if (a == b && a == d && a == e) return a;
+	}
 	float pa = (1.0 - f.x) * (1.0 - f.y), pb = f.x * (1.0 - f.y), pd = (1.0 - f.x) * f.y, pe = f.x * f.y;
 	float va = pa + (b == a ? pb : 0.0) + (d == a ? pd : 0.0) + (e == a ? pe : 0.0);
 	float vb = pb + (a == b ? pa : 0.0) + (d == b ? pd : 0.0) + (e == b ? pe : 0.0);
@@ -60,6 +67,7 @@ void fragment() {
 	if (t == 2) { col = leer_nitido(empedrado, ue).rgb; nor = texture(empedrado_relieve, ue).rgb; }
 	else if (t == 1) { col = leer_nitido(tierra, ut).rgb; nor = texture(tierra_relieve, ut).rgb; }
 	else if (t == 3) { col = leer_nitido(roca, ur).rgb; nor = texture(roca_relieve, ur).rgb; }
+	else if (t == 6) { col = leer_nitido(roca, ur).rgb * vec3(0.16, 0.15, 0.2); nor = texture(roca_relieve, ur).rgb; }
 	else if (t == 4) { col = leer_nitido(losa, ul).rgb; nor = texture(losa_relieve, ul).rgb; }
 	else { // el dibujo se gira y se corre a manchas, para que no se note que se repite
 		float giro = floor(nube(floor(q * 16.0) / 16.0 * 0.45 + 17.0) * 7.0);

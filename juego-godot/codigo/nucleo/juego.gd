@@ -6,6 +6,8 @@ signal modo_cambiado(modo: Modo)
 signal aviso(texto: String, segundos: float)
 signal conversacion(quien: String, paginas: PackedStringArray, retrato: Texture2D, al_acabar: Callable)
 signal viaje(zona: StringName, entrada: StringName)
+signal caer(entrada: StringName)                              ## el suelo no era suelo: se cae a otro sitio de la zona
+signal campana_sonada(clase: String, donde: Vector3)          ## para quien escuche
 signal descansado(donde: Node3D)
 signal eleccion(titulo: String, opciones: Array)
 signal pelea_empezada

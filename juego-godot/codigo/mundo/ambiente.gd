@@ -142,6 +142,8 @@ func _aplicar(todo: bool) -> void:
 	# El sol cruza de lado a lado; la luna repite el viaje. Las sombras nunca caen hacia la cámara.
 	var u := h / 0.6 if h < 0.6 else (h - 0.6) / 0.4
 	_sol.rotation = Vector3(-lerpf(0.62, 0.95, sin(u * PI)), lerpf(0.95, -0.95, u), 0)
+	if not fijo.is_empty():
+		_sol.rotation = Vector3(-1.1, 0.35, 0)
 	_bichos.emitting = noche > 0.4 and fijo.is_empty()
 	if todo or absf(noche - _dicho) > 0.04:
 		_dicho = noche

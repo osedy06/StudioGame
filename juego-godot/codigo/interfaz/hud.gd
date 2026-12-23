@@ -183,6 +183,8 @@ func _poner_controles() -> void:
 		t += "Clic derecho o L: bloquear   "
 	if Partida.sabe(&"dash"):
 		t += "Shift o K: dash"
+	if Farol.lo_tiene():
+		t += "   R: farol"
 	if not t.ends_with("\n"):
 		t += "\n"
 	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa"

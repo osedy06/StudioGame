@@ -70,6 +70,7 @@ func _ready() -> void:
 	Juego.heroe.global_position = Vector3(70, 0.0, 55)
 	await _segundos(2.0)
 	_ver("del río se sale con un corazón menos (%d de %d)" % [Juego.heroe.corazones, c], Juego.heroe.global_position.y > -0.3 and Juego.heroe.corazones == c - 1 and Juego.modo == Juego.Modo.JUGANDO)
+	await _bajo_tierra()
 	# --- guardar, cerrar y abrir
 	Partida.materiales.hierro = 7
 	_e.guardar()
@@ -78,7 +79,7 @@ func _ready() -> void:
 	Partida.cargar()
 	_e.hud.empezar.emit()
 	await _segundos(1.6)
-	_ver("al volver a abrir sigue donde estaba", _e.zona_actual == &"bosque" and Juego.heroe.global_position.distance_to(lugar) < 1.0 and Partida.materiales.hierro == 7 and Juego.modo == Juego.Modo.JUGANDO)
+	_ver("al volver a abrir sigue donde estaba", _e.zona_actual == &"mina" and Juego.heroe.global_position.distance_to(lugar) < 1.0 and Partida.materiales.hierro == 7 and Juego.modo == Juego.Modo.JUGANDO)
 	# --- caer y despertar en otra vida
 	Partida.aprender(&"bloquear")
 	var vida := Partida.vida
@@ -100,6 +101,101 @@ func _ready() -> void:
 	get_tree().quit(_fallos)
 
 
+func _poner(x: float, z: float) -> void:
+	Juego.heroe.curar(99)
+	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(x, z) + Vector3.UP * 0.1))
+
+
+func _buscar(que: String) -> Node:
+	for n in get_tree().get_nodes_in_group(&"interactivos"):
+		if n.get("id") == que or n.accion == que:
+			return n
+	return null
+
+
+func _cerrar_charla() -> void:
+	for i in 60:
+		if not _e.hud.paneles.ocupado():
+			return
+		_e.hud.paneles._pasar()
+		await _pasos(3)
+
+
+## La cripta, la mina, el farol, los suelos que no están y los pasos que unen todo.
+func _bajo_tierra() -> void:
+	_e.viajar(&"robleda", &"ataud")
+	await _segundos(1.4)
+	var verja: Pasos.Verja = get_tree().get_nodes_in_group(&"verjas")[0]
+	_ver("la verja de la cripta empieza cerrada", verja._s.collision_layer != 0)
+	_buscar("Mirar dentro del ataúd").usar()
+	await _segundos(1.4)
+	_ver("por el ataúd se baja a la cripta", _e.zona_actual == &"cripta")
+	await _foto("osario")
+	await _usar_todo()
+	for b in get_tree().get_nodes_in_group(&"criaturas"):
+		b.queue_free()
+	_ver("las palancas dejan las dos verjas abiertas", Partida.bandera("verja_cripta") and Partida.bandera("verja_osario"))
+	_poner(0, 24)
+	Juego.heroe.control = {"mueve": Vector2(0, 1), "golpe": false, "esquiva": false}
+	await _segundos(2.6)
+	Juego.heroe.control = {}
+	_ver("por la verja abierta se sale al cementerio", _e.zona_actual == &"robleda")
+	_poner(-28.5, 25.4)
+	await _segundos(0.6)
+	Juego.heroe.control = {"mueve": Vector2(0, -1), "golpe": false, "esquiva": false}
+	await _segundos(1.6)
+	Juego.heroe.control = {}
+	await _segundos(0.8)
+	_ver("y por ella se vuelve a entrar", _e.zona_actual == &"cripta")
+	_poner(-30.6, -4.5)
+	await _segundos(0.6)
+	Juego.heroe.control = {"mueve": Vector2(-1, 0), "golpe": false, "esquiva": false}
+	await _segundos(1.6)
+	Juego.heroe.control = {}
+	await _segundos(0.8)
+	_ver("la cripta lleva a la mina", _e.zona_actual == &"mina")
+	# sin farol no se sube al pozo
+	_buscar("Subir por la escalera").usar()
+	await _pasos(3)
+	_ver("sin farol no se sube por el pozo", _e.zona_actual == &"mina" and _e.hud.paneles.ocupado())
+	await _cerrar_charla()
+	for b in get_tree().get_nodes_in_group(&"criaturas"):
+		b.queue_free()
+	_poner(57, 17.5)
+	await _segundos(1.8)
+	_ver("quien pisa donde no hay suelo cae a la sima", Juego.heroe.global_position.distance_to(Juego.zona.entradas[&"sima"].origin) < 1.5 and Juego.modo == Juego.Modo.JUGANDO)
+	_buscar("farol").usar()
+	await _cerrar_charla()
+	await _segundos(0.6)
+	_poner(55.2, 19.2)
+	await _segundos(0.5)
+	_ver("el farol se enciende", Farol.fuerza > 0.9 and Farol.alumbra(Juego.zona.punto(57, 17.5)) > 0.5)
+	await _foto("suelos_con_farol")
+	_buscar("Subir por la escalera").usar()
+	await _segundos(1.4)
+	_ver("con farol se sale por el pozo", _e.zona_actual == &"robleda")
+	_poner(-41.5, 11.0)
+	await _segundos(0.5)
+	for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
+		if v.id == "capa":
+			v.hablar()
+	await _pasos(3)
+	await _cerrar_charla()
+	_ver("el encapuchado, con luz, da la llave", Partida.materiales.llave == 1)
+	_e.viajar(&"bosque", &"mina")
+	await _segundos(1.4)
+	for m: EstructuraRompible in get_tree().get_nodes_in_group(&"reponibles").filter(func(n: Node) -> bool: return n is EstructuraRompible):
+		if m.global_position.distance_to(Vector3(118, 4.8, 11)) < 3.0:
+			for i in 12:
+				m.romper_en(m.global_position + Vector3(i * 0.5 - 2.7, 0.6, 0), 1.2, Vector3(0, 0, -3))
+	Juego.heroe.control = {"mueve": Vector2(0, -1), "golpe": false, "esquiva": false}
+	await _segundos(2.2)
+	Juego.heroe.control = {}
+	await _segundos(0.6)
+	_ver("rompiendo el derrumbe se entra a la mina", _e.zona_actual == &"mina")
+	await _usar_todo()
+
+
 func _abrir() -> void:
 	get_tree().paused = false
 	if _e:
@@ -116,7 +212,7 @@ func _usar_todo() -> void:
 	for i in 80:
 		var x: Interactivo = null
 		for n in get_tree().get_nodes_in_group(&"interactivos"):
-			if not vistos.has(_nombre(n)) and not n is Cosas.Escala:
+			if not vistos.has(_nombre(n)) and not n is Cosas.Escala and not n is Pasos.Bajada:
 				x = n
 				break
 		if not x:

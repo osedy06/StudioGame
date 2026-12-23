@@ -52,3 +52,4 @@ func sonar() -> void:
 	Efectos.chispas(global_position + Vector3.UP * 1.9, 18, Color(1, 0.85, 0.5), 5.0)
 	Efectos.destello(global_position + Vector3.UP * 2, Color(1, 0.8, 0.5), 2.0, 0.4)
 	Juego.sacudir(0.1)
+	Juego.campana_sonada.emit(clase, global_position)

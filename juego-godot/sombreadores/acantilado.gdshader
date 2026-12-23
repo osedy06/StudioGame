@@ -10,8 +10,10 @@ uniform vec2 metros_remate = vec2(1.6, 0.78);
 uniform float alto_remate = 0.0; // 0 = sin remate
 uniform vec3 tinte : source_color = vec3(1.0);
 uniform bool es_hierba = false;
+uniform float deshace = 0.0; // paredes que no son: se caen a pedazos de pixel
 varying vec3 mundo;
 varying float con_remate;
+varying float maciza;
 float azar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nube(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -21,11 +23,13 @@ float nube(vec2 p) {
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	con_remate = COLOR.g;
+	maciza = 1.0 - COLOR.r;
 	vec3 lado = abs(NORMAL.z) >= abs(NORMAL.x) ? vec3(1, 0, 0) : vec3(0, 0, -1);
 	TANGENT = lado;
 	BINORMAL = vec3(0, 1, 0);
 }
 void fragment() {
+	if (deshace > 0.0 && azar(floor(vec2(UV.x, mundo.y) * 12.0) + 3.0) < deshace) discard;
 	vec2 u = UV / metros;
 	vec3 c = leer_nitido(dibujo, u).rgb;
 	vec2 g = floor(vec2(UV.x, mundo.y) * 16.0) / 16.0;
@@ -38,7 +42,7 @@ void fragment() {
 		if (!es_hierba || f.a > 0.5) { c = f.rgb * (es_hierba ? 0.95 : 1.05); }
 		else if (UV.y < alto_remate) { c *= 0.72; }
 	}
-	ALBEDO = c;
+	ALBEDO = c * mix(1.0, 0.14, step(0.5, maciza));
 	NORMAL_MAP_DEPTH = 1.4;
 	ROUGHNESS = 1.0;
 }

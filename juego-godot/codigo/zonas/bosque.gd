@@ -251,13 +251,16 @@ func _mina() -> void:
 	q.size = Vector2(5.8, 4.4)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.disable_fog = true
 	mat.albedo_color = Color(0.015, 0.01, 0.03)
 	q.material = mat
 	negro.mesh = q
 	negro.position = Vector3(118, 7.0, 9.3)
 	add_child(negro)
-	for x: float in [115.2, 118, 120.8]:
-		figura("objetos/rocas", 2.2, x, 10.4, 1.2)
+	muro_rompible(118, 11.0, Vector3i(10, 7, 1), 0.0, 0.35, 61)
+	for p: Vector3 in [Vector3(115.4, 11.7, 1.5), Vector3(116.8, 12.1, 0.9), Vector3(120.7, 11.8, 1.3)]:
+		figura("objetos/rocas", p.z, p.x, p.y)
+	salida(118, 10.2, Vector2(5.4, 0.6), &"mina", &"bosque")
 	for x: float in [112.6, 123.4]:
 		figura("objetos/antorcha", 1.5, x, 10.8, 0.2, {"brillo": 1.6})
 		var l := OmniLight3D.new()
@@ -266,7 +269,7 @@ func _mina() -> void:
 		l.omni_range = 7.0
 		l.light_specular = 0.0
 		anadir(l, x, 11, 1.7)
-	cosa(Cosas.Letrero.nuevo("Boca de la mina", ["Mina del Espejo. La entrada se ha venido abajo.", "Entre las piedras sale aire frío. Y, si acercas el oído, alguien que respira al mismo tiempo que tú."], "objetos/cartel", 1.6), 122.4, 14, "mina")
+	cosa(Cosas.Letrero.nuevo("Boca de la mina", ["Mina del Espejo. La entrada se vino abajo hace años.", "Entre las piedras sale aire frío. Y, si acercas el oído, alguien que respira al mismo tiempo que tú."], "objetos/cartel", 1.6), 122.4, 14, "mina")
 	cosa(Cosas.Veta.nueva("hierro"), 109, 14.6, "hierro mina")
 	cosa(Cosas.Veta.nueva("hierro"), 127, 15.6, "hierro mina 2")
 	cosa(Cosas.Veta.nueva("cristal"), 128, 29, "cristal mina")
@@ -282,6 +285,7 @@ func _secretos() -> void:
 	var falso := monton("arbol", 6.2, 0.0, false, Color(0.97, 0.78, 1.28))
 	for p: Vector2 in [Vector2(21.4, 84), Vector2(23.4, 86), Vector2(25.6, 84.2), Vector2(22.6, 82.8), Vector2(25.0, 86.4), Vector2(27.2, 85.6), Vector2(27, 83), Vector2(28.4, 81.8), Vector2(29.8, 82.6), Vector2(27.4, 81.4), Vector2(30.0, 84.4), Vector2(28.8, 86.6), Vector2(20, 86.2), Vector2(20.2, 83.6)]:
 		falso.poner(punto(p.x, p.y), azar.randf_range(0.9, 1.1))
+	_falso = falso
 	cosa(Cosas.Cofre.nuevo("arboleda", {"cristal": 3, "corazon": 1}, ["Dentro hay tres cristales, un corazón de cristal que late... y una carta.",
 		"«Si lees esto, ya has visto que los árboles mienten. La gente también. Y tú, cuando te miras al espejo.»", "Te sientes más entero."]), 12, 86, "cofre arboleda")
 	for i in 9:
@@ -311,3 +315,13 @@ func _criaturas() -> void:
 	if Ambiente.es_de_noche(): # de noche el bosque es de otros
 		for p: Array in [[26, 44], [64, 80], [92, 62], [110, 44]]:
 			criatura(Esqueleto, p[0], p[1])
+
+
+var _falso: Monton
+
+
+## La luz del farol enseña lo que hay detrás de los árboles que no son.
+func _process(delta: float) -> void:
+	super(delta)
+	if _falso:
+		_falso.visible = Farol.alumbra(punto(25, 84)) < 0.3
