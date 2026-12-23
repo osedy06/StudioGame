@@ -233,7 +233,7 @@ function drawLight(list) {
     lg.fillStyle = Z.outdoor ? `rgba(16,14,48,${a})` : `rgba(6,4,12,${a})`; lg.fillRect(0, 0, W, H);
     lg.globalCompositeOperation = 'destination-out';
     for (const [x, y, r] of lights) { const sx = x - cx, sy = y - cy; if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue; const fl = 1 + Math.sin(S.t * 9 + x) * 0.03; const g = lg.createRadialGradient(sx, sy, 0, sx, sy, r * fl); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = g; lg.fillRect(sx - r * 1.1, sy - r * 1.1, r * 2.2, r * 2.2); }
-    ctx.drawImage(LC, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(LC, 0, 0); ctx.imageSmoothingEnabled = false;
   }
   // warm glows
   if (a > 0.15) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [x, y, r, warm] of lights) { if (!warm) continue; const sx = x - cx, sy = y - cy; if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 0.6); g.addColorStop(0, `rgba(255,170,80,${0.22 * a})`); g.addColorStop(1, 'rgba(255,170,80,0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); } if (lanternOn()) { const g = ctx.createRadialGradient(h.x - cx, h.y - 12 - cy, 0, h.x - cx, h.y - 12 - cy, tune.lanternLight * 0.7); g.addColorStop(0, 'rgba(150,200,255,.12)'); g.addColorStop(1, 'rgba(150,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(h.x - cx - 80, h.y - cy - 92, 160, 160); } ctx.restore(); }
@@ -244,7 +244,7 @@ function drawLight(list) {
   // in the dark, eyes still shine: you can tell something is there before it reaches you
   if (!Z.outdoor && a > 0.4) for (const e of Z.enemies) { if (e.gone) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d > 150) continue; const ex = Math.round(e.x - cx), ey = Math.round(e.y - cy - (e.kind === 'bat' ? 8 : e.kind === 'skeleton' ? 23 : 10)); const bl = Math.floor(S.t * 1.3 + e.x) % 5 === 0; if (bl) continue; ctx.fillStyle = e.kind === 'bat' ? '#ffd23b' : '#ff4a3a'; ctx.fillRect(ex - 2, ey, 1, 1); ctx.fillRect(ex + 2, ey, 1, 1); }
   if (!VIG) { VIG = document.createElement('canvas'); VIG.width = W; VIG.height = H; const g = VIG.getContext('2d'), gr = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${tune.vignette})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-  ctx.drawImage(VIG, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(VIG, 0, 0); ctx.imageSmoothingEnabled = false;
 }
 
 // ---- Screens ----------------------------------------------------------------------------------------------------------------
@@ -255,7 +255,7 @@ function sky(t) {
 }
 function drawTitle(t) {
   const im = IMG.cover;
-  if (im && im.width) { const oy = Math.round(290 - Math.cos(t * 0.12) * 130); ctx.drawImage(im, 0, -oy); } else sky(t);
+  if (im && im.width) { const oy = 290 - Math.cos(t * 0.12) * 130; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 0, -oy); ctx.imageSmoothingEnabled = false; } else sky(t);
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,6,24,.75)'); g.addColorStop(0.3, 'rgba(10,6,24,0)'); g.addColorStop(0.7, 'rgba(10,6,24,0)'); g.addColorStop(1, 'rgba(10,6,24,.85)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   text('Nada es lo que parece', W / 2, 26, 18, '#ffe7a0');
   text('un juego de Edu', W / 2, 44, 7, '#e8d4b8');
@@ -281,7 +281,7 @@ function drawName(t) {
   sky(t); panel(W / 2 - 120, 70, 240, 80);
   text('¿Cómo se llama quien sale hoy de aventura?', W / 2, 86, 7, '#ffd36a');
   text(NEW.name + (Math.floor(t * 2) % 2 ? '_' : ' '), W / 2, 112, 12, '#ffffff');
-  text('Escribe y pulsa Enter', W / 2, 138, 6, '#9a8a7a');
+  text('Escribe y pulsa Enter', W / 2, 138, 6, '#cbbba6');
   img('hero_0_0', W / 2, 220, false, 1, 2);
 }
 function updateMotive() {
@@ -295,7 +295,7 @@ function drawMotive(t) {
     const x = 18 + i * 100, y = 30, sel = NEW.motive === i, im = IMG[m.img];
     panel(x, y, 90, 170, sel ? '#3a2a4a' : '#1c1226');
     if (im) { ctx.globalAlpha = sel ? 1 : 0.55; ctx.drawImage(im, x + 3, y + 3, 84, 150); ctx.globalAlpha = 1; }
-    wrap(m.short, 84, 6).forEach((l, j) => text(l, x + 45, y + 158 + j * 7, 6, sel ? '#ffffff' : '#9a8a7a'));
+    wrap(m.short, 84, 6).forEach((l, j) => text(l, x + 45, y + 158 + j * 7, 6, sel ? '#ffffff' : '#cbbba6'));
   });
   text('← → elegir · Enter: empezar', W / 2, H - 10, 7, '#bfae98');
 }
@@ -310,7 +310,7 @@ function drawEnding() {
     'Gracias por jugar.',
   ];
   lines.forEach((l, i) => { const a = clamp((t - i * 1.6) / 1.2, 0, 1); if (a <= 0) return; ctx.globalAlpha = a; wrap(l, W - 60, 7).forEach((w, j) => text(w, W / 2, 40 + i * 28 + j * 9, 7, i === lines.length - 1 ? '#ffe7a0' : '#f4ead8')); ctx.globalAlpha = 1; });
-  if (t > lines.length * 1.6) text('E: seguir explorando', W / 2, H - 10, 6, '#9a8a7a');
+  if (t > lines.length * 1.6) text('E: seguir explorando', W / 2, H - 10, 6, '#cbbba6');
 }
 
 // ---- The loop -----------------------------------------------------------------------------------------------------------------
@@ -326,7 +326,7 @@ function tick() {
   if (!(S && S.input) && scene !== 'name') typed.length = 0;
 }
 function draw() {
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  baseT(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   if (scene === 'boot') { ctx.fillStyle = '#0c0812'; ctx.fillRect(0, 0, W, H); text('Cargando...', W / 2, H / 2, 8, '#ffe7a0'); return; }
   if (scene === 'title') return void drawTitle(titleT);
   if (scene === 'name') return drawName(titleT);

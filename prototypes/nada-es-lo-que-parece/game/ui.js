@@ -72,7 +72,7 @@ function drawInput() {
   const k = S.input, w = 300, x = (W - w) / 2, y = 92; panel(x, y, w, 52);
   text(k.prompt, W / 2, y + 10, 7, '#ffd36a');
   const lines = wrap(k.text + (Math.floor(S.t * 2) % 2 ? '_' : ' '), w - 16, 7); lines.slice(-2).forEach((l, i) => text(l, x + 8, y + 24 + i * 9, 7, '#ffffff', 'left'));
-  text('Enter: aceptar · Esc: cancelar', W / 2, y + 46, 6, '#9a8a7a');
+  text('Enter: aceptar · Esc: cancelar', W / 2, y + 46, 6, '#cbbba6');
 }
 
 // ---- Notebook (Q) -----------------------------------------------------------------------------------
@@ -81,11 +81,11 @@ function drawNotebook() {
   text('Cuaderno de ' + P.name, W / 2, y + 9, 8, '#5a3a1a');
   const rows = [];
   const notes = [...P.notes].reverse();
-  for (const n of notes) { const old = n.life !== P.n; const ls = wrap(`${n.who}: «${n.text}»`, w - 20, 6); ls.forEach((l, i) => rows.push({ l, old, first: i === 0 })); if (old) rows[rows.length - 1].tag = true; }
+  for (const n of notes) { const old = n.life !== P.n; const ls = wrap(`${n.who}: «${n.text}»`, w - 60, 7); ls.forEach((l, i) => rows.push({ l, old, first: i === 0 })); if (old) rows[rows.length - 1].tag = true; }
   if (!rows.length) rows.push({ l: 'Aún no has escrito nada. Habla con la gente, lee lo que encuentres.', old: false });
-  const per = 22; S.noteScroll = clamp(S.noteScroll || 0, 0, Math.max(0, rows.length - per));
-  rows.slice(S.noteScroll, S.noteScroll + per).forEach((r, i) => { text(r.l, x + 10, y + 22 + i * 8, 6, r.old ? '#9a8a74' : '#2a1a0a', 'left'); if (r.tag) text('(otra vida)', x + w - 8, y + 22 + i * 8, 5, '#b07a5a', 'right'); if (r.old && r.first) { ctx.fillStyle = 'rgba(150,120,90,.6)'; ctx.fillRect(x + 8, y + 22 + i * 8, 3, 1); } });
-  text('↑↓ pasar hojas · Q cerrar', W / 2, y + h - 6, 6, '#7a5a3a');
+  const per = 19; S.noteScroll = clamp(S.noteScroll || 0, 0, Math.max(0, rows.length - per));
+  rows.slice(S.noteScroll, S.noteScroll + per).forEach((r, i) => { text(r.l, x + 10, y + 24 + i * 9.5, 7, r.old ? '#7a6a54' : '#2a1a0a', 'left'); if (r.tag) text('(otra vida)', x + w - 8, y + 24 + i * 9.5, 6, '#8a4a2a', 'right'); });
+  text('↑↓ pasar hojas · Q cerrar', W / 2, y + h - 7, 6, '#5a3a1a');
 }
 
 // ---- Growth (C): you choose how you change, in words ----------------------------------------------------
@@ -99,7 +99,7 @@ function drawGrowth() {
     text((sel && P.points ? '▶ ' : '') + s.name + ': ' + feel(P.stats[s.k]), x + 12, yy, 7, '#ffffff', 'left');
     text(s.what, x + 20, yy + 11, 6, '#bfae98', 'left');
   });
-  text(P.points ? '↑↓ elegir · E aceptar · C cerrar' : 'Sigue explorando y aprendiendo. C cerrar', W / 2, y + h - 8, 6, '#9a8a7a');
+  text(P.points ? '↑↓ elegir · E aceptar · C cerrar' : 'Sigue explorando y aprendiendo. C cerrar', W / 2, y + h - 8, 6, '#cbbba6');
 }
 function updateGrowth() {
   if (anyPressed('ArrowUp', 'KeyW')) S.growI = (S.growI + 3) % 4; if (anyPressed('ArrowDown', 'KeyS')) S.growI = (S.growI + 1) % 4;
@@ -251,7 +251,7 @@ function drawHud() {
   for (const kk of ['llave', 'esencia', 'cristal', 'hierro']) { const n = P.inv[kk]; if (!n && kk === 'llave') continue; text(String(n), mx, 12, 7, '#ffffff', 'right'); img(MAT_ICON[kk], mx - 14, 18); mx -= 30; }
   if (P.points) { const on = Math.floor(S.t * 2) % 2; ctx.fillStyle = 'rgba(12,8,18,.7)'; ctx.fillRect(bx, by + 20, 122, 11); text('Algo cambió en ti: pulsa C', bx + 3, by + 26, 6, on ? '#ffd36a' : '#ffffff', 'left'); }
   if (P.playTime < 90 && !S.panel && !S.talk) { ctx.globalAlpha = Math.min(1, (90 - P.playTime) / 10); text('Esc: controles · E: hablar y usar · M: mapa', 4, H - 6, 6, '#e8dcc0', 'left'); ctx.globalAlpha = 1; }
-  S.notices.forEach((nn, i) => { const a = Math.min(1, nn.t); ctx.globalAlpha = a; const w = Math.min(W - 40, ctx.measureText ? nn.s.length * 4.3 + 16 : 200); ctx.fillStyle = 'rgba(12,8,18,.7)'; ctx.fillRect(W / 2 - w / 2, 32 + i * 12, w, 11); text(nn.s, W / 2, 38 + i * 12, 7, '#fff2c8'); ctx.globalAlpha = 1; });
+  S.notices.forEach((nn, i) => { const a = Math.min(1, nn.t); ctx.globalAlpha = a; ctx.font = FONT(7); const w = Math.min(W - 20, ctx.measureText(nn.s).width + 14); ctx.fillStyle = 'rgba(12,8,18,.7)'; ctx.fillRect(W / 2 - w / 2, 32 + i * 12, w, 11); text(nn.s, W / 2, 38 + i * 12, 7, '#fff2c8'); ctx.globalAlpha = 1; });
   if (S.banner && S.banner.t > 0) { const a = Math.min(1, S.banner.t); ctx.globalAlpha = a; text(S.banner.s, W / 2, H / 2 - 24, 10, '#ffe7a0'); ctx.globalAlpha = 1; }
   if (S.hint && !S.talk && !S.menu && !S.panel) { text(S.hint.s, S.hint.x, S.hint.y, 7, '#ffe9a8'); } S.hint = null;
   if (S.prompt && !S.talk && !S.menu && !S.panel) text(S.prompt.s, S.prompt.x - S.cam.x, S.prompt.y - S.cam.y, 6, '#ffe9a8');
@@ -267,4 +267,4 @@ function openPause() {
     { label: 'Guardar y volver al título', fn: () => { syncFog(); saveGame(); toTitle(); } },
   ]);
 }
-function drawHelp() { const x = 60, y = 40, w = W - 120, h = 140; panel(x, y, w, h); text('Controles', W / 2, y + 10, 8, '#ffd36a'); HELP.forEach((l, i) => text(l, x + 12, y + 30 + i * 14, 7, '#f4ead8', 'left')); text('Esc o E: cerrar', W / 2, y + h - 8, 6, '#9a8a7a'); }
+function drawHelp() { const x = 60, y = 40, w = W - 120, h = 140; panel(x, y, w, h); text('Controles', W / 2, y + 10, 8, '#ffd36a'); HELP.forEach((l, i) => text(l, x + 12, y + 30 + i * 14, 7, '#f4ead8', 'left')); text('Esc o E: cerrar', W / 2, y + h - 8, 6, '#cbbba6'); }

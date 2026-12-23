@@ -3,11 +3,22 @@
 'use strict';
 const W = 426, H = 240, T = 16, STEP = 1 / 60;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-canvas.width = W; canvas.height = H; ctx.imageSmoothingEnabled = false;
 const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => (CONFIG[k] && typeof CONFIG[k] === 'object' ? CONFIG[k].value : CONFIG[k]) });
-function fit() { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); canvas.style.width = W * s + 'px'; canvas.style.height = H * s + 'px'; }
+// The game is drawn in a 426x240 world, but the canvas itself is as big as the screen shows it, so
+// pixel art is scaled up sharply (no smoothing) and text is drawn at full screen resolution.
+let SCALE = 1;
+function fit() {
+  const f = Math.min(innerWidth / W, innerHeight / H), s = Math.max(0.5, f), dpr = window.devicePixelRatio || 1;
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  SCALE = s * dpr; canvas.width = Math.round(W * SCALE); canvas.height = Math.round(H * SCALE);
+  ctx.imageSmoothingEnabled = false; baseT();
+}
+/** Resets the transform to world units (one unit = one game pixel). */
+function baseT() { ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); }
 addEventListener('resize', fit); fit();
+if (window.matchMedia) { try { matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener('change', fit); } catch (e) { /* old browser */ } }
+const FONT = (size) => `${size >= 9 ? 700 : 600} ${size}px Verdana, "DejaVu Sans", Tahoma, Arial, sans-serif`;
 
 /** Seeded random. Gameplay uses rng(); each life's world uses its own makeRng(life). */
 function makeRng(s) { return () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -62,14 +73,16 @@ function chord(fs, step = 0.08, type = 'square', vol = 0.15) { fs.forEach((f, i)
 // ---- Text and panels ------------------------------------------------------------------------------
 function text(s, x, y, size, color, align) {
   // always screen space: world code passes world position minus the camera
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.font = `${size}px monospace`; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.save(); baseT(); size = Math.max(6, size);
+  ctx.font = FONT(size); ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
   const tw = ctx.measureText(s).width;
   if (!align || align === 'center') x = Math.max(tw / 2 + 3, Math.min(W - tw / 2 - 3, x)); else if (align === 'left') x = Math.max(3, Math.min(W - tw - 3, x)); else x = Math.max(tw + 3, Math.min(W - 3, x));
-  ctx.fillStyle = '#0c0812'; ctx.fillText(s, Math.round(x) + 1, Math.round(y) + 1); ctx.fillStyle = color; ctx.fillText(s, Math.round(x), Math.round(y));
+  if (!isDark(color)) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, size * 0.22); ctx.strokeStyle = 'rgba(12,8,18,.92)'; ctx.strokeText(s, x, y); } ctx.fillStyle = color; ctx.fillText(s, x, y);
   ctx.restore();
 }
-function wrap(s, maxW, size) { ctx.font = `${size}px monospace`; const out = []; for (const para of String(s).split('\n')) { let line = ''; for (const w of para.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } out.push(line); } return out; }
+/** Dark text (on paper) gets no dark outline. */
+function isDark(c) { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const n = parseInt(m[1], 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) < 110; }
+function wrap(s, maxW, size) { ctx.font = FONT(Math.max(6, size)); const out = []; for (const para of String(s).split('\n')) { let line = ''; for (const w of para.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } out.push(line); } return out; }
 function panel(x, y, w, h, fill) {
   ctx.fillStyle = '#0c0812'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4); ctx.fillStyle = '#c9a04a'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = fill || '#1c1226'; ctx.fillRect(x, y, w, h);
