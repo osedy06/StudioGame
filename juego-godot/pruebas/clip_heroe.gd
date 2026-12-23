@@ -88,13 +88,13 @@ func _en(donde: Vector3, rumbo: float) -> void:
 
 func _andar() -> Array:
 	_en(Vector3(-1.9, 0.05, 8.7), 0.5)
-	return [[0.8, {}], [2.0, {"mueve": Vector2(1, -0.08)}], [0.4, {}]]
+	return [[0.8, {}], [1.7, {"mueve": Vector2(1, -0.08)}], [0.4, {}]]
 
 
 func _correr() -> Array:
 	_en(Vector3(-1.9, 0.05, 8.4), PI / 2)
 	_desde = Vector3(0.8, 2.6, 5.8)
-	return [[0.2, {}], [1.1, {"mueve": Vector2(1, 0), "corre": true}], [1.1, {"mueve": Vector2(-1, 0.03), "corre": true}], [0.6, {"mueve": Vector2(0.9, -0.1), "corre": true}], [0.4, {}]]
+	return [[0.2, {}], [0.85, {"mueve": Vector2(1, 0), "corre": true}], [1.0, {"mueve": Vector2(-1, 0.03), "corre": true}], [0.6, {"mueve": Vector2(0.9, -0.1), "corre": true}], [0.4, {}]]
 
 
 func _escalera() -> Array:
@@ -117,5 +117,5 @@ func _bloquear() -> Array:
 func _dash() -> Array:
 	_en(Vector3(-1.7, 0.05, 8.5), PI / 2)
 	_desde = Vector3(0.6, 2.8, 6.4)
-	return [[0.3, {}], [0.3, {"mueve": Vector2(1, 0), "corre": true}], [0.65, {"mueve": Vector2(1, 0), "corre": true, "esquiva": true}],
-		[0.65, {"mueve": Vector2(-1, 0.1), "esquiva": true}], [0.8, {"mueve": Vector2(-1, -0.1), "esquiva": true}]]
+	return [[0.3, {}], [0.6, {"mueve": Vector2(1, 0), "esquiva": true}], [0.65, {"mueve": Vector2(-0.95, 0.2), "esquiva": true}],
+		[0.45, {"mueve": Vector2(1, -0.15), "esquiva": true}], [0.4, {}]]

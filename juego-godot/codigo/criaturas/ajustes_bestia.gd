@@ -13,7 +13,7 @@ extends Resource
 @export var prisa_enfadada := 1.2
 @export_group("Antes de aprender el dash")
 @export var calma := 0.76                ## va así de rápida: el héroe solo puede apartarse corriendo
-@export var onda_corta := 5.6            ## alcance de la onda del pisotón
+@export var onda_corta := 3.4            ## alcance de la onda del pisotón
 @export_group("Defensa")
 @export var defiende_a := 4.6
 @export var prob_bloqueo := 0.55

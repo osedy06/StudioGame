@@ -797,8 +797,8 @@ func _physics_process(delta: float) -> void:
 				Sonido.tocar("aviso")
 			if t >= w:
 				Sonido.tocar("grunido")
-				_brincar(h.global_position + Vector3(h.velocity.x, 0, h.velocity.z) * 0.28, A.salto_aire, 3.1, Estado.CAE)
-				Efectos.aviso_circulo(Vector3(destino.x, h.global_position.y, destino.z), A.salto_alcance, A.salto_aire)
+				_brincar(h.global_position + Vector3(h.velocity.x, 0, h.velocity.z) * 0.28, A.salto_aire / minf(k, 1.0), 3.1, Estado.CAE)
+				Efectos.aviso_circulo(Vector3(destino.x, h.global_position.y, destino.z), A.salto_alcance, A.salto_aire / minf(k, 1.0))
 		Estado.CAE:
 			var p := Vector3(_p.x, _suelo(_p.x, _p.z), _p.z)
 			_impacto(p)

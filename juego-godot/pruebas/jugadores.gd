@@ -47,6 +47,8 @@ func _ready() -> void:
 			if Juego.heroe.corazones < _antes:
 				var causa: String = Bestia.Estado.keys()[Juego.criatura.estado] + ("" if _plan else " (fallo)")
 				_danos[causa] = _danos.get(causa, 0) + 1
+				if OS.has_environment("DETALLE"):
+					print("  daño: %s t=%.2f lejos=%.1f plan=%s onda=%s pos=%s" % [causa, Juego.criatura.t, (Juego.criatura.pies() - Juego.heroe.global_position).length(), _plan, _onda_cerca(3.0), Juego.heroe.global_position.snapped(Vector3.ONE * 0.1)])
 			_antes = Juego.heroe.corazones
 			_t += 1.0 / Engine.physics_ticks_per_second
 			var b: Bestia = Juego.criatura
@@ -91,16 +93,21 @@ func _jugar() -> void:
 		var espacio := 4.4 if Partida.sabe(&"dash") else 6.0 # sin dash guarda más distancia
 		var E := Bestia.Estado
 		var lado := Vector3(n.z, 0, -n.x) * (1.0 if int(_t / 9.0) % 2 else -1.0)
-		if not Partida.sabe(&"dash") and (_onda_cerca(9.0) or (b.estado in [E.ZARPA_AVISO, E.ZARPAZO, E.PISA_AVISO] and b.t > 0.12 and lejos < 9.0)):
+		if not Partida.sabe(&"dash") and (_onda_cerca(9.0) or (b.estado in [E.ZARPA_AVISO, E.ZARPAZO, E.PISA_AVISO, E.AIRE] and b.t > 0.12 and lejos < 9.0)):
 			# sin dash se aparta corriendo en cuanto la ve prepararse, o se cubre si ya no le da tiempo
 			if Partida.sabe(&"bloquear") and lejos < 4.0 and b.t > 0.3 and b.estado != E.PISA_AVISO:
 				c.bloquea = true
 				ir.call(n * 0.2)
+			elif b.estado == E.AIRE: # se sale del círculo por donde más cerca queda
+				var fuera_de := (h.global_position - b.destino) * Vector3(1, 0, 1)
+				ir.call(fuera_de.normalized() if fuera_de.length() > 0.3 else lado)
 			else:
 				ir.call(-n if h.global_position.length() < 9.0 else (lado - n * 0.5).normalized())
 		elif _onda_cerca():
 			c.esquiva = h._espera_esquiva <= 0.0
 			ir.call(n if Partida.sabe(&"dash") else -n)
+		elif not Partida.sabe(&"dash") and b.estado == E.DESCANSA and b.t > b._descanso * 0.7:
+			ir.call(-n) # pega y se retira antes de que se recupere
 		elif b.abierta():
 			if lejos > 3.0:
 				ir.call(n)
