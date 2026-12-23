@@ -106,7 +106,7 @@ func _entrar() -> void:
 # ---- Zonas ---------------------------------------------------------------------------------------------
 
 func _poner_zona(a: StringName) -> void:
-	if Juego.zona is ZonaMapa and is_instance_valid(Juego.zona) and Juego.modo != Juego.Modo.PORTADA:
+	if is_instance_valid(Juego.zona) and Juego.zona is ZonaMapa and Juego.modo != Juego.Modo.PORTADA:
 		Juego.zona.guardar_mapa()
 	Efectos.limpiar()
 	Juego.criatura = null

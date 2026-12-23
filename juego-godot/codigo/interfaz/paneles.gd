@@ -21,7 +21,7 @@ var _al_escribir := Callable()
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for a: Array in [["mapa", KEY_M, JOY_BUTTON_BACK], ["cuaderno", KEY_C, JOY_BUTTON_DPAD_UP], ["pluma", KEY_V, JOY_BUTTON_DPAD_DOWN]]:
 		if not InputMap.has_action(a[0]):
@@ -42,11 +42,11 @@ func _ready() -> void:
 func _caja(tam: Vector2, papel := false) -> Array:
 	var fondo := ColorRect.new()
 	fondo.color = Color(0.03, 0.02, 0.06, 0.6)
-	fondo.set_anchors_preset(PRESET_FULL_RECT)
+	fondo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(fondo)
 	var p := PanelContainer.new()
 	p.custom_minimum_size = tam
-	p.set_anchors_preset(PRESET_CENTER)
+	p.set_anchors_and_offsets_preset(PRESET_CENTER)
 	p.grow_horizontal = GROW_DIRECTION_BOTH
 	p.grow_vertical = GROW_DIRECTION_BOTH
 	if papel:
@@ -110,7 +110,7 @@ func _cerrar() -> void:
 
 func _hacer_dialogo() -> void:
 	_dialogo = Control.new()
-	_dialogo.set_anchors_preset(PRESET_FULL_RECT)
+	_dialogo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_dialogo.mouse_filter = MOUSE_FILTER_IGNORE
 	_dialogo.visible = false
 	add_child(_dialogo)
@@ -119,7 +119,7 @@ func _hacer_dialogo() -> void:
 	_retrato.stretch_mode = TextureRect.STRETCH_SCALE
 	_dialogo.add_child(_retrato)
 	var p := PanelContainer.new()
-	p.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	p.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	p.offset_left = 210
 	p.offset_right = -210
 	p.offset_top = -290

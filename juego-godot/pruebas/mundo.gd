@@ -1,0 +1,189 @@
+extends Node
+## Juega el mundo de principio a fin sin nadie a los mandos: partida nueva, hablar con todos, abrir todo, viajar,
+## descansar, guardar y volver a abrir, caerse al agua, caer en combate y despertar en otra vida.
+## Uso: godot --headless --path . res://pruebas/mundo.tscn        (con imágenes: xvfb-run -a godot ... -- <carpeta>)
+
+var _fallos := 0
+var _e: Node
+var _carpeta := ""
+var _n := 0
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	var a := OS.get_cmdline_user_args()
+	if not a.is_empty():
+		_carpeta = a[0]
+		get_viewport().disable_3d = true
+		Calidad.automatico = false
+	Sonido.silencio = true
+	Partida.ruta = "user://partida_flujo%s.json" % ("_v" if _carpeta else "")
+	if FileAccess.file_exists(Partida.ruta):
+		DirAccess.remove_absolute(Partida.ruta)
+	Partida.cargar()
+	await _abrir()
+	await _foto("portada")
+	_ver("sin partida guardada al empezar", not Partida.hay())
+	var p: Paneles = _e.hud.paneles
+	_e.hud.empezar.emit()
+	await _pasos(12)
+	_ver("pregunta el nombre", p.ocupado())
+	var campo: LineEdit = p.find_children("*", "LineEdit", true, false)[0]
+	campo.text = "Prueba"
+	await _foto("nombre")
+	campo.text_submitted.emit("Prueba")
+	await _pasos(12)
+	await _foto("motivo")
+	(_botones()[0] as Button).pressed.emit()
+	await _segundos(2.0)
+	_ver("empieza la partida nueva en Robleda", Juego.modo == Juego.Modo.JUGANDO and Partida.nombre == "Prueba" and _e.zona_actual == &"robleda" and Partida.hay())
+	await _foto("inicio")
+	await _usar_todo()
+	p.abrir_mapa()
+	await _pasos(12)
+	await _foto("mapa_robleda")
+	p._cerrar()
+	p.abrir_cuaderno()
+	await _pasos(12)
+	await _foto("cuaderno")
+	p._cerrar()
+	p.clavar_pluma()
+	await _pasos(12)
+	p.find_children("*", "LineEdit", true, false)[0].text_submitted.emit("")
+	await _pasos(3)
+	_ver("la pluma se queda clavada", Partida.plumas.size() == 1 and Juego.modo == Juego.Modo.JUGANDO)
+	# --- caminando hasta la salida del este
+	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(59, 6) + Vector3.UP * 0.1))
+	Juego.heroe.control = {"mueve": Vector2(1, 0), "golpe": false, "esquiva": false}
+	await _segundos(4.0)
+	Juego.heroe.control = {}
+	_ver("andando hacia el este se llega al bosque", _e.zona_actual == &"bosque" and Juego.modo == Juego.Modo.JUGANDO)
+	await _segundos(1.0)
+	await _foto("bosque")
+	await _usar_todo()
+	# --- caerse al río
+	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(60, 48) + Vector3.UP * 0.1))
+	await _segundos(0.6)
+	var c: int = Juego.heroe.corazones
+	Juego.heroe.global_position = Vector3(70, 0.0, 55)
+	await _segundos(2.0)
+	_ver("del río se sale con un corazón menos (%d de %d)" % [Juego.heroe.corazones, c], Juego.heroe.global_position.y > -0.3 and Juego.heroe.corazones == c - 1 and Juego.modo == Juego.Modo.JUGANDO)
+	# --- guardar, cerrar y abrir
+	Partida.materiales.hierro = 7
+	_e.guardar()
+	var lugar: Vector3 = _e._segura.origin
+	await _abrir()
+	Partida.cargar()
+	_e.hud.empezar.emit()
+	await _segundos(1.6)
+	_ver("al volver a abrir sigue donde estaba", _e.zona_actual == &"bosque" and Juego.heroe.global_position.distance_to(lugar) < 1.0 and Partida.materiales.hierro == 7 and Juego.modo == Juego.Modo.JUGANDO)
+	# --- caer y despertar en otra vida
+	Partida.aprender(&"bloqueo")
+	var vida := Partida.vida
+	Juego.heroe.invulnerable = 0.0
+	for i in 40:
+		Juego.heroe.invulnerable = 0.0
+		Juego.heroe.recibir_golpe(Juego.heroe.global_position + Vector3(1, 0, 0), 1.0)
+		await _pasos(6)
+		if not Juego.heroe.vivo:
+			break
+	await _segundos(3.0)
+	_ver("al quedarse sin corazones termina la vida", Juego.modo == Juego.Modo.FIN)
+	await _foto("caida")
+	_e.hud.repetir.emit()
+	await _segundos(2.5)
+	_ver("despierta en otra vida con lo aprendido", Partida.vida == vida + 1 and Partida.sabe(&"bloqueo") and Partida.materiales.hierro == 7 and Juego.modo == Juego.Modo.JUGANDO and Juego.heroe.vivo)
+	await _foto("otra_vida")
+	printerr("MUNDO: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
+	get_tree().quit(_fallos)
+
+
+func _abrir() -> void:
+	get_tree().paused = false
+	if _e:
+		_e.free()
+	_e = load("res://escenas/principal.tscn").instantiate()
+	add_child(_e)
+	await _pasos(10)
+
+
+## Se acerca a cada cosa que se puede tocar, la usa, lee todo y cierra. Nada debe dejar el juego parado.
+func _usar_todo() -> void:
+	var usados := 0
+	var vistos := {}
+	for i in 80:
+		var x: Interactivo = null
+		for n in get_tree().get_nodes_in_group(&"interactivos"):
+			if not vistos.has(_nombre(n)) and not n is Cosas.Escala:
+				x = n
+				break
+		if not x:
+			break
+		var que := _nombre(x)
+		vistos[que] = true
+		Juego.heroe.curar(99)
+		Juego.heroe.invulnerable = 5.0
+		Juego.heroe.colocar(Transform3D(Basis(), x.global_position + Vector3(0, 0.2, 1.1)))
+		await _pasos(2)
+		if not x.disponible(Juego.heroe):
+			continue
+		if OS.has_environment("CUENTA"):
+			printerr("   ", que)
+		x.usar()
+		usados += 1
+		await _pasos(2)
+		if usados in [1, 4]:
+			_e.hud.paneles._letras = 9999.0
+			await _pasos(2)
+			await _foto("charla")
+		var vueltas := 0
+		while (Juego.modo != Juego.Modo.JUGANDO or _e.hud.paneles.ocupado()) and vueltas < 120:
+			vueltas += 1
+			var p: Paneles = _e.hud.paneles
+			if p._dialogo.visible:
+				p._pasar()
+			elif p.ocupado():
+				if vueltas < 40 and vueltas % 7 == 3:
+					await _foto("menu")
+				var b := _botones()
+				(b[-1] as Button).pressed.emit()
+			await _pasos(4)
+		if vueltas >= 120:
+			_ver("se queda parado con " + que, false)
+			return
+	_ver("%s: %d cosas usadas de %d sin quedarse parado" % [Juego.zona.nombre, usados, vistos.size()], usados > 5)
+
+
+## Al descansar la zona se vuelve a crear: las cosas se reconocen por lo que son y dónde están.
+func _nombre(x: Node) -> String:
+	return "%s %s %s" % [x.get_script().get_global_name(), x.position.round(), str(x.get("id"))]
+
+
+func _botones() -> Array:
+	return _e.hud.paneles._abierto.find_children("*", "Button", true, false)
+
+
+func _ver(que: String, bien: bool) -> void:
+	printerr("  bien   " if bien else "  FALLA  ", que)
+	if not bien:
+		_fallos += 1
+
+
+func _foto(como: String) -> void:
+	if _carpeta == "":
+		return
+	get_viewport().disable_3d = false
+	await _pasos(3)
+	await RenderingServer.frame_post_draw
+	_n += 1
+	get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [_carpeta, _n, como])
+	get_viewport().disable_3d = true
+
+
+func _pasos(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _segundos(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
