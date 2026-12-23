@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://codigo/jefes/cuerpo_escucha.gd" id="1"]
+[ext_resource type="Resource" path="res://modelos/jefes/bestia_sin_ojos.tres" id="2"]
+
+[node name="CuerpoBestiaSinOjos" type="Node3D"]
+script = ExtResource("1")
+modelo = ExtResource("2")

@@ -1,0 +1,9 @@
+# Jefes en 3D
+
+- Modelo: `herramientas/jefes/<jefe>.py` (fórmulas medidas sobre la lámina; piezas comunes en `modelado.py`).
+  Necesita numpy, scipy y opencv, y la lámina original, que no está en el repositorio.
+- Pasarlo a Godot: `xvfb-run -a godot --path juego-godot -s res://codigo/jefes/hornear_jefe.gd -- <jefe>` (con pantalla no hace falta `xvfb-run`).
+- Usarlo: `escenas/criaturas/cuerpo_<jefe>.tscn`. Solo es el cuerpo: `reproducir("zarpazo")` devuelve cuánto dura y `seguir(delta)` se llama en cada cuadro.
+  `velocidad` evita que los pies patinen, `donde("mano_d")` da el sitio de un hueso y `oye` (radianes) hacia dónde atiende.
+  En `cuerpo_escucha.gd`, `PEGA` dice el segundo en que cada ataque da, e `izquierda` cambia de mano el zarpazo.
+- Revisarlo: `pruebas/posturas_jefe.tscn` (posturas), `pruebas/clip_jefe.tscn` (tomas en la plaza) y `pruebas/comprobar_jefe.gd` (huesos, sin pantalla).

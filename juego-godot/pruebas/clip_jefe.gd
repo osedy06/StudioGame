@@ -1,0 +1,141 @@
+extends Node
+## Graba a un jefe en la plaza haciendo sus movimientos, con el héroe cerca para comparar tamaños. Uso:
+## godot --path juego-godot --fixed-fps 30 res://pruebas/clip_jefe.tscn -- <jefe> <toma> <carpeta> [un cuadro de cada N]
+
+const CUADROS := 30
+
+var _escena: Node
+var _c: CuerpoJefe
+var _camara: Camera3D
+var _ancla := Vector3.ZERO        ## hacia dónde mira la cámara
+var _desde := Vector3(0, 5.6, 10.5)
+var _sigue := 0.0                 ## cuánto sigue la cámara al jefe
+var _gira := 0.0                  ## vuelta de la cámara, radianes por segundo
+var _t := 0.0
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	Partida.ruta = "user://partida_jefe_%s.json" % a[1]
+	Partida.nueva("Prueba", 0)
+	Juego.azar.seed = 11
+	get_viewport().disable_3d = true
+	Calidad.automatico = false
+	Sonido.silencio = true
+	_escena = load("res://escenas/principal.tscn").instantiate()
+	add_child(_escena)
+	await _pasos(10)
+	_escena.empezar()
+	Juego.criatura.process_mode = PROCESS_MODE_DISABLED
+	Juego.criatura.remove_from_group(&"criaturas")
+	Juego.criatura.global_position.y = -60.0
+	Juego.criatura.visible = false
+	for o in _escena.find_children("*", "RigidBody3D", true, false):
+		o.queue_free()
+	for o in _escena.find_children("*Muro*", "", true, false): # que nada tape al jefe
+		o.queue_free()
+	for o: Node3D in _escena.find_children("Pilar*", "", true, false):
+		if o.global_position.z > 5.0:
+			o.queue_free()
+	for c in _escena.find_children("*", "CanvasLayer", true, false):
+		c.visible = false
+	_c = load("res://escenas/criaturas/cuerpo_%s.tscn" % a[0]).instantiate()
+	add_child(_c)
+	_camara = Camera3D.new()
+	_camara.fov = 32
+	add_child(_camara)
+	_camara.make_current()
+	var guion: Array = call("_" + a[1])
+	_mover(0.0)
+	await _pasos(25)
+	get_viewport().disable_3d = false
+	var salto := int(a[3]) if a.size() > 3 else 1
+	var n := 0
+	for tramo: Array in guion:
+		var o: Dictionary = tramo[2] if tramo.size() > 2 else {}
+		for k: String in o:
+			if k in _c:
+				_c.set(k, o[k])
+		_c.reproducir(tramo[0])
+		var hecho := false
+		for i in roundi(tramo[1] * CUADROS):
+			_c.global_position += _c.global_basis.z * float(o.get("avanza", 0.0)) / CUADROS
+			_c.seguir(1.0 / CUADROS)
+			if o.has("impacto") and not hecho and _c.t >= o.impacto:
+				hecho = true
+				var p := _c.donde("puntas_d").lerp(_c.donde("puntas_i"), 0.5) if tramo[0] == "golpe" else _c.donde("pecho")
+				if tramo[0] == "golpe":
+					p.y = _c.global_position.y + 0.1
+				Efectos.polvo(p, 22, 1.4, 1.1, 1.4)
+				Efectos.grava(p, 26, 6.0)
+				Juego.sacudir(0.5)
+			_mover(1.0 / CUADROS)
+			get_viewport().disable_3d = n % salto != 0
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			if n % salto == 0:
+				get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [a[2], a[1], n], 0.95)
+			n += 1
+	get_tree().quit()
+
+
+func _mover(delta: float) -> void:
+	_t += delta
+	if _sigue > 0.0:
+		_ancla = _ancla.lerp(_c.global_position + Vector3(0, 1.5, 0), 1.0 - exp(-_sigue * delta))
+	var tiembla := Vector3(sin(_t * 71.0), sin(_t * 93.0), 0) * Juego.temblor * 0.12
+	_camara.global_position = _ancla + _desde.rotated(Vector3.UP, _gira * _t) + tiembla
+	_camara.look_at(_ancla + tiembla)
+
+
+func _pasos(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _en(jefe: Vector3, rumbo: float, heroe: Vector3, desde: Vector3, mira := Vector3.INF) -> void:
+	_c.global_position = jefe
+	_c.rotation.y = rumbo
+	var d := jefe - heroe
+	Juego.heroe.colocar(Transform3D(Basis.IDENTITY, heroe))
+	Juego.heroe.rumbo = atan2(d.x, d.z)
+	_desde = desde
+	_ancla = jefe + Vector3(0, 1.5, 0) if mira == Vector3.INF else mira
+
+
+func _presenta() -> Array:
+	_en(Vector3(0.4, 0, 6.2), 0.25, Vector3(-2.0, 0.05, 7.3), Vector3(-2.6, 1.6, 8.6), Vector3(-0.3, 1.6, 6.4))
+	_gira = 0.16
+	return [["reposo", 1.3], ["escuchar", 1.5, {"oye": -0.9}], ["escuchar", 1.2, {"oye": 0.7}]]
+
+
+func _camina() -> Array:
+	_en(Vector3(-4.2, 0, 6.6), PI / 2 - 0.25, Vector3(4.2, 0.05, 5.0), Vector3(1.6, 2.6, 9.4))
+	_sigue = 5.0
+	return [["andar", 2.6, {"avanza": 1.7, "velocidad": 1.7}]]
+
+
+func _zarpa() -> Array:
+	_en(Vector3(0.6, 0, 5.0), -0.5, Vector3(-1.0, 0.05, 7.9), Vector3(0.6, 3.9, 7.6), Vector3(0.0, 1.5, 6.0))
+	return [["reposo", 0.3], ["aviso_zarpazo", 0.8], ["zarpazo", 0.8]]
+
+
+func _aplasta() -> Array:
+	_en(Vector3(0.4, 0, 5.0), -0.35, Vector3(-1.3, 0.05, 8.3), Vector3(0.8, 3.9, 8.4), Vector3(0.0, 1.9, 6.0))
+	return [["reposo", 0.2], ["aviso_golpe", 1.0], ["golpe", 1.0, {"impacto": 0.17}]]
+
+
+func _corre() -> Array:
+	_en(Vector3(-5.6, 0, 6.2), PI / 2, Vector3(0.6, 0.05, 8.7), Vector3(1.0, 3.6, 9.0))
+	_sigue = 3.5
+	return [["aviso_carga", 1.0], ["carga", 1.0, {"avanza": 8.5, "velocidad": 8.5}], ["choque", 0.6, {"avanza": -1.6, "impacto": 0.0}], ["aturdido", 1.4]]
+
+
+func _ruge() -> Array:
+	_en(Vector3(0.4, 0, 6.0), 0.1, Vector3(-3.4, 0.05, 7.0), Vector3(-1.6, 0.4, 6.4), Vector3(0.3, 2.1, 6.0))
+	return [["rugido", 1.7]]
+
+
+func _cae() -> Array:
+	_en(Vector3(-0.4, 0, 5.6), 0.35, Vector3(-2.4, 0.05, 8.0), Vector3(0.6, 3.6, 7.8), Vector3(0.0, 1.3, 6.0))
+	return [["reposo", 0.2], ["herido", 0.5], ["derrota", 3.0]]
