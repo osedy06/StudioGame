@@ -526,6 +526,8 @@ func _physics_process(delta: float) -> void:
 	var A := ajustes
 	var B := A.talla
 	var k := A.prisa_enfadada if enfadada else 1.0
+	if not Partida.sabe(&"dash"):
+		k *= A.calma
 	var d := h.global_position - _p
 	var lejos := maxf(0.01, Vector2(d.x, d.z).length())
 	var a_heroe := atan2(d.x, d.z)
@@ -716,7 +718,7 @@ func _physics_process(delta: float) -> void:
 					_descansar(A.pisoton_descanso)
 				_impacto(p)
 				_morder(p, 2.2, 1.4)
-				Efectos.onda(p, A.onda_alcance, A.onda_velocidad)
+				Efectos.onda(p, A.onda_alcance if Partida.sabe(&"dash") else A.onda_corta, A.onda_velocidad)
 		Estado.EMBISTE_AVISO:
 			var w := _aviso / k
 			var u := clampf(t / w, 0, 1)

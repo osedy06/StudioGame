@@ -1,18 +1,65 @@
 extends Node
-## Lo que el mundo recuerda entre una sesión y otra. De momento, el estado de cada edificio.
-## Se guarda en la carpeta de datos del jugador (user://partida.json).
+## Lo que el mundo recuerda entre una sesión y otra: quién eres, qué sabes hacer, qué has visto y qué has abierto.
+## Se guarda en la carpeta de datos del jugador. Se usa desde cualquier sitio como `Partida`.
 
 signal edificio_cambiado(id: StringName, estado: int)
 signal habilidad_aprendida(id: StringName)
+signal guardada
 
-const RUTA := "user://partida.json"
+const VERSION := 2
 
+## Las pruebas automáticas usan otro archivo para no tocar la partida del jugador.
+var ruta := "user://partida.json"
+
+var nombre := ""
+var motivo := 0
+var vida := 0                 ## cuántas veces ha caído: cada vida baraja el mundo
+var hora := 0.47              ## 0 amanecer, 0.25 mediodía, 0.5 atardecer, 0.75 medianoche
+var habilidades := []         ## "bloquear", "dash"
+var corazones_extra := 0
+var espada := "vieja"
+var materiales := {"hierro": 0, "cristal": 0, "esencia": 0, "llave": 0}
+var banderas := {}            ## cofres abiertos, atajos, criaturas únicas vencidas...
 var edificios := {}
-var habilidades := {}
+var descanso := {}            ## {zona, x, y, z} donde se despierta al caer
+var lugar := {}               ## {zona, x, y, z} donde se guardó
+var mapas := {}               ## por zona, lo ya visto (0 nada, 1 en otra vida, 2 en esta)
+var plumas := []              ## {zona, x, y, z, texto, vida}
+var notas := []               ## {quien, texto, vida}
 
 
 func _ready() -> void:
 	cargar()
+
+
+## ¿Ha aprendido ya esta habilidad? ("bloquear", "dash")
+func sabe(id: StringName) -> bool:
+	return habilidades.has(String(id))
+
+
+func aprender(id: StringName) -> void:
+	if sabe(id):
+		return
+	habilidades.append(String(id))
+	habilidad_aprendida.emit(id)
+	guardar()
+
+
+func bandera(id: String) -> bool:
+	return bool(banderas.get(id, false))
+
+
+func marcar(id: String, valor := true) -> void:
+	banderas[id] = valor
+	guardar()
+
+
+## Apunta en el cuaderno lo oído o leído, palabra por palabra y una sola vez por vida.
+func apuntar(quien: String, texto: String) -> void:
+	for n: Dictionary in notas:
+		if n.quien == quien and n.texto == texto and int(n.vida) == vida:
+			return
+	notas.append({"quien": quien, "texto": texto, "vida": vida})
 
 
 func estado_edificio(id: StringName, por_defecto: int) -> int:
@@ -25,29 +72,52 @@ func poner_estado_edificio(id: StringName, estado: int) -> void:
 	guardar()
 
 
-func sabe(id: StringName) -> bool:
-	return habilidades.has(String(id))
+func hay() -> bool:
+	return nombre != ""
 
 
-func aprender(id: StringName) -> void:
-	if sabe(id):
-		return
-	habilidades[String(id)] = true
-	habilidad_aprendida.emit(id)
-	guardar()
+func nueva(como: String, por_que: int) -> void:
+	nombre = como
+	motivo = por_que
+	vida = 0
+	hora = 0.47
+	habilidades = []
+	corazones_extra = 0
+	espada = "vieja"
+	materiales = {"hierro": 0, "cristal": 0, "esencia": 0, "llave": 0}
+	banderas = {}
+	edificios = {}
+	descanso = {}
+	lugar = {}
+	mapas = {}
+	plumas = []
+	notas = []
+
+
+const CAMPOS := ["nombre", "motivo", "vida", "hora", "habilidades", "corazones_extra", "espada", "materiales", "banderas",
+	"edificios", "descanso", "lugar", "mapas", "plumas", "notas"]
 
 
 func guardar() -> void:
-	var f := FileAccess.open(RUTA, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify({"version": 1, "edificios": edificios, "habilidades": habilidades}))
+	var d := {"version": VERSION}
+	for c: String in CAMPOS:
+		d[c] = get(c)
+	# Primero en un archivo aparte: si se va la luz a mitad, la partida anterior sigue entera.
+	var f := FileAccess.open(ruta + ".nuevo", FileAccess.WRITE)
+	if not f:
+		return
+	f.store_string(JSON.stringify(d))
+	f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(ruta + ".nuevo"), ProjectSettings.globalize_path(ruta))
+	guardada.emit()
 
 
 func cargar() -> void:
-	if not FileAccess.file_exists(RUTA):
+	if not FileAccess.file_exists(ruta):
 		return
-	var datos: Variant = JSON.parse_string(FileAccess.get_file_as_string(RUTA))
-	if datos is Dictionary and datos.get("edificios") is Dictionary:
-		edificios = datos.edificios
-	if datos is Dictionary and datos.get("habilidades") is Dictionary:
-		habilidades = datos.habilidades
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+	if not d is Dictionary:
+		return
+	for c: String in CAMPOS:
+		if d.has(c) and typeof(d[c]) == typeof(get(c)) or (d.has(c) and get(c) is int and d[c] is float):
+			set(c, d[c])

@@ -18,6 +18,7 @@ var control := {}               ## las pruebas automáticas mandan aquí; vacío
 var corriendo := false
 var bloqueando := false
 var guardia := 1.0              ## aguante del bloqueo; a cero, se abre
+var parando := 0.0              ## acaba de parar un golpe con la espada
 var derribado := 0.0            ## segundos en el suelo tras un golpe fuerte
 var esquivando := 0.0
 var aturdido := 0.0
@@ -50,14 +51,26 @@ func _ready() -> void:
 	floor_snap_length = 0.45
 	floor_max_angle = deg_to_rad(50)
 	_inicio = global_transform
-	corazones = ajustes.corazones
+	corazones = maximo()
 	_y_visible = global_position.y
+
+
+## Lo lleva a otro sitio (al cambiar de zona, al despertar o al caer al agua). Desde aquí empieza de nuevo.
+func colocar(donde: Transform3D) -> void:
+	_inicio = donde
+	global_transform = donde
+	velocity = Vector3.ZERO
+	esquivando = 0.0
+	derribado = 0.0
+	_golpe = {}
+	_y_visible = global_position.y
+	cuerpo.capa.recolocar()
 
 
 func reponer() -> void:
 	global_transform = _inicio
 	velocity = Vector3.ZERO
-	corazones = ajustes.corazones
+	corazones = maximo()
 	vivo = true
 	rumbo = PI
 	_golpe = {}
@@ -70,15 +83,6 @@ func reponer() -> void:
 	_empujon = Vector3.ZERO
 	_y_visible = global_position.y
 	corazones_cambiados.emit(corazones)
-
-
-## Lo pone en otro sitio (al cambiar de zona) sin que la capa ni la cámara den un tirón.
-func colocar(donde: Transform3D) -> void:
-	global_position = donde.origin
-	rumbo = donde.basis.get_euler().y
-	velocity = Vector3.ZERO
-	_y_visible = donde.origin.y
-	cuerpo.capa.recolocar()
 
 
 func andando() -> bool:
@@ -103,6 +107,10 @@ func combo() -> int:
 func pisa(donde: Vector3) -> void:
 	Sonido.tocar("paso", 0.5 if corriendo else 0.3)
 	Efectos.polvo(donde, 2 if corriendo else 1, 0.15, 0.3 if corriendo else 0.2, 0.6)
+
+
+func maximo() -> int:
+	return ajustes.corazones + Partida.corazones_extra
 
 
 func adelante() -> Vector3:
@@ -131,6 +139,7 @@ func _physics_process(delta: float) -> void:
 	var orden := _leer()
 	var mueve: Vector2 = orden.mueve.limit_length(1.0)
 	derribado -= delta
+	parando -= delta
 	if not vivo:
 		mueve = Vector2.ZERO
 	var quiere := Basis(Vector3.UP, Juego.giro) * Vector3(mueve.x, 0, mueve.y)
@@ -236,10 +245,15 @@ func _esquivar(quiere: Vector3) -> void:
 
 func _atacar(hacia: float) -> void:
 	# Ayuda suave de puntería: solo si la criatura ya está cerca y casi de frente.
-	if is_instance_valid(Juego.criatura):
-		var d := Juego.criatura.global_position - global_position
-		if Vector2(d.x, d.z).length() < 3.8 and absf(angle_difference(hacia, atan2(d.x, d.z))) < 1.0:
-			hacia = atan2(d.x, d.z)
+	var cerca := 3.8
+	var apunta := hacia
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		var d := c.global_position - global_position
+		var lejos := Vector2(d.x, d.z).length()
+		if c.viva() and lejos < cerca and absf(d.y) < 2.0 and absf(angle_difference(hacia, atan2(d.x, d.z))) < 1.0:
+			cerca = lejos
+			apunta = atan2(d.x, d.z)
+	hacia = apunta
 	rumbo = hacia
 	_combo = (_combo + 1) % 3 if _encadena > 0.0 or not _golpe.is_empty() else 0
 	_golpe = {"t": 0.0, "hecho": false}
@@ -261,7 +275,8 @@ func _dar_golpe() -> void:
 	_lanzar_objetos(centro + f * 0.9)
 	if grande: # el tercer golpe arranca ladrillos
 		_golpear_piedra(centro + f * 1.1, f)
-	_golpear_criatura(f, grande)
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		_golpear_criatura(c, f, grande)
 
 
 ## Barriles, cajas y piedras sueltas salen volando hacia la criatura si está más o menos delante.
@@ -304,8 +319,7 @@ func _golpear_piedra(punto: Vector3, f: Vector3) -> void:
 		Juego.sacudir(0.12)
 
 
-func _golpear_criatura(f: Vector3, grande: bool) -> void:
-	var c := Juego.criatura
+func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 	if not is_instance_valid(c) or not c.viva():
 		return
 	var d := c.global_position - global_position
@@ -313,8 +327,9 @@ func _golpear_criatura(f: Vector3, grande: bool) -> void:
 	var n := Vector3(d.x, 0, d.z) / lejos
 	if lejos - c.radio > ajustes.golpe_alcance or n.dot(f) < ajustes.golpe_arco or absf(c.pies().y - global_position.y) > 1.7:
 		return
-	var donde := Vector3(c.global_position.x, c.global_position.y + 0.1, c.global_position.z) - n * 1.4
-	match c.recibir_espada(1.6 if grande else 1.0, global_position):
+	var donde := Vector3(c.global_position.x, c.global_position.y + 0.1, c.global_position.z) - n * minf(1.4, c.radio)
+	var dano := (1.6 if grande else 1.0) * (1.6 if Partida.espada == "templada" else 1.0)
+	match c.recibir_espada(dano, global_position):
 		&"bloqueo":
 			Sonido.tocar("bloqueo")
 			Efectos.chispas(donde, 34, Color(0.5, 0.75, 1), 11.0, -n)
@@ -346,6 +361,7 @@ func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
 	var d := ((global_position - desde) * Vector3(1, 0, 1)).normalized()
 	var donde := global_position + Vector3.UP * 1.1 - d * 0.6
 	invulnerable = 0.3
+	parando = 0.24 if guardia > 0.0 else 0.0
 	Efectos.chispas(donde, 40 if a_tiempo else 22, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 9.0, d)
 	Efectos.destello(donde, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 5.0, 0.25)
 	Sonido.tocar("bloqueo", 1.2)
@@ -402,9 +418,9 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0) -> StringName:
 
 
 func curar(cuanto: int) -> bool:
-	if corazones >= ajustes.corazones or not vivo:
+	if corazones >= maximo() or not vivo:
 		return false
-	corazones = mini(ajustes.corazones, corazones + cuanto)
+	corazones = mini(maximo(), corazones + cuanto)
 	corazones_cambiados.emit(corazones)
 	return true
 
@@ -422,6 +438,6 @@ func _process(delta: float) -> void:
 	_rojo = maxf(0.0, _rojo - delta)
 	_piel.set_shader_parameter(&"golpe", _rojo * 2.5)
 	_tela.set_shader_parameter(&"golpe", _rojo * 2.5)
-	cuerpo.visible = not (invulnerable > 0.0 and esquivando <= 0.0 and derribado <= 0.0 and vivo and corazones < ajustes.corazones and int(_t * 14.0) % 2 == 1)
+	cuerpo.visible = not (invulnerable > 0.0 and esquivando <= 0.0 and derribado <= 0.0 and vivo and corazones < maximo() and int(_t * 14.0) % 2 == 1)
 	cuerpo.capa.visible = cuerpo.visible
 	$Luz.global_position = global_position + Basis(Vector3.UP, Juego.giro) * Vector3(0, 1.7, 1.2)

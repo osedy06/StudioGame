@@ -81,6 +81,8 @@ func vestir(material: Material) -> void:
 
 ## Foto de la postura de ahora, para la estela del dash.
 func foto() -> Mesh:
+	if DisplayServer.get_name() == "headless":
+		return ArrayMesh.new() # sin pantalla no hay malla que copiar
 	return malla.bake_mesh_from_current_skeleton_pose()
 
 
@@ -290,6 +292,14 @@ func animar(delta: float, h: Heroe) -> void:
 	elif h.esquivando > 0.0:
 		quiere = _impulso(1.0 - h.esquivando / h.ajustes.esquiva_tiempo)
 		rapidez = 32.0
+	elif h.parando > 0.0: # aguanta el golpe: la espada cede y vuelve
+		quiere = _guardia(_quieto(), 0.0)
+		var cede := clampf(h.parando / 0.24, 0, 1)
+		quiere[MANO_D] += Vector3(-0.04, 0.02, -0.34) * cede
+		quiere[MANO_I] += Vector3(-0.02, 0.02, -0.34) * cede
+		quiere[PECHO_R] += Vector3(-0.30, 0.10, 0) * cede
+		quiere[CADERA] += Vector3(0, -0.07, -0.10) * cede
+		rapidez = 38.0
 	elif h.aturdido > 0.0:
 		quiere = _dolor(clampf(1.0 - h.aturdido / h.ajustes.aturdido, 0, 1))
 		rapidez = 26.0

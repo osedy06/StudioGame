@@ -226,7 +226,7 @@ def pesos(P, metal):
     W = np.zeros((len(P), 15)); x, y, z = P.T; ax = np.abs(x)
     s = lambda v, c, k: np.clip((v - c) / k + .5, 0, 1)
     for d, (br, mu) in (((x < 0), (3, 9)), ((x >= 0), (6, 12))):
-        b = np.where(y > 1.2, s(ax, .20, .10), 0) * d; e = s(ax, .485, .06); w = s(ax, .72, .03)
+        b = s(y, 1.325, .05) * s(ax, .20, .10) * d; e = s(ax, .485, .06); w = s(ax, .72, .03)
         W[:, br] += b * (1 - e); W[:, br + 1] += b * e * (1 - w); W[:, br + 2] += b * e * w
         l = s(-y, -.93, .09) * d; r = s(-y, -.52, .08); f = s(-y, -.12, .05)
         W[:, mu] += l * (1 - r); W[:, mu + 1] += l * r * (1 - f); W[:, mu + 2] += l * r * f

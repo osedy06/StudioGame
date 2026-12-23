@@ -12,7 +12,14 @@ signal vida_cambiada(parte: float)
 @export var alto_brazos := 5.6      ## lo más alto que llega al atacar; la cámara no lo corta
 @export var radio := 1.7            ## tamaño a efectos de golpes, en metros
 
+## Cuánto tira de la cámara mientras pelea (1 = un jefe, poco = una criatura pequeña).
+@export var peso_camara := 1.0
+
 var vida := 22.0
+
+
+func _enter_tree() -> void:
+	add_to_group(&"criaturas")
 
 
 func despertar() -> void:

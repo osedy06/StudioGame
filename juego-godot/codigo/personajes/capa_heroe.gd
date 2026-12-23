@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 func _mover(m: Transform3D, c: Transform3D, dt: float) -> void:
 	var viento := Vector3(sin(_t * 1.7) * 0.5 + 0.35, 0, sin(_t * 1.1 + 1.0) * 0.4)
 	for n in range(columnas, _p.size()):
-		var v := (_p[n] - _antes[n]) * 0.965
+		var v := (_p[n] - _antes[n]) * 0.95
 		_antes[n] = _p[n]
 		_p[n] += v + (Vector3(0, -11.0, 0) + viento * (1.0 + sin(_t * 5.0 + n * 0.7))) * dt * dt
 	for i in columnas:
@@ -95,6 +95,7 @@ func _mover(m: Transform3D, c: Transform3D, dt: float) -> void:
 			var minimo := grosor_cuerpo * (0.85 if _p[n].y > c.origin.y else 1.0)
 			if detras < minimo:
 				_p[n] += atras * (minimo - detras)
+			_p[n].y = minf(_p[n].y, arriba.y - 0.02 * (n / columnas)) # no se le sube por encima de los hombros
 			if _p[n].y < suelo:
 				_p[n].y = suelo
 				_antes[n] = _antes[n].lerp(_p[n], 0.5) # la tela roza el suelo y se frena
