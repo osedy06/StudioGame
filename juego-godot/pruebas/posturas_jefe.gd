@@ -17,7 +17,7 @@ func _ready() -> void:
 	amb.environment.ambient_light_energy = 0.7
 	add_child(amb)
 	var lista := a.slice(2)
-	var por_fila := mini(4, lista.size())
+	var por_fila := mini(3, lista.size())
 	var filas := ceili(lista.size() / float(por_fila))
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
