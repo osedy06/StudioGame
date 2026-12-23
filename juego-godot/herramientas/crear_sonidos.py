@@ -91,3 +91,27 @@ bucle('fondo_dia', 12., [(viento(13.), 0)] + [(pajaro(rng.uniform(2200, 3800)) *
 bucle('fondo_noche', 12., [(viento(13.) * .8, 0)] + [(grillo(rng.choice([3900, 4200, 4500])) * .22, int(rng.uniform(0, 12.3) * F)) for _ in range(34)], .15)
 gotas = [(tono(rng.uniform(700, 1500), rng.uniform(1600, 2400), .08, 'sine', .3) * .6, int(rng.uniform(0, 12.) * F)) for _ in range(8)]
 bucle('fondo_cueva', 12., [(viento(13.) * .6, 0)] + gotas, .15)
+
+
+# El Que Escucha. Lleva campanillas colgadas: tintinean mientras prepara un ataque y se callan de golpe justo antes.
+def tintineo(dur, cuantas, sube=1.):
+    """Campanillas pequeñas y rotas. "sube": cuánto se aprietan y agudizan hacia el final."""
+    capas = []
+    for i in range(cuantas):
+        u = i / max(1, cuantas - 1); f = rng.choice([1180, 1490, 1770, 2210]) * (1 + .25 * sube * u) * rng.uniform(.98, 1.02)
+        capas += [tono(f, f * .995, .16, 'sine', .16 + .12 * u, dur * u ** (1 / (1 + .5 * sube))), tono(f * 2.7, f * 2.68, .08, 'sine', .08, dur * u ** (1 / (1 + .5 * sube)))]
+    return capas
+
+
+guardar('escucha_paso', ruido(110, .13, .6, 1, 50), tono(66, 36, .12, 'sine', .4), *[c * .35 for c in tintineo(.1, 3, 0)], pico=.4)
+guardar('escucha_respira', ruido(320, .9, .02, 1.5, 700), ruido(620, 1.1, .3, 1.2, 180, .8), pico=.3)
+guardar('escucha_zarpa', *tintineo(.42, 9), ruido(500, .5, .4, 2.5, 2600), tono(90, 210, .45, 'sawtooth', .25), pico=.6)
+guardar('escucha_golpe', *tintineo(.6, 6, .3), tono(60, 260, .75, 'sawtooth', .4), ruido(240, .7, .4, 1.5, 900), pico=.62)
+rascar = [ruido(rng.uniform(500, 900), .16, .7, 1.2, 220, espera=.3 * i + .1) for i in range(3)]
+guardar('escucha_carga', *rascar, *tintineo(.7, 7, .2), tono(74, 62, .85, 'sawtooth', .35), pico=.62)
+guardar('escucha_ya', tono(2960, 2960, .05, 'triangle', .4), tono(1480, 700, .12, 'sine', .3, .02), pico=.45)
+guardar('escucha_corre', tono(130, 95, .8, 'sawtooth', .4), tono(97, 66, .9, 'sawtooth', .35), ruido(420, .8, .4, 1.2, 160), pico=.75)
+guardar('escucha_ruge', tono(118, 62, 1.3, 'sawtooth', .36), tono(233, 128, 1.1, 'sawtooth', .2), tono(247, 121, 1.1, 'sawtooth', .18), ruido(900, 1.2, .45, 1.2, 300), pico=.85)
+guardar('escucha_hambre', tono(70, 104, .9, 'sawtooth', .4), tono(73, 110, .9, 'sawtooth', .35), ruido(200, .9, .4, 2, 520), pico=.7)
+guardar('escucha_dolor', tono(640, 980, .28, 'sawtooth', .28), tono(980, 420, .5, 'sawtooth', .3, .24), tono(1010, 440, .5, 'square', .12, .24), ruido(1500, .6, .4, 1.5, 500), pico=.75)
+guardar('escucha_fin', tono(210, 48, 1.9, 'sawtooth', .34), tono(203, 44, 2., 'sawtooth', .3), ruido(700, 1.5, .35, 1.2, 120), *[np.concatenate([np.zeros(int(1.2 * F)), c]) for c in tintineo(.9, 8, -.4)], pico=.8)

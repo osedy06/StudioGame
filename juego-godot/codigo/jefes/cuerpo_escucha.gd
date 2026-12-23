@@ -1,7 +1,7 @@
 class_name CuerpoEscucha
 extends CuerpoJefe
 ## El cuerpo de El Que Escucha: encorvado, sin ojos, siempre con las orejas en marcha. Camina a dos patas y carga a cuatro.
-## Movimientos: reposo, escuchar, andar, aviso_zarpazo, zarpazo, aviso_golpe, golpe, aviso_carga, carga, rugido, choque, aturdido, herido, derrota.
+## Movimientos: dormido, reposo, escuchar, andar, aviso_zarpazo, zarpazo, aviso_golpe, golpe, aviso_carga, carga, rugido, choque, aturdido, herido, derrota.
 
 const DURA := {"aviso_zarpazo": 0.75, "zarpazo": 0.75, "aviso_golpe": 0.95, "golpe": 1.0, "aviso_carga": 1.0, "rugido": 1.7, "herido": 0.5, "choque": 0.6, "derrota": 2.6}
 ## Segundo exacto en que cada ataque pega.
@@ -22,6 +22,7 @@ func _rapidez() -> float:
 		"zarpazo", "golpe", "carga", "choque": return 40.0
 		"herido": return 30.0
 		"andar", "derrota": return 18.0
+		"dormido": return 3.0
 		"reposo", "escuchar", "aturdido": return 7.0
 	return 11.0
 
@@ -84,6 +85,7 @@ func _extras() -> void:
 func _postura() -> PackedVector3Array:
 	var p: PackedVector3Array
 	match movimiento:
+		"dormido": p = _dormido()
 		"escuchar": p = _escuchar()
 		"andar": p = _andar()
 		"aviso_zarpazo": p = _aviso_zarpazo()
@@ -106,7 +108,7 @@ func _postura() -> PackedVector3Array:
 
 ## Las orejas nunca paran: cada una busca por su lado y da pequeños tirones.
 func _orejas(p: PackedVector3Array) -> void:
-	if movimiento in ["derrota", "aviso_carga", "carga", "herido", "aturdido"]:
+	if movimiento in ["dormido", "derrota", "aviso_carga", "carga", "herido", "aturdido"]:
 		return
 	var n := floorf(_reloj * 1.3)
 	var a := sin(n * 12.9898) * 43758.5
@@ -116,6 +118,15 @@ func _orejas(p: PackedVector3Array) -> void:
 	var atento := 1.0 if movimiento == "escuchar" else 0.55
 	p[OREJA_D] += Vector3((a - 0.5) * 0.35, (b - 0.5) * 0.7 * atento, 0)
 	p[OREJA_I] += Vector3((b - 0.5) * 0.35, (0.5 - a) * 0.7 * atento, 0)
+
+
+## Sentado sobre los talones, con las manos en el suelo y la cabeza colgando. Respira hondo.
+func _dormido() -> PackedVector3Array:
+	var r := sin(_reloj * 1.75)
+	return con(base(), {CADERA: Vector3(0, -0.80 + r * 0.012, -0.12), CADERA_R: Vector3(0.30, 0, 0), VIENTRE_R: Vector3(0.34 - r * 0.03, 0, 0), PECHO_R: Vector3(0.34 - r * 0.05, 0, 0), CUELLO_R: Vector3(0.10 + r * 0.03, 0.05, 0),
+		CABEZA_R: Vector3(0.20 + r * 0.02, 0.08, 0.10), BOCA: Vector3(-0.10 + r * 0.04, 0, 0), OREJA_D: Vector3(-0.45, 0.2, 0.45), OREJA_I: Vector3(-0.45, -0.2, -0.45), APOYA: Vector3(1, 1, 0),
+		MANO_D: Vector3(0.10, 0.30, 0.55), MANO_I: Vector3(-0.10, 0.30, 0.62), MANO_D_R: Vector3(-1.1, 0, 0), MANO_I_R: Vector3(-1.1, 0, 0), DEDOS: Vector3(0.2, 0.2, 0),
+		PIE_D: Vector3(-0.08, 0.06, -0.62), PIE_I: Vector3(0.08, 0.06, -0.55), PUNTAS: Vector3(1.3, 1.3, 0)})
 
 
 ## Se queda clavado y gira la cabeza hacia el ruido, ladeándola.
