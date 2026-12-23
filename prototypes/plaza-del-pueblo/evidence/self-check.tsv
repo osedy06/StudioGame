@@ -1,0 +1,27 @@
+time	2026-12-23 01:27:26
+not_assessed	keep	the brief has no Keep section
+briefword	pixel art	unlisted
+checklist	L1	unlisted	-	Look: pixel art detallado, vista desde arriba en 3/4; casas de entramado de madera con tejados de teja roja y azul, plaza empedrada, taberna con cartel colgante, pozo, puestos de mercado, faroles; atardecer con luz cálida en ventanas y faroles. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: Drakantos (captura de Edu): solo el tipo de vista y el ambiente; arte, nombres y mapa propios.	
+checklist	L3	unlisted	-	View: 2D · Camera: top-down 3/4 que sigue al personaje.	
+checklist	F1	unlisted	-	Plaza con taberna, casas, pozo, puestos, faroles y árboles	
+checklist	F2	unlisted	-	Personaje que camina en 4 direcciones y choca con los edificios	
+checklist	F3	unlisted	-	3 vecinos con diálogo	
+checklist	F4	unlisted	-	Luz de atardecer con faroles y ventanas encendidas	
+checklist	M1	unlisted	-	Apareces en la plaza al atardecer.	
+checklist	M2	unlisted	-	Caminas, ves la taberna y los faroles, y te acercas a un vecino: aparece "E: hablar" y te cuenta algo del pueblo.	
+checklist	C1	unlisted	-	Ninguno: es una muestra de aspecto.	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	bold 7px monospace	tabular	0
+measure	step-time	play	0.017	0.600	260
+lane	play	stop	4.3	127
+uncaught	play	0
+text	play	canvas	219,102,373,118	24.0	14.81	inside	Plaza de Robleda
+text	play	canvas	258,122,334,136	24.0	8.10	inside	Atardecer
+text	play	canvas	1007,102,1108,116	24.0	7.06	inside	Vecinos: 0/3
+text	play	canvas	435,598,849,616	24.0	9.21	inside	Flechas o WASD para caminar · E para hablar
+screen	play	drawn
+shot	play	prototypes/plaza-del-pueblo/evidence/play.png
+responds	changed	4
