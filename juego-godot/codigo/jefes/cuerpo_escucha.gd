@@ -42,9 +42,11 @@ func base() -> PackedVector3Array:
 	p[CADERA] = Vector3(sin(_reloj * 0.6) * 0.03, -0.05 + r * 0.012, 0)
 	p[VIENTRE_R] = Vector3(0.02 + r * 0.015, 0, 0)
 	p[PECHO_R] = Vector3(0.03 - r * 0.035, 0, sin(_reloj * 0.6) * 0.015)
-	p[CUELLO_R] = Vector3(r * 0.03, sin(_reloj * 0.43) * 0.12, 0)
+	p[CUELLO_R] = Vector3(-0.07 + r * 0.03, sin(_reloj * 0.43) * 0.12, 0)
 	p[CABEZA_R] = Vector3(0.02, sin(_reloj * 0.43 + 0.4) * 0.16, sin(_reloj * 0.31) * 0.07)
-	p[BOCA] = Vector3(-0.22 + r * 0.05, 0, 0)
+	p[OREJA_D] = Vector3(0.06, 0, 0.04)
+	p[OREJA_I] = Vector3(0.06, 0, -0.04)
+	p[BOCA] = Vector3(-0.14 + r * 0.05, 0, 0)
 	p[MANO_D] = Vector3(-0.04, 0.02 + r * 0.02, 0.04)
 	p[MANO_I] = Vector3(0.04, 0.02 + r * 0.02, 0.04)
 	p[DEDOS] = Vector3(r * 0.06, -r * 0.05, 0)
@@ -112,8 +114,8 @@ func _orejas(p: PackedVector3Array) -> void:
 	a -= floorf(a)
 	b -= floorf(b)
 	var atento := 1.0 if movimiento == "escuchar" else 0.55
-	p[OREJA_D] += Vector3((a - 0.5) * 0.35, (b - 0.4) * 0.8 * atento, 0)
-	p[OREJA_I] += Vector3((b - 0.5) * 0.35, (0.4 - a) * 0.8 * atento, 0)
+	p[OREJA_D] += Vector3((a - 0.5) * 0.35, (b - 0.5) * 0.7 * atento, 0)
+	p[OREJA_I] += Vector3((b - 0.5) * 0.35, (0.5 - a) * 0.7 * atento, 0)
 
 
 ## Se queda clavado y gira la cabeza hacia el ruido, ladeándola.
@@ -164,7 +166,7 @@ func seguir(delta: float) -> void:
 
 ## Echa el brazo derecho atrás y arriba, abre la mano y se queda un instante temblando.
 func _armada() -> PackedVector3Array:
-	return con(base(), {CADERA: Vector3(-0.10, -0.22, -0.08), CADERA_R: Vector3(0.02, -0.35, 0), VIENTRE_R: Vector3(0, -0.22, 0.05), PECHO_R: Vector3(-0.05, -0.38, 0.12),
+	return con(base(), {CADERA: Vector3(-0.10, -0.22, -0.08), CADERA_R: Vector3(0.02, -0.35, 0), VIENTRE_R: Vector3(0.06, 0, -0.04), PECHO_R: Vector3(-0.05, -0.38, 0.12),
 		CUELLO_R: Vector3(0, 0.40, 0), CABEZA_R: Vector3(-0.02, 0.45, 0.15), BOCA: Vector3(0.14, 0, 0), OREJA_D: Vector3(0.2, -0.3, 0), OREJA_I: Vector3(0.2, 0.3, 0),
 		MANO_D: Vector3(-0.62, 1.72, -0.55), MANO_I: Vector3(0.05, 0.45, 0.55), DEDOS: Vector3(-0.75, 0.3, 0), MANO_D_R: Vector3(-0.3, 0, 0),
 		PIE_D: Vector3(-0.12, 0, -0.42), PIE_I: Vector3(0.05, 0, 0.30), PUNTAS: Vector3(0.2, 0, 0)})

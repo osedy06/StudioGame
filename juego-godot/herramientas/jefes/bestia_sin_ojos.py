@@ -16,8 +16,8 @@ BRAZO = Tubo([(270, 99, 31, 10, 40), (290, 108, 26, 7, 37), (300, 112, 27.5, 5, 
 PIERNA = Tubo([(405, 40, 32, -12, 42), (425, 46, 31, -14, 45), (440, 54, 32, -12, 43), (460, 57, 33, -10, 39), (480, 57, 35.5, -5, 34), (500, 58, 34, 1, 27.5), (515, 63, 26, 9, 21), (530, 66, 22.5, 8, 19),
               (545, 65, 26, -1, 25), (560, 64, 27, -6, 25), (575, 64, 22, -9, 21), (590, 64, 17.5, -12, 19), (605, 63.5, 16.5, -13, 18.5), (624, 63, 17, -15, 21)])
 OREJA_Y = np.array([121, 130, 140, 150, 160, 170, 180, 195, 210, 222.])
-OREJA = [np.array(v, float) for v in ([65.5, 69, 74, 73.5, 72, 71.5, 69, 61, 48, 39], [59, 58.5, 58, 58, 58.5, 60, 62, 68, 75, 82],     # filo de fuera: x, z
-                                      [64.8, 60.5, 52, 44, 37, 32, 30, 31, 32, 34], [59.8, 70, 81, 90, 98, 104, 106, 103, 99, 92])]                 # filo de dentro
+OREJA = [np.array(v, float) for v in ([73.5, 76, 74.5, 73, 72, 71.5, 69, 62, 50, 39], [59, 58.5, 58, 58, 58.5, 60, 62, 68, 75, 82],     # filo de fuera: x, z
+                                      [72.5, 67.5, 58, 46, 37, 32, 30, 31, 32, 34], [59.8, 70, 81, 90, 98, 104, 106, 103, 99, 92])]                 # filo de dentro
 espejo = lambda p: np.stack([np.abs(p[..., 0]), p[..., 1], p[..., 2]], -1)
 fx = lambda v: v - 211; sz = lambda v: v - 490
 
@@ -55,7 +55,6 @@ def piel(p):
     boca = np.maximum(eli(p, (0, 239.5, 140), (15, 14.5, 32)), 0 * x - 50)
     c = smax(c, -boca, 2.5)
     c = smin(c, cap(p, (0, 250, 110), (0, 250, 130), 6, 4), 2)                                # lengua
-    c = smin(c, oreja(m), 5)
     cu = cap(p, (0, 236, 46), (0, 222, 92), 40, 29)
     c = smin(c, cu, 10)
     b = smin(BRAZO(m), eli(m, (96, 257, 12), (36, 45, 44)), 14)                               # deltoides
@@ -73,7 +72,7 @@ def mano(m):
     return smin(d, cadena(m, PULGAR, 3), 5)
 
 
-DEDOS = [[(154, 498, z0, 9), (158, 514, z1, 7.6), (153, 531, z2, 6.2), (141, 541, z3, 4.6)] for z0, z1, z2, z3 in ((39, 37, 38, 39), (53, 54, 56, 57), (68, 72, 76, 76), (81, 89, 95, 93))]
+DEDOS = [[(154, 498, z0, 9.4), (158, 514, z1, 8.4), (153, 531, z2, 7.2), (141, 541, z3, 5.8)] for z0, z1, z2, z3 in ((39, 37, 38, 39), (53, 54, 56, 57), (68, 72, 76, 76), (81, 89, 95, 93))]
 PULGAR = [(133, 474, 42, 11), (118, 488, 36, 9), (110, 503, 34, 7.2), (107, 514, 35, 5.5)]
 TOES = [((104, 648, 32), 7.5), ((92, 651, 45), 8), ((78, 652, 54), 8.4), ((61, 650, 57), 10)]
 
@@ -88,7 +87,7 @@ def pie(m):
 def duro(p):
     """Garras y dientes."""
     m = espejo(p); d = None
-    for f, fin in zip(DEDOS, (40, 57, 75, 90)): e = cadena(m, [f[-1][:3] + (4.,), (131, 549, fin, 2.8), (121, 556, fin, .6)], 1); d = e if d is None else np.minimum(d, e)
+    for f, fin in zip(DEDOS, (40, 57, 75, 90)): e = cadena(m, [f[-1][:3] + (5.,), (132, 549, fin, 3.6), (123, 555, fin, .9)], 1); d = e if d is None else np.minimum(d, e)
     d = np.minimum(d, cadena(m, [(107, 514, 35, 4.6), (105, 525, 37, 3), (107, 535, 39, .6)], 1))
     for (x, y, z), r in TOES: d = np.minimum(d, cadena(m, [(x, y - 1, z + 3, 5), (x + (x - 63) * .10, y + 1, z + 11, 3.4), (x + (x - 63) * .14, y + 6, z + 17, .8)], 1))
     return d
@@ -221,10 +220,8 @@ def pesos(P):
     W[:, H('pecho')] += resto * a1 * a2 * (1 - hom)
     # cabeza
     k = paso(eje(P, J['cuello'], J['cabeza']), 26, 30); mand = paso(y, 240, 5) * paso(z, 104, 22) * k * (m[:, 0] < 30)
-    o = paso(-oreja(m.astype(np.float32)), -2.5, 5) * paso(m[:, 0], 37, 9) * (y < 224)
-    W[:, H('cuello')] += wc * (1 - k); W[:, H('mandibula')] += wc * mand * (1 - o)
-    for s, l in ((-1, 'd'), (1, 'i')): W[:, H(f'oreja_{l}')] += wc * k * o * (x * s > 0)
-    W[:, H('cabeza')] += wc * k * (1 - o) * (1 - mand)
+    W[:, H('cuello')] += wc * (1 - k); W[:, H('mandibula')] += wc * mand
+    W[:, H('cabeza')] += wc * k * (1 - mand)
     # extremidades
     for s, l in ((-1, 'd'), (1, 'i')):
         v = wb * (x * s > 0); q = P * [s, 1, 1]; j = {n[:-2]: J[n] * [s, 1, 1] for n in J if n.endswith('_' + l)}
@@ -257,6 +254,8 @@ def fijo(n, h): W = np.zeros((n, NH)); W[:, H(h)] = 1; return W
 LO, HI = np.array([-190, 110, -92.]), np.array([190, 664, 156.])
 trozos = []
 P, N, T = malla(cuerpo, LO, HI, 2.6); trozos.append((P, N, T, pesos(P), 'piel')); print('cuerpo', len(P), len(T))
+P, N, T = malla(lambda p: oreja(espejo(p)), (-80, 114, 52), (80, 228, 112), 1.5)      # las orejas, finas, van aparte y con más detalle
+o = paso(np.abs(P[:, 0]), 38, 11); W = np.zeros((len(P), NH)); W[:, H('cabeza')] = 1 - o; W[:, H('oreja_d')] = o * (P[:, 0] < 0); W[:, H('oreja_i')] = o * (P[:, 0] > 0); trozos.append((P, N, T, W, 'oreja'))
 P, N, T = malla(falda, (-80, 380, -80), (80, 562, 60), 2.4); trozos.append((P, N, T, pesos_tela(P), 'tela'))
 P, N, T = malla(duro, (-175, 505, 25), (175, 664, 95), 1.3); W = pesos(P); trozos.append((P, N, T, W, 'garra'))
 P, N, T = malla(dientes, (-16, 222, 126), (16, 258, 152), 1.0); W = fijo(len(P), 'cabeza'); W[P[:, 1] > 239.8] = fijo(1, 'mandibula'); trozos.append((P, N, T, W, 'diente'))
@@ -271,14 +270,21 @@ base = np.cumsum([0] + [len(t[0]) for t in trozos]); P = np.concatenate([t[0] fo
 W = np.maximum(W, 0); orden = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, orden, 1); w4 /= np.maximum(w4.sum(1, keepdims=True), 1e-6)
 print('total', len(P), 'puntos', len(T), 'caras', NH, 'huesos')
 
-BORDE = {'piel': 1., 'tela': .8, 'garra': .5, 'diente': .2, 'cuerda': .45, 'bronce': .6, 'hierro': .3}     # grosor de la línea oscura
+BORDE = {'piel': 1., 'oreja': .55, 'tela': .8, 'garra': .5, 'diente': .2, 'cuerda': .45, 'bronce': .6, 'hierro': .3}     # grosor de la línea oscura
 
 # --- Color de cada cubo de la superficie
 C = CUBO / ESCALA; lo = np.floor((LO - 4) / C); n = np.ceil((HI + 4) / C - lo).astype(int)
 rng = np.random.default_rng(4); vol = np.zeros(tuple(n) + (3,), np.uint8); lleno = np.zeros(tuple(n), bool)
 realzar = lambda im: np.clip(im + (im - cv2.GaussianBlur(im, (0, 0), 5)) * .45, 0, 255)      # que las líneas del dibujo no se pierdan
 centro = lambda q: (lo + q + .5) * C
-capa_piel, capa_tela = realzar(lam.capa(~no_piel & lam.fig)), realzar(lam.capa(tela_px, 2))
+def marcar_cara(im):
+    """En la cara, las líneas finas del dibujo se refuerzan para que sobrevivan al tamaño del pixel."""
+    fino = cv2.erode(im, np.ones((2, 2))); fuerte = np.clip(fino + (fino - cv2.GaussianBlur(im, (0, 0), 4)) * .5, 0, 255); m = np.zeros(im.shape[:2], np.float32)
+    cv2.ellipse(m, (211, 205), (33, 52), 0, 0, 360, 1, -1); cv2.ellipse(m, (607, 208), (32, 52), 0, 0, 360, 1, -1); m = cv2.GaussianBlur(m, (0, 0), 3)[..., None]
+    return im * (1 - m) + fuerte * m
+
+
+capa_piel, capa_tela = marcar_cara(realzar(lam.capa(~no_piel & lam.fig))), realzar(lam.capa(tela_px, 2))
 
 
 def cubos(f, a, b, g=1.6):
@@ -307,6 +313,7 @@ q, s, nn, col, ve = pintar(cuerpo, LO, HI, capa_piel, 30); print('cubos piel', l
 boca = (eli(s, (0, 239.5, 140), (17, 16.5, 35)) < 0) & (np.abs(s[:, 0]) < 14.5) & (s[:, 2] < 143) & ((nn[:, 2] < .75) | (s[:, 2] < 126))
 R = hexa('1c0b0e', '331317', '56211f', '7d3a35'); col[boca] = R[np.clip(((s[boca, 2] - 108) / 11).astype(int) + (rng.random(boca.sum()) > .6), 0, 3)]
 poner(q, col * [.85, .87, .83])
+q, s, nn, col, ve = pintar(lambda p: oreja(espejo(p)), (-80, 114, 52), (80, 228, 112), capa_piel, 14); poner(q, col * [.85, .87, .83])
 q, s, nn, col, ve = pintar(falda, (-80, 380, -80), (80, 562, 60), capa_tela, 10); poner(q, col)
 for f, a, b, R in ((duro, (-175, 505, 25), (175, 664, 95), hexa('2b2024', '43353a', '5d4b4e', '7b6765')), (dientes, (-16, 222, 126), (16, 258, 152), hexa('8c6a42', 'b9995f', 'd9c48e', 'ece0b8')), (cadena_d, (-94, 330, 6), (-78, 380, 22), hexa('2b2a2e', '48474c', '6d6b70', '918e90'))):
     q = cubos(f, a, b, 1.1); nn = gradiente(f, centro(q).astype(np.float32)); poner(q, R[np.clip(np.round(1.6 - nn[:, 1] * 1.3 + rng.random(len(q)) * .7 - .3), 0, 3).astype(int)])
@@ -317,7 +324,7 @@ for c, r, h, fr in campanas:
     f = lambda q: campana_d(q, c, r, fr)[0]; q = cubos(f, c - r * 2.4 - 2, c + r * 2.8 + 2, 1.05); p = centro(q); u = campana_d(p, c, r, fr)[1]; nn = gradiente(f, p); ang = np.arctan2(nn[:, 0], nn[:, 2] + 1e-6)
     R = hexa('33241b', '5e452c', '876642', 'ab8557', 'd3b483'); t = 1.7 + 1.3 * np.cos(ang * 2 + .8) - (np.abs(u - .72) < .08) * 1.2 + (u > .9) * .5 + rng.random(len(q)) * .5 - .25
     poner(q, R[np.clip(np.round(t), 0, 4).astype(int)])
-BORDES = np.repeat([BORDE[t[4]] for t in trozos], [len(t[0]) for t in trozos]); BORDES[oreja(espejo(P)) < 2] = .5
+BORDES = np.repeat([BORDE[t[4]] for t in trozos], [len(t[0]) for t in trozos])
 i = ndimage.distance_transform_edt(~lleno, return_distances=False, return_indices=True); vol = vol[tuple(i)]
 # a metros con y hacia arriba: la rejilla se da la vuelta en y
 y0 = SUELO / C - (lo[1] + n[1]); vol = vol[:, ::-1]

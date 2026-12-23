@@ -23,7 +23,7 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.size = maxf(filas * 4.75, por_fila * 4.0 / 16.0 * 9.0)
-	cam.position = Vector3(0, 6, 20)
+	cam.position = Vector3(0, 0.0 if OS.has_environment("NIVEL") else 6.0, 20) # NIVEL=1: a la altura de los ojos, como la lámina
 	add_child(cam)
 	cam.look_at(Vector3.ZERO)
 	for i in lista.size():
