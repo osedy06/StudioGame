@@ -49,6 +49,8 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 
 En Godot: **Proyecto > Exportar > Windows > Exportar proyecto**. La primera vez pedirá descargar las plantillas de exportación. El preset ya está listo.
 
+La versión y la fecha (hora de Bogotá) se ven siempre abajo a la derecha del juego. Salen de `project.godot` y las cambia `herramientas/entregar.sh` en cada entrega.
+
 ## Al publicar
 
 Tiendas como Steam piden declarar que el juego usa imágenes hechas con inteligencia artificial. Los créditos están en `CREDITOS.md` y se ven dentro del juego.

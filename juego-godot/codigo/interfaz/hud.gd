@@ -41,6 +41,8 @@ func _ready() -> void:
 		$Final/Caja/Texto.text = "Robleda respira tranquila esta noche." if victoria else "La plaza queda en silencio.")
 	var texto := FileAccess.get_file_as_string("res://CREDITOS.md").replace("# ", "").replace("#", "").replace("**", "").replace("`", "")
 	$Creditos/Caja/Rollo/Texto.text = texto + "\n\nLicencia de Godot Engine\n\n" + Engine.get_license_text()
+	# La versión y la fecha salen de project.godot; las pone herramientas/entregar.sh en cada entrega.
+	$Version.text = "Versión %s · %s (Bogotá)" % [ProjectSettings.get_setting("application/config/version"), ProjectSettings.get_setting("application/config/compilado", "sin fecha")]
 	_etiqueta_calidad()
 	_modo(Juego.modo)
 
