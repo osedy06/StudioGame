@@ -191,8 +191,28 @@ func _claro() -> void:
 		figura("objetos/calaveras", 0.7, p.x, p.y)
 	puntos["claro"] = punto(50, 12)
 	cosa(Cosas.Veta.nueva("cristal"), 38.4, 8.4, "cristal claro")
-	# la guarida: hierba aplastada, huesos y un aliento que no se ve
-	cosa(Cosas.Letrero.nuevo("Guarida", ["Hierba aplastada en círculo. Todavía está caliente.", "Algo muy grande duerme aquí. Hoy no está."], ""), 50, 12.0)
+	# la guarida
+	if Partida.bandera("bestia_claro"):
+		_guarida_vacia()
+	else:
+		_escucha = criatura(Escucha, 50, 12)
+		_escucha.derrotada.connect(func(_c: Criatura) -> void:
+			Partida.marcar("bestia_claro")
+			_escucha = null
+			_vuelven())
+
+
+var _escucha: Escucha
+var _hubo_pelea := false
+
+
+func _guarida_vacia() -> void:
+	cosa(Cosas.Letrero.nuevo("Guarida", ["Hierba aplastada en círculo. Ya está fría.", "Por primera vez, el claro está en silencio."], ""), 50, 12.0)
+
+
+func _vuelven() -> void:
+	for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
+		v.reponer()
 
 
 func _rio() -> void:
@@ -325,3 +345,13 @@ func _process(delta: float) -> void:
 	super(delta)
 	if _falso:
 		_falso.visible = Farol.alumbra(punto(25, 84)) < 0.3
+	# si la bestia se vuelve a dormir, la gente sale de su escondite
+	if is_instance_valid(_escucha):
+		if _hubo_pelea and not _escucha.despierta():
+			_vuelven()
+		_hubo_pelea = _escucha.despierta()
+
+
+## Delante del claro solo hay matas: en una pelea no puede haber copas tapando a la bestia.
+func _tapa_algo(x: float, z: float) -> bool:
+	return super(x, z) or (x > 35 and x < 65 and z > 14 and z < 28)
