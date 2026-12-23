@@ -1,6 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://escenas/zonas/plaza_robleda.tscn" id="1_plaza_robleda"]
 [ext_resource type="Script" path="res://codigo/nucleo/principal.gd" id="2_principal"]
 [ext_resource type="Script" path="res://codigo/nucleo/camara.gd" id="3_camara"]
 [ext_resource type="PackedScene" path="res://escenas/interfaz/interfaz.tscn" id="4_interfaz"]
@@ -8,7 +7,6 @@
 
 [node name="Principal" type="Node"]
 script = ExtResource("2_principal")
-zona_inicial = ExtResource("1_plaza_robleda")
 
 [node name="Zona" type="Node" parent="."]
 

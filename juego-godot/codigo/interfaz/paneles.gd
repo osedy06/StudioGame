@@ -1,0 +1,372 @@
+class_name Paneles
+extends Control
+## Lo que se lee: conversaciones, menús cortos, cuaderno, mapa, plumas y el comienzo de una partida.
+## Mientras hay algo abierto, el mundo espera.
+
+signal comenzar(nombre: String, motivo: int)
+
+var _abierto: Control
+var _paginas: PackedStringArray = []
+var _pagina := 0
+var _letras := 0.0
+var _al_acabar := Callable()
+var _nombre: Label
+var _texto: Label
+var _sigue: Label
+var _retrato: TextureRect
+var _dialogo: Control
+var _listo := 0.0
+var _mapa: MapaDibujado
+var _al_escribir := Callable()
+
+
+func _ready() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	for a: Array in [["mapa", KEY_M, JOY_BUTTON_BACK], ["cuaderno", KEY_C, JOY_BUTTON_DPAD_UP], ["pluma", KEY_V, JOY_BUTTON_DPAD_DOWN]]:
+		if not InputMap.has_action(a[0]):
+			InputMap.add_action(a[0])
+			var t := InputEventKey.new()
+			t.physical_keycode = a[1]
+			InputMap.action_add_event(a[0], t)
+			var j := InputEventJoypadButton.new()
+			j.button_index = a[2]
+			InputMap.action_add_event(a[0], j)
+	_hacer_dialogo()
+	Juego.conversacion.connect(_conversar)
+	Juego.eleccion.connect(_elegir)
+
+
+# ---- Piezas ----------------------------------------------------------------------------------------
+
+func _caja(tam: Vector2, papel := false) -> Array:
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.03, 0.02, 0.06, 0.6)
+	fondo.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(fondo)
+	var p := PanelContainer.new()
+	p.custom_minimum_size = tam
+	p.set_anchors_preset(PRESET_CENTER)
+	p.grow_horizontal = GROW_DIRECTION_BOTH
+	p.grow_vertical = GROW_DIRECTION_BOTH
+	if papel:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color("efe2c4")
+		s.border_color = Color("8a5a2a")
+		s.set_border_width_all(5)
+		s.set_content_margin_all(34)
+		p.add_theme_stylebox_override("panel", s)
+	fondo.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 16)
+	p.add_child(v)
+	return [fondo, v]
+
+
+func _letrero(texto: String, tam := 26, color := Color(1, 0.95, 0.85), centro := false) -> Label:
+	var l := Label.new()
+	l.text = texto
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if centro:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if color.get_luminance() < 0.5:
+		l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	return l
+
+
+func _boton(texto: String, hace: Callable) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.pressed.connect(hace)
+	return b
+
+
+func ocupado() -> bool:
+	return _abierto != null
+
+
+func _abrir(c: Control) -> void:
+	_abierto = c
+	_listo = 0.12
+	if Juego.modo == Juego.Modo.JUGANDO:
+		get_tree().paused = true
+		Juego.modo = Juego.Modo.LEYENDO
+
+
+func _cerrar() -> void:
+	if _abierto and _abierto != _dialogo:
+		_abierto.queue_free()
+	_dialogo.visible = false
+	_abierto = null
+	_mapa = null
+	if Juego.modo == Juego.Modo.LEYENDO:
+		get_tree().paused = false
+		Juego.modo = Juego.Modo.JUGANDO
+
+
+# ---- Conversación ------------------------------------------------------------------------------------
+
+func _hacer_dialogo() -> void:
+	_dialogo = Control.new()
+	_dialogo.set_anchors_preset(PRESET_FULL_RECT)
+	_dialogo.mouse_filter = MOUSE_FILTER_IGNORE
+	_dialogo.visible = false
+	add_child(_dialogo)
+	_retrato = TextureRect.new()
+	_retrato.texture_filter = TEXTURE_FILTER_NEAREST
+	_retrato.stretch_mode = TextureRect.STRETCH_SCALE
+	_dialogo.add_child(_retrato)
+	var p := PanelContainer.new()
+	p.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	p.offset_left = 210
+	p.offset_right = -210
+	p.offset_top = -290
+	p.offset_bottom = -56
+	_dialogo.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	_nombre = _letrero("", 28, Color(1, 0.83, 0.42))
+	v.add_child(_nombre)
+	_texto = _letrero("", 32)
+	_texto.size_flags_vertical = SIZE_EXPAND_FILL
+	_texto.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	v.add_child(_texto)
+	_sigue = _letrero("▼", 24, Color(1, 0.83, 0.42))
+	_sigue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.add_child(_sigue)
+
+
+func _conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D, al_acabar: Callable) -> void:
+	if _abierto:
+		_cerrar()
+	_paginas = paginas
+	_pagina = 0
+	_letras = 0.0
+	_al_acabar = al_acabar
+	_nombre.text = quien
+	_nombre.visible = quien != ""
+	_texto.text = paginas[0]
+	_retrato.texture = retrato
+	_retrato.visible = retrato != null
+	if retrato: # cada punto del dibujo ocupa puntos enteros de pantalla: así queda nítido
+		var k := maxi(2, int(440.0 / retrato.get_height()))
+		_retrato.size = retrato.get_size() * k
+		_retrato.position = Vector2(260, 1080 - 290 - _retrato.size.y)
+	_dialogo.visible = true
+	_abrir(_dialogo)
+
+
+func _pasar() -> void:
+	if _letras < _texto.text.length():
+		_letras = 9999.0
+		return
+	_pagina += 1
+	_letras = 0.0
+	if _pagina < _paginas.size():
+		_texto.text = _paginas[_pagina]
+		Sonido.tocar("hablar", 0.7)
+		return
+	var sigue := _al_acabar
+	_cerrar()
+	if sigue.is_valid():
+		sigue.call()
+
+
+# ---- Menú corto ------------------------------------------------------------------------------------------
+
+func _elegir(titulo: String, opciones: Array) -> void:
+	var c := _caja(Vector2(900, 0))
+	c[1].add_child(_letrero(titulo, 36, Color(1, 0.83, 0.42), true))
+	var pega := _letrero("", 24, Color(1, 0.7, 0.6), true)
+	var primero: Button
+	for o: Dictionary in opciones:
+		var b := _boton(o.texto, func() -> void:
+			if not o.puede:
+				pega.text = o.pega
+				Sonido.tocar("bloqueo", 0.4)
+				return
+			_cerrar()
+			if o.hace.is_valid():
+				o.hace.call())
+		if not o.puede:
+			b.modulate = Color(0.65, 0.6, 0.62)
+		c[1].add_child(b)
+		if not primero:
+			primero = b
+	c[1].add_child(pega)
+	_abrir(c[0])
+	primero.grab_focus()
+
+
+# ---- Escribir (nombre, nota de una pluma) ------------------------------------------------------------------
+
+func _escribir(c: VBoxContainer, largo: int, texto: String) -> LineEdit:
+	var e := LineEdit.new()
+	e.max_length = largo
+	e.text = texto
+	e.custom_minimum_size = Vector2(0, 62)
+	e.add_theme_font_size_override("font_size", 32)
+	c.add_child(e)
+	e.grab_focus.call_deferred()
+	return e
+
+
+func clavar_pluma() -> void:
+	var c := _caja(Vector2(900, 0))
+	c[1].add_child(_letrero("Clavas una pluma. ¿Qué escribes?", 32, Color(1, 0.83, 0.42), true))
+	var e := _escribir(c[1], 80, "")
+	var fin := func(_t := "") -> void:
+		var p := Juego.heroe.global_position
+		var d := {"zona": String(Juego.zona.id), "x": p.x, "y": p.y, "z": p.z, "texto": e.text.strip_edges(), "vida": Partida.vida}
+		Partida.plumas.append(d)
+		_cerrar()
+		Juego.zona.poner_pluma(d)
+		Partida.guardar()
+		Sonido.tocar("pagina")
+	e.text_submitted.connect(fin)
+	c[1].add_child(_boton("Clavarla", fin))
+	c[1].add_child(_boton("Dejarlo", _cerrar))
+	_abrir(c[0])
+
+
+# ---- Cuaderno ------------------------------------------------------------------------------------------------
+
+func abrir_cuaderno() -> void:
+	var tinta := Color("2a1a0a")
+	var c := _caja(Vector2(1300, 860), true)
+	c[1].add_child(_letrero("Cuaderno de " + Partida.nombre, 38, Color("7a3a12"), true))
+	var m := Partida.materiales
+	var tengo := []
+	for k: Array in [["hierro", "hierro"], ["cristal", "cristal"], ["esencia", "esencia de alma"], ["llave", "llave"]]:
+		if m[k[0]] > 0:
+			tengo.append("%d de %s" % [m[k[0]], k[1]])
+	c[1].add_child(_letrero("En la bolsa: " + (", ".join(tengo) if tengo else "nada todavía") + ".", 24, Color("5a3a1a"), true))
+	var rollo := ScrollContainer.new()
+	rollo.size_flags_vertical = SIZE_EXPAND_FILL
+	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rollo.focus_mode = FOCUS_ALL
+	c[1].add_child(rollo)
+	var hojas := VBoxContainer.new()
+	hojas.size_flags_horizontal = SIZE_EXPAND_FILL
+	hojas.add_theme_constant_override("separation", 14)
+	rollo.add_child(hojas)
+	var notas := Partida.notas.duplicate()
+	notas.reverse()
+	for n: Dictionary in notas:
+		var vieja := int(n.vida) != Partida.vida
+		var quien: String = n.quien + ": " if n.quien != "" else ""
+		hojas.add_child(_letrero("%s«%s»%s" % [quien, n.texto, "  (otra vida)" if vieja else ""], 26, Color("8a745c") if vieja else tinta))
+	if notas.is_empty():
+		hojas.add_child(_letrero("Aún no has escrito nada.", 26, tinta))
+	var b := _boton("Cerrar", _cerrar)
+	c[1].add_child(b)
+	_abrir(c[0])
+	rollo.grab_focus()
+	Sonido.tocar("pagina")
+
+
+# ---- Mapa -------------------------------------------------------------------------------------------------------
+
+func abrir_mapa() -> void:
+	if not Juego.zona is ZonaMapa:
+		return
+	Juego.zona.guardar_mapa()
+	var c := _caja(Vector2(1500, 920), true)
+	var titulo := _letrero("", 34, Color("7a3a12"), true)
+	c[1].add_child(titulo)
+	_mapa = MapaDibujado.new()
+	_mapa.size_flags_vertical = SIZE_EXPAND_FILL
+	_mapa.titulo = titulo
+	c[1].add_child(_mapa)
+	_mapa.empezar()
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 24)
+	c[1].add_child(fila)
+	if _mapa.zonas.size() > 1:
+		fila.add_child(_boton("◀", func() -> void: _mapa.cambiar(-1)))
+	fila.add_child(_boton("Cerrar", _cerrar))
+	if _mapa.zonas.size() > 1:
+		fila.add_child(_boton("▶", func() -> void: _mapa.cambiar(1)))
+	_abrir(c[0])
+	fila.get_child(fila.get_child_count() / 2).grab_focus()
+	Sonido.tocar("pagina")
+
+
+# ---- Comienzo de una partida ----------------------------------------------------------------------------------
+
+func preguntar_quien() -> void:
+	var c := _caja(Vector2(900, 0))
+	c[1].add_child(_letrero("¿Cómo te llamas?", 40, Color(1, 0.83, 0.42), true))
+	var e := _escribir(c[1], 14, "")
+	var fin := func(_t := "") -> void:
+		var n := e.text.strip_edges()
+		if n == "":
+			return
+		_cerrar()
+		_preguntar_motivo(n)
+	e.text_submitted.connect(fin)
+	c[1].add_child(_boton("Seguir", fin))
+	c[1].add_child(_boton("Volver", _cerrar))
+	_abrir(c[0])
+
+
+func _preguntar_motivo(como: String) -> void:
+	var c := _caja(Vector2(1500, 0))
+	c[1].add_child(_letrero("%s, ¿por qué dejas tu casa?" % como, 40, Color(1, 0.83, 0.42), true))
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 26)
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	c[1].add_child(fila)
+	var primero: Button
+	for i in Dialogos.MOTIVOS.size():
+		var m: Dictionary = Dialogos.MOTIVOS[i]
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 12)
+		fila.add_child(v)
+		var t := TextureRect.new()
+		t.texture = load("res://arte/historia/%s.png" % m.dibujo)
+		t.texture_filter = TEXTURE_FILTER_NEAREST
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		t.custom_minimum_size = Vector2(340, 420)
+		v.add_child(t)
+		var b := _boton(m.corto, func() -> void:
+			_cerrar()
+			comenzar.emit(como, i))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(340, 96)
+		v.add_child(b)
+		if not primero:
+			primero = b
+	_abrir(c[0])
+	primero.grab_focus()
+
+
+# ---- Teclas ----------------------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(0.001, Engine.time_scale)
+	_listo -= real
+	if _abierto == _dialogo and _dialogo.visible:
+		_letras += real * 62.0
+		_texto.visible_characters = int(_letras)
+		_sigue.modulate.a = 1.0 if _letras >= _texto.text.length() and fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.5 else 0.0
+
+
+func _input(e: InputEvent) -> void:
+	if not _abierto or _listo > 0.0:
+		return
+	if _abierto == _dialogo:
+		if e.is_action_pressed("hablar") or e.is_action_pressed("atacar") or e.is_action_pressed("ui_accept") or e.is_action_pressed("pausa"):
+			get_viewport().set_input_as_handled()
+			_pasar()
+	elif e.is_action_pressed("pausa") or (Juego.modo == Juego.Modo.LEYENDO and not get_viewport().gui_get_focus_owner() is LineEdit and (e.is_action_pressed("mapa") or e.is_action_pressed("cuaderno"))):
+		get_viewport().set_input_as_handled()
+		_cerrar()
+	elif _mapa and (e.is_action_pressed("ui_left") or e.is_action_pressed("ui_right")) and _mapa.zonas.size() > 1:
+		get_viewport().set_input_as_handled()
+		_mapa.cambiar(-1 if e.is_action_pressed("ui_left") else 1)

@@ -41,6 +41,19 @@ func _ready() -> void:
 		add_child(_cuerpo)
 	if rompible:
 		add_to_group(&"reponibles")
+	if brillo > 0.0 and not Engine.is_editor_hint():
+		add_to_group(&"de_noche")
+		for n in get_children():
+			if n is Light3D:
+				n.set_meta(&"energia", n.light_energy)
+
+
+## Los faroles se apagan de día. Lo llama el ciclo de día y noche.
+func de_noche(k: float) -> void:
+	_malla.material_override.set_shader_parameter(&"fuerza_luz", brillo * k)
+	for n in get_children():
+		if n is Light3D and n.has_meta(&"energia"):
+			n.light_energy = n.get_meta(&"energia") * k
 
 
 func rehacer() -> void:

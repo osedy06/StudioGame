@@ -1,0 +1,158 @@
+extends Node
+## Comprueba que el mundo se puede recorrer: desde la entrada se llega a cada sitio marcado y desde cualquier sitio se puede volver.
+## Prueba casillas de medio metro con el cuerpo del héroe, subiendo escalones, bajando desniveles y, si se pide, con dash.
+## Uso: godot --headless --path . res://pruebas/recorrido.tscn -- <zona> <vida> [dash]
+
+const PASO := 0.5
+const NECESITAN_DASH := ["cofre muralla", "cofre río", "eco_vuelta"]
+var _espacio: PhysicsDirectSpaceState3D
+var _z: ZonaMapa
+var _nodos := {}                 # Vector3i(x, z, altura*4) -> índice
+var _pos: Array[Vector3] = []
+var _sale: Array = []
+var _sueltas := []
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	Sonido.silencio = true
+	Partida.ruta = "user://partida_prueba_%s.json" % "_".join(a)
+	Partida.nueva("Prueba", 0)
+	Partida.vida = int(a[1])
+	Partida.hora = 0.2
+	var dash := a.size() > 2
+	var e: Node = load("res://escenas/principal.tscn").instantiate()
+	add_child(e)
+	e._poner_zona(StringName(a[0]))
+	_z = Juego.zona
+	for c in get_tree().get_nodes_in_group(&"criaturas"):
+		c.queue_free()
+	for i in 3:
+		await get_tree().physics_frame
+	_espacio = Juego.heroe.get_world_3d().direct_space_state
+	var ini: Vector3 = _z.entradas[&"robleda" if a[0] == "bosque" else &"inicio"].origin
+	var raiz := _nodo(_suelo(ini + Vector3.UP * 0.5, 2.0))
+	var pila := [raiz]
+	var visto := {raiz: true}
+	var subidas := []            # escalas que aún no se han soltado desde arriba
+	for e2 in get_tree().get_nodes_in_group(&"interactivos"):
+		if e2 is Cosas.Escala:
+			subidas.append(e2)
+	while true:
+		if pila.is_empty(): # se sueltan las escalas a las que ya se ha llegado por arriba, y se sigue
+			for e2: Node3D in subidas.duplicate():
+				for n in _pos.size():
+					if _pos[n].distance_to(e2.arriba) < 1.0:
+						subidas.erase(e2)
+						_sueltas.append(e2)
+						for m in _pos.size():
+							if _pos[m].distance_to(e2.abajo) < 1.0:
+								pila.append(m)
+						break
+			if pila.is_empty():
+				break
+		var n: int = pila.pop_back()
+		for m in _vecinos(n, dash):
+			_sale[n].append(m)
+			if not visto.has(m):
+				visto[m] = true
+				pila.append(m)
+	_dibujar(visto, "/tmp/recorrido_%s.png" % "_".join(a))
+	# ¿Desde dónde se puede volver a la entrada?
+	var entra := {}
+	for n in _sale.size():
+		for m: int in _sale[n]:
+			if not entra.has(m):
+				entra[m] = []
+			entra[m].append(n)
+	var vuelve := {raiz: true}
+	pila = [raiz]
+	while not pila.is_empty():
+		for m: int in entra.get(pila.pop_back(), []):
+			if not vuelve.has(m):
+				vuelve[m] = true
+				pila.append(m)
+	var atrapan := []
+	for n in _pos.size():
+		if not vuelve.has(n):
+			atrapan.append(_pos[n])
+	var fallos := 0
+	for q: String in _z.puntos:
+		var cerca := 1e9
+		for p in _pos:
+			cerca = minf(cerca, p.distance_to(_z.puntos[q]))
+		if cerca > 1.9 and (dash or not q in NECESITAN_DASH):
+			fallos += 1
+			print("  NO SE LLEGA a ", q, " ", _z.puntos[q], " (a ", snappedf(cerca, 0.1), " m)")
+		elif cerca <= 1.9 and not dash and q in NECESITAN_DASH:
+			print("  ojo: se llega sin dash a ", q)
+	if not atrapan.is_empty():
+		fallos += 1
+		print("  SIN VUELTA: ", atrapan.size(), " casillas, p. ej. ", atrapan.slice(0, 6))
+	print("RECORRIDO ", a, ": ", _pos.size(), " casillas, ", _z.puntos.size(), " sitios, ", "todo bien" if fallos == 0 else "%d fallos" % fallos)
+	get_tree().quit(fallos)
+
+
+func _nodo(p: Vector3) -> int:
+	var k := Vector3i(roundi(p.x / PASO), roundi(p.z / PASO), roundi(p.y * 4.0))
+	for d in [0, -1, 1]:
+		if _nodos.has(k + Vector3i(0, 0, d)):
+			return _nodos[k + Vector3i(0, 0, d)]
+	_nodos[k] = _pos.size()
+	_pos.append(p)
+	_sale.append([])
+	return _pos.size() - 1
+
+
+## Suelo bajo un punto, o INF si no hay sitio para el cuerpo.
+func _suelo(p: Vector3, baja: float) -> Vector3:
+	var t := _espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * (baja + 0.5), Capas.SUELO | Capas.SOLIDO))
+	if not t or t.normal.y < 0.6 or t.position.y < maxf(_z.y_agua, -2.0):
+		return Vector3.INF
+	return t.position if _cabe(t.position) else Vector3.INF
+
+
+func _cabe(p: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var c := CylinderShape3D.new()
+	c.radius = 0.3
+	c.height = 0.9
+	q.shape = c
+	q.transform.origin = p + Vector3.UP * 1.05
+	q.collision_mask = Capas.SOLIDO | Capas.LIMITE | Capas.SUELO # los muros rompibles se pueden romper
+	return _espacio.intersect_shape(q, 1).is_empty()
+
+
+func _vecinos(n: int, dash: bool) -> Array:
+	var r := []
+	var p := _pos[n]
+	for d: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var s := _suelo(p + d * PASO + Vector3.UP * 0.5, 7.0)
+		if s != Vector3.INF:
+			r.append(_nodo(s))
+		if dash and (s == Vector3.INF or s.y < p.y - 0.6):
+			for l: float in [2.0, 2.5, 3.0]:
+				var libre := true
+				for k in int(l / PASO):
+					libre = libre and _cabe(p + d * (k + 1) * PASO + Vector3.UP * 0.1)
+				var f := _suelo(p + d * l + Vector3.UP * 0.4, 1.2)
+				if libre and f != Vector3.INF:
+					r.append(_nodo(f))
+					break
+	for e: Node3D in _sueltas:
+		if p.distance_to(e.arriba) < 1.0:
+			r.append(_nodo(_suelo(e.abajo + Vector3.UP * 0.4, 1.0)))
+		elif p.distance_to(e.abajo) < 1.0:
+			r.append(_nodo(_suelo(e.arriba + Vector3.UP * 0.4, 1.0)))
+	return r
+
+
+func _dibujar(_visto: Dictionary, ruta: String) -> void:
+	var img := _z.terreno.dibujo_mapa()
+	for p in _pos:
+		var q := Vector2i((Vector2(p.x, p.z) - _z.terreno.origen) * 4.0)
+		img.fill_rect(Rect2i(q - Vector2i.ONE, Vector2i(2, 2)).intersection(Rect2i(Vector2i.ZERO, img.get_size())), Color(1, 0.1, 0.1).lerp(Color(1, 1, 0.2), clampf(p.y / 5.0, 0, 1)))
+	for n: String in _z.puntos:
+		var q := Vector2i((Vector2(_z.puntos[n].x, _z.puntos[n].z) - _z.terreno.origen) * 4.0)
+		img.fill_rect(Rect2i(q - Vector2i(3, 3), Vector2i(7, 7)).intersection(Rect2i(Vector2i.ZERO, img.get_size())), Color.BLUE)
+	img.save_png(ruta)

@@ -4,10 +4,14 @@ extends Node
 
 signal modo_cambiado(modo: Modo)
 signal aviso(texto: String, segundos: float)
+signal conversacion(quien: String, paginas: PackedStringArray, retrato: Texture2D, al_acabar: Callable)
+signal viaje(zona: StringName, entrada: StringName)
+signal descansado(donde: Node3D)
+signal eleccion(titulo: String, opciones: Array)
 signal pelea_empezada
 signal pelea_terminada(victoria: bool)
 
-enum Modo { PORTADA, JUGANDO, PAUSA, FIN }
+enum Modo { PORTADA, JUGANDO, PAUSA, FIN, LEYENDO }  ## LEYENDO: diálogo, mapa, cuaderno o texto abierto; el mundo espera
 
 var modo := Modo.PORTADA:
 	set(v):
@@ -78,6 +82,40 @@ func sacudir(fuerza: float) -> void:
 
 func decir(texto: String, segundos := 4.0) -> void:
 	aviso.emit(texto, segundos)
+
+
+## Abre una conversación o un texto por páginas. Lo leído se apunta en el cuaderno si se da "apunta".
+func conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D = null, al_acabar := Callable(), apunta := true) -> void:
+	if apunta:
+		for p in paginas:
+			Partida.apuntar(quien, p)
+	conversacion.emit(quien, paginas, retrato, al_acabar)
+
+
+func viajar(a: StringName, entrada: StringName) -> void:
+	viaje.emit(a, entrada)
+
+
+## Menú corto. Cada opción: {texto, puede, pega, hace}.
+func elegir(titulo: String, opciones: Array) -> void:
+	eleccion.emit(titulo, opciones)
+
+
+## Sube o baja por una escala de cuerda.
+func trepar(desde: Vector3, hasta: Vector3) -> void:
+	modo = Modo.LEYENDO
+	heroe.set_physics_process(false)
+	var sube := hasta.y > desde.y
+	var t := create_tween()
+	var pie := Vector3(hasta.x, desde.y, hasta.z).lerp(desde, 0.45)
+	var alto := Vector3(pie.x, hasta.y + 0.1, pie.z)
+	t.tween_property(heroe, "global_position", pie if sube else Vector3(alto.x, desde.y, alto.z), 0.25)
+	t.tween_property(heroe, "global_position", alto, absf(hasta.y - desde.y) * 0.16)
+	t.tween_property(heroe, "global_position", hasta + Vector3.UP * 0.05, 0.25)
+	await t.finished
+	heroe.colocar(Transform3D(heroe.global_basis, hasta + Vector3.UP * 0.05))
+	heroe.set_physics_process(true)
+	modo = Modo.JUGANDO
 
 
 func en_pelea() -> bool:

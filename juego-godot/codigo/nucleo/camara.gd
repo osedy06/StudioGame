@@ -11,12 +11,14 @@ var _foco := Vector3(0, 1, 6)
 var _distancia := 20.0
 var _giro_deseado := 0.12
 var _t := 0.0
+var _inclinacion := 0.61      ## la de siempre; en los miradores baja
 var _hueco := 0.0             ## metros que se abre el plano para no cortar los brazos en alto de la criatura
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	_giro_deseado = giro_inicial
+	_inclinacion = inclinacion
 
 
 func colocar_en_heroe() -> void:
@@ -45,8 +47,12 @@ func _process(delta: float) -> void:
 		var k := clampf(0.42 - maxf(0.0, d - 9.0) * 0.03, 0.1, 0.42) * c.peso_camara if c.despierta() else 0.0
 		meta = meta.lerp(c.pies() + Vector3.UP, k)
 		d = lerpf(8.0, d, c.peso_camara) if c.despierta() else 8.0
+	var alto: bool = Juego.zona is ZonaMapa and Juego.zona.en_mirador(h.global_position)
+	inclinacion = _suave(inclinacion, 0.1 if alto else _inclinacion, 1.6, real)
+	if alto:
+		meta.y += 1.6
 	_foco = _foco.lerp(meta, 1.0 - exp(-5.0 * real))
-	_distancia = _suave(_distancia, clampf(cerca + (d - 4.0) * 0.75, cerca, lejos), 2.6, real)
+	_distancia = _suave(_distancia, 12.0 if alto else clampf(cerca + (d - 4.0) * 0.75, cerca, lejos), 2.6, real)
 	var falta := 0.0
 	if is_instance_valid(c) and c.despierta():
 		falta = _se_sale(c.pies() + Vector3.UP * c.alto_brazos)
@@ -73,10 +79,11 @@ func _se_sale(punto: Vector3) -> float:
 ## Vuelta lenta y baja alrededor de la criatura dormida.
 func _portada() -> void:
 	var c := Juego.criatura
-	if not is_instance_valid(c):
+	var hay := is_instance_valid(c) and c is Bestia
+	if not hay and not is_instance_valid(Juego.heroe):
 		return
 	var a := 0.22 + sin(_t * 0.16) * 0.2
-	var p := c.pies()
+	var p := c.pies() if hay else Juego.heroe.global_position
 	Juego.giro = a
 	global_position = p + Vector3(sin(a) * 11.5, 4.0 + sin(_t * 0.23) * 0.4, cos(a) * 11.5)
 	look_at(p + Vector3(-2.6 * cos(a), 1.3, 2.6 * sin(a) + 1.0))

@@ -1,16 +1,57 @@
 extends Node
-## Escena de arranque: carga la zona, une cámara, héroe e interfaz, y lleva el orden portada > juego > final.
+## Escena de arranque. En la partida normal lleva al héroe de zona en zona, guarda y lo despierta cuando cae.
+## Con "zona_inicial" puesta funciona como una sala suelta: así la usan las pruebas de la plaza.
+
+const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"bosque": "res://codigo/zonas/bosque.gd"}
 
 @export var zona_inicial: PackedScene
+
+var zona_actual: StringName
+var _ultimos := 6
+var _segura := Transform3D()
+var _t_segura := 0.0
+var _t_guardar := 25.0
+var _cambiando := false
+var _fondo := AudioStreamPlayer.new()
 
 @onready var hud: CanvasLayer = $Interfaz
 @onready var camara: Camera3D = $Camara
 
 
 func _ready() -> void:
-	cargar_zona(zona_inicial)
 	hud.empezar.connect(empezar)
 	hud.repetir.connect(repetir)
+	hud.salir.connect(salir)
+	Juego.en_mundo = zona_inicial == null
+	if zona_inicial:
+		cargar_zona(zona_inicial)
+		return
+	hud.comenzar.connect(_nueva)
+	Juego.viaje.connect(viajar)
+	Juego.descansado.connect(_descansar)
+	Juego.pelea_terminada.connect(_fin_de_pelea)
+	Partida.habilidad_aprendida.connect(func(_id: StringName) -> void: Sonido.tocar("aprender"))
+	_fondo.process_mode = PROCESS_MODE_ALWAYS
+	add_child(_fondo)
+	var h: Heroe = load("res://escenas/personajes/heroe.tscn").instantiate()
+	add_child(h)
+	_atar_heroe()
+	Mundo.crear(Partida.vida)
+	_poner_zona(&"robleda")
+	_colocar(Juego.zona.entradas[&"portada"])
+	hud.portada_del_mundo()
+	Juego.modo = Juego.Modo.PORTADA
+
+
+func _atar_heroe() -> void:
+	var h := Juego.heroe
+	h.corazones_cambiados.connect(func(n: int) -> void:
+		if n < _ultimos:
+			hud.herida()
+		_ultimos = n
+		hud.corazones(n, h.maximo()))
+	hud.corazones(h.maximo(), h.maximo())
+	_ultimos = h.maximo()
 
 
 func cargar_zona(escena: PackedScene) -> void:
@@ -20,33 +61,232 @@ func cargar_zona(escena: PackedScene) -> void:
 	$Zona.add_child(z)
 	var criaturas := z.find_children("*", "Criatura", true, false)
 	Juego.criatura = criaturas[0] if not criaturas.is_empty() else null
-	var h := Juego.heroe
-	h.corazones_cambiados.connect(func(n: int) -> void:
-		if n < _ultimos:
-			hud.herida()
-		_ultimos = n
-		hud.corazones(n, h.ajustes.corazones))
-	hud.corazones(h.ajustes.corazones, h.ajustes.corazones)
-
-
-var _ultimos := 6
+	_atar_heroe()
 
 
 func empezar() -> void:
+	if not Juego.en_mundo:
+		Juego.modo = Juego.Modo.JUGANDO
+		camara.colocar_en_heroe()
+		Juego.decir("Algo duerme entre las ruinas.", 7.0)
+		return
+	if not Partida.hay():
+		hud.paneles.preguntar_quien()
+		return
+	await hud.velo(1.0)
+	var l := Partida.lugar
+	if l.is_empty():
+		_poner_zona(&"robleda")
+		_colocar(Juego.zona.entradas[&"inicio"])
+	else:
+		_poner_zona(StringName(l.zona))
+		_colocar(Transform3D(Basis(), Vector3(l.x, l.y + 0.1, l.z)))
+	_entrar()
+
+
+func _nueva(como: String, motivo: int) -> void:
+	await hud.velo(1.0)
+	Partida.nueva(como, motivo)
+	Mundo.crear(0)
+	_poner_zona(&"robleda")
+	_colocar(Juego.zona.entradas[&"inicio"])
+	Partida.guardar()
+	_entrar()
+
+
+func _entrar() -> void:
+	Juego.heroe.reponer()
+	hud.corazones(Juego.heroe.corazones, Juego.heroe.maximo())
 	Juego.modo = Juego.Modo.JUGANDO
 	camara.colocar_en_heroe()
-	Juego.decir("Algo duerme entre las ruinas.", 7.0)
+	Juego.decir(Juego.zona.nombre, 4.0)
+	await hud.velo(0.0, 0.7)
+
+
+# ---- Zonas ---------------------------------------------------------------------------------------------
+
+func _poner_zona(a: StringName) -> void:
+	if Juego.zona is ZonaMapa and is_instance_valid(Juego.zona) and Juego.modo != Juego.Modo.PORTADA:
+		Juego.zona.guardar_mapa()
+	Efectos.limpiar()
+	Juego.criatura = null
+	for n in $Zona.get_children():
+		$Zona.remove_child(n)
+		n.free()
+	zona_actual = a
+	var z: ZonaMapa = load(ZONAS[a]).new()
+	$Zona.add_child(z)
+	_sonar_fondo()
+
+
+func _colocar(donde: Transform3D) -> void:
+	Juego.heroe.rumbo = donde.basis.get_euler().y
+	Juego.heroe.colocar(Transform3D(Basis(), donde.origin))
+	_segura = Transform3D(Basis(), donde.origin)
+
+
+func viajar(a: StringName, entrada: StringName) -> void:
+	if _cambiando:
+		return
+	_cambiando = true
+	Juego.modo = Juego.Modo.LEYENDO
+	await hud.velo(1.0)
+	if a != zona_actual:
+		_poner_zona(a)
+	_colocar(Juego.zona.entradas[entrada])
+	camara.colocar_en_heroe()
+	Juego.modo = Juego.Modo.JUGANDO
+	guardar()
+	Juego.decir(Juego.zona.nombre, 3.0)
+	_cambiando = false
+	await hud.velo(0.0, 0.5)
+
+
+func guardar() -> void:
+	var p := _segura.origin
+	Partida.lugar = {"zona": String(zona_actual), "x": p.x, "y": p.y, "z": p.z}
+	Juego.zona.guardar_mapa()
+	Partida.guardar()
+
+
+func salir() -> void:
+	if Juego.en_mundo and Partida.hay() and Juego.heroe.vivo:
+		guardar()
+	get_tree().quit()
+
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_WM_CLOSE_REQUEST and Juego.en_mundo and Partida.hay() and Juego.modo in [Juego.Modo.JUGANDO, Juego.Modo.PAUSA] and Juego.heroe.vivo:
+		guardar()
+
+
+## Descansar cura, guarda, hace volver a las criaturas y, si es de noche, espera al amanecer.
+func _descansar(donde: Node3D) -> void:
+	var p := Juego.heroe.global_position
+	Partida.descanso = {"zona": String(zona_actual), "x": p.x, "y": p.y, "z": p.z, "id": donde.get("id")}
+	_segura = Transform3D(Basis(), p)
+	if Ambiente.es_de_noche():
+		Partida.hora = 0.04
+	Juego.heroe.curar(99)
+	guardar()
+	await get_tree().process_frame
+	while Juego.modo == Juego.Modo.LEYENDO:
+		await get_tree().process_frame
+	_cambiando = true
+	Juego.modo = Juego.Modo.LEYENDO
+	await hud.velo(1.0)
+	_poner_zona(zona_actual)
+	_colocar(Transform3D(Basis(), p + Vector3.UP * 0.05))
+	camara.colocar_en_heroe()
+	Juego.modo = Juego.Modo.JUGANDO
+	_cambiando = false
+	await hud.velo(0.0, 0.6)
+
+
+func _fin_de_pelea(victoria: bool) -> void:
+	if victoria:
+		Juego.zona.pelea_ganada()
 
 
 func repetir() -> void:
 	get_tree().paused = false
-	Juego.zona.reponer()
-	Juego.modo = Juego.Modo.JUGANDO
+	if not Juego.en_mundo:
+		Juego.zona.reponer()
+		Juego.modo = Juego.Modo.JUGANDO
+		camara.colocar_en_heroe()
+		return
+	if _cambiando:
+		return
+	_cambiando = true
+	await hud.velo(1.0)
+	# Se despierta en otra vida: el mundo se baraja, el mapa visto se vuelve sepia y se conserva lo aprendido.
+	Juego.zona.guardar_mapa()
+	Partida.vida += 1
+	for z: String in Partida.mapas:
+		Partida.mapas[z].visto = Partida.mapas[z].visto.replace("2", "1")
+	Mundo.crear(Partida.vida)
+	Partida.hora = 0.05
+	var d := Partida.descanso
+	Juego.modo = Juego.Modo.PORTADA
+	_poner_zona(&"robleda" if d.is_empty() else StringName(d.zona))
+	_colocar(Juego.zona.entradas[&"inicio"] if d.is_empty() else Transform3D(Basis(), Vector3(d.x, d.y + 0.1, d.z)))
+	_cambiando = false
+	_entrar()
+	guardar()
+
+
+# ---- Mientras se juega -------------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if Juego.modo != Juego.Modo.JUGANDO:
+		return
+	# la bestia se despierta si el héroe se acerca demasiado
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		if c is Bestia and c.viva() and not c.despierta() and c.pies().distance_to(Juego.heroe.global_position) < 5.0:
+			c.despertar()
+	if not Juego.en_mundo or _cambiando:
+		return
+	_t_segura -= delta
+	if _t_segura <= 0.0:
+		_t_segura = 0.2
+		_apuntar_suelo_seguro()
+	var h := Juego.heroe
+	if h.vivo and h.global_position.y < maxf(Juego.zona.y_agua, -2.4):
+		_al_agua()
+	_t_guardar -= delta
+	if _t_guardar <= 0.0 and not Juego.en_pelea() and h.vivo:
+		_t_guardar = 25.0
+		guardar()
+
+
+## Recuerda el último sitio llano y lejos de los bordes, para volver ahí si se cae al agua o a un hueco.
+func _apuntar_suelo_seguro() -> void:
+	var h := Juego.heroe
+	if not h.is_on_floor() or not h.vivo:
+		return
+	var p := h.global_position
+	for d: Vector3 in [Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0), Vector3(0, 0, 0.9), Vector3(0, 0, -0.9)]:
+		if absf(Juego.suelo_en(p.x + d.x, p.z + d.z, p.y + 1.2) - p.y) > 0.7:
+			return
+	_segura = Transform3D(Basis(), p + Vector3.UP * 0.05)
+
+
+func _al_agua() -> void:
+	_cambiando = true
+	var h := Juego.heroe
+	Sonido.tocar("salpicar")
+	Efectos.chispas(Vector3(h.global_position.x, h.global_position.y + 0.5, h.global_position.z), 40, Color(0.6, 0.85, 1.0), 7.0)
+	Juego.modo = Juego.Modo.LEYENDO
+	await hud.velo(1.0, 0.25)
+	h.colocar(_segura)
+	if h.corazones > 1:
+		h.corazones -= 1
+		h.corazones_cambiados.emit(h.corazones)
+	h.invulnerable = 1.5
 	camara.colocar_en_heroe()
+	Juego.modo = Juego.Modo.JUGANDO
+	_cambiando = false
+	await hud.velo(0.0, 0.3)
 
 
-func _physics_process(_delta: float) -> void:
-	# la criatura se despierta si el héroe se acerca demasiado
-	if Juego.modo == Juego.Modo.JUGANDO and is_instance_valid(Juego.criatura) and Juego.criatura.viva() and not Juego.criatura.despierta():
-		if Juego.criatura.pies().distance_to(Juego.heroe.global_position) < 5.0:
-			Juego.criatura.despertar()
+# ---- Sonido de fondo -----------------------------------------------------------------------------------------
+
+var _suena := ""
+
+
+func _sonar_fondo() -> void:
+	var cual: String = Juego.zona.sonido_fondo()
+	if cual == _suena or Sonido.silencio:
+		return
+	_suena = cual
+	var s: AudioStreamWAV = load("res://sonidos/%s.wav" % cual)
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = int(s.get_length() * s.mix_rate)
+	_fondo.stream = s
+	_fondo.volume_db = -6.0
+	_fondo.play()
+
+
+func _process(_delta: float) -> void:
+	if Juego.en_mundo and Juego.zona is ZonaMapa and Engine.get_process_frames() % 60 == 0:
+		_sonar_fondo()

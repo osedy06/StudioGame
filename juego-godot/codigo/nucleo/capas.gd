@@ -9,3 +9,4 @@ const CRIATURA := 16
 const ESCOMBROS := 32  ## trozos sueltos; el héroe y la criatura los apartan
 const LIMITE := 64     ## paredes invisibles del borde de la zona
 const OBJETOS := 128   ## barriles y cajas
+const ARENA := 256    ## borde invisible que solo frena a un jefe: el héroe entra y sale

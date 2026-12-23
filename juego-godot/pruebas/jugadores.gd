@@ -21,6 +21,7 @@ func _ready() -> void:
 	Sonido.silencio = true
 	Calidad.automatico = false
 	_escena = load("res://escenas/principal.tscn").instantiate()
+	_escena.zona_inicial = load("res://escenas/zonas/plaza_robleda.tscn") # la plaza suelta, sin el resto del mundo
 	add_child(_escena)
 	await _tick(10)
 	_escena.empezar()
