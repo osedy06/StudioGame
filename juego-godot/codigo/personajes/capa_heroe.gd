@@ -11,6 +11,8 @@ extends MeshInstance3D
 @export var ancho_abajo := 0.66
 ## Por dónde se engancha, desde la articulación del pecho.
 @export var enganche := Vector3(0.05, 0.28, -0.125)
+## Lo rápido que la tela se separa del cuerpo: más bajo, más pesada.
+@export var vuelo := 3.6
 @export var grosor_cuerpo := 0.15
 @export var piel: Material
 
@@ -22,6 +24,8 @@ var _indices := PackedInt32Array()
 var _uv := PackedVector2Array()
 var _tela := ArrayMesh.new()
 var _t := 0.0
+var _aire := Vector3.ZERO
+var _m_antes: Transform3D
 
 
 func _ready() -> void:
@@ -59,19 +63,25 @@ func _process(delta: float) -> void:
 			for i in columnas:
 				_p[j * columnas + i] = _sitio(i, j, m)
 		_antes = _p.duplicate()
+		_m_antes = m
 	var dt := minf(delta, 1.0 / 30.0) / 2.0
-	for paso in 2:
+	for paso in 2: # los hombros avanzan a medias en cada paso, para que la tela no dé tirones
 		_t += dt
-		_mover(m, c, dt)
+		_mover(_m_antes.interpolate_with(m, 0.5 + 0.5 * paso), c, dt)
+	_m_antes = m
 	_dibujar()
 
 
 func _mover(m: Transform3D, c: Transform3D, dt: float) -> void:
 	var viento := Vector3(sin(_t * 1.7) * 0.5 + 0.35, 0, sin(_t * 1.1 + 1.0) * 0.4)
+	var lleva := (_sitio(columnas / 2, 0, m) - _p[columnas / 2]) # lo que se han movido los hombros en este paso
+	lleva = lleva.limit_length(16.0 * dt)
+	_aire = _aire.lerp((lleva / dt).limit_length(8.0), 0.08)
+	viento -= _aire * Vector3(1, 0.2, 1) * 1.7 # al correr, el aire la levanta hacia atrás
 	for n in range(columnas, _p.size()):
-		var v := (_p[n] - _antes[n]) * 0.95
+		var v := lleva + ((_p[n] - _antes[n]) * 0.96 - lleva).limit_length(vuelo * dt)
 		_antes[n] = _p[n]
-		_p[n] += v + (Vector3(0, -11.0, 0) + viento * (1.0 + sin(_t * 5.0 + n * 0.7))) * dt * dt
+		_p[n] += v + (Vector3(0, -11.0, 0) + viento * (1.0 + 0.5 * sin(_t * 7.0 - n / columnas * 0.6 + n * 0.3))) * dt * dt
 	for i in columnas:
 		_antes[i] = _p[i]
 		_p[i] = _sitio(i, 0, m)

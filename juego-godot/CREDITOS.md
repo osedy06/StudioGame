@@ -2,11 +2,12 @@
 
 **Nada es lo que parece**
 Idea, historia y dirección: Edu.
-Programación, modelo de la criatura, efectos y sonidos: hechos para este juego con Claude.
+Programación, modelos 3D del héroe y de la criatura, animaciones, efectos y sonidos: hechos para este juego con Claude.
 
 # Imágenes
 
-Láminas creadas por Edu con Google Flow (inteligencia artificial) y recortadas para el juego: héroe, vecinos, casas, suelos y objetos.
+Láminas creadas por Edu con Google Flow (inteligencia artificial) y recortadas para el juego: vecinos, casas, suelos y objetos.
+El modelo 3D del héroe está hecho por código a partir de su lámina de cuatro vistas, con la capa en rojo.
 
 # Sonidos
 

@@ -14,7 +14,9 @@ Primera entrega: la plaza de Robleda y una pelea contra la bestia de las ruinas.
 |---|---|---|
 | Moverse | WASD o flechas | Palanca izquierda |
 | Espada (tres golpes seguidos) | Espacio, clic o J | X o B |
-| Esquivar | Shift o K | A |
+| Correr | Mantener Shift | Gatillo derecho |
+| Bloquear (hay que aprenderlo) | Clic derecho o L | Gatillo izquierdo |
+| Dash (hay que aprenderlo) | Shift o K | A |
 | Hablar | F | Y |
 | Girar la vista | Q y E | Palanca derecha |
 | Pausa | Esc o P | Start |
