@@ -1,0 +1,393 @@
+class_name CuerpoHeroe
+extends Node3D
+## El cuerpo en 3D del héroe. No tiene animaciones grabadas: cada postura es una lista de objetivos
+## (cadera, pecho, manos, hoja de la espada, pies) y los huesos se doblan para alcanzarlos.
+## Mira hacia +z. Las medidas de brazos y piernas salen del modelo: con otro modelo sigue funcionando.
+
+enum { CADERA, CADERA_R, PECHO_R, CABEZA_R, MANO_D, MANO_I, HOJA, PIE_D, PIE_I, PUNTAS, RAIZ, TOTAL }
+
+@export var malla: MeshInstance3D
+@export var capa: CapaHeroe
+
+var pose := PackedVector3Array()
+var fase := 0.0                    ## punto del paso, de 0 a 1
+var _esqueleto := Skeleton3D.new()
+var _j := PackedVector3Array()     ## articulaciones en reposo
+var _pierna := 1.0
+var _brazo := 1.0
+var _t := 0.0
+var _y_pie := [0.0, 0.0]
+var _hunde := 0.0
+var _piso_antes := [true, true]
+var _caido := 0.0
+var _de_pie := 1.0
+var _suelto := ""
+var _suelto_t := 0.0
+
+
+func _ready() -> void:
+	var piel: Skin = malla.skin
+	var padres := [-1, 0, 1, 1, 3, 4, 1, 6, 7, 0, 9, 10, 0, 12, 13]
+	for i in piel.get_bind_count():
+		_j.append(-piel.get_bind_pose(i).origin)
+		_esqueleto.add_bone(piel.get_bind_name(i))
+		_esqueleto.set_bone_parent(i, padres[i])
+	for i in _j.size():
+		var o := _j[i] - (_j[padres[i]] if padres[i] >= 0 else Vector3.ZERO)
+		_esqueleto.set_bone_rest(i, Transform3D(Basis.IDENTITY, o))
+	add_child(_esqueleto)
+	malla.reparent(_esqueleto)
+	malla.transform = Transform3D.IDENTITY
+	malla.skeleton = malla.get_path_to(_esqueleto)
+	_pierna = _j[9].y - _j[11].y
+	_brazo = absf(_j[5].x - _j[3].x) * 1.0
+	pose = _quieto()
+	if capa:
+		capa.top_level = true
+		capa.pecho = func() -> Transform3D: return global_transform * _esqueleto.get_bone_global_pose(1)
+		capa.cadera = func() -> Transform3D: return global_transform * _esqueleto.get_bone_global_pose(0)
+
+
+## Hace un movimiento suelto, sin héroe que lo mande: "dash", "bloquear", "golpe", "correr", "andar" o "quieto".
+## Devuelve cuánto dura. Sirve para ecos y demostraciones; hay que llamar a `seguir(delta)` en cada cuadro.
+func reproducir(nombre: String) -> float:
+	_suelto = nombre
+	_suelto_t = 0.0
+	return {"dash": 0.3, "golpe": 0.3, "bloquear": 0.8}.get(nombre, 1.0)
+
+
+func seguir(delta: float) -> void:
+	_t += delta
+	_suelto_t += delta
+	var quiere := _quieto()
+	match _suelto:
+		"dash": if _suelto_t < 0.3: quiere = _impulso(_suelto_t / 0.3)
+		"golpe": if _suelto_t < 0.3: quiere = _ataque(0, _suelto_t / 0.3)
+		"bloquear": if _suelto_t < 0.8: quiere = _guardia(quiere, 0.0)
+		"andar", "correr":
+			var c := 1.0 if _suelto == "correr" else 0.0
+			fase = fposmod(fase + delta / lerpf(0.45, 0.54, c), 1.0)
+			quiere = _marcha(c)
+	for i in TOTAL:
+		pose[i] = pose[i].lerp(quiere[i], 1.0 - exp(-26.0 * delta))
+	_doblar(delta, null)
+
+
+## Cambia el aspecto entero (por ejemplo, para un eco del pasado).
+func vestir(material: Material) -> void:
+	malla.material_override = material
+	capa.material_override = material
+
+
+## Foto de la postura de ahora, para la estela del dash.
+func foto() -> Mesh:
+	if DisplayServer.get_name() == "headless":
+		return ArrayMesh.new() # sin pantalla no hay malla que copiar
+	return malla.bake_mesh_from_current_skeleton_pose()
+
+
+func punta_espada() -> Vector3:
+	var m := _esqueleto.get_bone_global_pose(5)
+	return global_transform * (m * Vector3(0, -0.8, 0))
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Posturas. Manos: desde el hombro, en largos de brazo. Pies y cadera: desde su sitio, en largos de pierna.
+# ---------------------------------------------------------------------------------------------------------
+
+func _quieto() -> PackedVector3Array:
+	var p := PackedVector3Array()
+	p.resize(TOTAL)
+	var r := sin(_t * 2.1)
+	p[CADERA] = Vector3(0, -0.025 + r * 0.006, 0)
+	p[PECHO_R] = Vector3(0.03 + r * 0.02, -0.08, 0)
+	p[CABEZA_R] = Vector3(-0.02 - r * 0.01, 0.10 + sin(_t * 0.6) * 0.12, 0)
+	p[MANO_D] = Vector3(-0.30, -0.88 + r * 0.01, 0.16)
+	p[MANO_I] = Vector3(0.28, -0.90 + r * 0.01, 0.10)
+	p[HOJA] = Vector3(-0.28, -0.62, 0.72)
+	p[PIE_D] = Vector3(-0.07, 0, -0.06)
+	p[PIE_I] = Vector3(0.07, 0, 0.08)
+	return p
+
+
+## Un pie: apoyado retrocede a la velocidad del suelo; en el aire adelanta. Devuelve posición y giro de la punta.
+func _pisada(u: float, apoyo: float, zancada: float, alto: float) -> Array:
+	u = fposmod(u, 1.0)
+	if u < apoyo:
+		var k := u / apoyo
+		return [Vector3(0, 0.0, lerpf(zancada, -zancada, k)), lerpf(-0.25, 0.0, minf(1.0, k * 5.0)) + maxf(0.0, k - 0.65) * 1.7]
+	var k := (u - apoyo) / (1.0 - apoyo)
+	var s := smoothstep(0.0, 1.0, k)
+	return [Vector3(0, sin(k * PI) * alto * (1.25 - k * 0.5), lerpf(-zancada, zancada, s)), lerpf(0.6, -0.3, s)]
+
+
+func _marcha(corre: float) -> PackedVector3Array:
+	var apoyo := lerpf(0.6, 0.36, corre)
+	var z := lerpf(0.48, 0.64, corre)
+	var alto := lerpf(0.16, 0.42, corre)
+	var p := _quieto()
+	var d := _pisada(fase, apoyo, z, alto)
+	var i := _pisada(fase + 0.5, apoyo, z, alto)
+	p[PIE_D] = d[0]
+	p[PIE_I] = i[0]
+	p[PUNTAS] = Vector3(d[1], i[1], 0)
+	var s := sin((fase + 0.02) * TAU + PI / 2.0 * (1.0 - corre * 0.2)) # +1 con el pie derecho delante
+	var bote := cos(fase * 2.0 * TAU)
+	p[CADERA] = Vector3(sin(fase * TAU) * -0.02, lerpf(-0.045, -0.10, corre) - bote * lerpf(0.018, 0.05, corre), 0)
+	p[CADERA_R] = Vector3(lerpf(0.04, 0.14, corre), s * lerpf(0.10, 0.2, corre), 0)
+	p[PECHO_R] = Vector3(lerpf(0.05, 0.22, corre), -s * lerpf(0.22, 0.45, corre), 0)
+	p[CABEZA_R] = Vector3(lerpf(-0.04, -0.26, corre), s * lerpf(0.1, 0.22, corre), 0)
+	var braceo := lerpf(0.36, 0.62, corre)
+	p[MANO_D] = Vector3(-0.28, lerpf(-0.86, -0.60, corre), 0.08 - s * braceo)
+	p[MANO_I] = Vector3(lerpf(0.26, 0.14, corre), lerpf(-0.86, -0.42, corre) , lerpf(0.06, 0.18, corre) + s * braceo)
+	p[HOJA] = Vector3(-0.30, -0.5, 0.8).lerp(Vector3(-0.35, -0.15, -0.9), corre)
+	return p
+
+
+## Tres golpes: de derecha a izquierda, de vuelta y por encima de la cabeza.
+func _ataque(combo: int, k: float) -> PackedVector3Array:
+	var p := _quieto()
+	var claves: Array = [
+		[[0.0, Vector3(-0.72, 0.30, -0.25), Vector3(-0.55, 0.65, -0.55), -0.85, 0.0], [0.33, Vector3(0.10, 0.02, 0.98), Vector3(0.05, 0.05, 1), 0.05, 0.12], [0.6, Vector3(0.80, -0.15, 0.40), Vector3(0.95, -0.15, -0.25), 0.75, 0.1], [1.0, Vector3(0.72, -0.28, 0.42), Vector3(0.9, -0.35, -0.2), 0.6, 0.05]],
+		[[0.0, Vector3(0.80, 0.05, 0.35), Vector3(0.9, 0.3, -0.35), 0.85, 0.0], [0.33, Vector3(0.10, 0.06, 0.98), Vector3(-0.05, 0.1, 1), 0.0, 0.1], [0.6, Vector3(-0.85, 0.10, 0.30), Vector3(-0.95, 0.15, -0.3), -0.8, 0.05], [1.0, Vector3(-0.75, -0.10, 0.30), Vector3(-0.85, -0.1, -0.2), -0.6, 0.05]],
+		[[0.0, Vector3(0.05, 0.92, -0.25), Vector3(0.0, 0.35, -0.95), -0.25, -0.22], [0.33, Vector3(0.25, 0.42, 0.88), Vector3(0.0, 0.5, 0.85), 0.05, 0.15], [0.6, Vector3(0.25, -0.50, 0.75), Vector3(0.05, -0.55, 0.85), 0.2, 0.5], [1.0, Vector3(0.18, -0.55, 0.68), Vector3(0.05, -0.5, 0.85), 0.15, 0.42]],
+	][combo]
+	var i := 0
+	while i < claves.size() - 2 and k > claves[i + 1][0]:
+		i += 1
+	var a: Array = claves[i]
+	var b: Array = claves[i + 1]
+	var u := smoothstep(0.0, 1.0, clampf((k - a[0]) / (b[0] - a[0]), 0, 1))
+	p[MANO_D] = a[1].lerp(b[1], u)
+	p[HOJA] = a[2].slerp(b[2], u) if a[2].cross(b[2]).length() > 0.05 else a[2].lerp(b[2], u)
+	var gira: float = lerpf(a[3], b[3], u)
+	var dobla: float = lerpf(a[4], b[4], u)
+	p[PECHO_R] = Vector3(dobla, gira, 0)
+	p[CADERA_R] = Vector3(dobla * 0.35, gira * 0.4, 0)
+	p[CABEZA_R] = Vector3(-dobla * 0.8, -gira * 0.9, 0)
+	p[MANO_I] = p[MANO_D] + Vector3(-0.42, -0.06, -0.04) if combo == 2 else Vector3(0.5, -0.45, -0.35 + gira * 0.3)
+	var avanza := smoothstep(0.05, 0.4, k)
+	p[CADERA] = Vector3(0, lerpf(-0.06, -0.17 if combo < 2 else -0.26, avanza), 0.05)
+	var delante := Vector3(0.04, sin(clampf(k / 0.35, 0, 1) * PI) * 0.12, lerpf(0.05, 0.52, avanza))
+	var detras := Vector3(-0.05, 0, lerpf(-0.1, -0.48, avanza))
+	p[PIE_I] = delante if combo != 1 else Vector3(0.05, 0, detras.z)
+	p[PIE_D] = detras if combo != 1 else Vector3(-0.04, delante.y, delante.z)
+	p[PUNTAS] = Vector3(0.45, 0, 0) * avanza if combo != 1 else Vector3(0, 0.45, 0) * avanza
+	return p
+
+
+func _guardia(paso: PackedVector3Array, anda: float) -> PackedVector3Array:
+	var p := paso.duplicate() if anda > 0.1 else _quieto()
+	p[CADERA] += Vector3(0, -0.12, 0)
+	p[PECHO_R] = Vector3(0.12, 0.22, 0)
+	p[CABEZA_R] = Vector3(-0.02, -0.2, 0)
+	p[MANO_D] = Vector3(0.02, 0.10, 0.66)
+	p[MANO_I] = Vector3(0.10, 0.22, 0.72)
+	p[HOJA] = Vector3(0.93, 0.34, 0.10)
+	if anda <= 0.1:
+		p[PIE_D] = Vector3(-0.08, 0, -0.30)
+		p[PIE_I] = Vector3(0.06, 0, 0.26)
+	return p
+
+
+func _impulso(k: float) -> PackedVector3Array:
+	var p := _quieto()
+	var f := sin(clampf(k * 1.15, 0, 1) * PI)
+	p[RAIZ] = Vector3(0.30 + f * 0.42, 0.02, 0)
+	p[CADERA] = Vector3(0, -0.24, 0)
+	p[PECHO_R] = Vector3(0.18, 0.35, 0)
+	p[CABEZA_R] = Vector3(-0.72, -0.3, 0)
+	p[MANO_D] = Vector3(-0.42, -0.30, -0.72)
+	p[MANO_I] = Vector3(0.22, 0.02, 0.62)
+	p[HOJA] = Vector3(-0.18, 0.05, -1)
+	p[PIE_I] = Vector3(0.0, 0.18, 0.42)
+	p[PIE_D] = Vector3(0.0, 0.14 + f * 0.1, -0.72)
+	p[PUNTAS] = Vector3(0.95, -0.15, 0)
+	return p
+
+
+func _dolor(k: float) -> PackedVector3Array:
+	var p := _quieto()
+	var f := 1.0 - k
+	p[PECHO_R] = Vector3(-0.42 * f, 0.35 * f, 0.12 * f)
+	p[CADERA_R] = Vector3(-0.12 * f, 0, 0)
+	p[CABEZA_R] = Vector3(-0.35 * f, -0.2 * f, 0)
+	p[CADERA] = Vector3(0, -0.12, -0.12 * f)
+	p[MANO_D] = Vector3(-0.72, -0.45, 0.30)
+	p[MANO_I] = Vector3(0.68, -0.30, 0.42)
+	p[HOJA] = Vector3(-0.75, -0.2, 0.6)
+	p[PIE_D] = Vector3(-0.08, 0, -0.42)
+	p[PIE_I] = Vector3(0.05, 0.05 * f, 0.18)
+	return p
+
+
+## k: 0 de pie, 1 tendido boca arriba.
+func _tendido(k: float) -> PackedVector3Array:
+	var p := _dolor(0.2)
+	var s := smoothstep(0.0, 1.0, k)
+	p[RAIZ] = Vector3(-1.52 * s, 0.13 * s, 0)
+	p[CADERA] = Vector3(0, -0.12 * (1.0 - s), 0)
+	p[PECHO_R] = Vector3(-0.42 * (1.0 - s), 0, 0)
+	p[CABEZA_R] = Vector3(-0.2 * (1.0 - s), 0.45 * s, 0)
+	p[MANO_D] = Vector3(-0.92, -0.25, -0.05)
+	p[MANO_I] = Vector3(0.80, -0.50, -0.05)
+	p[HOJA] = Vector3(-0.9, 0.35, -0.05)
+	p[PIE_D] = Vector3(-0.12, 0.02, 0.05)
+	p[PIE_I] = Vector3(0.10, 0.16, 0.22 * s)
+	p[PUNTAS] = Vector3(0.35, 0.2, 0) * s
+	return p
+
+
+## Levantarse: se sienta, pone una rodilla y se apoya en la espada.
+func _levantarse(k: float) -> PackedVector3Array:
+	var rodilla := _quieto()
+	rodilla[CADERA] = Vector3(0, -0.46, 0)
+	rodilla[CADERA_R] = Vector3(0.2, 0, 0)
+	rodilla[PECHO_R] = Vector3(0.4, -0.1, 0)
+	rodilla[CABEZA_R] = Vector3(-0.35, 0, 0)
+	rodilla[PIE_I] = Vector3(0.04, 0, 0.34)
+	rodilla[PIE_D] = Vector3(-0.04, 0.04, -0.52)
+	rodilla[PUNTAS] = Vector3(0.9, 0, 0)
+	rodilla[MANO_D] = Vector3(-0.15, -0.30, 0.62)
+	rodilla[HOJA] = Vector3(0, -1, 0.12)
+	rodilla[MANO_I] = Vector3(-0.02, -0.52, 0.55)
+	if k < 0.5:
+		return _mezcla(_tendido(1.0), rodilla, smoothstep(0.0, 1.0, k * 2.0))
+	return _mezcla(rodilla, _quieto(), smoothstep(0.0, 1.0, k * 2.0 - 1.0))
+
+
+func _mezcla(a: PackedVector3Array, b: PackedVector3Array, k: float) -> PackedVector3Array:
+	var p := a.duplicate()
+	for i in p.size():
+		p[i] = a[i].lerp(b[i], k)
+	return p
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Cada cuadro
+# ---------------------------------------------------------------------------------------------------------
+
+## Elige la postura según lo que hace el héroe y mueve los huesos.
+func animar(delta: float, h: Heroe) -> void:
+	_t += delta
+	var plano := Vector2(h.velocity.x, h.velocity.z).length()
+	var corre := clampf((plano - h.ajustes.velocidad) / maxf(0.1, h.ajustes.velocidad_correr - h.ajustes.velocidad), 0, 1)
+	var marcha := _quieto()
+	if h.andando():
+		# la fase avanza lo que avanza el suelo: los pies no patinan
+		var ciclo := 2.0 * lerpf(0.48, 0.64, corre) * _pierna / lerpf(0.6, 0.36, corre)
+		fase = fposmod(fase + plano * delta / ciclo * (-1.0 if h.andar_atras() else 1.0), 1.0)
+		marcha = _marcha(corre)
+	var quiere := marcha
+	var rapidez := 13.0
+	_caido = move_toward(_caido, 0.0 if h.vivo and h.derribado <= 0.0 else 1.0, delta * (3.4 if not h.vivo or h.derribado > 0.0 else 99.0))
+	if _caido > 0.0:
+		_de_pie = 0.0
+		quiere = _tendido(_caido)
+		rapidez = 26.0
+	elif _de_pie < 1.0:
+		_de_pie = minf(1.0, _de_pie + delta / 0.55)
+		quiere = _levantarse(_de_pie)
+		rapidez = 22.0
+	elif h.esquivando > 0.0:
+		quiere = _impulso(1.0 - h.esquivando / h.ajustes.esquiva_tiempo)
+		rapidez = 32.0
+	elif h.parando > 0.0: # aguanta el golpe: la espada cede y vuelve
+		quiere = _guardia(_quieto(), 0.0)
+		var cede := clampf(h.parando / 0.24, 0, 1)
+		quiere[MANO_D] += Vector3(-0.04, 0.02, -0.34) * cede
+		quiere[MANO_I] += Vector3(-0.02, 0.02, -0.34) * cede
+		quiere[PECHO_R] += Vector3(-0.30, 0.10, 0) * cede
+		quiere[CADERA] += Vector3(0, -0.07, -0.10) * cede
+		rapidez = 38.0
+	elif h.aturdido > 0.0:
+		quiere = _dolor(clampf(1.0 - h.aturdido / h.ajustes.aturdido, 0, 1))
+		rapidez = 26.0
+	elif h.golpe_k() >= 0.0:
+		quiere = _ataque(h.combo(), h.golpe_k())
+		rapidez = 42.0
+	elif h.bloqueando:
+		quiere = _guardia(marcha, 1.0 if h.andando() else 0.0)
+		rapidez = 26.0
+	var k := 1.0 - exp(-rapidez * delta)
+	for i in TOTAL:
+		pose[i] = pose[i].lerp(quiere[i], k)
+	_doblar(delta, h)
+
+
+func _suelo_bajo(p: Vector3, y: float) -> float:
+	var s := Juego.suelo_en(p.x, p.z, y + 0.55, Capas.SUELO | Capas.ROMPIBLE)
+	return clampf(s - y, -0.45, 0.45)
+
+
+func _doblar(delta: float, h: Heroe) -> void:
+	var raiz := Transform3D(Basis.from_euler(Vector3(pose[RAIZ].x, 0, pose[RAIZ].z)), Vector3(0, pose[RAIZ].y, 0))
+	if pose[RAIZ].x > 0.0: # al inclinarse hacia delante gira por la cadera, no por los pies
+		var eje := Vector3(0, _j[0].y * 0.6, 0)
+		raiz.origin += eje - raiz.basis * eje
+	var de_pie := clampf(1.0 - absf(pose[RAIZ].x) * 3.0, 0.0, 1.0) if not h or h.is_on_floor() else 0.0
+	# pies sobre el terreno
+	var tobillos := [Vector3.ZERO, Vector3.ZERO]
+	var baja := 0.0
+	for s in 2:
+		var o: Vector3 = pose[PIE_D + s] * _pierna
+		var p := Vector3(_j[11 + s * 3].x, 0, _j[11 + s * 3].z) + o
+		var pide := _suelo_bajo(global_transform * p, global_position.y) * de_pie
+		_y_pie[s] = lerpf(_y_pie[s], pide, 1.0 - exp(-20.0 * delta))
+		baja = minf(baja, _y_pie[s])
+		tobillos[s] = raiz * (p + Vector3(0, _y_pie[s] + _j[11 + s * 3].y + sin(maxf(0.0, pose[PUNTAS][s])) * 0.12, 0))
+		var pisa: bool = pose[PIE_D + s].y < 0.03
+		if pisa and not _piso_antes[s] and h and h.andando():
+			h.pisa(global_transform * (p + Vector3(0, _y_pie[s], 0)))
+		_piso_antes[s] = pisa
+	_hunde = lerpf(_hunde, baja, 1.0 - exp(-14.0 * delta))
+	var g: Array[Transform3D] = []
+	g.resize(15)
+	g[0] = raiz * Transform3D(Basis.from_euler(pose[CADERA_R]), _j[0] + pose[CADERA] * _pierna + Vector3(0, _hunde, 0))
+	g[1] = g[0] * Transform3D(Basis.from_euler(pose[PECHO_R]), _j[1] - _j[0])
+	g[2] = g[1] * Transform3D(Basis.from_euler(pose[CABEZA_R]), _j[2] - _j[1])
+	for s in 2:
+		var lado := -1.0 if s == 0 else 1.0
+		var b := 3 + s * 3
+		var hombro := g[1] * (_j[b] - _j[1])
+		var meta := hombro + g[1].basis * (pose[MANO_D + s] * _brazo)
+		if s == 0 and pose[MANO_D].z > 0.4: # al estirar el brazo el hombro acompaña
+			hombro += g[1].basis * Vector3(0, 0, 0.05) * _brazo
+		var codo := g[1].basis * Vector3(lado * 0.55, -0.75, -0.5)
+		_miembro(g, b, hombro, meta, codo, Vector3(lado, 0, 0), Vector3(0, 0, -1))
+		var c := 9 + s * 3
+		var cadera := g[0] * (_j[c] - _j[0])
+		_miembro(g, c, cadera, tobillos[s], raiz.basis * Vector3(lado * 0.12, 0.1, 1), Vector3(0, -1, 0), Vector3(0, 0, 1))
+		g[c + 2].basis = raiz.basis * Basis.from_euler(Vector3(pose[PUNTAS][s], lado * 0.16, 0))
+	# la mano derecha gira para que la hoja mire donde toca
+	var hoja := pose[HOJA].normalized()
+	hoja = (raiz.basis * hoja).normalized()
+	var brazo := (g[5].origin - g[4].origin).normalized()
+	brazo = (brazo - hoja * brazo.dot(hoja))
+	brazo = brazo.normalized() if brazo.length() > 0.02 else hoja.cross(Vector3.RIGHT).normalized()
+	g[5].basis = _marco(hoja, brazo) * _marco(Vector3(0, -1, 0), Vector3(-1, 0, 0)).transposed()
+	for i in 15:
+		_esqueleto.set_bone_global_pose(i, g[i])
+
+
+func _marco(a: Vector3, b: Vector3) -> Basis:
+	return Basis(a, b, a.cross(b))
+
+
+## Dos huesos que llegan a un punto (cinemática inversa). "polo": hacia dónde apunta el codo o la rodilla.
+func _miembro(g: Array[Transform3D], i: int, desde: Vector3, hasta: Vector3, polo: Vector3, eje: Vector3, polo_reposo: Vector3) -> void:
+	var a := _j[i].distance_to(_j[i + 1])
+	var b := _j[i + 1].distance_to(_j[i + 2])
+	var d := hasta - desde
+	var L := clampf(d.length(), 0.06, (a + b) * 0.998)
+	d = d.normalized()
+	var ca := clampf((a * a + L * L - b * b) / (2.0 * a * L), -1, 1)
+	var pl := (polo - d * polo.dot(d)).normalized()
+	var medio := desde + d * a * ca + pl * a * sqrt(1.0 - ca * ca)
+	var fin := desde + d * L
+	var reposo := _marco(eje, polo_reposo).transposed()
+	for n in 2:
+		var u := (medio - desde).normalized() if n == 0 else (fin - medio).normalized()
+		var v := (pl - u * pl.dot(u)).normalized()
+		g[i + n] = Transform3D(_marco(u, v) * reposo, desde if n == 0 else medio)
+	g[i + 2] = Transform3D(g[i + 1].basis, fin)

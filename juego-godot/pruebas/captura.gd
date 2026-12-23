@@ -210,3 +210,15 @@ func _tendida() -> void:
 		await get_tree().process_frame
 		if b.t > 1.7:
 			break
+
+
+## El héroe de cerca, en la plaza.
+func _heroe() -> void:
+	_jugar(Vector3(-1.0, 0.05, 6.8))
+	Juego.heroe.rumbo = 0.35
+	await _pasos(40)
+	_escena.camara.process_mode = PROCESS_MODE_DISABLED
+	var p: Vector3 = Juego.heroe.global_position
+	_escena.camara.global_position = p + Vector3(0.4, 2.2, 3.4)
+	_escena.camara.look_at(p + Vector3.UP * 1.1)
+	await _pasos(5)

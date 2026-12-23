@@ -245,18 +245,15 @@ func estela_de_brasas() -> CPUParticles3D:
 
 
 ## Copia azul que deja el héroe al esquivar.
-func fantasma(malla: Mesh, marco: Transform3D, dibujo: Texture2D) -> void:
-	if not _mundo():
+func fantasma(malla: Mesh, marco: Transform3D) -> void:
+	if not _mundo() or not malla:
 		return
 	var m := MeshInstance3D.new()
 	m.mesh = malla
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_texture = dibujo
-	mat.albedo_color = Color(0.45, 0.8, 1.6, 0.5)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.25, 0.6, 1.5, 0.4)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mundo().add_child(m)

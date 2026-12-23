@@ -3,8 +3,9 @@ extends Resource
 ## Números del héroe. Se cambian en datos/ajustes_heroe.tres desde el Inspector.
 
 @export var corazones := 6
-@export var velocidad := 5.2
-@export var altura := 1.8
+@export var velocidad := 3.0
+@export var velocidad_correr := 5.6
+@export var giro := 16.0             ## lo rápido que se da la vuelta
 @export var escalon := 0.5          ## altura máxima que sube andando
 @export var gravedad := 26.0
 @export_group("Esquiva")
@@ -12,6 +13,11 @@ extends Resource
 @export var esquiva_tiempo := 0.3
 @export var esquiva_invulnerable := 0.27
 @export var esquiva_espera := 0.5
+@export_group("Bloqueo")
+@export var velocidad_bloqueo := 1.9
+@export var guardia_por_golpe := 0.4 ## parte de la guardia que gasta cada golpe normal; los fuertes, toda
+@export var guardia_vuelve := 0.45   ## cuánta recupera por segundo
+@export var bloqueo_perfecto := 0.16 ## segundos tras cubrirse en que parar no cuesta nada
 @export_group("Espada")
 @export var golpe_tiempo := 0.3
 @export var golpe_momento := 0.1    ## cuándo hace daño dentro del gesto
@@ -23,3 +29,4 @@ extends Resource
 @export_group("Daño")
 @export var invulnerable_tras_golpe := 1.0
 @export var aturdido := 0.35
+@export var derribo := 0.45

@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/heroe_silueta.gdshader" id="1_2pglu"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_contorno.gdshader" id="2_ume5y"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="3_r60mp"]
+[ext_resource type="ImageTexture3D" path="res://modelos/heroe_color.res" id="4_3jern"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_x8tg5"]
+render_priority = 0
+shader = ExtResource("1_2pglu")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_104e6"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_x8tg5")
+shader = ExtResource("2_ume5y")
+shader_parameter/grosor = 0.014
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_104e6")
+shader = ExtResource("3_r60mp")
+shader_parameter/color_cubos = ExtResource("4_3jern")
+shader_parameter/origen = Vector3(-70.5, -2.5, -28)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)

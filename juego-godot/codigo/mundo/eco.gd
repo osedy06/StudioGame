@@ -6,7 +6,7 @@ extends Interactivo
 var hasta := Vector3.ZERO          ## a dónde llega, en metros del mundo
 var _t := 0.0
 var _dentro := 0.0
-var _malla := MeshInstance3D.new()
+var _cuerpo: CuerpoHeroe
 var _mat := StandardMaterial3D.new()
 var _rastro := 0.0
 
@@ -15,23 +15,21 @@ func _ready() -> void:
 	accion = ""
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.albedo_color = Color(0.55, 0.85, 1.6, 0.55)
-	_mat.albedo_texture = load("res://arte/heroe/%s.png" % ("andar_izquierda_1" if hasta.x < global_position.x else "andar_derecha_1"))
-	var q := QuadMesh.new()
-	q.size = Vector2(1.8 * _mat.albedo_texture.get_width() / _mat.albedo_texture.get_height(), 2.0)
-	q.center_offset = Vector3(0, 1.0, 0)
-	_malla.mesh = q
-	_malla.material_override = _mat
-	_malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_malla)
+	_cuerpo = load("res://escenas/personajes/cuerpo_heroe.tscn").instantiate()
+	add_child(_cuerpo)
+	_cuerpo.vestir(_mat)
+	_cuerpo.malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cuerpo.capa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var va := hasta - global_position
+	_cuerpo.rotation.y = atan2(va.x, va.z)
+	_cuerpo.reproducir("quieto")
 	var l := OmniLight3D.new()
 	l.light_color = Color(0.5, 0.75, 1.0)
 	l.light_energy = 1.0
 	l.omni_range = 4.0
 	l.position.y = 1.2
-	_malla.add_child(l)
+	_cuerpo.add_child(l)
 
 
 func disponible(_quien: Node3D) -> bool:
@@ -42,17 +40,19 @@ func _process(delta: float) -> void:
 	visible = not Partida.sabe(&"dash")
 	if not visible:
 		return
+	var antes := _t
 	_t = fmod(_t + delta, 3.4)
+	if antes < 1.6 and _t >= 1.6:
+		_cuerpo.reproducir("dash")
 	var va := hasta - global_position
 	var k := clampf((_t - 1.6) / 0.28, 0.0, 1.0)
-	_malla.position = va * k
-	_malla.rotation.y = Juego.giro
-	_malla.scale = Vector3(1.0 + 0.25 * sin(k * PI), 1.0 - 0.12 * sin(k * PI) - (0.12 if _t > 1.3 and _t < 1.6 else 0.0), 1)
+	_cuerpo.position = va * k
+	_cuerpo.seguir(delta)
 	_mat.albedo_color.a = 0.55 * clampf(_t * 3.0, 0, 1) * clampf((2.9 - _t) * 2.0, 0, 1)
 	_rastro -= delta
 	if k > 0.0 and k < 1.0 and _rastro <= 0.0:
 		_rastro = 0.05
-		Efectos.chispas(_malla.global_position + Vector3.UP, 3, Color(0.5, 0.8, 1.0), 2.0)
+		Efectos.chispas(_cuerpo.global_position + Vector3.UP, 3, Color(0.5, 0.8, 1.0), 2.0)
 	var h := Juego.heroe
 	if not is_instance_valid(h) or Juego.modo != Juego.Modo.JUGANDO:
 		return

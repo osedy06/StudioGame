@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://codigo/personajes/cuerpo_heroe.gd" id="3"]
+[ext_resource type="Script" path="res://codigo/personajes/capa_heroe.gd" id="4"]
+[ext_resource type="ArrayMesh" path="res://modelos/heroe.res" id="5"]
+[ext_resource type="Skin" path="res://modelos/heroe_piel.res" id="6"]
+[ext_resource type="Material" path="res://materiales/heroe.tres" id="7"]
+[ext_resource type="Shader" path="res://sombreadores/capa.gdshader" id="8"]
+
+[sub_resource type="ShaderMaterial" id="Tela"]
+shader = ExtResource("8")
+
+[node name="Cuerpo" type="Node3D" node_paths=PackedStringArray("malla", "capa")]
+script = ExtResource("3")
+malla = NodePath("Malla")
+capa = NodePath("Capa")
+
+[node name="Malla" type="MeshInstance3D" parent="."]
+mesh = ExtResource("5")
+skin = ExtResource("6")
+material_override = ExtResource("7")
+extra_cull_margin = 1.0
+
+[node name="Capa" type="MeshInstance3D" parent="."]
+script = ExtResource("4")
+piel = SubResource("Tela")
