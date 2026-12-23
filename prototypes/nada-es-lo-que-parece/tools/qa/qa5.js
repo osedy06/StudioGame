@@ -24,6 +24,11 @@ const fs = require('fs');
     out.wolfLiar = creature('wolf', { lies: true }, 'bosque', 20 * 16, 28 * 16, 3);
     out.bunnyBeast = creature('bunny', { lies: true }, 'bosque', 20 * 16, 28 * 16, 3);
     out.stump = creature('stump', { lies: true }, 'bosque', 20 * 16, 28 * 16, 3);
+    out.bat = creature('bat', {}, 'mina', 30 * 16, 17 * 16, 3);
+    // the same fights hammering the button, never dodging: this should stop working
+    human.P.style = 'masher';
+    for (const [k, kind, o, z, x, y] of [['M slime', 'slime', {}, 'bosque', 320, 448], ['M skeleton', 'skeleton', {}, 'mina', 480, 272], ['M wolfHon', 'wolf', { lies: false }, 'bosque', 320, 448], ['M bunnyB', 'bunny', { lies: true }, 'bosque', 320, 448], ['M stump', 'stump', { lies: true }, 'bosque', 320, 448], ['M bat', 'bat', {}, 'mina', 480, 272]]) out[k] = creature(kind, o, z, x, y, 3);
+    human.P.style = 'learned';
     // the queen, knowing the order, dodging like a person
     const q = [];
     for (let r = 0; r < 3; r++) {

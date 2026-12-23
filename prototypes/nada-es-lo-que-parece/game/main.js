@@ -199,7 +199,9 @@ function drawFx() {
     else if (f.type === 'puff') { ctx.fillStyle = `rgba(240,240,255,${1 - f.t / 0.45})`; const r = 3 + f.t * 20; for (let i = 0; i < 5; i++) px(f.x + Math.cos(i * 1.26) * r, f.y + Math.sin(i * 1.26) * r * 0.6, 4, 4); }
     else if (f.type === 'smoke') { const a = 0.35 * (1 - f.t / 2.2); ctx.fillStyle = `rgba(200,195,210,${a})`; const s = 2 + f.t * 3; ctx.beginPath(); ctx.arc(snap(f.x + Math.sin(f.t * 2 + f.x) * 4 + f.t * 4), snap(f.y - f.t * 14), s * 0.6, 0, 6.29); ctx.fill(); }
     else if (f.type === 'spark') drawSpark(f);
-    else if (f.type === 'dust') { ctx.fillStyle = `rgba(200,180,140,${0.6 - f.t})`; px(f.x + f.t * 8, f.y - f.t * 6, 4, 2); }
+    else if (f.type === 'dust') { const k = f.t / 0.6; ctx.fillStyle = `rgba(205,188,150,${0.55 * (1 - k)})`; const r = 2 + k * 3; ctx.beginPath(); ctx.ellipse(snap(f.x + f.t * 6), snap(f.y - f.t * 8), r, r * 0.7, 0, 0, 6.29); ctx.fill(); }
+    else if (f.type === 'ring') { const k = f.t / 0.45, r = 6 + (f.r - 6) * Math.sqrt(k); ctx.strokeStyle = `rgba(255,236,200,${0.85 * (1 - k)})`; ctx.lineWidth = (4 - 3 * k) * F * 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * 0.62, 0, 0, 6.29); ctx.stroke(); ctx.lineWidth = 2.5 * F; }
+    else if (f.type === 'fall') { const k = Math.min(1, f.t / 0.3); body(f.k, f.x, f.y + k * 2, { flip: f.flip, rot: (f.side > 0 ? 1 : -1) * k * 1.3, sx: 1 + k * 0.1, sy: 1 - k * 0.25, alpha: Math.max(0, 1 - f.t / 0.45) }); }
   }
 }
 function drawWorld() {

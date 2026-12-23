@@ -26,7 +26,7 @@ function makeQueen() {
       q.x += (213 + Math.sin(b.t * 0.7) * 60 - q.x) * dt * 0.8; q.y += (128 + Math.sin(b.t * 1.1) * 14 - q.y) * dt * 0.8; q.fade = Math.min(1, q.fade + dt * 2);
       q.gap -= dt; if (q.gap <= 0) { queenAttack(b); q.gap = Math.max(0.6, tune.queenGap - b.done.length * tune.queenGapPerFlame) * (b.rage > 0 ? 0.5 : 1); }
     } else if (q.state === 'vanish') { q.fade = Math.max(0, 1 - q.t / 0.35); if (q.t > 0.4) { q.x = q.target[0]; q.y = q.target[1]; q.state = 'windup'; q.t = 0; q.face = h.x < q.x ? -1 : 1; } }
-    else if (q.state === 'windup') { q.fade = Math.min(1, q.t / 0.2); if (q.t > tune.slashWarn * warnMult()) { q.state = 'slash'; q.t = 0; tone(160, 0.15, 'sawtooth', 0.2); const dx = h.x - q.x; if (Math.hypot(dx, h.y - q.y) < 34 && Math.sign(dx || q.face) === q.face) hurt(1, q.x, q.y); } }
+    else if (q.state === 'windup') { q.fade = Math.min(1, q.t / 0.2); if (q.t > tune.slashWarn * warnMult()) { q.state = 'slash'; q.t = 0; tone(160, 0.15, 'sawtooth', 0.2); fxSpawn('slash', q.x + q.face * 16, q.y - 30, { angle: 0, flip: q.face < 0, radius: Math.round(34 * ART * 0.85), layer: 'over' }); S.shake = Math.max(S.shake, 0.08); const dx = h.x - q.x; if (Math.hypot(dx, h.y - q.y) < 34 && Math.sign(dx || q.face) === q.face) hurt(1, q.x, q.y); } }
     else if (q.state === 'slash') { if (q.t > 0.35) { q.state = 'float'; q.t = 0; q.gap = 1.6; } }
     for (const hz of b.hazards) {
       const was = hz.t; hz.t += dt; if (was < 0 && hz.t >= 0) tone(hz.type === 'wail' ? 220 : 140, 0.18, 'sawtooth', 0.15);
@@ -57,7 +57,14 @@ function makeQueen() {
       else if (b.rage > 0) k = 'q_scream'; else if (q.cast > 0) k = 'q_cast';
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(q.x, yb - 36, 0, q.x, yb - 36, 46); g.addColorStop(0, `rgba(120,170,230,${0.25 * q.fade})`); g.addColorStop(1, 'rgba(120,170,230,0)'); ctx.fillStyle = g; ctx.fillRect(q.x - 46, yb - 82, 92, 92); ctx.restore();
       glow(q.x, yb - 34, 52, '90,160,255', 0.22 * q.fade);
-      img(k, q.x, yb, flip, q.fade * (0.9 + Math.sin(b.t * 5) * 0.08));
+      // the body acts too: drawn back before the cut, flung forward with afterimages, thinned to smoke when she vanishes
+      let sx = 1 + Math.sin(b.t * 2.2) * 0.02, sy = 1 - Math.sin(b.t * 2.2) * 0.02, dx = 0, dy = 0, rot = 0;
+      if (q.state === 'vanish') { const v = Math.min(1, q.t / 0.35); sx = 1 - 0.55 * v; sy = 1 + 0.35 * v; }
+      else if (q.state === 'windup') { const w = Math.min(1, q.t / (tune.slashWarn * warnMult())); dx = -q.face * 5 * w + (w > 0.7 ? (Math.floor(q.t * 40) % 2) * 0.7 : 0); sx = 1 + 0.06 * w; sy = 1 - 0.07 * w; rot = -q.face * 0.08 * w; }
+      else if (q.state === 'slash') { const w = Math.max(0, 1 - q.t / 0.25); dx = q.face * 9 * w; sx = 1 + 0.16 * w; sy = 1 - 0.1 * w; rot = q.face * 0.12 * w; for (let i = 1; i <= 3; i++) body(k, q.x + dx - q.face * i * 7 * w, yb, { flip, sx, sy, rot, alpha: q.fade * 0.25 * w * (1 - i * 0.25) }); }
+      else if (b.rage > 0) { dx = Math.floor(b.t * 30) % 2 ? 1 : -1; const p = 1.04 + Math.sin(b.t * 18) * 0.03; sx = p; sy = p; }
+      else if (q.cast > 0) { dy = -3 * Math.min(1, q.cast * 3); sy = 1.05 + Math.sin(b.t * 12) * 0.02; sx = 0.97; }
+      body(k, q.x + dx, yb + dy, { flip, sx, sy, rot, alpha: q.fade * (0.9 + Math.sin(b.t * 5) * 0.08) });
       if (!b.won && q.fade > 0.3) { const hy = yb - 44, sp = k === 'q_cast' ? 15 : 10; for (const sx of [-1, 1]) { const hx = q.x + sx * sp + Math.sin(b.t * 6 + sx) * 1.5; glow(hx, hy, k === 'q_cast' ? 12 : 7, '120,200,255', 0.55 * q.fade); ctx.fillStyle = `rgba(210,240,255,${q.fade})`; ctx.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 2, 2); } }
       if (q.state === 'windup') { ctx.strokeStyle = 'rgba(255,90,90,.7)'; ctx.beginPath(); ctx.arc(q.x, q.y - 4, 34, q.face > 0 ? -1.2 : Math.PI - 1.2, q.face > 0 ? 1.2 : Math.PI + 1.2); ctx.stroke(); }
     } });
@@ -177,9 +184,11 @@ function makeBeast() {
     } else if (b.state === 'charge') {
       const dx = b.target.x - b.x, dy = b.target.y - b.y, l = Math.hypot(dx, dy) || 1, sp = tune.beastChargeSpeed * (b.rage > 0 ? 1.2 : 1) * dt;
       if (l > sp) { b.x += dx / l * sp; b.y += dy / l * sp; }
+      if (rng() < dt * 40) kickDust(b.x, b.y, 1); b.trailT = (b.trailT || 0) - dt; if (b.trailT <= 0) { b.trailT = 0.04; b.trail = [[b.x, b.y], ...(b.trail || [])].slice(0, 3); }
       if (Math.hypot(h.x - b.x, h.y - b.y) < 18) hurt(2, b.x, b.y);
       if (l <= sp + 2 || b.t > 1.2) {
-        if (b.target.bell) { b.state = 'stun'; b.stun = tune.beastStun; S.shake = 0.3; tone(60, 0.5, 'square', 0.3); const bl = bells.find(q => q.metal === b.target.bell); if (bl) bl.swing = 1.4; notice('¡Se estrella contra la campana! Está aturdida.'); }
+        b.trail = [];
+        if (b.target.bell) { b.state = 'stun'; b.stun = tune.beastStun; S.shake = 0.3; fxSpawn('blunt', b.x, b.y - 10, { px: 2 }); Z.fx.push({ type: 'ring', x: b.x, y: b.y, r: 34, t: 0 }); kickDust(b.x, b.y, 6); tone(60, 0.5, 'square', 0.3); const bl = bells.find(q => q.metal === b.target.bell); if (bl) bl.swing = 1.4; notice('¡Se estrella contra la campana! Está aturdida.'); }
         else { b.state = 'sniff'; b.t = 0; }
       }
     } else if (b.state === 'stun') { b.stun -= dt; if (b.stun <= 0) { b.state = 'sniff'; b.t = 0; } }
@@ -190,11 +199,15 @@ function makeBeast() {
     if (b.dead && b.deadT > 3) return;
     list.push({ y: b.y, f: () => {
       shadow(b.x, b.y - 1, 20);
-      const lean = b.state === 'charge' ? 3 : 0, bob = b.state === 'sniff' ? Math.round(Math.sin(b.t * 3)) : 0;
-      ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y + bob));
-      if (b.state === 'stun' || b.dead) ctx.rotate((b.dead ? 0.5 : 0.12) * (b.flip ? -1 : 1));
-      if (b.flip) ctx.scale(-1, 1);
-      const im = b.flash > 0 ? flashImg('beast') : IMG.beast; ctx.globalAlpha = b.dead ? Math.max(0, 1 - (b.deadT - 1.5) / 1.5) : 1; ctx.drawImage(im, -im.width / ART / 2 + lean, -im.height / ART, im.width / ART, im.height / ART); ctx.restore(); ctx.globalAlpha = 1;
+      // breathes and sways its head while it listens; crouches and trembles before a charge; stretches long as it runs
+      const dir = b.flip ? -1 : 1; let sx = 1 + Math.sin(b.t * 2) * 0.02, sy = 1 - Math.sin(b.t * 2) * 0.03, rot = 0, dx = 0, dy = 0;
+      if (b.state === 'sniff') { rot = (b.head || 0) * 0.04; dy = Math.round(Math.sin(b.t * 3)); }
+      else if (b.state === 'tell') { const w = Math.min(1, b.t / (tune.beastTell * warnMult() * (b.rage > 0 ? 0.6 : 1))); sx = 1 + 0.1 * w; sy = 1 - 0.12 * w; dx = -dir * 3 * w + (w > 0.6 ? (Math.floor(b.t * 40) % 2) * 0.8 : 0); }
+      else if (b.state === 'charge') { sx = 1.16; sy = 0.88; dx = dir * 3; rot = dir * 0.06; (b.trail || []).forEach(([x, y], i) => body('beast', x, y, { flip: b.flip, sx, sy, rot, alpha: 0.28 - i * 0.07 })); }
+      else if (b.state === 'stun') { rot = dir * (0.12 + Math.sin(b.t * 5) * 0.06); sy = 0.95 + Math.sin(b.t * 9) * 0.02; }
+      if (b.dead) { const k = Math.min(1, b.deadT / 0.5); rot = dir * 0.5 * k; sy = 1 - 0.1 * k; }
+      if (b.flash > 0) { sx *= 1.1; sy *= 0.9; }
+      body('beast', b.x + dx, b.y + dy, { flip: b.flip, sx, sy, rot, white: b.flash > 0, alpha: b.dead ? Math.max(0, 1 - (b.deadT - 1.5) / 1.5) : undefined });
       if (b.state === 'tell') text('!', b.x - S.cam.x, b.y - 64 - S.cam.y, 12, '#ffdf6a');
       if (b.state === 'stun') for (let i = 0; i < 3; i++) { const a = b.t * 4 + i * 2.1; ctx.fillStyle = '#ffe94a'; const sx = b.x + Math.cos(a) * 12, sy = b.y - 60 + Math.sin(a) * 4; px(sx - F, sy - 3 * F, 2, 8); px(sx - 3 * F, sy - F, 8, 2); }
       if (b.rage > 0 && b.state !== 'stun') { ctx.fillStyle = '#ff4a3a'; px(b.x - 1, b.y - 66, 5, 5); }
@@ -249,7 +262,7 @@ function makeKnight() {
       b.cool = Math.max(0, (b.cool || 0) - dt);
       if (b.cool <= 0 && (h.still > tune.knightStill || Math.abs(h.x - 213) < 14) && b.state === 'mirror') { b.state = 'wind'; b.t = 0; tone(200, 0.2, 'square', 0.2); }
     } else if (b.state === 'wind') { if (b.t > 0.7 * warnMult()) { b.state = 'lunge'; b.t = 0; const dx = h.x - b.x, dy = h.y - b.y, l = Math.hypot(dx, dy) || 1; b.v = [dx / l * 220, dy / l * 220]; } }
-    else if (b.state === 'lunge') { b.x += b.v[0] * dt; b.y += b.v[1] * dt; if (Math.hypot(h.x - b.x, h.y - b.y) < 16) hurt(1, b.x, b.y); if (b.t > 0.45) { b.state = 'mirror'; h.still = 0; b.cool = 1.5; } }
+    else if (b.state === 'lunge') { b.x += b.v[0] * dt; b.y += b.v[1] * dt; b.trailT = (b.trailT || 0) - dt; if (b.trailT <= 0) { b.trailT = 0.035; b.trail = [[b.x, b.y], ...(b.trail || [])].slice(0, 4); } if (rng() < dt * 30) kickDust(b.x, b.y, 1); if (Math.hypot(h.x - b.x, h.y - b.y) < 16) hurt(1, b.x, b.y); if (b.t > 0.45) { b.state = 'mirror'; h.still = 0; b.cool = 1.5; b.trail = []; S.shake = Math.max(S.shake, 0.06); } }
     else if (b.state === 'fall') { if (b.t > 1.6) { if (b.falls >= tune.knightFalls) knightDown(b); else { b.state = 'mirror'; b.x = W - h.x; b.y = h.y; } } }
     b.x = clamp(b.x, 26, W - 26); b.y = clamp(b.y, 74, H - 16);
   };
@@ -269,8 +282,13 @@ function makeKnight() {
     list.push({ y: b.y, f: () => {
       if (b.state === 'fall') { const k = Math.min(1, b.t / 0.4); ctx.save(); ctx.beginPath(); ctx.rect(b.x - 30, b.y - 80, 60, 80); ctx.clip(); img('knight', b.x, b.y + k * 50, b.flip, 1 - k * 0.3); ctx.restore(); return; }
       shadow(b.x, b.y - 1, 9);
-      const cracked = b.falls; ctx.globalAlpha = b.dead ? Math.max(0, 1 - b.deadT / 2) : 0.92;
-      img('knight', b.x, b.y, b.flip); ctx.globalAlpha = 1;
+      const cracked = b.falls, a = b.dead ? Math.max(0, 1 - b.deadT / 2) : 0.92, h = S.hero, toward = h.x < b.x ? -1 : 1;
+      // copies you while it breathes; draws back and shivers before the lunge; flies at you with afterimages
+      let sx = 1 + Math.sin(b.t * 2.4) * 0.015, sy = 1 - Math.sin(b.t * 2.4) * 0.02, dx = 0, rot = 0;
+      if (b.state === 'wind') { const w = Math.min(1, b.t / (0.7 * warnMult())); dx = -toward * 4 * w + (w > 0.6 ? (Math.floor(b.t * 40) % 2) * 0.7 : 0); sx = 1 + 0.08 * w; sy = 1 - 0.1 * w; rot = -toward * 0.08 * w; }
+      else if (b.state === 'lunge') { const dir = b.v[0] < 0 ? -1 : 1; sx = 1.14; sy = 0.9; rot = dir * 0.1; (b.trail || []).forEach(([x, y], i) => body('knight', x, y, { flip: b.flip, sx, sy, rot, alpha: 0.3 - i * 0.07 })); }
+      if (b.dead) { const k = Math.min(1, b.deadT / 0.6); sy = 1 - 0.2 * k; sx = 1 + 0.1 * k; }
+      body('knight', b.x + dx, b.y, { flip: b.flip, sx, sy, rot, alpha: a });
       if (cracked) { ctx.strokeStyle = 'rgba(30,20,40,.8)'; for (let i = 0; i < cracked * 2; i++) { const yy = b.y - 50 + i * 9; ctx.beginPath(); ctx.moveTo(b.x - 6 + (i % 2) * 6, yy); ctx.lineTo(b.x + 2 - (i % 2) * 4, yy + 6); ctx.stroke(); } }
       if (b.state === 'wind') text('!', b.x - S.cam.x, b.y - 68 - S.cam.y, 12, '#ffdf6a');
     } });

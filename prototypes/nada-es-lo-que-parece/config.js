@@ -44,6 +44,19 @@ window.CONFIG = {
   beastSlamWarn: { value: 0.85, min: 0.2, max: 2, step: 0.05 },
   slimeHop: { value: 1.2, min: 0.3, max: 3, step: 0.1 },
   skeletonWarn: { value: 0.6, min: 0.2, max: 2, step: 0.05 },
+  // how creatures fight back (each one has a gesture first, and an opening you can learn)
+  mashGap: { value: 0.6, min: 0.2, max: 1.5, step: 0.05 },        // swings closer than this, same side, count as "the same blow again"
+  mashRead: { value: 2, min: 2, max: 8, step: 1 },                 // after this many, the creature has read you
+  skeletonTurn: { value: 0.45, min: 0.1, max: 1.5, step: 0.05 },   // how slowly its shield turns to follow you
+  skeletonOpen: { value: 0.8, min: 0.2, max: 2, step: 0.05 },      // panting after its cut: unguarded
+  skeletonBashWarn: { value: 0.4, min: 0.15, max: 1.5, step: 0.05 },
+  wolfStalk: { value: 1.4, min: 0.4, max: 4, step: 0.1 },          // circling before it roars
+  wolfSkid: { value: 1.4, min: 0.2, max: 2, step: 0.05 },          // sliding to a stop after a charge: open
+  batDiveWarn: { value: 0.45, min: 0.15, max: 1.5, step: 0.05 },
+  batDaze: { value: 0.7, min: 0.2, max: 2, step: 0.05 },           // low and dizzy after a dive: the only time you reach it
+  stumpHunker: { value: 1.1, min: 0.3, max: 3, step: 0.1 },        // bark shut: blows bounce
+  stumpSpinWarn: { value: 0.5, min: 0.15, max: 1.5, step: 0.05 },
+  beastStuck: { value: 0.8, min: 0.2, max: 2, step: 0.05 },        // the pale beast after a landing: open
   // the Queen
   channelTime: { value: 0.8, min: 0.2, max: 3, step: 0.1 },
   queenGap: { value: 2.2, min: 0.6, max: 5, step: 0.1 },
