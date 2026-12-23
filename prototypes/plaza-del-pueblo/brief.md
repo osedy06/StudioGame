@@ -33,10 +33,17 @@ Ninguno: es una muestra de aspecto.
 - Sin meta ni fallo: una muestra de aspecto para elegir el estilo del RPG.
 
 ## Features
-- [ ] Plaza con taberna, casas, pozo, puestos, faroles y árboles
-- [ ] Personaje que camina en 4 direcciones y choca con los edificios
-- [ ] 3 vecinos con diálogo
-- [ ] Luz de atardecer con faroles y ventanas encendidas
+- [x] Plaza con taberna, casas, pozo, puestos, faroles y árboles
+- [x] Personaje que camina en 4 direcciones y choca con los edificios
+- [x] 3 vecinos con diálogo; cuaderno que guarda lo oído y leído, palabra por palabra
+- [x] Luz de atardecer con faroles y ventanas encendidas
+- [x] La Reina Sin Vida: sin barra de vida; se vence apagando 4 llamas en el orden que dan las pistas (Sol, Rosa, Luna, Corona); un error las enciende todas y la enfurece
+- [x] Combate de acción desde arriba: tajo, esquiva, ataques con aviso, reintento inmediato en la fogata
+- [x] Espada que se desgasta, vetas de hierro y cristal, esencia de alma, forja de Bruno (reparar, espada templada, apagallamas)
+- [x] Experiencia y crecimiento ocultos (brazos, piernas, aguante, ojos), sin cifras a la vista
+- [x] Un lobo que se hace el fuerte (tiembla, sombra pequeña) y un conejo que es una bestia (hierba muerta, brillo rojo)
+
+After play decisions (Edu, 2026-12-23): un jugador; difícil pero justo; cada jefe con mecánica distinta; acertijos como lo principal; explorar y aprender; nada señala las misiones; libertad total para ir al jefe; experiencia y estados ocultos; el aspecto no siempre es lo que parece; vista desde arriba como los clásicos de exploración.
 
 ## Avoid
 - arte, nombres, personajes, mapa o UI de Drakantos

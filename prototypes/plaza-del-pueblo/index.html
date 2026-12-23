@@ -29,7 +29,7 @@ const W = 426, H = 240;
 const PIXEL = true;
 const FONT = 'monospace';
 const TITLE = 'Plaza de Robleda';
-const CONTROLS = ['Flechas o WASD: caminar', 'E o Espacio: hablar', 'Clic o toque: ir a un sitio', 'P: pausa  ·  M: silencio'];
+const CONTROLS = ['Flechas o WASD: caminar  ·  Clic: ir a un sitio', 'E: hablar, mirar, coger  ·  Espacio: atacar', 'Shift: esquivar  ·  Q: cuaderno  ·  C: crecer', 'P: pausa  ·  M: silencio'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
 const CHEAP = params.get('render') === 'cheap';
 let seed;
@@ -411,20 +411,43 @@ const PEOPLE_PAL = {
   bruno: { skin: '#c88a60', hair: '#2a1a12', body: '#5a4a3a', apron: '#3a2c20', belt: '#2a1a12', legs: '#3a3036', boots: '#2a1a12', beard: '#2a1a12', hammer: true },
   tobias: { skin: '#e8c8a8', hair: '#d8d8d8', body: '#4a6a4a', belt: '#8a6a44', legs: '#4a4a4a', boots: '#3a2c20', beard: '#ececec', cane: true, hat: '#6a5a3a' },
 };
+// Each talk plays the next conversation (the last one repeats). A conversation with a clue
+// writes it in the notebook: the notebook keeps what was said, never the answer.
 const NPCS = [
-  { id: 'marta', name: 'Marta, la tabernera', home: [296, 158], lines: [
-    '¡Bienvenido a Robleda! Pasa a El Jarro Torcido cuando quieras.',
-    'Aquí la gente cuenta historias toda la noche. Algunas hasta son verdad.',
-    'Si buscas trabajo, el viejo Tobías siempre tiene algo que contar.'] },
-  { id: 'bruno', name: 'Bruno, el herrero', home: [566, 160], lines: [
-    'Hmpf. Si vas a salir del pueblo, no lo hagas con las manos vacías.',
-    'Mi forja no descansa desde que llegaron rumores del bosque.',
-    'Vuelve cuando tengas monedas. O una buena historia.'] },
-  { id: 'tobias', name: 'Tobías, el anciano', home: [396, 316], lines: [
-    'Este pozo lleva aquí más años que yo. Y yo llevo muchos.',
-    'Dicen que el camino del sur lleva a sitios que no salen en los mapas.',
-    'Algún día alguien de aquí será recordado. ¿Por qué no tú?'] },
+  { id: 'marta', name: 'Marta, la tabernera', home: [296, 158], talks: [
+    { pages: ['¡Bienvenido a Robleda! Pasa a El Jarro Torcido cuando quieras.',
+      'Desde que la Reina Sin Vida despertó en la cripta del sur, nadie duerme tranquilo.',
+      'Mi abuela cantaba una canción de la Reina: «Antes que nadie, quien le daba la luz del día le dio la espalda».'],
+      clue: 'marta' },
+    { pages: ['Los valientes bajan a la cripta a golpes y vuelven en camilla. A esa reina no se la vence con fuerza.'] },
+    { pages: ['La canción decía: «Antes que nadie, quien le daba la luz del día le dio la espalda». No sé más.'] }] },
+  { id: 'bruno', name: 'Bruno, el herrero', home: [566, 160], talks: [
+    { pages: ['Hmpf. ¿Vas a la cripta? Mi bisabuelo forjó de nuevo la corona de la Reina.',
+      'Dicen que la corona fue lo último que le quedó... y lo último que la traicionó.'],
+      clue: 'bruno' },
+    { pages: ['Mis espadas cortan hierro, pero no lo que no tiene vida. Aun así, las almas que la sirven sí se cortan.',
+      'Tu espada se gasta con cada golpe. Tráeme hierro de las vetas brillantes del pueblo y te la arreglo. Con cristal y esencia de alma hago cosas mejores.'], forge: true },
+    { pages: ['¿Qué te forjo hoy?'], forge: true }] },
+  { id: 'tobias', name: 'Tobías, el anciano', home: [396, 316], talks: [
+    { pages: ['Este pozo lleva aquí más años que yo. Lee lo que tiene grabado, muchacho.',
+      'Yo conocí las viejas historias. La Luna nunca hacía nada sola: esperaba a que la Rosa diera el primer paso, y entonces la seguía.'],
+      clue: 'tobias' },
+    { pages: ['No se trata de pegar más fuerte. Se trata de entender qué le pasó.'] },
+    { pages: ['La Luna esperaba a que la Rosa diera el primer paso, y entonces la seguía.'] }] },
 ];
+const THINGS = [ // things in the town you can read with E
+  { id: 'pozo', name: 'Inscripción del pozo', x: 360, y: 312, pages: [
+    '«Cuatro llamas ardían en la corte de la Reina: el Sol, la Luna, la Rosa y la Corona.»',
+    '«Todas la traicionaron, una tras otra. Apágalas en el orden de sus traiciones y la Reina descansará.»'], clue: 'pozo' },
+  { id: 'cartel', name: 'Poste del camino', x: 300, y: 478, pages: ['Sur: Cripta de la Reina. Que la luz te acompañe.'] },
+];
+const CLUES = {
+  pozo: { who: 'Pozo', text: 'Cuatro llamas: Sol, Luna, Rosa y Corona. Apagarlas en el orden de sus traiciones.' },
+  marta: { who: 'Marta', text: '«Antes que nadie, quien le daba la luz del día le dio la espalda.»' },
+  bruno: { who: 'Bruno', text: 'La corona fue lo último que le quedó, y lo último que la traicionó.' },
+  tobias: { who: 'Tobías', text: 'La Luna esperaba a que la Rosa diera el primer paso, y entonces la seguía.' },
+};
+const ANSWER = ['sol', 'rosa', 'luna', 'corona']; // what the clues add up to
 
 // ---- Light: dusk with warm pools -----------------------------------------------------------
 const lightCanvas = document.createElement('canvas'); lightCanvas.width = W; lightCanvas.height = H;
@@ -473,7 +496,10 @@ function setupWorld() {
   addBarrels(196, 154, 2); addBarrels(400, 154, 1); addBarrels(608, 150, 2);
   addBench(260, 250); addBench(460, 250);
   addTree(16, 178, 1.1); addTree(704, 184, 1.1); addTree(14, 330, 1); addTree(706, 340, 1);
-  addTree(60, 488, 1.2); addTree(150, 500, 1); addTree(250, 492, 1.15); addTree(470, 494, 1.1); addTree(570, 500, 1); addTree(668, 490, 1.2);
+  addTree(34, 500, 1.1); addTree(690, 500, 1.1);
+  solid(296, 474, 8, 5);
+  props.push({ y: 478, draw() { ctx.fillStyle = PAL.ink; ctx.fillRect(298, 458, 4, 21); ctx.fillStyle = PAL.wood2; ctx.fillRect(299, 459, 2, 19); ctx.fillStyle = PAL.ink; ctx.fillRect(290, 456, 26, 10); ctx.fillStyle = PAL.wood; ctx.fillRect(291, 457, 24, 8); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(294, 460, 14, 1); ctx.fillRect(294, 462, 10, 1); ctx.fillStyle = PAL.wood; ctx.fillRect(315, 458, 3, 6); ctx.fillStyle = PAL.ink; ctx.fillRect(318, 460, 1, 2); } });
+  addNodeProps();
   addFence(24, 318, 462); addFence(402, MW - 24, 462);
   addFlowers(100, 150, 10); addFlowers(436, 150, 8); addFlowers(40, 440, 10); addFlowers(640, 440, 10);
   // map edges
@@ -495,7 +521,8 @@ function reset() {
     player: { x: 304, y: 200, dir: 0, walkT: 0, moving: false, target: null },
     npcs: NPCS.map(n => ({ ...n, x: n.home[0], y: n.home[1], dir: 0, walkT: 0, moving: false, goal: null, wait: 1 + rng() * 2, talked: 0 })),
     cat: { x: 300, y: 360, dir: 2, walkT: 0, goal: [420, 380], wait: 0 },
-    talk: null, near: null, met: new Set() };
+    talk: null, near: null, nearThing: null, met: new Set(), clues: new Set(), notes: loadNotes(), bookScroll: 0, xp: 0, level: 1, points: 0, stats: { fuerza: 0, agilidad: 0, resistencia: 0, percepcion: 0 }, sheet: false, book: false, notice: null, forge: false, inv: { hierro: 0, cristal: 0, esencia: 0 }, gear: { sword: 'vieja', dur: tune.swordDur, snuffer: false }, nodes: NODES.map(n => ({ ...n, back: 0 })), creatures: makeCreatures(), hp: 0, pinv: 0, pdodge: 0, pdodgeCd: 0, pswing: 0, pshake: 0, visitedCrypt: false, won: false };
+  state.hp = maxHearts();
 }
 function moveToward(e, tx, ty, speed, dt, ignore) {
   const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
@@ -508,9 +535,36 @@ function moveToward(e, tx, ty, speed, dt, ignore) {
   return !moved;
 }
 function openTalk(n) {
-  n.dir = facing(n, state.player); state.talk = { npc: n, line: n.talked % n.lines.length, shown: 0 };
-  n.talked++; state.met.add(n.id); state.player.target = null; blip(520);
+  n.dir = facing(n, state.player);
+  const conv = n.talks[Math.min(n.talked, n.talks.length - 1)];
+  say(n.name, n.id, conv.pages, conv.clue);
+  if (conv.forge) state.talk.then = () => { state.forge = true; blip(330); };
+  n.talked++; state.met.add(n.id); state.player.target = null;
   events.push({ type: 'talk', who: n.id });
+}
+function say(name, portrait, pages, clue) {
+  state.talk = { name, who: name.split(',')[0], portrait, pages, page: 0, shown: 0, clue };
+  blip(520);
+}
+function learn(id) { if (id) state.clues.add(id); } // tracked for the record only: nothing on screen says a line mattered
+/** The notebook keeps every line you heard or read, word for word, and never says which matters. */
+function note(who, line) {
+  if (state.notes.some(n => n.who === who && n.text === line)) return;
+  state.notes.push({ who, text: line }); saveNotes(); gainXp(tune.xpNew);
+}
+function saveNotes() { try { localStorage.setItem('robleda-cuaderno', JSON.stringify(state.notes)); } catch (e) { /* private mode */ } }
+function loadNotes() { try { return JSON.parse(localStorage.getItem('robleda-cuaderno')) || []; } catch (e) { return []; } }
+/** Shared by the town and the crypt: types the page, E moves on, the last page closes. */
+function updateTalk(dt) {
+  const tk = state.talk, full = tk.pages[tk.page];
+  const before = Math.floor(tk.shown); tk.shown = Math.min(full.length, tk.shown + tune.typeSpeed * dt);
+  if (Math.floor(tk.shown) > before && Math.floor(tk.shown) % 3 === 0) blip(380 + ((tk.portrait || 'x').length * 40));
+  if (pressed('KeyE') || pressed('Space') || pressed('Enter') || taps.length) {
+    taps = [];
+    if (tk.shown < full.length) tk.shown = full.length;
+    else if ((note(tk.who || tk.name, full), tk.page < tk.pages.length - 1)) { tk.page++; tk.shown = 0; }
+    else { state.talk = null; learn(tk.clue); if (tk.then) tk.then(); }
+  }
 }
 function facing(a, b) { const dx = b.x - a.x, dy = b.y - a.y; return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0); }
 function camera() {
@@ -521,16 +575,15 @@ function updatePlay(dt) {
   state.t += dt;
   const p = state.player;
   // dialogue
-  if (state.talk) {
-    const tk = state.talk, full = tk.npc.lines[tk.line];
-    const before = Math.floor(tk.shown); tk.shown = Math.min(full.length, tk.shown + tune.typeSpeed * dt);
-    if (Math.floor(tk.shown) > before && Math.floor(tk.shown) % 3 === 0) blip(380 + (tk.npc.id.length * 40));
-    if (pressed('KeyE') || pressed('Space') || pressed('Enter') || taps.length) {
-      taps = [];
-      if (tk.shown < full.length) tk.shown = full.length; else state.talk = null;
-    }
-    return;
-  }
+  if (state.notice) { state.notice.t += dt; if (state.notice.t > 2.5) state.notice = null; }
+  for (const nd of state.nodes) nd.back = Math.max(0, nd.back - dt);
+  if (state.talk) { updateTalk(dt); return; }
+  if (state.forge) { updateForge(); return; }
+  if (state.sheet) { updateSheet(); return; }
+  if (pressed('KeyC')) { state.sheet = true; blip(440); return; }
+  if (pressed('KeyQ') || pressed('Tab')) { state.book = !state.book; blip(440); }
+  if (state.book) { if (pressed('ArrowDown')) state.bookScroll += 4; if (pressed('ArrowUp')) state.bookScroll -= 4; if (pressed('Escape') || pressed('KeyE') || taps.length) { state.book = false; taps = []; } return; }
+  if (p.y > MH - 26 && p.x > 318 && p.x < 402) { enterCrypt(); return; }
   // input: keys, or a tap to walk there
   let ix = 0, iy = 0;
   if (held('ArrowLeft') || held('KeyA')) ix -= 1;
@@ -565,7 +618,18 @@ function updatePlay(dt) {
   state.near = null;
   let best = tune.talkRange;
   for (const n of state.npcs) { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < best) { best = d; state.near = n; } }
-  if (state.near && (pressed('KeyE') || pressed('Space') || pressed('Enter'))) { p.dir = facing(p, state.near); openTalk(state.near); }
+  state.nearThing = null;
+  if (!state.near) for (const th of THINGS) if (Math.hypot(th.x - p.x, th.y - p.y) < tune.talkRange + 6) state.nearThing = th;
+  state.nearNode = -1;
+  if (!state.near && !state.nearThing) state.nodes.forEach((nd, i) => { if (nd.back <= 0 && Math.hypot(nd.x - p.x, nd.y - p.y) < tune.talkRange) state.nearNode = i; });
+  if (state.nearNode >= 0 && pressed('KeyE')) gather(state.nearNode);
+  state.pinv = Math.max(0, state.pinv - dt); state.pswing = Math.max(0, state.pswing - dt); state.pshake = Math.max(0, state.pshake - dt); state.pdodgeCd -= dt;
+  if (pressed('Space') && !state.near && !state.nearThing) plazaSwing();
+  if ((pressed('ShiftLeft') || pressed('ShiftRight') || pressed('KeyK')) && state.pdodgeCd <= 0) { state.pdodge = tune.dodgeTime; state.pdodgeCd = dodgeCd(); state.pdodgeDir = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.dir]; tone(300, 0.08, 'triangle', 0.15); }
+  if (state.pdodge > 0) { state.pdodge -= dt; const sp = tune.walkSpeed * tune.dodgeSpeed * dt, [dx, dy] = state.pdodgeDir; if (!blocked(p.x + dx * sp, p.y)) p.x += dx * sp; if (!blocked(p.x, p.y + dy * sp)) p.y += dy * sp; }
+  updateCreatures(dt);
+  if (state.near && (pressed('KeyE') || pressed('Enter'))) { p.dir = facing(p, state.near); openTalk(state.near); }
+  else if (state.nearThing && (pressed('KeyE') || pressed('Enter'))) { const th = state.nearThing; say(th.name, null, th.pages, th.clue); }
   // neighbours stroll near home
   for (const n of state.npcs) {
     n.moving = false;
@@ -589,7 +653,7 @@ function updatePlay(dt) {
 }
 function drawWorld() {
   const [cx, cy] = camera();
-  ctx.save(); ctx.translate(-cx, -cy);
+  ctx.save(); ctx.translate(-cx + (state.pshake > 0 ? Math.round((rng() - 0.5) * 4) : 0), -cy);
   ctx.drawImage(mapCanvas, 0, 0);
   // smoke from chimneys
   for (const [sx, sy] of [[125, 36], [253, 16], [445, 40], [671, 46]]) {
@@ -603,7 +667,12 @@ function drawWorld() {
   const step = e => Math.floor(e.walkT * 8) % 2;
   for (const n of state.npcs) draws.push({ y: n.y, f: () => drawPerson(n.x, n.y, n.dir, n.moving ? step(n) : 0, PEOPLE_PAL[n.id]) });
   const p = state.player;
-  draws.push({ y: p.y, f: () => drawPerson(p.x, p.y, p.dir, p.moving ? step(p) : 0, PEOPLE_PAL.player) });
+  draws.push({ y: p.y, f: () => {
+    if (state.pinv > 0 && Math.floor(state.t * 16) % 2) return;
+    ctx.globalAlpha = state.pdodge > 0 ? 0.55 : 1; drawPerson(p.x, p.y, p.dir, p.moving ? step(p) : 0, PEOPLE_PAL.player); ctx.globalAlpha = 1;
+    if (state.pswing > 0) { const [fx, fy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.dir]; ctx.fillStyle = '#f4efe2'; for (let i = -3; i <= 3; i++) ctx.fillRect(Math.round(p.x + fx * 12 + fy * i * 2), Math.round(p.y - 8 + fy * 10 + fx * i * 2), 2, 2); }
+  } });
+  for (const cr of state.creatures) if (!cr.gone) draws.push({ y: cr.y, f: () => (cr.kind === 'lobo' ? drawWolf(cr) : drawBunny(cr)) });
   draws.push({ y: state.cat.y, f: () => drawCat(state.cat.x, state.cat.y, state.cat.goal[0] < state.cat.x ? 1 : 2, state.cat.wait > 0 ? 0 : step(state.cat)) });
   draws.sort((a, b) => a.y - b.y).forEach(d => d.f());
   // embers from the forge
@@ -612,7 +681,14 @@ function drawWorld() {
   drawLight(cx, cy, state.t);
   // labels after light so they read
   ctx.save(); ctx.translate(-cx, -cy);
-  for (const n of state.npcs) if (!state.met.has(n.id)) { const bob = Math.round(Math.sin(state.t * 4) * 1.5); ctx.fillStyle = PAL.ink; ctx.fillRect(n.x - 2, n.y - 36 + bob, 5, 7); ctx.fillStyle = '#ffd23b'; ctx.fillRect(n.x - 1, n.y - 35 + bob, 3, 3); ctx.fillRect(n.x - 1, n.y - 31 + bob, 3, 1); }
+  if (state.nearNode >= 0 && !state.talk) {
+    const nd = state.nodes[state.nearNode]; ctx.fillStyle = 'rgba(18,10,20,.85)'; ctx.fillRect(nd.x - 30, nd.y - 28, 60, 11);
+    text(nd.kind === 'hierro' ? 'E: picar hierro' : 'E: coger cristal', nd.x, nd.y - 22, 7, '#ffe9a8');
+  }
+  if (state.nearThing && !state.talk) {
+    const th = state.nearThing; ctx.fillStyle = 'rgba(18,10,20,.85)'; ctx.fillRect(th.x - 22, th.y - 52, 44, 11);
+    text('E: leer', th.x, th.y - 46, 8, '#ffe9a8');
+  }
   if (state.near && !state.talk) {
     const n = state.near; ctx.fillStyle = 'rgba(18,10,20,.85)'; ctx.fillRect(n.x - 24, n.y - 46, 48, 11);
     text('E: hablar', n.x, n.y - 40, 8, '#ffe9a8');
@@ -620,12 +696,24 @@ function drawWorld() {
   ctx.restore();
 }
 function drawHud() {
-  ctx.fillStyle = 'rgba(18,10,20,.8)'; ctx.fillRect(4, 4, 128, 22);
-  ctx.fillStyle = '#c9a043'; ctx.fillRect(4, 4, 128, 1); ctx.fillRect(4, 25, 128, 1);
-  text('Plaza de Robleda', 68, 11, 8, '#ffe9a8'); text('Atardecer', 68, 20, 7, '#b9a7d6');
-  text(`Vecinos: ${state.met.size}/${NPCS.length}`, W - 6, 10, 7, '#e8dcc0', 'right');
+  if (scene !== 'crypt' && scene !== 'fallen' && scene !== 'results') {
+    ctx.fillStyle = 'rgba(18,10,20,.8)'; ctx.fillRect(4, 4, 128, 22);
+    ctx.fillStyle = '#c9a043'; ctx.fillRect(4, 4, 128, 1); ctx.fillRect(4, 25, 128, 1);
+    text('Plaza de Robleda', 68, 11, 8, '#ffe9a8'); text('Atardecer', 68, 20, 7, '#b9a7d6');
+  }
+  drawBookIcon(W - 62, 4); text('Q: cuaderno', W - 48, 11, 7, '#e8dcc0', 'left');
+  drawGearHud();
+  if (scene !== 'title' && scene !== 'figures') {
+    const lx = 8, ly = scene === 'crypt' || scene === 'fallen' ? 22 : 44;
+    if (state.points) { const a = 0.6 + Math.sin(state.t * 4) * 0.4; ctx.globalAlpha = a; text('Sientes que puedes crecer (C)', lx, ly, 7, '#9ff0b4', 'left'); ctx.globalAlpha = 1; }
+  }
+  if (scene === 'play' || scene === 'pause') for (let i = 0; i < maxHearts(); i++) drawHeart(8 + i * 11, 30, i < state.hp);
+  if (state.forge) drawForge();
+  if (state.sheet) drawSheet();
+  if (state.notice) { ctx.globalAlpha = Math.min(1, (2.5 - state.notice.t) * 2); stext(state.notice.s, W / 2, 34, 8, '#ffe27a'); ctx.globalAlpha = 1; }
+  if (state.book) drawBook();
   if (state.talk) {
-    const tk = state.talk, full = tk.npc.lines[tk.line], shown = full.slice(0, Math.floor(tk.shown));
+    const tk = state.talk, full = tk.pages[tk.page], shown = full.slice(0, Math.floor(tk.shown));
     const x = 20, y = H - 66, w = W - 40, h = 58;
     ctx.fillStyle = PAL.ink; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
     ctx.fillStyle = '#c9a043'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
@@ -633,9 +721,13 @@ function drawHud() {
     // portrait
     ctx.fillStyle = '#2c2038'; ctx.fillRect(x + 6, y + 6, 46, 46);
     ctx.save(); ctx.beginPath(); ctx.rect(x + 6, y + 6, 46, 46); ctx.clip();
-    ctx.translate(x + 29, y + 70); ctx.scale(2, 2); drawPerson(0, 0, 0, 0, PEOPLE_PAL[tk.npc.id]); ctx.restore();
-    ctx.fillStyle = '#c9a043'; ctx.fillRect(x + 60, y + 6, 150, 11);
-    text(tk.npc.name, x + 64, y + 12, 8, '#1e1428', 'left');
+    if (tk.portrait === 'reina') { ctx.translate(x + 29, y + 84); ctx.scale(2, 2); drawQueen(0, 0, state.t, 1, 0); }
+    else if (tk.portrait) { ctx.translate(x + 29, y + 70); ctx.scale(2, 2); drawPerson(0, 0, 0, 0, PEOPLE_PAL[tk.portrait]); }
+    else drawScroll(x + 29, y + 29);
+    ctx.restore();
+    ctx.fillStyle = '#c9a043'; ctx.fillRect(x + 60, y + 6, 160, 11);
+    text(tk.name, x + 64, y + 12, 8, '#1e1428', 'left');
+    if (tk.pages.length > 1) text(`${tk.page + 1}/${tk.pages.length}`, x + w - 8, y + 12, 7, '#8f7fb8', 'right');
     ctx.font = `bold 8px ${FONT}`;
     const words = shown.split(' '), lines = []; let line = '';
     for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (ctx.measureText(tl).width > w - 76 && line) { lines.push(line); line = wd; } else line = tl; }
@@ -644,9 +736,608 @@ function drawHud() {
     if (tk.shown >= full.length && Math.floor(state.t * 2) % 2) { text('E', x + w - 18, y + h - 8, 8, '#ffd23b', 'right'); ctx.fillStyle = '#ffd23b'; for (let i = 0; i < 4; i++) ctx.fillRect(x + w - 14 + i, y + h - 11 + i, 1, 7 - i * 2); }
   } else if (state.t < 6) {
     ctx.globalAlpha = Math.min(1, (6 - state.t) / 1.5);
-    stext('Flechas o WASD para caminar · E para hablar', W / 2, H - 12, 8, '#ffe9a8');
+    stext(scene === 'crypt' ? 'Espacio: atacar · Shift: esquivar · E: interactuar' : 'WASD: caminar · E: hablar o mirar · Espacio: atacar · Q: cuaderno', W / 2, H - 34, 8, '#ffe9a8');
     ctx.globalAlpha = 1;
   }
+}
+
+
+// ---- Materials, wear and the forge ----------------------------------------------------------
+// Gear wears with use and with hits; materials come from exploring; Bruno forges. Nothing forged
+// makes you stronger in a way that solves the Queen: it gives options (a longer swing, a faster
+// snuffer). Wear never locks you out: veins grow back, and the riddle needs no sword at all.
+const NODES = [
+  { kind: 'hierro', x: 46, y: 420 }, { kind: 'hierro', x: 676, y: 420 }, { kind: 'hierro', x: 210, y: 300 }, { kind: 'hierro', x: 640, y: 232 },
+  { kind: 'cristal', x: 36, y: 262 }, { kind: 'cristal', x: 686, y: 270 },
+];
+const MAT_NAME = { hierro: 'hierro', cristal: 'cristal', esencia: 'esencia de alma' };
+const RECIPES = [
+  { id: 'reparar', name: 'Reparar espada', cost: { hierro: 1 }, can: s => s.gear.dur < swordMax(s), make: s => { s.gear.dur = swordMax(s); }, done: s => false, what: 'Vuelve a dejarla como nueva.' },
+  { id: 'templada', name: 'Espada templada', cost: { hierro: 2, cristal: 1 }, can: s => s.gear.sword !== 'templada', make: s => { s.gear.sword = 'templada'; s.gear.dur = tune.temperedDur; }, done: s => s.gear.sword === 'templada', what: 'Dura más y su tajo llega más lejos.' },
+  { id: 'apagallamas', name: 'Apagallamas de hierro', cost: { hierro: 1, esencia: 2 }, can: s => !s.gear.snuffer, make: s => { s.gear.snuffer = true; }, done: s => s.gear.snuffer, what: 'Apaga una llama en la mitad de tiempo.' },
+];
+function swordMax(s) { return s.gear.sword === 'templada' ? tune.temperedDur : tune.swordDur; }
+function wearSword(n) {
+  const g = state.gear; if (g.dur <= 0) return;
+  g.dur = Math.max(0, g.dur - n);
+  if (g.dur === 0) { state.notice = { s: '¡Tu espada se ha roto! Bruno la puede reparar con hierro.', t: 0 }; tone(180, 0.3, 'square', 0.2); }
+}
+function addNodeProps() {
+  for (let i = 0; i < NODES.length; i++) {
+    const nd = NODES[i];
+    solid(nd.x - 6, nd.y - 4, 13, 5);
+    props.push({ y: nd.y, draw() {
+      const live = state.nodes[i].back <= 0, x = nd.x, y = nd.y;
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x - 8, y - 1, 17, 3);
+      if (nd.kind === 'hierro') {
+        ctx.fillStyle = PAL.ink; ctx.fillRect(x - 8, y - 10, 17, 10); ctx.fillStyle = '#6a6470'; ctx.fillRect(x - 7, y - 9, 15, 8); ctx.fillStyle = '#857f8a'; ctx.fillRect(x - 6, y - 9, 8, 2);
+        if (live) { ctx.fillStyle = '#c8d4e8'; ctx.fillRect(x - 3, y - 6, 2, 2); ctx.fillRect(x + 3, y - 4, 2, 2); ctx.fillStyle = '#ffffff'; if (Math.floor(state.t * 3 + i) % 4 === 0) ctx.fillRect(x + 1, y - 9, 1, 3); }
+      } else {
+        ctx.fillStyle = PAL.ink; ctx.fillRect(x - 5, y - 4, 11, 4);
+        if (live) { ctx.fillStyle = PAL.ink; ctx.fillRect(x - 4, y - 14, 4, 11); ctx.fillRect(x + 1, y - 11, 4, 8); ctx.fillStyle = '#7cf2ff'; ctx.fillRect(x - 3, y - 13, 2, 9); ctx.fillRect(x + 2, y - 10, 2, 6); ctx.fillStyle = '#d8ffff'; ctx.fillRect(x - 3, y - 13, 1, 3); }
+        ctx.fillStyle = '#4a4550'; ctx.fillRect(x - 4, y - 3, 9, 2);
+      }
+    } });
+  }
+}
+function gather(i) {
+  const nd = state.nodes[i]; if (nd.back > 0) return;
+  state.inv[nd.kind]++; nd.back = tune.nodeRespawn; gainXp(tune.xpGather);
+  state.notice = { s: `+1 ${MAT_NAME[nd.kind]}`, t: 0 }; tone(988, 0.07, 'square', 0.12); setTimeout(() => tone(1319, 0.08, 'square', 0.12), 60);
+  events.push({ type: 'gather', kind: nd.kind });
+}
+function updateForge() {
+  RECIPES.forEach((r, i) => {
+    if (pressed('Digit' + (i + 1))) craft(r);
+  });
+  if (pressed('KeyE') || pressed('Escape') || pressed('Space')) state.forge = false;
+  for (const tp of taps) { const i = Math.floor((tp.y - 70) / 34); if (tp.y > 70 && i >= 0 && i < RECIPES.length) craft(RECIPES[i]); else state.forge = false; }
+  taps = [];
+}
+function craft(r) {
+  const ok = r.can(state) && Object.entries(r.cost).every(([k, v]) => state.inv[k] >= v);
+  if (!ok) { tone(120, 0.1, 'square', 0.12); return; }
+  for (const [k, v] of Object.entries(r.cost)) state.inv[k] -= v;
+  r.make(state); tone(440, 0.06, 'square', 0.2); setTimeout(() => tone(660, 0.06, 'square', 0.2), 80); setTimeout(() => tone(880, 0.12, 'triangle', 0.2), 160);
+  state.notice = { s: `Bruno forja: ${r.name}`, t: 0 }; events.push({ type: 'craft', id: r.id });
+}
+function drawMatIcon(kind, x, y) {
+  if (kind === 'hierro') { ctx.fillStyle = PAL.ink; ctx.fillRect(x, y + 1, 8, 6); ctx.fillStyle = '#8a8490'; ctx.fillRect(x + 1, y + 2, 6, 4); ctx.fillStyle = '#c8d4e8'; ctx.fillRect(x + 2, y + 2, 2, 1); }
+  else if (kind === 'cristal') { ctx.fillStyle = PAL.ink; ctx.fillRect(x + 2, y, 5, 8); ctx.fillStyle = '#7cf2ff'; ctx.fillRect(x + 3, y + 1, 3, 6); ctx.fillStyle = '#d8ffff'; ctx.fillRect(x + 3, y + 1, 1, 2); }
+  else { ctx.fillStyle = PAL.ink; ctx.fillRect(x + 1, y + 1, 7, 7); ctx.fillStyle = '#b6e0ff'; ctx.fillRect(x + 2, y + 2, 5, 5); ctx.fillStyle = '#1a1030'; ctx.fillRect(x + 3, y + 4, 1, 1); ctx.fillRect(x + 5, y + 4, 1, 1); }
+}
+function drawGearHud() {
+  if (scene === 'title' || scene === 'figures') return;
+  const y = H - 24, x = W - 112;
+  ctx.fillStyle = 'rgba(18,10,20,.78)'; ctx.fillRect(x - 4, y - 3, 114, 24);
+  // sword and its wear
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x, y + 1, 12, 3); ctx.fillStyle = state.gear.dur > 0 ? (state.gear.sword === 'templada' ? '#bfe8ff' : '#d8d8d8') : '#6a5a5a'; ctx.fillRect(x + 1, y + 2, 9, 1);
+  ctx.fillStyle = '#8a6a44'; ctx.fillRect(x + 10, y, 2, 5);
+  const f = state.gear.dur / swordMax(state);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x + 15, y + 1, 42, 4); ctx.fillStyle = f > 0.5 ? '#5fd35f' : f > 0.2 ? '#f2c14e' : '#d8333a'; ctx.fillRect(x + 16, y + 2, Math.round(40 * f), 2);
+  if (state.gear.dur <= 0) text('rota', x + 60, y + 3, 7, '#ff8a8a', 'left');
+  if (state.gear.snuffer) { ctx.fillStyle = PAL.ink; ctx.fillRect(x + 92, y - 1, 7, 7); ctx.fillStyle = '#8a8490'; ctx.fillRect(x + 93, y, 5, 3); ctx.fillRect(x + 95, y + 3, 1, 2); }
+  ['hierro', 'cristal', 'esencia'].forEach((k, i) => { drawMatIcon(k, x + i * 36, y + 9); text(`${state.inv[k]}`, x + 11 + i * 36, y + 13, 7, '#e8dcc0', 'left'); });
+}
+function drawForge() {
+  const x = 50, y = 30, w = W - 100, h = H - 60;
+  ctx.fillStyle = 'rgba(8,4,14,.6)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 3, y - 3, w + 6, h + 6); ctx.fillStyle = '#c9a043'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4); ctx.fillStyle = '#1e1428'; ctx.fillRect(x, y, w, h);
+  text('La forja de Bruno', x + w / 2, y + 12, 9, '#ffd27a');
+  // anvil
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x + 14, y + 6, 22, 10); ctx.fillStyle = '#5a5560'; ctx.fillRect(x + 15, y + 7, 20, 4); ctx.fillRect(x + 21, y + 11, 8, 4);
+  RECIPES.forEach((r, i) => {
+    const ry = y + 40 + i * 34, done = r.done(state), can = r.can(state) && Object.entries(r.cost).every(([k, v]) => state.inv[k] >= v);
+    ctx.fillStyle = done ? '#241c30' : can ? '#3a2c50' : '#2a2236'; ctx.fillRect(x + 8, ry - 12, w - 16, 30);
+    text(`[${i + 1}] ${r.name}${done ? ' (hecho)' : ''}`, x + 14, ry - 4, 8, done ? '#7d6f96' : can ? '#ffe9a8' : '#b9a7d6', 'left');
+    text(r.what, x + 14, ry + 7, 7, '#9a8cb4', 'left');
+    let cx = x + w - 20;
+    Object.entries(r.cost).reverse().forEach(([k, v]) => { const have = state.inv[k] >= v; text(`${v}`, cx, ry - 3, 8, have ? '#9ff0b4' : '#ff8a8a', 'right'); drawMatIcon(k, cx + 1, ry - 7); cx -= 26; });
+  });
+  text('1-3: forjar  ·  E: salir', x + w / 2, y + h - 9, 7, '#8f7fb8');
+}
+
+// ---- Experience and stat points ------------------------------------------------------------
+// XP comes mostly from finding and understanding things; points help you survive, never skip
+// a riddle. Zones stay open: a deep one is just very hard if you arrive unready.
+const STATS = [
+  { k: 'fuerza', name: 'Mis brazos', what: 'Siento la espada más ligera en la mano.' },
+  { k: 'agilidad', name: 'Mis piernas', what: 'Quiero moverme antes de que me alcancen.' },
+  { k: 'resistencia', name: 'Mi aguante', what: 'Quiero poder seguir en pie un poco más.' },
+  { k: 'percepcion', name: 'Mis ojos', what: 'Quiero ver venir el peligro antes.' },
+];
+function xpNeed(l) { return Math.round(tune.xpBase * Math.pow(tune.xpGrowth, l - 1)); }
+function gainXp(n, why) {
+  if (!n) return;
+  state.xp += n; // never shown: you feel it, you don't read it
+  while (state.level < tune.maxLevel && state.xp >= xpNeed(state.level)) {
+    state.xp -= xpNeed(state.level); state.level++; state.points += tune.pointsPerLevel;
+    state.notice = { s: 'Algo ha cambiado en ti... (C)', t: 0 };
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.12, 'square', 0.15), i * 80));
+  }
+}
+function maxHearts() { return tune.hearts + Math.floor(state.stats.resistencia * tune.heartsPerResist); }
+function warnMult() { return 1 + state.stats.percepcion * tune.perceptionStep; }
+function dodgeCd() { return tune.dodgeCooldown * Math.max(0.3, 1 - state.stats.agilidad * tune.agilityStep); }
+function holdTime() { return tune.channelTime * (state.gear.snuffer ? tune.snufferFactor : 1); }
+function updateSheet() {
+  const spend = st => { if (state.points > 0 && state.stats[st.k] < tune.statCap) { state.points--; state.stats[st.k]++; tone(660, 0.08, 'triangle', 0.2); } };
+  STATS.forEach((st, i) => { if (pressed('Digit' + (i + 1))) spend(st); });
+  for (const tp of taps) { const i = Math.floor((tp.y - 72) / 22); if (tp.y > 72 && i >= 0 && i < STATS.length) spend(STATS[i]); else state.sheet = false; }
+  taps = [];
+  if (pressed('KeyC') || pressed('KeyE') || pressed('Escape')) state.sheet = false;
+}
+function drawSheet() {
+  const x = 80, y = 28, w = W - 160, h = H - 56;
+  ctx.fillStyle = 'rgba(8,4,14,.6)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 3, y - 3, w + 6, h + 6); ctx.fillStyle = '#c9a043'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4); ctx.fillStyle = '#1e1428'; ctx.fillRect(x, y, w, h);
+  ctx.save(); ctx.translate(x + 22, y + 44); ctx.scale(2, 2); drawPerson(0, 0, 0, 0, PEOPLE_PAL.player); ctx.restore();
+  text('¿En qué quiero crecer?', x + 46, y + 16, 9, '#ffd27a', 'left');
+  text(state.points ? 'Lo que he vivido me ha cambiado. Puedo elegir.' : 'Aún no siento nada nuevo. Sigue explorando.', x + 46, y + 32, 7, state.points ? '#9ff0b4' : '#8f7fb8', 'left');
+  STATS.forEach((st, i) => {
+    const ry = y + 52 + i * 22;
+    ctx.fillStyle = '#2a2038'; ctx.fillRect(x + 8, ry - 8, w - 16, 19);
+    const capped = state.stats[st.k] >= tune.statCap;
+    text(`[${i + 1}] ${st.name}`, x + 14, ry - 1, 8, capped ? '#7d6f96' : '#ffe9a8', 'left');
+    text(capped ? 'Ya no puedo crecer más en esto.' : st.what, x + 14, ry + 7, 6, '#9a8cb4', 'left');
+  });
+  text('1-4: elegir  ·  C: cerrar', x + w / 2, y + h - 8, 7, '#8f7fb8');
+}
+
+// ---- Creatures that lie about their strength -----------------------------------------------
+// The wolf puffs up and roars, but its legs shake and its shadow is small: two cuts send it off.
+// The bunny looks harmless, but the grass around it is dead and its eyes flash red: wake it and
+// a pale beast hits very hard. Each lie has a detail that gives it away.
+function makeCreatures() {
+  return [
+    { kind: 'lobo', x: 190, y: 494, home: [190, 494], range: [70, 300], dir: 1, t: 0, state: 'wander', goal: null, hits: 0, wait: 1, gone: false },
+    { kind: 'conejo', x: 560, y: 494, home: [560, 494], range: [440, 680], dir: 1, t: 0, state: 'calm', near: 0, hits: 0, slam: null, gone: false },
+  ];
+}
+function plazaHurt(n) {
+  if (state.pinv > 0 || state.pdodge > 0) return;
+  state.hp -= n; state.pinv = tune.iframes; state.pshake = 0.25; wearSword(tune.wearPerHit); tone(120, 0.2, 'sawtooth', 0.25);
+  if (state.hp <= 0) { state.hp = maxHearts(); state.player.x = 360; state.player.y = 340; state.notice = { s: 'Despiertas junto al pozo, con el cuerpo dolorido.', t: 0 }; state.creatures = makeCreatures(); }
+}
+function updateCreatures(dt) {
+  const p = state.player;
+  for (const c of state.creatures) {
+    if (c.gone) continue;
+    c.t += dt; c.flash = Math.max(0, (c.flash || 0) - dt);
+    const d = Math.hypot(p.x - c.x, p.y - c.y);
+    if (c.kind === 'lobo') {
+      if (c.state === 'wander') {
+        if (!c.goal) { c.wait -= dt; if (c.wait <= 0) c.goal = [c.range[0] + rng() * (c.range[1] - c.range[0]), 478 + rng() * 26]; }
+        else { const dx = c.goal[0] - c.x, dy = c.goal[1] - c.y, l = Math.hypot(dx, dy); if (l < 2) { c.goal = null; c.wait = 1 + rng() * 2; } else { c.x += dx / l * 24 * dt; c.y += dy / l * 24 * dt; c.dir = dx < 0 ? -1 : 1; } }
+        if (d < tune.wolfSight && p.y > 455) { c.state = 'roar'; c.t = 0; tone(80, 0.6, 'sawtooth', 0.3); setTimeout(() => tone(70, 0.5, 'sawtooth', 0.25), 200); }
+      } else if (c.state === 'roar') {
+        c.dir = p.x < c.x ? -1 : 1;
+        if (c.t > tune.wolfRoar) { c.state = 'charge'; c.t = 0; const l = d || 1; c.v = [(p.x - c.x) / l, (p.y - c.y) / l]; }
+      } else if (c.state === 'charge') {
+        c.x += c.v[0] * tune.wolfCharge * dt; c.y += c.v[1] * tune.wolfCharge * dt;
+        if (d < 9) plazaHurt(1);
+        if (c.t > 0.45) { c.state = 'roar'; c.t = tune.wolfRoar * 0.3; }
+      } else if (c.state === 'flee') {
+        c.x += c.dir * 90 * dt; if (c.t > 1.5) c.gone = true;
+      }
+      c.x = Math.max(30, Math.min(MW - 30, c.x)); c.y = Math.max(470, Math.min(512, c.y));
+      if (c.state !== 'flee' && c.state !== 'wander' && d > tune.wolfSight * 2) c.state = 'wander';
+    } else { // the bunny and the pale beast
+      if (c.state === 'calm') {
+        if (d < 22) { c.near += dt; if (c.near > tune.bunnyWake) wake(c); } else c.near = Math.max(0, c.near - dt);
+      } else if (c.state === 'beast') {
+        if (Math.hypot(p.x - c.home[0], p.y - c.home[1]) > tune.beastLeash) { c.state = 'calm'; c.near = 0; c.hits = Math.max(0, c.hits - 4); c.x = c.home[0]; c.y = c.home[1]; c.slam = null; continue; }
+        if (c.slam) {
+          c.slam.t += dt;
+          if (c.slam.t >= 0 && !c.slam.hit) { c.slam.hit = true; c.pshake = 0.2; state.pshake = 0.2; tone(60, 0.3, 'sawtooth', 0.3); if (Math.hypot(p.x - c.slam.x, (p.y - c.slam.y) * 1.4) < tune.beastSlamRadius) plazaHurt(tune.beastSlamHurt); }
+          if (c.slam.t > 0.3) c.slam = null;
+        } else {
+          const dx = p.x - c.x, dy = p.y - c.y, l = Math.hypot(dx, dy) || 1;
+          if (l > 20) { c.x += dx / l * tune.beastSpeed * dt; c.y += dy / l * tune.beastSpeed * dt; }
+          c.dir = dx < 0 ? -1 : 1;
+          c.slamT = (c.slamT || 1.2) - dt;
+          if (c.slamT <= 0) { c.slamT = 1.8; c.slam = { x: p.x, y: p.y, t: -tune.beastSlamWarn * warnMult(), warn: tune.beastSlamWarn * warnMult() }; tone(140, 0.2, 'square', 0.15); }
+        }
+        c.x = Math.max(30, Math.min(MW - 30, c.x)); c.y = Math.max(470, Math.min(512, c.y));
+      }
+    }
+  }
+}
+function wake(c) { c.state = 'beast'; c.t = 0; c.slamT = 1.4; tone(55, 0.8, 'sawtooth', 0.35); state.notice = { s: 'El conejo... no era un conejo.', t: 0 }; }
+/** The player's cut in the town: creatures only. */
+function plazaSwing() {
+  const p = state.player;
+  const reach = tune.attackRange + (state.gear.sword === 'templada' ? tune.temperedReach : 0) + state.stats.fuerza * tune.reachStep;
+  const [fx, fy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.dir], hx = p.x + fx * 12, hy = p.y - 6 + fy * 10;
+  state.pswing = 0.15; tone(520, 0.05, 'square', 0.1);
+  if (state.gear.dur <= 0) { state.notice = { s: 'Tu espada está rota.', t: 0 }; return; }
+  for (const c of state.creatures) {
+    if (c.gone) continue;
+    const big = c.kind === 'conejo' && c.state === 'beast';
+    if (Math.hypot(c.x - hx, c.y - 8 - hy) > reach + (big ? 14 : 4)) continue;
+    c.flash = 0.1; wearSword(1);
+    if (c.kind === 'lobo') {
+      c.hits++; tone(700, 0.08, 'square', 0.15);
+      if (c.hits >= tune.wolfHits) { c.state = 'flee'; c.t = 0; c.dir = c.x < p.x ? -1 : 1; tone(900, 0.3, 'triangle', 0.2); state.inv.esencia++; gainXp(tune.xpSoul * 2); state.notice = { s: 'El lobo gimotea y huye. Tanto ruido para nada.', t: 0 }; }
+    } else if (c.state === 'calm') { wake(c); }
+    else {
+      c.hits++; tone(300, 0.08, 'square', 0.15);
+      if (c.hits >= tune.beastHits) { c.gone = true; state.inv.cristal += 2; gainXp(tune.xpBoss * 0.6); state.notice = { s: 'La bestia pálida se deshace en polvo de cristal.', t: 0 }; }
+    }
+  }
+}
+function drawWolf(c) {
+  const x = Math.round(c.x), y = Math.round(c.y), f = c.dir, o = PAL.ink;
+  const puff = c.state === 'roar' || c.state === 'charge' ? 1 : 0, sc = puff ? 1.6 : 1;
+  // the tell: its true shadow is small, whatever it pretends
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 4, y - 1, 9, 2);
+  ctx.save(); ctx.translate(x, y); ctx.scale(f * sc, sc);
+  const shake = c.state === 'roar' && Math.floor(c.t * 30) % 2 ? 1 : 0; // the tell: trembling legs
+  ctx.fillStyle = o; ctx.fillRect(-8, -11, 16, 8); ctx.fillRect(5, -15, 7, 7);
+  ctx.fillStyle = c.flash > 0 ? '#ffffff' : '#7a7480'; ctx.fillRect(-7, -10, 14, 6); ctx.fillRect(6, -14, 5, 5);
+  ctx.fillStyle = '#5a5460'; ctx.fillRect(-7, -6, 14, 2); if (puff) { ctx.fillStyle = '#8a8490'; for (let i = -7; i < 6; i += 2) ctx.fillRect(i, -12, 1, 2); } // puffed fur
+  ctx.fillStyle = o; ctx.fillRect(10, -12, 3, 2); ctx.fillRect(6, -17, 2, 3); ctx.fillRect(9, -17, 2, 3); // snout, ears
+  ctx.fillStyle = '#ffd23b'; ctx.fillRect(8, -13, 1, 1);
+  if (c.state === 'roar') { ctx.fillStyle = '#f4efe2'; ctx.fillRect(10, -10, 3, 1); ctx.fillStyle = '#d8333a'; ctx.fillRect(10, -9, 3, 1); }
+  ctx.fillStyle = o; ctx.fillRect(-6 + shake, -4, 2, 4); ctx.fillRect(-2 - shake, -4, 2, 4); ctx.fillRect(3 + shake, -4, 2, 4); ctx.fillRect(6 - shake, -4, 2, 4);
+  ctx.fillStyle = o; ctx.fillRect(-10, puff ? -8 : -12, 3, 2); // tail: tucked when it puffs up
+  ctx.restore();
+  if (c.state === 'roar') stext('¡GRRRAAAH!', x, y - 34, 9, '#ff8a6a');
+}
+function drawBunny(c) {
+  const x = Math.round(c.x), y = Math.round(c.y), o = PAL.ink;
+  if (c.state === 'calm') {
+    // the tell: dead grass in a ring, and now and then a red glint in its eye
+    ctx.fillStyle = '#6b6a52'; for (let a = 0; a < 6.28; a += 0.35) ctx.fillRect(Math.round(x + Math.cos(a) * 14), Math.round(y - 2 + Math.sin(a) * 6), 2, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x - 4, y - 1, 9, 2);
+    const nib = Math.floor(c.t * 3) % 2;
+    ctx.fillStyle = o; ctx.fillRect(x - 4, y - 7, 9, 7); ctx.fillRect(x + 1, y - 13, 2, 7); ctx.fillRect(x + 3, y - 12, 2, 6);
+    ctx.fillStyle = c.flash > 0 ? '#ffd0d0' : '#f4efe2'; ctx.fillRect(x - 3, y - 6, 7, 5); ctx.fillRect(x + 1, y - 12, 1, 6); ctx.fillRect(x + 3, y - 11, 1, 5); ctx.fillRect(x + 1, y - 8 + nib, 4, 3);
+    const glint = Math.floor(c.t * 2) % 7 === 0;
+    ctx.fillStyle = glint ? '#ff2020' : '#1a1020'; ctx.fillRect(x + 3, y - 7 + nib, 1, 1);
+    ctx.fillStyle = '#ffb0c0'; ctx.fillRect(x + 5, y - 6 + nib, 1, 1);
+    if (c.near > 0) { ctx.globalAlpha = Math.min(1, c.near / tune.bunnyWake); ctx.fillStyle = '#ff2020'; ctx.fillRect(x + 2, y - 8 + nib, 3, 2); ctx.globalAlpha = 1; }
+  } else { // the pale beast
+    if (c.slam && c.slam.t < 0) { const r = tune.beastSlamRadius, k = 1 + c.slam.t / c.slam.warn; ctx.fillStyle = `rgba(216,51,58,${0.15 + k * 0.35})`; for (let dy = -r; dy <= r; dy += 2) { const hw = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(Math.round(c.slam.x - hw), Math.round(c.slam.y + dy / 1.4), hw * 2, 2); } }
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x - 16, y - 2, 33, 5);
+    ctx.save(); ctx.translate(x, y); ctx.scale(c.dir, 1);
+    const br = Math.round(Math.sin(c.t * 5));
+    ctx.fillStyle = o; ctx.fillRect(-15, -30 + br, 30, 28); ctx.fillRect(4, -46 + br, 6, 18); ctx.fillRect(11, -44 + br, 6, 16);
+    ctx.fillStyle = c.flash > 0 ? '#ffffff' : '#e4dcd0'; ctx.fillRect(-14, -29 + br, 28, 25); ctx.fillRect(5, -45 + br, 4, 16); ctx.fillRect(12, -43 + br, 4, 14);
+    ctx.fillStyle = '#c4b8a8'; ctx.fillRect(-14, -12 + br, 28, 8); for (let i = -12; i < 12; i += 4) ctx.fillRect(i, -29 + br, 1, 6);
+    ctx.fillStyle = '#ff2020'; ctx.fillRect(6, -24 + br, 3, 3); ctx.fillRect(1, -24 + br, 3, 3);
+    ctx.fillStyle = '#f4efe2'; ctx.fillRect(2, -16 + br, 2, 4); ctx.fillRect(6, -16 + br, 2, 4); // fangs
+    ctx.fillStyle = o; ctx.fillRect(-14, -2, 6, 3); ctx.fillRect(8, -2, 6, 3); ctx.fillStyle = '#c4b8a8'; ctx.fillRect(-16, -6, 4, 4); ctx.fillRect(13, -6, 4, 4); // claws
+    ctx.restore();
+    if (c.slam && c.slam.t >= 0 && c.slam.t < 0.15) { ctx.fillStyle = '#f4efe2'; for (let a = 0; a < 6.28; a += 0.5) ctx.fillRect(Math.round(c.slam.x + Math.cos(a) * tune.beastSlamRadius * 0.8), Math.round(c.slam.y + Math.sin(a) * tune.beastSlamRadius * 0.5), 3, 2); }
+  }
+}
+// ---- The crypt: La Reina Sin Vida ---------------------------------------------------------
+// She has no health. Hitting her does nothing. She rests only when her four flames are put out
+// in the order of their betrayals, which the town's clues give. A wrong flame lights them all
+// again, calls souls and makes her angry: guessing costs, learning wins.
+const FLAMES = [ // where each flame stands; the order is not the answer
+  { id: 'corona', name: 'la Corona', x: 96, y: 92 },
+  { id: 'rosa', name: 'la Rosa', x: 330, y: 92 },
+  { id: 'sol', name: 'el Sol', x: 96, y: 196 },
+  { id: 'luna', name: 'la Luna', x: 330, y: 196 },
+];
+const CRYPT = { x0: 20, x1: W - 20, y0: 62, y1: H - 14 };
+let cryptBg = null;
+function makeCryptBg() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const r = localRng(99);
+  g.fillStyle = '#17121f'; g.fillRect(0, 0, W, H);
+  // floor tiles
+  for (let y = 50; y < H; y += 12) for (let x = ((y / 12) % 2) * 8; x < W; x += 16) {
+    g.fillStyle = ['#2a2433', '#2f2839', '#262030'][Math.floor(r() * 3)]; g.fillRect(x, y, 15, 11);
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, 15, 1);
+  }
+  // a faded rune circle in the middle
+  g.fillStyle = '#3a2f4a';
+  for (let a = 0; a < Math.PI * 2; a += 0.04) { g.fillRect(Math.round(213 + Math.cos(a) * 70), Math.round(144 + Math.sin(a) * 44), 2, 1); g.fillRect(Math.round(213 + Math.cos(a) * 56), Math.round(144 + Math.sin(a) * 35), 1, 1); }
+  // back wall with arches
+  g.fillStyle = '#231c2e'; g.fillRect(0, 0, W, 50);
+  for (let y = 0; y < 50; y += 7) for (let x = ((y / 7) % 2) * 8; x < W; x += 16) { g.fillStyle = '#2e2639'; g.fillRect(x, y, 15, 6); }
+  for (const ax of [60, 150, 276, 366]) { g.fillStyle = '#0c0912'; g.fillRect(ax - 14, 16, 28, 34); g.beginPath(); g.arc(ax, 16, 14, Math.PI, 0); g.fill(); g.fillStyle = '#3a2f4a'; g.fillRect(ax - 15, 49, 30, 2); }
+  // the throne
+  g.fillStyle = '#0c0912'; g.fillRect(192, 6, 42, 46); g.fillStyle = '#4a3a5e'; g.fillRect(195, 9, 36, 40); g.fillStyle = '#5e1f2e'; g.fillRect(200, 16, 26, 33);
+  g.fillStyle = '#c9a043'; g.fillRect(195, 9, 36, 2); g.fillRect(211, 3, 4, 6);
+  g.fillStyle = '#4b4066'; g.fillRect(0, 50, W, 2);
+  // stairs out at the bottom
+  for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#3a3248' : '#443a54'; g.fillRect(193 - i * 2, H - 12 + i * 3, 40 + i * 4, 3); }
+  // cobwebs and bones
+  g.fillStyle = 'rgba(200,190,210,.25)'; for (let i = 0; i < 12; i++) { g.fillRect(2 + i, 52 + i, 1, 1); g.fillRect(2, 52 + i, i, 1); g.fillRect(W - 3 - i, 52 + i, 1, 1); }
+  g.fillStyle = '#b8ae98'; g.fillRect(40, 220, 7, 2); g.fillRect(380, 130, 5, 4); g.fillStyle = '#17121f'; g.fillRect(381, 131, 1, 1); g.fillRect(383, 131, 1, 1);
+  return c;
+}
+function enterCrypt() {
+  const c = { t: 0, p: { x: 186, y: H - 22, dir: 3, walkT: 0, moving: false }, hearts: maxHearts(), inv: 0, dodge: 0, dodgeCd: 0,
+    atkCd: 0, swing: 0, lit: { corona: true, rosa: true, luna: true, sol: true }, done: [], channel: 0, channelOn: null,
+    q: { x: 213, y: 96, state: 'float', t: 0, gap: 2.0, attack: null, fade: 1, laugh: 0 }, hazards: [], wisps: [], rage: 0,
+    mistakes: 0, won: false, shake: 0, fx: [] };
+  state.crypt = c; state.talk = null; state.book = false; scene = 'crypt';
+  if (!state.cryptSeen) { state.cryptSeen = true; say('La Reina Sin Vida', 'reina', ['¿Otro valiente con espada? Tus golpes me atravesarán, mortal.', 'Mis llamas aún arden. Mientras ardan, yo no descansaré.']); }
+  tone(110, 0.6, 'sawtooth', 0.2); events.push({ type: 'crypt' });
+}
+function cryptHurt(c) {
+  if (c.inv > 0 || c.dodge > 0) return;
+  c.hearts--; c.inv = tune.iframes; c.shake = 0.25; c.channel = 0; c.channelOn = null; wearSword(tune.wearPerHit);
+  tone(120, 0.2, 'sawtooth', 0.25);
+  if (c.hearts <= 0) { scene = 'fallen'; state.fallenT = 0; state.deaths = (state.deaths || 0) + 1; tone(196, 0.5, 'sawtooth', 0.2); }
+}
+function queenGap(c) {
+  const g = Math.max(0.6, tune.queenGap - c.done.length * tune.queenGapPerFlame);
+  return c.rage > 0 ? g * 0.5 : g;
+}
+function queenAttack(c) {
+  const p = c.p, q = c.q, roll = rng();
+  if (roll < 0.4) { // hands from the floor, around where you stand
+    const spots = [[p.x, p.y]]; for (let i = 0; i < 2 + c.done.length; i++) spots.push([p.x + (rng() - 0.5) * 90, p.y + (rng() - 0.5) * 60]);
+    for (const [x, y] of spots) c.hazards.push({ type: 'hands', x, y, r: tune.handsRadius, t: -tune.handsWarn * warnMult(), warn: tune.handsWarn * warnMult(), life: 0.35 });
+  } else if (roll < 0.7) { // a wail along your row or column
+    const vertical = rng() < 0.5;
+    c.hazards.push({ type: 'wail', vertical, at: vertical ? p.x : p.y, w: tune.wailWidth, t: -tune.wailWarn * warnMult(), warn: tune.wailWarn * warnMult(), life: 0.3 });
+  } else { // she appears beside you and slashes
+    q.state = 'vanish'; q.t = 0; q.target = [p.x + (rng() < 0.5 ? -26 : 26), p.y - 4];
+  }
+}
+function updateCrypt(dt) {
+  const c = state.crypt, p = c.p, q = c.q;
+  c.t += dt; state.t += dt; c.inv = Math.max(0, c.inv - dt); c.dodgeCd -= dt; c.atkCd -= dt; c.swing = Math.max(0, c.swing - dt);
+  c.shake = Math.max(0, c.shake - dt); c.rage = Math.max(0, c.rage - dt);
+  if (state.notice) { state.notice.t += dt; if (state.notice.t > 2.5) state.notice = null; }
+  if (state.talk) { updateTalk(dt); return; }
+  if (state.sheet) { updateSheet(); return; }
+  if (pressed('KeyC')) { state.sheet = true; return; }
+  if (pressed('KeyQ') || pressed('Tab')) { state.book = !state.book; blip(440); }
+  if (state.book) { if (pressed('ArrowDown')) state.bookScroll += 4; if (pressed('ArrowUp')) state.bookScroll -= 4; if (pressed('Escape') || pressed('KeyE')) state.book = false; return; }
+  if (c.won) { c.winT = (c.winT || 0) + dt; q.fade = Math.max(0, 1 - c.winT / 2.5); if (c.winT > 3) { scene = 'results'; } return; }
+  // move, dodge
+  let ix = 0, iy = 0;
+  if (held('ArrowLeft') || held('KeyA')) ix -= 1; if (held('ArrowRight') || held('KeyD')) ix += 1;
+  if (held('ArrowUp') || held('KeyW')) iy -= 1; if (held('ArrowDown') || held('KeyS')) iy += 1;
+  if ((pressed('ShiftLeft') || pressed('ShiftRight') || pressed('KeyK')) && c.dodgeCd <= 0) {
+    c.dodge = tune.dodgeTime; c.dodgeCd = dodgeCd(); c.dodgeDir = (ix || iy) ? [ix, iy] : [[0, 1], [-1, 0], [1, 0], [0, -1]][p.dir];
+    c.channel = 0; c.channelOn = null; tone(300, 0.08, 'triangle', 0.15);
+  }
+  p.moving = false;
+  let vx = 0, vy = 0;
+  if (c.dodge > 0) { c.dodge -= dt; const [dx, dy] = c.dodgeDir, l = Math.hypot(dx, dy) || 1; vx = dx / l * tune.walkSpeed * tune.dodgeSpeed; vy = dy / l * tune.walkSpeed * tune.dodgeSpeed; p.moving = true; }
+  else if ((ix || iy) && !c.channelOn) { const l = Math.hypot(ix, iy); vx = ix / l * tune.walkSpeed; vy = iy / l * tune.walkSpeed; p.dir = ix < 0 ? 1 : ix > 0 ? 2 : iy < 0 ? 3 : 0; p.moving = true; }
+  const fl = FLAMES.find(f => Math.abs(f.x - (p.x + vx * dt)) < 10 && Math.abs(f.y - (p.y + vy * dt)) < 6);
+  if (!fl) { p.x = Math.max(CRYPT.x0, Math.min(CRYPT.x1, p.x + vx * dt)); p.y = Math.max(CRYPT.y0, Math.min(CRYPT.y1, p.y + vy * dt)); }
+  if (p.moving) p.walkT += dt;
+  if (p.y >= CRYPT.y1 - 1 && Math.abs(p.x - 213) < 20 && iy > 0 && !c.channelOn) { leaveCrypt(); return; }
+  // attack: it cuts souls; it passes through her
+  if (pressed('Space') && c.atkCd <= 0) {
+    c.atkCd = tune.attackCooldown; c.swing = 0.15; tone(520, 0.05, 'square', 0.1);
+    const [fx, fy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.dir], hx = p.x + fx * 12, hy = p.y - 8 + fy * 10;
+    const reach = tune.attackRange + (state.gear.sword === 'templada' ? tune.temperedReach : 0) + state.stats.fuerza * tune.reachStep;
+    if (state.gear.dur <= 0) c.fx.push({ x: p.x, y: p.y - 30, t: 0, s: 'Espada rota', type: 'txt' });
+    else for (const w of c.wisps) if (Math.hypot(w.x - hx, w.y - hy) < reach) {
+      w.dead = true; c.fx.push({ x: w.x, y: w.y, t: 0, s: '', type: 'puff' }); tone(880, 0.08, 'triangle', 0.15);
+      wearSword(1); state.inv.esencia++; gainXp(tune.xpSoul); c.fx.push({ x: w.x, y: w.y - 6, t: 0, s: '+1 esencia', type: 'txt' });
+    }
+    if (Math.hypot(q.x - hx, q.y - 30 - hy) < tune.attackRange + 24 && q.state !== 'gone') { c.fx.push({ x: q.x, y: q.y - 84, t: 0, s: 'Inmune: tus golpes la atraviesan', type: 'txt' }); }
+  }
+  // put out a flame: hold E beside it
+  const near = FLAMES.find(f => c.lit[f.id] && Math.hypot(f.x - p.x, f.y + 4 - p.y) < 22);
+  c.nearFlame = near;
+  if (near && held('KeyE') && c.dodge <= 0) {
+    c.channelOn = near; c.channel += dt;
+    if (c.channel >= holdTime()) { c.channel = 0; c.channelOn = null; putOut(c, near); }
+  } else { c.channel = 0; c.channelOn = null; }
+  // the queen
+  q.t += dt;
+  if (q.state === 'float') {
+    q.x += (213 + Math.sin(c.t * 0.7) * 60 - q.x) * dt * 0.8; q.y += (104 + Math.sin(c.t * 1.1) * 14 - q.y) * dt * 0.8;
+    q.gap -= dt;
+    if (q.gap <= 0) { queenAttack(c); q.gap = queenGap(c); }
+  } else if (q.state === 'vanish') {
+    q.fade = Math.max(0, 1 - q.t / 0.35);
+    if (q.t > 0.4) { q.x = q.target[0]; q.y = q.target[1]; q.state = 'windup'; q.t = 0; q.face = p.x < q.x ? -1 : 1; }
+  } else if (q.state === 'windup') {
+    q.fade = Math.min(1, q.t / 0.2);
+    if (q.t > tune.slashWarn * warnMult()) { q.state = 'slash'; q.t = 0; tone(160, 0.15, 'sawtooth', 0.2); if (inSlash(q, p)) cryptHurt(c); }
+  } else if (q.state === 'slash') {
+    if (q.t > 0.35) { q.state = 'float'; q.t = 0; q.gap = queenGap(c); }
+  }
+  // hazards
+  for (const h of c.hazards) {
+    const was = h.t; h.t += dt;
+    if (was < 0 && h.t >= 0) tone(h.type === 'wail' ? 220 : 140, 0.18, 'sawtooth', 0.15);
+    if (h.t >= 0 && h.t < h.life) {
+      const hitIt = h.type === 'hands' ? Math.hypot(p.x - h.x, (p.y - h.y) * 1.4) < h.r : h.vertical ? Math.abs(p.x - h.at) < h.w / 2 : Math.abs(p.y - 4 - h.at) < h.w / 2;
+      if (hitIt) cryptHurt(c);
+    }
+  }
+  c.hazards = c.hazards.filter(h => h.t < h.life);
+  // souls
+  for (const w of c.wisps) {
+    const dx = p.x - w.x, dy = p.y - 8 - w.y, d = Math.hypot(dx, dy) || 1;
+    w.x += dx / d * tune.wispSpeed * dt; w.y += dy / d * tune.wispSpeed * dt; w.t += dt;
+    if (d < 7) { cryptHurt(c); w.dead = true; }
+  }
+  c.wisps = c.wisps.filter(w => !w.dead);
+  c.soulT = (c.soulT || 8) - dt;
+  if (c.soulT <= 0 && c.wisps.length < 3) { c.soulT = 10; c.wisps.push({ x: q.x, y: q.y - 20, t: 0 }); }
+  c.fx.forEach(f => (f.t += dt)); c.fx = c.fx.filter(f => f.t < 0.8);
+}
+function inSlash(q, p) {
+  const dx = p.x - q.x, dy = p.y - q.y;
+  return Math.hypot(dx, dy) < tune.slashRadius && Math.sign(dx || q.face) === q.face;
+}
+function putOut(c, f) {
+  const expected = ANSWER[c.done.length];
+  if (f.id === expected) {
+    c.lit[f.id] = false; c.done.push(f.id); c.shake = 0.15; gainXp(tune.xpFlame);
+    for (let i = 0; i < 6; i++) c.fx.push({ x: f.x + (rng() - 0.5) * 8, y: f.y - 18, t: -i * 0.05, type: 'smoke' });
+    tone(660, 0.15, 'triangle', 0.25); setTimeout(() => tone(880, 0.2, 'triangle', 0.25), 120);
+    events.push({ type: 'flameOut', id: f.id });
+    if (c.done.length === 4) { gainXp(tune.xpBoss); c.won = true; c.hazards = []; c.wisps = []; say('La Reina Sin Vida', 'reina', ['Sol, Rosa, Luna... y mi propia Corona. Así fue.', 'Por fin alguien entendió mi historia en vez de golpearla. Gracias... ya puedo descansar.']); }
+    else state.notice = { s: `Se apaga ${f.name}. La Reina se debilita... y se enfurece.`, t: 0 };
+  } else {
+    c.mistakes++; c.done = []; for (const k in c.lit) c.lit[k] = true;
+    c.rage = tune.rageTime; c.shake = 0.35;
+    for (let i = 0; i < tune.wispsPerMistake; i++) c.wisps.push({ x: c.q.x + (rng() - 0.5) * 30, y: c.q.y - 10, t: 0 });
+    tone(98, 0.6, 'sawtooth', 0.25);
+    const taunts = ['Ja. Esa llama no me traicionó entonces.', '¿Pruebas al azar? Así no se cuenta una historia.', 'Equivocado. Todas vuelven a arder.'];
+    state.notice = { s: `La Reina ríe: «${taunts[c.mistakes % taunts.length]}»`, t: 0 };
+    events.push({ type: 'mistake', id: f.id });
+  }
+}
+function leaveCrypt() { scene = 'play'; state.player.x = 360; state.player.y = MH - 32; state.player.dir = 3; state.crypt = null; }
+// ---- Drawing the crypt ------------------------------------------------------------------
+/** The queen: a floating figure in a pale gown with a broken crown and hollow eyes. */
+function drawQueen(x, y, t, alpha, windup, face = 1) {
+  x = Math.round(x); y = Math.round(y + Math.sin(t * 2) * 2);
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(120,200,255,.18)'; ctx.fillRect(x - 10, y - 2, 21, 3);
+  const o = '#120c1c';
+  // gown fading into wisps
+  ctx.fillStyle = o; ctx.fillRect(x - 9, y - 26, 19, 22);
+  ctx.fillStyle = '#8fa8d8'; ctx.fillRect(x - 8, y - 25, 17, 18);
+  ctx.fillStyle = '#6a80b8'; ctx.fillRect(x - 8, y - 14, 17, 7); ctx.fillRect(x - 2, y - 25, 1, 18); ctx.fillRect(x + 3, y - 25, 1, 18);
+  for (let i = 0; i < 5; i++) { const k = Math.sin(t * 5 + i) > 0 ? 1 : 0; ctx.fillStyle = '#8fa8d8'; ctx.fillRect(x - 8 + i * 4, y - 7, 3, 3 + k * 2); ctx.fillStyle = 'rgba(143,168,216,.4)'; ctx.fillRect(x - 8 + i * 4, y - 4 + k * 2, 2, 2); }
+  // arms; one rises in a windup
+  ctx.fillStyle = '#d8e4f4';
+  if (windup > 0) { ctx.fillStyle = o; ctx.fillRect(x + face * 8 - 1, y - 40, 4, 16); ctx.fillStyle = '#d8e4f4'; ctx.fillRect(x + face * 8, y - 39, 2, 14); ctx.fillStyle = '#7cf2ff'; ctx.fillRect(x + face * 8 - 1, y - 43, 4, 4); }
+  else { ctx.fillRect(x - 11, y - 22, 2, 9); ctx.fillRect(x + 10, y - 22, 2, 9); }
+  // head, hair, crown
+  ctx.fillStyle = o; ctx.fillRect(x - 6, y - 37, 13, 12);
+  ctx.fillStyle = '#e8eef8'; ctx.fillRect(x - 5, y - 36, 11, 10);
+  ctx.fillStyle = '#c8d0e8'; ctx.fillRect(x - 6, y - 36, 2, 14); ctx.fillRect(x + 5, y - 36, 2, 14); // long pale hair
+  ctx.fillStyle = '#1a1030'; ctx.fillRect(x - 3, y - 32, 2, 3); ctx.fillRect(x + 2, y - 32, 2, 3); // hollow eyes
+  ctx.fillStyle = '#7cf2ff'; ctx.fillRect(x - 3, y - 31, 1, 1); ctx.fillRect(x + 2, y - 31, 1, 1);
+  ctx.fillStyle = '#c9a043'; ctx.fillRect(x - 5, y - 39, 11, 3); ctx.fillRect(x - 5, y - 42, 2, 3); ctx.fillRect(x, y - 43, 1, 4); ctx.fillRect(x + 4, y - 41, 2, 2); // broken crown
+  ctx.fillStyle = '#d8333a'; ctx.fillRect(x, y - 38, 1, 1);
+  ctx.restore();
+}
+function drawFlameSymbol(id, x, y) {
+  const o = PAL.ink;
+  if (id === 'sol') { ctx.fillStyle = '#f2c14e'; ctx.fillRect(x - 3, y - 3, 7, 7); ctx.fillStyle = '#ffe27a'; ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillStyle = '#f2c14e'; ctx.fillRect(x, y - 6, 1, 2); ctx.fillRect(x, y + 5, 1, 2); ctx.fillRect(x - 6, y, 2, 1); ctx.fillRect(x + 5, y, 2, 1); ctx.fillRect(x - 5, y - 5, 1, 1); ctx.fillRect(x + 5, y - 5, 1, 1); ctx.fillRect(x - 5, y + 5, 1, 1); ctx.fillRect(x + 5, y + 5, 1, 1); }
+  else if (id === 'luna') { ctx.fillStyle = '#d8e4f4'; ctx.fillRect(x - 3, y - 4, 4, 9); ctx.fillRect(x - 4, y - 3, 1, 7); ctx.fillRect(x + 1, y - 4, 2, 2); ctx.fillRect(x + 1, y + 3, 2, 2); }
+  else if (id === 'rosa') { ctx.fillStyle = '#3e7038'; ctx.fillRect(x, y + 1, 1, 5); ctx.fillRect(x + 1, y + 3, 2, 1); ctx.fillStyle = '#d8333a'; ctx.fillRect(x - 3, y - 4, 7, 5); ctx.fillStyle = '#ff6a7a'; ctx.fillRect(x - 1, y - 3, 3, 2); ctx.fillStyle = '#9a1f2a'; ctx.fillRect(x - 3, y - 1, 7, 1); }
+  else { ctx.fillStyle = '#c9a043'; ctx.fillRect(x - 4, y - 1, 9, 4); ctx.fillRect(x - 4, y - 4, 2, 3); ctx.fillRect(x, y - 5, 1, 4); ctx.fillRect(x + 3, y - 4, 2, 3); ctx.fillStyle = '#d8333a'; ctx.fillRect(x, y, 1, 1); }
+}
+function drawBrazier(f, lit, t, channel) {
+  const x = f.x, y = f.y;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 9, y - 1, 19, 3);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 8, y - 14, 17, 14); ctx.fillStyle = '#4a4058'; ctx.fillRect(x - 7, y - 13, 15, 12); ctx.fillStyle = '#5e5270'; ctx.fillRect(x - 7, y - 13, 15, 2);
+  drawFlameSymbol(f.id, x, y - 6);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 9, y - 18, 19, 5); ctx.fillStyle = '#6a5a3a'; ctx.fillRect(x - 8, y - 17, 17, 3);
+  if (lit) {
+    const k = Math.floor(t * 10 + x) % 3;
+    ctx.fillStyle = '#c2340f'; ctx.fillRect(x - 6, y - 26 - k, 13, 9 + k);
+    ctx.fillStyle = '#ff8a1e'; ctx.fillRect(x - 4, y - 28 - k, 9, 10 + k);
+    ctx.fillStyle = '#ffe27a'; ctx.fillRect(x - 2, y - 24, 5, 6);
+    ctx.fillStyle = '#7cf2ff'; ctx.fillRect(x, y - 30 - k, 1, 2); // a cold blue tongue: her flame
+  } else { ctx.fillStyle = '#2a2433'; ctx.fillRect(x - 6, y - 19, 13, 2); }
+  if (channel > 0) { ctx.fillStyle = PAL.ink; ctx.fillRect(x - 12, y + 3, 25, 4); ctx.fillStyle = '#7cf2ff'; ctx.fillRect(x - 11, y + 4, Math.round(23 * Math.min(1, channel / holdTime())), 2); }
+}
+function drawCrypt() {
+  const c = state.crypt, p = c.p, q = c.q;
+  if (!cryptBg) cryptBg = makeCryptBg();
+  ctx.save();
+  if (c.shake > 0) ctx.translate(Math.round((rng() - 0.5) * 4), Math.round((rng() - 0.5) * 4));
+  ctx.drawImage(cryptBg, 0, 0);
+  // warnings under everything
+  for (const h of c.hazards) {
+    if (h.t < 0) {
+      const k = 1 + h.t / h.warn, blink = Math.floor(c.t * 12) % 2;
+      ctx.fillStyle = `rgba(216,51,58,${0.15 + k * 0.3})`;
+      if (h.type === 'hands') { for (let dy = -h.r; dy <= h.r; dy += 2) { const hw = Math.round(Math.sqrt(h.r * h.r - dy * dy)); ctx.fillRect(Math.round(h.x - hw), Math.round(h.y + dy / 1.4), hw * 2, 2); } if (blink) { ctx.fillStyle = '#ff6a6a'; ctx.fillRect(Math.round(h.x) - 1, Math.round(h.y) - 1, 3, 3); } }
+      else if (h.vertical) ctx.fillRect(Math.round(h.at - h.w / 2), CRYPT.y0 - 10, h.w, H);
+      else ctx.fillRect(0, Math.round(h.at - h.w / 2), W, h.w);
+    }
+  }
+  const draws = [];
+  for (const f of FLAMES) draws.push({ y: f.y, f: () => drawBrazier(f, c.lit[f.id], c.t, c.channelOn === f ? c.channel : 0) });
+  draws.push({ y: H - 16, f: () => drawCampfire(170, H - 16, c.t) });
+  const stepF = Math.floor(p.walkT * 8) % 2;
+  draws.push({ y: p.y, f: () => {
+    if (c.inv > 0 && Math.floor(c.t * 16) % 2) return;
+    ctx.globalAlpha = c.dodge > 0 ? 0.55 : 1;
+    drawPerson(p.x, p.y, p.dir, p.moving ? stepF : 0, PEOPLE_PAL.player);
+    ctx.globalAlpha = 1;
+    if (c.swing > 0) { const [fx, fy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.dir]; ctx.fillStyle = '#f4efe2'; for (let i = -3; i <= 3; i++) ctx.fillRect(Math.round(p.x + fx * 12 + fy * i * 2), Math.round(p.y - 8 + fy * 10 + fx * i * 2), 2, 2); }
+  } });
+  draws.push({ y: q.y + 2, f: () => { ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y)); ctx.scale(2, 2); drawQueen(0, 0, c.t, q.fade * (c.rage > 0 ? 0.85 + Math.sin(c.t * 20) * 0.15 : 1), q.state === 'windup' ? 1 : 0, q.face || 1); ctx.restore(); } });
+  draws.sort((a, b) => a.y - b.y).forEach(d => d.f());
+  // slash, hands, wail, souls
+  if (q.state === 'windup') { ctx.fillStyle = `rgba(124,242,255,${0.12 + 0.2 * (q.t / (tune.slashWarn * warnMult()))})`; for (let dy = -tune.slashRadius; dy <= tune.slashRadius; dy += 2) { const hw = Math.round(Math.sqrt(tune.slashRadius ** 2 - dy * dy)); ctx.fillRect(q.face > 0 ? q.x : q.x - hw, Math.round(q.y + dy * 0.7), hw, 2); } }
+  if (q.state === 'slash' && q.t < 0.15) { ctx.fillStyle = '#e8f8ff'; for (let a = -1.2; a <= 1.2; a += 0.1) ctx.fillRect(Math.round(q.x + q.face * Math.cos(a) * tune.slashRadius * 0.8), Math.round(q.y - 10 + Math.sin(a) * tune.slashRadius * 0.6), 3, 2); }
+  for (const h of c.hazards) if (h.t >= 0) {
+    if (h.type === 'hands') { for (let i = -1; i <= 1; i++) { const hx = Math.round(h.x + i * 6), hy = Math.round(h.y); ctx.fillStyle = PAL.ink; ctx.fillRect(hx - 2, hy - 12, 5, 12); ctx.fillStyle = '#9ab0d8'; ctx.fillRect(hx - 1, hy - 11, 3, 11); ctx.fillRect(hx - 2, hy - 13, 1, 2); ctx.fillRect(hx + 2, hy - 13, 1, 2); } }
+    else { ctx.fillStyle = 'rgba(180,220,255,.55)'; if (h.vertical) ctx.fillRect(Math.round(h.at - h.w / 2), CRYPT.y0 - 10, h.w, H); else ctx.fillRect(0, Math.round(h.at - h.w / 2), W, h.w); }
+  }
+  for (const w of c.wisps) { const x = Math.round(w.x), y = Math.round(w.y), k = Math.floor(w.t * 8) % 2; ctx.fillStyle = PAL.ink; ctx.fillRect(x - 4, y - 4, 8, 8); ctx.fillStyle = '#b6e0ff'; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = '#1a1030'; ctx.fillRect(x - 2, y - 1, 1, 2); ctx.fillRect(x + 1, y - 1, 1, 2); ctx.fillStyle = 'rgba(182,224,255,.5)'; ctx.fillRect(x - 2 + k, y + 4, 2, 3); }
+  for (const f of c.fx) {
+    if (f.type === 'txt') stext(f.s, f.x, f.y - f.t * 20, 8, '#b9a7d6');
+    else if (f.type === 'smoke' && f.t > 0) { ctx.fillStyle = `rgba(160,150,170,${0.6 * (1 - f.t / 0.8)})`; ctx.fillRect(Math.round(f.x), Math.round(f.y - f.t * 24), 3, 3); }
+    else if (f.type === 'puff') { ctx.fillStyle = `rgba(182,224,255,${1 - f.t / 0.8})`; for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(f.x + Math.cos(i) * f.t * 20), Math.round(f.y + Math.sin(i) * f.t * 20), 2, 2); }
+  }
+  // cold light: dark room, warm flames
+  if (!lightCanvas.cryptReady) lightCanvas.cryptReady = true;
+  lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, W, H);
+  lg.fillStyle = 'rgba(8,6,20,.55)'; lg.fillRect(0, 0, W, H); lg.globalCompositeOperation = 'destination-out';
+  const pool = (x, y, r, a) => { const g = lg.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = g; lg.fillRect(x - r, y - r, r * 2, r * 2); };
+  for (const f of FLAMES) if (c.lit[f.id]) pool(f.x, f.y - 20, 54 + Math.sin(c.t * 9 + f.x) * 3, 0.95);
+  pool(170, H - 26, 38, 0.8);
+  pool(p.x, p.y - 10, 34, 0.7); pool(q.x, q.y - 20, 40, 0.6 * q.fade);
+  ctx.drawImage(lightCanvas, 0, 0);
+  if (c.won) { ctx.fillStyle = `rgba(255,240,200,${Math.min(0.6, (c.winT || 0) / 4)})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+  // HUD: hearts, flames out, prompt
+  for (let i = 0; i < maxHearts(); i++) drawHeart(8 + i * 11, 8, i < c.hearts);
+  ctx.fillStyle = 'rgba(18,10,20,.8)'; ctx.fillRect(W / 2 - 52, 3, 104, 14);
+  FLAMES.forEach((f, i) => { const done = c.done.includes(f.id); ctx.globalAlpha = done ? 0.3 : 1; drawFlameSymbol(f.id, W / 2 - 36 + i * 24, 10); ctx.globalAlpha = 1; });
+  if (c.nearFlame && !state.talk) { ctx.fillStyle = 'rgba(18,10,20,.85)'; ctx.fillRect(c.nearFlame.x - 42, c.nearFlame.y - 46, 84, 11); text(`Mantén E: apagar ${c.nearFlame.name}`, c.nearFlame.x, c.nearFlame.y - 40, 7, '#ffe9a8'); }
+  if (c.rage > 0) stext('¡FURIOSA!', W / 2, 26, 8, '#ff6a6a');
+}
+function drawCampfire(x, y, t) {
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 8, y - 1, 17, 3);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 8, y - 4, 17, 4); ctx.fillStyle = '#6a6470'; for (let i = -7; i < 8; i += 4) ctx.fillRect(x + i, y - 3, 3, 2);
+  ctx.fillStyle = PAL.wood2; ctx.fillRect(x - 5, y - 6, 11, 2); ctx.fillRect(x - 3, y - 8, 7, 2);
+  const k = Math.floor(t * 10) % 3;
+  ctx.fillStyle = '#c2340f'; ctx.fillRect(x - 4, y - 14 - k, 9, 8 + k); ctx.fillStyle = '#ff8a1e'; ctx.fillRect(x - 2, y - 15 - k, 5, 8 + k); ctx.fillStyle = '#ffe27a'; ctx.fillRect(x - 1, y - 11, 3, 4);
+}
+function drawHeart(x, y, full) {
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 1, y - 1, 9, 8);
+  ctx.fillStyle = full ? '#d8333a' : '#3a2f4a'; ctx.fillRect(x, y, 3, 2); ctx.fillRect(x + 4, y, 3, 2); ctx.fillRect(x, y + 2, 7, 2); ctx.fillRect(x + 1, y + 4, 5, 1); ctx.fillRect(x + 2, y + 5, 3, 1);
+  if (full) { ctx.fillStyle = '#ff8a8a'; ctx.fillRect(x + 1, y, 1, 1); }
+}
+function drawScroll(x, y) {
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 13, y - 15, 26, 30);
+  ctx.fillStyle = '#e8d8b0'; ctx.fillRect(x - 12, y - 14, 24, 28);
+  ctx.fillStyle = '#c8b48a'; for (let i = 0; i < 6; i++) ctx.fillRect(x - 8, y - 9 + i * 4, 16 - (i % 2) * 5, 1);
+  ctx.fillStyle = '#8a6a44'; ctx.fillRect(x - 14, y - 16, 28, 3); ctx.fillRect(x - 14, y + 13, 28, 3);
+}
+function drawBookIcon(x, y) {
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x, y, 11, 13); ctx.fillStyle = '#7a3a2a'; ctx.fillRect(x + 1, y + 1, 9, 11); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(x + 8, y + 2, 2, 9); ctx.fillStyle = '#c9a043'; ctx.fillRect(x + 3, y + 4, 4, 1); ctx.fillRect(x + 3, y + 6, 3, 1);
+}
+/** The notebook: what you heard and where. Never the answer. */
+function drawBook() {
+  const x = 40, y = 24, w = W - 80, h = H - 48;
+  ctx.fillStyle = 'rgba(8,4,14,.6)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(x - 3, y - 3, w + 6, h + 6); ctx.fillStyle = '#5a2a1e'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+  ctx.fillStyle = '#ecdcb4'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#d8c69c'; ctx.fillRect(x + w / 2 - 1, y, 2, h);
+  text('Mi cuaderno', x + w / 2, y + 10, 9, '#5a2a1e');
+  ctx.font = `bold 7px ${FONT}`;
+  const rows = [];
+  for (const n of state.notes) {
+    rows.push({ s: n.who + ':', c: '#7a3a2a' });
+    const words = n.text.split(' '); let line = '';
+    for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (ctx.measureText(tl).width > w - 26 && line) { rows.push({ s: line, c: '#2a1a12' }); line = wd; } else line = tl; }
+    rows.push({ s: line, c: '#2a1a12' });
+  }
+  if (!rows.length) rows.push({ s: 'Aún no has anotado nada. Aquí se guarda lo que oigas y leas.', c: '#a8987a' });
+  const fitRows = Math.floor((h - 34) / 9);
+  state.bookScroll = Math.max(0, Math.min(Math.max(0, rows.length - fitRows), state.bookScroll));
+  rows.slice(state.bookScroll, state.bookScroll + fitRows).forEach((r, k) => text(r.s, x + 10, y + 24 + k * 9, 7, r.c, 'left'));
+  if (rows.length > fitRows) text('flechas: pasar página', x + w - 8, y + 10, 6, '#8a6a44', 'right');
+  text('Q o E: cerrar', x + w / 2, y + h - 8, 7, '#8a6a44');
 }
 const scenes = {
   figures: {
@@ -673,9 +1364,30 @@ const scenes = {
       ctx.fillStyle = 'rgba(18,10,20,.9)'; ctx.fillRect(W / 2 - 130, 36, 260, 170);
       ctx.fillStyle = '#c9a043'; ctx.fillRect(W / 2 - 130, 36, 260, 2); ctx.fillRect(W / 2 - 130, 204, 260, 2);
       text(TITLE.toUpperCase(), W / 2 + 1, 62, 18, '#5a1a0a'); text(TITLE.toUpperCase(), W / 2, 60, 18, '#ffb347');
-      text('Muestra del pueblo para tu RPG', W / 2, 82, 8, '#e8dcc0');
+      text('La Reina Sin Vida', W / 2, 82, 9, '#e8dcc0');
       CONTROLS.forEach((c, i) => text(c, W / 2, 108 + i * 14, 8, '#b9a7d6'));
       if (Math.floor(state.t * 2) % 2 === 0) text('Enter o toca para empezar', W / 2, 186, 9, '#ffe9a8');
+    },
+  },
+  crypt: {
+    update(dt) { if (pressed('KeyP') || pressed('Escape')) { if (!state.book) { scene = 'pause'; state.pausedFrom = 'crypt'; return; } } updateCrypt(dt); },
+    draw() { drawCrypt(); drawHud(); },
+  },
+  fallen: {
+    update(dt) { state.fallenT += dt; state.t += dt; if (state.fallenT > 1.2 || pressed('Enter') || pressed('KeyE')) { const seen = state.cryptSeen; enterCrypt(); state.cryptSeen = seen; } },
+    draw() { drawCrypt(); ctx.fillStyle = 'rgba(30,0,10,.7)'; ctx.fillRect(0, 0, W, H); text('Has caído', W / 2, H / 2 - 10, 16, '#ff6a6a'); text('Despiertas en la fogata de la cripta. Las llamas vuelven a arder;', W / 2, H / 2 + 10, 7, '#e8dcc0'); text('lo que aprendiste y lo que has crecido siguen contigo.', W / 2, H / 2 + 20, 7, '#e8dcc0'); },
+  },
+  results: {
+    update(dt) { state.t += dt; if (pressed('Enter') || pressed('KeyE')) { leaveCrypt(); state.won = true; events.push({ type: 'won' }); } },
+    draw() {
+      clear('#120c1c');
+      ctx.fillStyle = '#c9a043'; ctx.fillRect(60, 40, W - 120, 1); ctx.fillRect(60, H - 40, W - 120, 1);
+      drawQueen(W / 2, 112, state.t, 0.35, 0);
+      text('La Reina descansa', W / 2 + 1, 132, 16, '#5a1a0a'); text('La Reina descansa', W / 2, 130, 16, '#ffd27a');
+      text('La venciste entendiendo su historia, no a golpes.', W / 2, 150, 8, '#e8dcc0');
+      const c = state.crypt || { mistakes: 0, t: 0 };
+      text(`Errores con las llamas: ${c.mistakes}  ·  Caídas: ${state.deaths || 0}`, W / 2, 168, 8, '#b9a7d6');
+      text('Enter: volver a Robleda', W / 2, 192, 8, '#ffe9a8');
     },
   },
   play: {
@@ -683,8 +1395,8 @@ const scenes = {
     draw() { drawWorld(); drawHud(); },
   },
   pause: {
-    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; },
-    draw() { drawWorld(); drawHud(); ctx.fillStyle = 'rgba(12,8,24,.6)'; ctx.fillRect(0, 0, W, H); text('Pausa', W / 2, H / 2, 16, '#ffe9a8'); text('P para seguir', W / 2, H / 2 + 18, 8, '#b9a7d6'); },
+    update() { if (pressed('KeyP') || pressed('Escape')) { scene = state.pausedFrom || 'play'; state.pausedFrom = null; } },
+    draw() { if (state.pausedFrom === 'crypt') drawCrypt(); else drawWorld(); drawHud(); ctx.fillStyle = 'rgba(12,8,24,.6)'; ctx.fillRect(0, 0, W, H); text('Pausa', W / 2, H / 2, 16, '#ffe9a8'); text('P para seguir', W / 2, H / 2 + 18, 8, '#b9a7d6'); },
   },
 };
 
