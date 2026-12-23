@@ -1,0 +1,45 @@
+class_name Criatura
+extends CharacterBody3D
+## Base de todas las criaturas y jefes. No sabe nada de la zona en la que está: basta con ponerla en cualquier
+## escena (o hacerla aparecer en una oleada) y llamar a despertar().
+
+signal despertada
+signal derrotada(criatura: Criatura)
+signal vida_cambiada(parte: float)
+
+@export var nombre := "Criatura"
+@export var vida_maxima := 28.0
+@export var radio := 1.7            ## tamaño a efectos de golpes, en metros
+
+var vida := 22.0
+
+
+func despertar() -> void:
+	pass
+
+
+func despierta() -> bool:
+	return false
+
+
+func viva() -> bool:
+	return vida > 0.0
+
+
+## Punto del suelo que pisa.
+func pies() -> Vector3:
+	return global_position
+
+
+## Espadazo. Devuelve &"golpe", &"bloqueo" o &"nada".
+func recibir_espada(_dano: float, _desde: Vector3) -> StringName:
+	return &"nada"
+
+
+## Algo pesado le cae encima o se lo lanzan.
+func golpe_de_objeto(_dano: float, _desde: Vector3, _pesado := true) -> void:
+	pass
+
+
+func reponer() -> void:
+	pass

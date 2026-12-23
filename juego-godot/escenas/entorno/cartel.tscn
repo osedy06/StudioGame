@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/cartel.png" id="1_cartel"]
+[ext_resource type="Texture2D" path="res://arte/objetos/cartel_relieve.png" id="2_cartel_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="Cartel" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_cartel")
+relieve = ExtResource("2_cartel_relieve")
+alto = 1.7
+radio_choque = 0.2
+rompible = true

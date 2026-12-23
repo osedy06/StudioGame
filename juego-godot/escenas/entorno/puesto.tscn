@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/puesto.png" id="1_puesto"]
+[ext_resource type="Texture2D" path="res://arte/objetos/puesto_relieve.png" id="2_puesto_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="PuestoDeMercado" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_puesto")
+relieve = ExtResource("2_puesto_relieve")
+alto = 3.1
+radio_choque = 1.05
+rompible = true

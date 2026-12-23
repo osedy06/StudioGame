@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/vecinos/bruno.png" id="1_bruno"]
+[ext_resource type="Texture2D" path="res://arte/vecinos/bruno_relieve.png" id="2_bruno_relieve"]
+[ext_resource type="Script" path="res://codigo/personajes/vecino.gd" id="3_vecino"]
+
+
+[node name="Bruno" type="Node3D"]
+script = ExtResource("3_vecino")
+nombre = "Bruno"
+dibujo = ExtResource("1_bruno")
+relieve = ExtResource("2_bruno_relieve")
+alto = 1.86
+radio_choque = 0.0

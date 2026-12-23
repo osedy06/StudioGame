@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materiales/muro.tres" id="1_muro"]
+[ext_resource type="Script" path="res://codigo/entorno/estructura_rompible.gd" id="2_estructura_rompible"]
+[ext_resource type="Script" path="res://codigo/entorno/brasero.gd" id="3_brasero"]
+[ext_resource type="Shader" path="res://sombreadores/fuego.gdshader" id="4_fuego"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1"]
+top_radius = 0.42
+bottom_radius = 0.24
+height = 0.32
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2"]
+albedo_color = Color(0.12, 0.12, 0.16, 1)
+metallic_specular = 0.1
+
+[sub_resource type="QuadMesh" id="QuadMesh_3"]
+size = Vector2(0.8, 1.4)
+center_offset = Vector3(0, 0.68, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4"]
+shader = ExtResource("4_fuego")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5"]
+shading_mode = 0
+albedo_color = Color(2, 0.8, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6"]
+size = Vector3(0.035, 0.035, 0.035)
+material = SubResource("StandardMaterial3D_5")
+
+[node name="Pilar" type="StaticBody3D"]
+script = ExtResource("2_estructura_rompible")
+material = ExtResource("1_muro")
+celdas = Vector3i(2, 11, 2)
+ladrillo = Vector3(0.52, 0.3, 0.52)
+voladizo = 1
+
+[node name="Brasero" type="Node3D" parent="."]
+script = ExtResource("3_brasero")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 3.3, 0)
+
+[node name="Cuenco" type="MeshInstance3D" parent="Brasero"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("CylinderMesh_1")
+material_override = SubResource("StandardMaterial3D_2")
+
+[node name="Fuego" type="MeshInstance3D" parent="Brasero"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("QuadMesh_3")
+material_override = SubResource("ShaderMaterial_4")
+cast_shadow = 0
+extra_cull_margin = 1.0
+
+[node name="Luz" type="OmniLight3D" parent="Brasero" groups=["luces_con_sombra"]]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.9, 0.5)
+light_color = Color(1, 0.5, 0.24, 1)
+light_energy = 2.2
+light_specular = 0.0
+omni_range = 9.0
+shadow_enabled = true
+shadow_bias = 0.06
+
+[node name="Brasas" type="CPUParticles3D" parent="Brasero"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.6, 0)
+amount = 8
+lifetime = 1.4
+mesh = SubResource("BoxMesh_6")
+emission_shape = 1
+emission_sphere_radius = 0.25
+direction = Vector3(0, 1, 0)
+spread = 20.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 1.8
+cast_shadow = 0

@@ -1,0 +1,72 @@
+extends Camera3D
+## Cámara de la aventura: sigue al héroe y abre el plano para que quepa también la criatura.
+
+@export var inclinacion := 0.61
+@export var cerca := 15.0
+@export var lejos := 21.5
+@export var giro_inicial := 0.12
+@export var giro_maximo := 0.7
+
+var _foco := Vector3(0, 1, 6)
+var _distancia := 20.0
+var _giro_deseado := 0.12
+var _t := 0.0
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	_giro_deseado = giro_inicial
+
+
+func colocar_en_heroe() -> void:
+	_foco = Juego.heroe.global_position + Vector3.UP
+	_giro_deseado = giro_inicial
+	_distancia = lejos
+
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(0.001, Engine.time_scale)
+	_t += real
+	if Juego.modo == Juego.Modo.PORTADA:
+		_portada()
+		return
+	if Juego.modo != Juego.Modo.PAUSA:
+		_giro_deseado = clampf(_giro_deseado + Input.get_axis("girar_izquierda", "girar_derecha") * real * 1.3, -giro_maximo, giro_maximo)
+	Juego.giro = _suave(Juego.giro, _giro_deseado, 7.0, real)
+	var h := Juego.heroe
+	if not h:
+		return
+	var meta := h.global_position + Vector3.UP
+	var d := 4.0
+	var c := Juego.criatura
+	if is_instance_valid(c):
+		d = Vector2(c.global_position.x - meta.x, c.global_position.z - meta.z).length()
+		var k := clampf(0.42 - maxf(0.0, d - 9.0) * 0.03, 0.1, 0.42) if c.despierta() else 0.0
+		meta = meta.lerp(c.pies() + Vector3.UP, k)
+		if not c.despierta():
+			d = 8.0
+	_foco = _foco.lerp(meta, 1.0 - exp(-5.0 * real))
+	_distancia = _suave(_distancia, clampf(cerca + (d - 4.0) * 0.75, cerca, lejos), 2.6, real)
+	var D := _distancia * (1.0 - Juego.acercar)
+	global_position = _foco + Vector3(sin(Juego.giro) * cos(inclinacion), sin(inclinacion), cos(Juego.giro) * cos(inclinacion)) * D
+	look_at(_foco)
+	if Juego.temblor > 0.001:
+		var s := Juego.temblor * 0.3
+		global_position += Vector3(sin(_t * 71.0), sin(_t * 93.0 + 1.0), 0) * s
+		rotate_object_local(Vector3.BACK, sin(_t * 57.0) * s * 0.035)
+
+
+## Vuelta lenta y baja alrededor de la criatura dormida.
+func _portada() -> void:
+	var c := Juego.criatura
+	if not is_instance_valid(c):
+		return
+	var a := 0.22 + sin(_t * 0.16) * 0.2
+	var p := c.pies()
+	Juego.giro = a
+	global_position = p + Vector3(sin(a) * 11.5, 4.0 + sin(_t * 0.23) * 0.4, cos(a) * 11.5)
+	look_at(p + Vector3(-2.6 * cos(a), 1.3, 2.6 * sin(a) + 1.0))
+
+
+func _suave(a: float, b: float, k: float, delta: float) -> float:
+	return lerpf(a, b, 1.0 - exp(-k * delta))

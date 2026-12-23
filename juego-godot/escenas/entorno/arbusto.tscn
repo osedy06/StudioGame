@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/arbusto.png" id="1_arbusto"]
+[ext_resource type="Texture2D" path="res://arte/objetos/arbusto_relieve.png" id="2_arbusto_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="Arbusto" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_arbusto")
+relieve = ExtResource("2_arbusto_relieve")
+alto = 1.5
+viento = 0.8

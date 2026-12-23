@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/banco.png" id="1_banco"]
+[ext_resource type="Texture2D" path="res://arte/objetos/banco_relieve.png" id="2_banco_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="Banco" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_banco")
+relieve = ExtResource("2_banco_relieve")
+alto = 1.35
+radio_choque = 0.6
+rompible = true

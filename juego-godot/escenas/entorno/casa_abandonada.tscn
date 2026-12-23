@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/casas/ruina_frente.png" id="1_ruina_frente"]
+[ext_resource type="Texture2D" path="res://arte/casas/ruina_ala.png" id="2_ruina_ala"]
+[ext_resource type="Texture2D" path="res://arte/casas/taberna_lado.png" id="3_taberna_lado"]
+[ext_resource type="Texture2D" path="res://arte/casas/pizarra.png" id="4_pizarra"]
+[ext_resource type="Script" path="res://codigo/entorno/edificio.gd" id="5_edificio"]
+
+
+[node name="CasaAbandonada" type="Node3D"]
+script = ExtResource("5_edificio")
+id = &"casa_abandonada"
+frente = ExtResource("1_ruina_frente")
+ala = ExtResource("2_ruina_ala")
+lado = ExtResource("3_taberna_lado")
+tejado = ExtResource("4_pizarra")
+frente_ruina = ExtResource("1_ruina_frente")
+ala_ruina = ExtResource("2_ruina_ala")
+escala = 0.85
+fondo = 5.0
+alero = 0.3
+pico = 0.48
+estado = 2

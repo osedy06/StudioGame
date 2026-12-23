@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/setas.png" id="1_setas"]
+[ext_resource type="Texture2D" path="res://arte/objetos/setas_relieve.png" id="2_setas_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="Setas" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_setas")
+relieve = ExtResource("2_setas_relieve")
+alto = 0.6

@@ -1,0 +1,781 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://codigo/entorno/zona.gd" id="1_zona"]
+[ext_resource type="Shader" path="res://sombreadores/cielo.gdshader" id="2_cielo"]
+[ext_resource type="Material" path="res://materiales/muro.tres" id="3_muro"]
+[ext_resource type="Material" path="res://materiales/suelo_plaza.tres" id="4_suelo_plaza"]
+[ext_resource type="Script" path="res://codigo/entorno/bloque.gd" id="5_bloque"]
+[ext_resource type="Material" path="res://materiales/borde.tres" id="6_borde"]
+[ext_resource type="Material" path="res://materiales/losa.tres" id="7_losa"]
+[ext_resource type="Script" path="res://codigo/entorno/escalera.gd" id="8_escalera"]
+[ext_resource type="Texture2D" path="res://arte/suelo/plano_plaza.png" id="9_plano_plaza"]
+[ext_resource type="Script" path="res://codigo/entorno/hierba.gd" id="10_hierba"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/taberna.tscn" id="11_taberna"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/cabana.tscn" id="12_cabana"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/casa_abandonada.tscn" id="13_casa_abandonada"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/pozo.tscn" id="14_pozo"]
+[ext_resource type="Texture2D" path="res://arte/interfaz/polvo.png" id="15_polvo"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/pilar_con_fuego.tscn" id="16_pilar_con_fuego"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/arco_rompible.tscn" id="17_arco_rompible"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/muro_rompible.tscn" id="18_muro_rompible"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/caja.tscn" id="19_caja"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/barril.tscn" id="20_barril"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/puesto.tscn" id="21_puesto"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/banco.tscn" id="22_banco"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/cartel.tscn" id="23_cartel"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/farol.tscn" id="24_farol"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/arbol.tscn" id="25_arbol"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/arbusto.tscn" id="26_arbusto"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/flores.tscn" id="27_flores"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/setas.tscn" id="28_setas"]
+[ext_resource type="PackedScene" path="res://escenas/personajes/marta.tscn" id="29_marta"]
+[ext_resource type="PackedScene" path="res://escenas/personajes/barrendero.tscn" id="30_barrendero"]
+[ext_resource type="PackedScene" path="res://escenas/personajes/bruno.tscn" id="31_bruno"]
+[ext_resource type="PackedScene" path="res://escenas/criaturas/bestia.tscn" id="32_bestia"]
+[ext_resource type="PackedScene" path="res://escenas/personajes/heroe.tscn" id="33_heroe"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+shader = ExtResource("2_cielo")
+
+[sub_resource type="Sky" id="Sky_2"]
+sky_material = SubResource("ShaderMaterial_1")
+
+[sub_resource type="Environment" id="Environment_3"]
+background_mode = 2
+sky = SubResource("Sky_2")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.62, 0.95, 1)
+ambient_light_energy = 0.62
+tonemap_mode = 0
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 0.9
+glow_bloom = 0.0
+glow_hdr_threshold = 1.0
+ssao_enabled = true
+ssao_radius = 0.7
+ssao_intensity = 1.6
+ssao_light_affect = 0.15
+fog_enabled = true
+fog_light_color = Color(0.13, 0.09, 0.2, 1)
+fog_density = 0.006
+fog_sky_affect = 0.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4"]
+shading_mode = 0
+albedo_color = Color(1.3, 2, 0.4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5"]
+size = Vector3(0.05, 0.05, 0.05)
+material = SubResource("StandardMaterial3D_4")
+
+[sub_resource type="Curve" id="Curve_6"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(0.5, 0.1), 0.0, 0.0, 0, 0, Vector2(0.75, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7"]
+transparency = 2
+albedo_texture = ExtResource("15_polvo")
+albedo_color = Color(0.5, 0.47, 0.6, 1)
+texture_filter = 0
+billboard_mode = 3
+billboard_keep_scale = true
+specular_mode = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_8"]
+size = Vector2(1.1, 1.1)
+material = SubResource("StandardMaterial3D_7")
+
+[sub_resource type="Curve" id="Curve_9"]
+_data = [Vector2(0, 0.2), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[node name="PlazaRobleda" type="Node3D"]
+script = ExtResource("1_zona")
+nombre = "Plaza de Robleda"
+
+[node name="Ambiente" type="Node3D" parent="."]
+
+[node name="Cielo" type="WorldEnvironment" parent="Ambiente" groups=["ambiente"]]
+environment = SubResource("Environment_3")
+
+[node name="Sol" type="DirectionalLight3D" parent="Ambiente"]
+transform = Transform3D(0.70711, 0.5, -0.5, 0, 0.70711, 0.70711, 0.70711, -0.5, 0.5, 0, 12, 0)
+light_color = Color(1, 0.82, 0.62, 1)
+light_energy = 1.25
+light_specular = 0.0
+shadow_enabled = true
+shadow_blur = 0.7
+directional_shadow_mode = 1
+directional_shadow_max_distance = 48.0
+directional_shadow_split_1 = 0.45
+
+[node name="LuzDeRelleno" type="DirectionalLight3D" parent="Ambiente"]
+transform = Transform3D(0.25882, -0.40822, 0.87543, 0, 0.90631, 0.42262, -0.96593, -0.10938, 0.23457, 0, 12, 0)
+light_color = Color(0.45, 0.5, 1, 1)
+light_energy = 0.22
+light_specular = 0.0
+
+[node name="Luciernagas" type="CPUParticles3D" parent="Ambiente"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.8, 2)
+amount = 36
+lifetime = 5.0
+preprocess = 5.0
+mesh = SubResource("BoxMesh_5")
+emission_shape = 3
+emission_box_extents = Vector3(15, 1.4, 10)
+gravity = Vector3(0, 0, 0)
+direction = Vector3(1, 0.2, 0)
+spread = 180.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.5
+scale_amount_curve = SubResource("Curve_6")
+cast_shadow = 0
+
+[node name="Terreno" type="Node3D" parent="."]
+
+[node name="PlazaBaja" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 7)
+tamano = Vector3(44, 1, 20)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("4_suelo_plaza")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="TerrazaAlta" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 2.4, -16.5)
+tamano = Vector3(44, 3.4, 27)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("4_suelo_plaza")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.34
+material_remate = ExtResource("6_borde")
+
+[node name="TerrazaMedia" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -15.5, 1.2, 0.5)
+tamano = Vector3(13, 2.2, 7)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("4_suelo_plaza")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.34
+material_remate = ExtResource("6_borde")
+
+[node name="EscaleraGrande" type="Node3D" parent="Terreno"]
+script = ExtResource("8_escalera")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0, 1.68)
+material_lado = ExtResource("6_borde")
+material_arriba = ExtResource("7_losa")
+ancho = 6.0
+alto = 2.4
+escalones = 9
+huella = 0.52
+
+[node name="EscaleraOeste" type="Node3D" parent="Terreno"]
+script = ExtResource("8_escalera")
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, -0, -1, 0, 6.1232e-17, -7.16, 0, 0.3)
+material_lado = ExtResource("6_borde")
+material_arriba = ExtResource("7_losa")
+ancho = 4.2
+alto = 1.2
+escalones = 4
+huella = 0.46
+
+[node name="EscaleraTerraza" type="Node3D" parent="Terreno"]
+script = ExtResource("8_escalera")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -12.6, 1.2, -1.16)
+material_lado = ExtResource("6_borde")
+material_arriba = ExtResource("7_losa")
+ancho = 3.2
+alto = 1.2
+escalones = 4
+huella = 0.46
+
+[node name="PretilIzq1" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.28, 2.75, -2.19)
+tamano = Vector3(0.55, 2.75, 1.64)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.22
+material_remate = ExtResource("6_borde")
+
+[node name="PretilIzq2" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.28, 1.95, -0.5699999999999998)
+tamano = Vector3(0.55, 1.95, 1.64)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.22
+material_remate = ExtResource("6_borde")
+
+[node name="PretilIzq3" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.28, 1.15, 1.0500000000000007)
+tamano = Vector3(0.55, 1.15, 1.64)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.22
+material_remate = ExtResource("6_borde")
+
+[node name="PretilDer1" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.28, 2.75, -2.19)
+tamano = Vector3(0.55, 2.75, 1.64)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.22
+material_remate = ExtResource("6_borde")
+
+[node name="PretilDer2" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.28, 1.95, -0.5699999999999998)
+tamano = Vector3(0.55, 1.95, 1.64)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.22
+material_remate = ExtResource("6_borde")
+
+[node name="PretilDer3" type="StaticBody3D" parent="Terreno"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.28, 1.15, 1.0500000000000007)
+tamano = Vector3(0.55, 1.15, 1.64)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.22
+material_remate = ExtResource("6_borde")
+
+[node name="Ruinas" type="Node3D" parent="Terreno"]
+
+[node name="Losa1" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 9.2, 0.45, -1.6)
+tamano = Vector3(2.1, 0.75, 1.7)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Losa2" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 10.9, 1.05, -2)
+tamano = Vector3(2, 1.35, 2)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Losa3" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 12.6, 1.65, -1.7)
+tamano = Vector3(2.2, 1.95, 2.4)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Losa4" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 10.4, 0.7, 0.2)
+tamano = Vector3(1.9, 1.0, 1.5)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Losa5" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 12.3, 1.1, 0.6)
+tamano = Vector3(1.7, 1.4000000000000001, 1.5)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Losa6" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 9, 0.28, 0.9)
+tamano = Vector3(1.2, 0.5800000000000001, 1.1)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Losa7" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 11.3, 0.42, 1.9)
+tamano = Vector3(1.5, 0.72, 1.2)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Losa8" type="StaticBody3D" parent="Terreno/Ruinas"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 13.3, 0.6, 2)
+tamano = Vector3(1.3, 0.8999999999999999, 1.1)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Muralla" type="Node3D" parent="Terreno"]
+
+[node name="Lienzo" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 8.9, -23.4)
+tamano = Vector3(48, 6.5, 1.2)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.34
+material_remate = ExtResource("6_borde")
+
+[node name="Torre1" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -8, 11.9, -22.8)
+tamano = Vector3(3, 9.5, 3)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.34
+material_remate = ExtResource("6_borde")
+
+[node name="Torre2" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.5, 11.9, -22.8)
+tamano = Vector3(3, 9.5, 3)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+remate = 0.34
+material_remate = ExtResource("6_borde")
+
+[node name="Almena1" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -23.0, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena2" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -19.6, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena3" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -16.2, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena4" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -12.8, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena5" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -9.4, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena6" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -6.0, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena7" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -2.6000000000000014, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena8" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.8000000000000007, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena9" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.199999999999999, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena10" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.599999999999998, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena11" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 11.0, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena12" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 14.399999999999999, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena13" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 17.799999999999997, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Almena14" type="StaticBody3D" parent="Terreno/Muralla"]
+script = ExtResource("5_bloque")
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 21.199999999999996, 9.7, -23.1)
+tamano = Vector3(1.5, 0.8, 0.6)
+material_lado = ExtResource("3_muro")
+material_arriba = ExtResource("7_losa")
+tile_lado = Vector2(2.818, 1.523)
+
+[node name="Hierba" type="MultiMeshInstance3D" parent="Terreno"]
+script = ExtResource("10_hierba")
+plano = ExtResource("9_plano_plaza")
+alturas = Array[Vector4]([Vector4(-22, -30, 22, -3.1), Vector4(-22, -3.1, -9.1, 3.9)])
+alto_terraza = PackedFloat32Array(2.4, 1.2)
+
+[node name="Edificios" type="Node3D" parent="."]
+
+[node name="Taberna" parent="Edificios" instance=ExtResource("11_taberna")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5.2, 2.4, -11)
+
+[node name="Cabana" parent="Edificios" instance=ExtResource("12_cabana")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 9.6, 2.4, -11)
+
+[node name="CasaAbandonada" parent="Edificios" instance=ExtResource("13_casa_abandonada")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -14.9, 2.4, -12.4)
+
+[node name="Pozo" parent="Edificios" instance=ExtResource("14_pozo")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.2, 2.4, -7.4)
+
+[node name="Humo" type="CPUParticles3D" parent="Edificios"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.3, 11.2, -12.6)
+amount = 9
+lifetime = 3.5
+preprocess = 3.5
+mesh = SubResource("QuadMesh_8")
+direction = Vector3(0.4, 1, 0)
+spread = 8.0
+gravity = Vector3(0.3, 0.2, 0)
+initial_velocity_min = 0.9
+initial_velocity_max = 1.2
+scale_amount_curve = SubResource("Curve_9")
+cast_shadow = 0
+
+[node name="Rompibles" type="Node3D" parent="."]
+
+[node name="Pilar1" parent="Rompibles" instance=ExtResource("16_pilar_con_fuego")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5.6, 0, 3.6)
+
+[node name="Pilar2" parent="Rompibles" instance=ExtResource("16_pilar_con_fuego")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.6, 0, 3.4)
+
+[node name="Pilar3" parent="Rompibles" instance=ExtResource("16_pilar_con_fuego")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -4.4, 0, 9.0)
+
+[node name="Pilar4" parent="Rompibles" instance=ExtResource("16_pilar_con_fuego")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.6, 0, 8.8)
+
+[node name="ArcoDelCamino" parent="Rompibles" instance=ExtResource("17_arco_rompible")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, -0, -1, 0, 6.1232e-17, 8.9, 0, 5.0)
+semilla = 3
+
+[node name="MuroOeste" parent="Rompibles" instance=ExtResource("18_muro_rompible")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, -0, -1, 0, 6.1232e-17, -7.4, 0, 6.0)
+celdas = Vector3i(6, 8, 1)
+derruido = 0.35
+semilla = 2
+
+[node name="MuroBajo" parent="Rompibles" instance=ExtResource("18_muro_rompible")]
+transform = Transform3D(0.99281, 0, 0.11971, 0, 1, -0, -0.11971, 0, 0.99281, -1.9, 0, 7.4)
+celdas = Vector3i(4, 3, 1)
+derruido = 0.35
+semilla = 9
+
+[node name="MuroEste" parent="Rompibles" instance=ExtResource("18_muro_rompible")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, -0, -1, 0, 6.1232e-17, 3.1, 0, 5.6)
+celdas = Vector3i(4, 7, 1)
+derruido = 0.35
+semilla = 12
+
+[node name="MuroRuina" parent="Rompibles" instance=ExtResource("18_muro_rompible")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, -0, -1, 0, 6.1232e-17, 7.6, 0, -0.6)
+celdas = Vector3i(5, 9, 1)
+derruido = 0.45
+semilla = 6
+
+[node name="MuroCaido" parent="Rompibles" instance=ExtResource("18_muro_rompible")]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, -0, -0.29552, 0, 0.95534, 13.0, 0, 5.6)
+celdas = Vector3i(6, 5, 1)
+derruido = 0.7
+semilla = 11
+
+[node name="Caja1" parent="Rompibles" instance=ExtResource("19_caja")]
+transform = Transform3D(0.98007, 0, 0.19867, 0, 1, -0, -0.19867, 0, 0.98007, -6.2, 0.02, 8.6)
+guarda_corazon = true
+
+[node name="Caja2" parent="Rompibles" instance=ExtResource("19_caja")]
+transform = Transform3D(0.69671, 0, 0.71736, 0, 1, -0, -0.71736, 0, 0.69671, -7.1, 0.02, 9.0)
+
+[node name="Caja3" parent="Rompibles" instance=ExtResource("19_caja")]
+transform = Transform3D(0.92106, 0, 0.38942, 0, 1, -0, -0.38942, 0, 0.92106, 7.4, 0.02, 1.9)
+
+[node name="Caja4" parent="Rompibles" instance=ExtResource("19_caja")]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, -0, -0.29552, 0, 0.95534, -8, 2.42, -4.2)
+guarda_corazon = true
+
+[node name="Caja5" parent="Rompibles" instance=ExtResource("19_caja")]
+transform = Transform3D(0.87758, 0, 0.47943, 0, 1, -0, -0.47943, 0, 0.87758, 6.6, 0.02, 9.1)
+guarda_corazon = true
+
+[node name="Caja6" parent="Rompibles" instance=ExtResource("19_caja")]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, -0, -0.29552, 0, 0.95534, 1.8, 0.02, 9.0)
+
+[node name="Barril1" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(-0.99829, 0, 0.058374, 0, 1, -0, -0.058374, 0, -0.99829, -3.2, 0.02, 4.4)
+
+[node name="Barril2" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(-0.73739, 0, 0.67546, 0, 1, -0, -0.67546, 0, -0.73739, 2.4, 0.02, 3.2)
+
+[node name="Barril3" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(0.95023, 0, 0.31154, 0, 1, -0, -0.31154, 0, 0.95023, 6.6, 0.02, 6.4)
+
+[node name="Barril4" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(0.95023, -0, -0.31154, 0, 1, -0, 0.31154, 0, 0.95023, -6.6, 0.02, 3.8)
+
+[node name="Barril5" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(0.92106, 0, 0.38942, 0, 1, -0, -0.38942, 0, 0.92106, 0.4, 0.02, 6.0)
+
+[node name="Barril6" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(0.52608, 0, 0.85044, 0, 1, -0, -0.85044, 0, 0.52608, 7.3, 0.02, 8.4)
+
+[node name="Barril7" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(-0.89676, 0, 0.44252, 0, 1, -0, -0.44252, 0, -0.89676, -3.6, 2.42, -8.7)
+
+[node name="Barril8" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(-0.90407, 0, -0.42738, 0, 1, -0, 0.42738, -0, -0.90407, -2.7, 2.42, -9.0)
+
+[node name="Barril9" parent="Rompibles" instance=ExtResource("20_barril")]
+transform = Transform3D(0.90745, -0, -0.42017, 0, 1, -0, 0.42017, 0, 0.90745, -13, 1.22, 2.4)
+
+[node name="Puesto" parent="Rompibles" instance=ExtResource("21_puesto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 12, 2.4, -5.6)
+
+[node name="Banco" parent="Rompibles" instance=ExtResource("22_banco")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5.2, 2.4, -4.4)
+
+[node name="Cartel" parent="Rompibles" instance=ExtResource("23_cartel")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.2, 0, 10.9)
+
+[node name="Farol1" parent="Rompibles" instance=ExtResource("24_farol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -10.2, 2.4, -4)
+
+[node name="Farol2" parent="Rompibles" instance=ExtResource("24_farol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 8.4, 2.4, -3.9)
+
+[node name="Farol3" parent="Rompibles" instance=ExtResource("24_farol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -9.8, 0, 5)
+
+[node name="Farol4" parent="Rompibles" instance=ExtResource("24_farol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 9.6, 0, 8.0)
+
+[node name="Plantas" type="Node3D" parent="."]
+
+[node name="Arbol1" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -17.5, 2.4, -4.6)
+alto = 6.0
+
+[node name="Arbol2" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 17, 2.4, -5)
+alto = 6.4
+
+[node name="Arbol3" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 16.8, 0, 1)
+alto = 5.6
+
+[node name="Arbol4" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 17.5, 0, 8)
+alto = 6.2
+
+[node name="Arbol5" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -17, 1.2, 1.5)
+alto = 5.2
+
+[node name="Arbol6" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -16.8, 0, 8)
+alto = 6.0
+
+[node name="Arbol7" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 15.8, 2.4, -13)
+alto = 7.0
+
+[node name="Arbol8" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -20, 2.4, -10)
+alto = 7.0
+
+[node name="Arbol9" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 4.4, 2.4, -15)
+alto = 6.6
+
+[node name="Arbol10" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -2.6, 2.4, -17)
+alto = 6.4
+
+[node name="Arbol11" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 19.6, 0, 4.5)
+alto = 6.0
+
+[node name="Arbol12" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -20, 0, 5)
+alto = 6.6
+
+[node name="Arbol13" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 20.5, 0, -2)
+alto = 7.0
+
+[node name="Arbol14" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -19, 0, 12.5)
+alto = 6.5
+
+[node name="Arbol15" parent="Plantas" instance=ExtResource("25_arbol")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 20, 0, 12)
+alto = 6.6
+
+[node name="Arbusto1" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -15.6, 0, 5.5)
+alto = 1.5
+
+[node name="Arbusto2" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -15.8, 0, 10.6)
+alto = 1.7
+
+[node name="Arbusto3" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 15.7, 0, 10.4)
+alto = 1.6
+
+[node name="Arbusto4" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 15.6, 0, 3)
+alto = 1.3
+
+[node name="Arbusto5" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -12, 0, 5)
+alto = 1.2
+
+[node name="Arbusto6" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 15.6, 2.4, -3.8)
+alto = 1.4
+
+[node name="Arbusto7" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -10.4, 0, 12.9)
+alto = 1.5
+
+[node name="Arbusto8" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 10.6, 0, 12.9)
+alto = 1.6
+
+[node name="Arbusto9" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5, 0, 13.2)
+alto = 1.3
+
+[node name="Arbusto10" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 5.5, 0, 13.1)
+alto = 1.4
+
+[node name="Arbusto11" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 13.8, 0, 12.6)
+alto = 1.5
+
+[node name="Arbusto12" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -14, 0, 12.8)
+alto = 1.4
+
+[node name="Arbusto13" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 13.7, 2.4, -8.7)
+alto = 1.4
+
+[node name="Arbusto14" parent="Plantas" instance=ExtResource("26_arbusto")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -15.2, 2.4, -8.4)
+alto = 1.5
+
+[node name="Flores1" parent="Plantas" instance=ExtResource("27_flores")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -11, 0, 6.8)
+
+[node name="Flores2" parent="Plantas" instance=ExtResource("27_flores")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 11.6, 0, 9)
+
+[node name="Flores3" parent="Plantas" instance=ExtResource("27_flores")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -13.2, 0, 9.4)
+
+[node name="Flores4" parent="Plantas" instance=ExtResource("27_flores")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 12.8, 0, 7.4)
+
+[node name="Flores5" parent="Plantas" instance=ExtResource("27_flores")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.9, 0, 12.4)
+
+[node name="Flores6" parent="Plantas" instance=ExtResource("27_flores")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -3.4, 0, 12.2)
+
+[node name="Flores7" parent="Plantas" instance=ExtResource("27_flores")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 14, 2.4, -4.2)
+
+[node name="Setas" parent="Plantas" instance=ExtResource("28_setas")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 14.2, 0, 7.8)
+
+[node name="Vecinos" type="Node3D" parent="."]
+
+[node name="Marta" parent="Vecinos" instance=ExtResource("29_marta")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -5.4, 2.4, -8.4)
+refugio = Vector3(-1.2, 0, -1.4)
+frases = PackedStringArray("Lleva dos noches ahí tumbada. Anoche se despertó, corrió a ciegas y se llevó medio muro por delante.", "Yo que tú no me pondría entre ella y una pared. O sí, según se mire.")
+
+[node name="Barrendero" parent="Vecinos" instance=ExtResource("30_barrendero")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 3.7, 2.4, -8.6)
+refugio = Vector3(-1, 0, -2.2)
+frases = PackedStringArray("Los pilares de la plaza están más viejos que yo. Un buen empujón y se vienen abajo.", "¿Quién va a barrer todo esto después?")
+
+[node name="Bruno" parent="Vecinos" instance=ExtResource("31_bruno")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 7.0, 2.4, -8.9)
+refugio = Vector3(1.5, 0, -0.9)
+frases = PackedStringArray("De frente no le entra ni mi mejor acero: se tapa con esas zarpas.", "Tengo barriles de sobra. Dale fuerte a uno y verás cómo vuela.")
+
+[node name="Criaturas" type="Node3D" parent="."]
+
+[node name="Bestia" parent="Criaturas" instance=ExtResource("32_bestia")]
+transform = Transform3D(0.98007, 0, 0.19867, 0, 1, -0, -0.19867, 0, 0.98007, 10.7, 0, 0.0)
+
+[node name="Heroe" parent="." instance=ExtResource("33_heroe")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.05, 10.2)

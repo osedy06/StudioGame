@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/arbol.png" id="1_arbol"]
+[ext_resource type="Texture2D" path="res://arte/objetos/arbol_relieve.png" id="2_arbol_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="Arbol" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_arbol")
+relieve = ExtResource("2_arbol_relieve")
+alto = 6.0
+viento = 0.9
+radio_choque = 0.5

@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/bestia_cuerpo_piel.gdshader" id="1"]
+[ext_resource type="Material" path="res://materiales/bestia_contorno.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+next_pass = ExtResource("2")

@@ -1,0 +1,64 @@
+# Nada es lo que parece, en Godot 2.5D
+
+Primera entrega: la plaza de Robleda y una pelea contra la bestia de las ruinas.
+
+## Cómo abrirlo
+
+1. Descarga **Godot 4.8 para Windows, versión estándar** (no la .NET) en https://godotengine.org/download/windows/. No se instala: es un programa suelto.
+2. Ábrelo, pulsa **Importar** y elige el archivo `project.godot` de esta carpeta. La primera vez tarda un poco en preparar las imágenes.
+3. Pulsa **F5** (o el triángulo de arriba a la derecha) para jugar.
+
+## Controles
+
+| Acción | Teclado y ratón | Mando |
+|---|---|---|
+| Moverse | WASD o flechas | Palanca izquierda |
+| Espada (tres golpes seguidos) | Espacio, clic o J | X o B |
+| Esquivar | Shift o K | A |
+| Hablar | F | Y |
+| Girar la vista | Q y E | Palanca derecha |
+| Pausa | Esc o P | Start |
+
+En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza con calma.
+
+## Dónde está cada cosa
+
+| Quiero cambiar... | Voy a... |
+|---|---|
+| Vida, velocidad y golpes del héroe | `datos/ajustes_heroe.tres` (se edita en el panel Inspector) |
+| Tiempos, daño y carácter de la bestia | `datos/ajustes_bestia.tres` |
+| Mover casas, muros, barriles y vecinos | `escenas/zonas/plaza_robleda.tscn` |
+| Lo que dice un vecino | Selecciónalo en la plaza y mira el Inspector |
+| Caminos y césped del suelo | `arte/suelo/plano_plaza.png` (cada color es un tipo de suelo) |
+| Dibujos | `arte/` |
+| Menús | `escenas/interfaz/interfaz.tscn` |
+
+- `codigo/nucleo`: reglas generales, cámara, efectos, sonido y guardado.
+- `codigo/entorno`: muros que se rompen, escombros, casas, barriles.
+- `codigo/personajes` y `codigo/criaturas`: héroe, vecinos y criaturas.
+- `pruebas`: jugadores automáticos, comprobaciones y capturas. No van dentro del .exe.
+- `herramientas`: cómo se recortaron las láminas y se crearon los sonidos y el modelo. No hace falta para jugar.
+
+## Cómo crecerá
+
+- **Una zona nueva** es una escena con el guion `zona.gd`, como la plaza.
+- **Una criatura nueva** hereda de `criatura.gd` y no depende de la plaza: se puede soltar en cualquier zona. El comportamiento ya pensado para las demás está en `design/criaturas-combate.md` (en la raíz del repositorio; cuenta soluciones, no lo leas si quieres sorpresas).
+- **Las casas ya tienen estados**: entera, dañada, en ruinas, reconstruida y reforzada, y el juego los recuerda. Para que se vean distintas basta con ponerles sus dibujos. Los ataques a la ciudad y la reconstrucción todavía no están hechos.
+
+## Crear el .exe
+
+En Godot: **Proyecto > Exportar > Windows > Exportar proyecto**. La primera vez pedirá descargar las plantillas de exportación. El preset ya está listo.
+
+## Al publicar
+
+Tiendas como Steam piden declarar que el juego usa imágenes hechas con inteligencia artificial. Los créditos están en `CREDITOS.md` y se ven dentro del juego.
+
+## Pruebas (para quien programe)
+
+```
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/comprobaciones.tscn
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn -- aprende 10 1
+godot --path juego-godot res://pruebas/captura.tscn -- embestida salida.png
+```
+
+Dificultad medida el 23-12-2026 con 20 peleas de cada tipo: quien solo se acerca y pega gana 2; quien lee los avisos gana 16.

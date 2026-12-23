@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/farol.png" id="1_farol"]
+[ext_resource type="Texture2D" path="res://arte/objetos/farol_relieve.png" id="2_farol_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="Farol" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_farol")
+relieve = ExtResource("2_farol_relieve")
+alto = 3.3
+desplazar = 0.22
+brillo = 1.2
+radio_choque = 0.22
+rompible = true
+
+[node name="Luz" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.62, 2.3, 0.9)
+light_color = Color(1, 0.7, 0.39, 1)
+light_energy = 2.0
+light_specular = 0.0
+omni_range = 8.0

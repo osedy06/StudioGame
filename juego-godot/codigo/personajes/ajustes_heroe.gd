@@ -1,0 +1,25 @@
+class_name AjustesHeroe
+extends Resource
+## Números del héroe. Se cambian en datos/ajustes_heroe.tres desde el Inspector.
+
+@export var corazones := 6
+@export var velocidad := 5.2
+@export var altura := 1.8
+@export var escalon := 0.5          ## altura máxima que sube andando
+@export var gravedad := 26.0
+@export_group("Esquiva")
+@export var esquiva_velocidad := 13.5
+@export var esquiva_tiempo := 0.3
+@export var esquiva_invulnerable := 0.27
+@export var esquiva_espera := 0.5
+@export_group("Espada")
+@export var golpe_tiempo := 0.3
+@export var golpe_momento := 0.1    ## cuándo hace daño dentro del gesto
+@export var golpe_alcance := 2.1
+@export var golpe_arco := 0.1
+@export var golpe_encadenar := 0.35
+@export var golpe_avance := 3.2
+@export var lanzar_velocidad := 17.0 ## a qué velocidad salen los barriles y piedras
+@export_group("Daño")
+@export var invulnerable_tras_golpe := 1.0
+@export var aturdido := 0.35

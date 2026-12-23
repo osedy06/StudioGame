@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/vecinos/marta.png" id="1_marta"]
+[ext_resource type="Texture2D" path="res://arte/vecinos/marta_relieve.png" id="2_marta_relieve"]
+[ext_resource type="Script" path="res://codigo/personajes/vecino.gd" id="3_vecino"]
+
+
+[node name="Marta" type="Node3D"]
+script = ExtResource("3_vecino")
+nombre = "Marta"
+dibujo = ExtResource("1_marta")
+relieve = ExtResource("2_marta_relieve")
+alto = 1.72
+radio_choque = 0.0

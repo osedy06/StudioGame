@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/objetos/flores.png" id="1_flores"]
+[ext_resource type="Texture2D" path="res://arte/objetos/flores_relieve.png" id="2_flores_relieve"]
+[ext_resource type="Script" path="res://codigo/entorno/figura.gd" id="3_figura"]
+
+
+[node name="Flores" type="Node3D"]
+script = ExtResource("3_figura")
+dibujo = ExtResource("1_flores")
+relieve = ExtResource("2_flores_relieve")
+alto = 0.85
+viento = 0.8

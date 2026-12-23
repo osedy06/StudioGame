@@ -1,0 +1,109 @@
+extends Node
+## Estado común de la partida: quién juega, la cámara, la pausa y las "sensaciones" (congelar, cámara lenta, temblor).
+## Se usa desde cualquier sitio como `Juego`.
+
+signal modo_cambiado(modo: Modo)
+signal aviso(texto: String, segundos: float)
+signal pelea_empezada
+signal pelea_terminada(victoria: bool)
+
+enum Modo { PORTADA, JUGANDO, PAUSA, FIN }
+
+var modo := Modo.PORTADA:
+	set(v):
+		modo = v
+		modo_cambiado.emit(v)
+var heroe: Heroe
+var criatura: Criatura   ## la criatura con la que se pelea ahora (puede no haber ninguna)
+var zona: Zona
+var giro := 0.12         ## hacia dónde mira la cámara, en radianes
+var paseo := false       ## modo paseo: la criatura solo sigue al héroe
+var azar := RandomNumberGenerator.new()
+var temblor := 0.0
+var acercar := 0.0
+var _congelado := 0.0
+var _lento := 0.0
+var _viento := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	azar.randomize()
+
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	_congelado -= real
+	_lento -= real
+	Engine.time_scale = 0.03 if _congelado > 0.0 else (0.3 if _lento > 0.0 else 1.0)
+	temblor *= exp(-6.0 * real)
+	acercar *= exp(-9.0 * real)
+	_viento += delta
+	RenderingServer.global_shader_parameter_set(&"reloj_viento", _viento)
+	RenderingServer.global_shader_parameter_set(&"giro_camara", giro)
+	if is_instance_valid(heroe):
+		RenderingServer.global_shader_parameter_set(&"pisa_heroe", heroe.global_position)
+	if is_instance_valid(criatura):
+		RenderingServer.global_shader_parameter_set(&"pisa_criatura", criatura.pies())
+
+
+func congelar(segundos: float) -> void:
+	_congelado = maxf(_congelado, segundos)
+
+
+func camara_lenta(segundos: float) -> void:
+	_lento = maxf(_lento, segundos)
+
+
+func sacudir(fuerza: float) -> void:
+	temblor = maxf(temblor, fuerza)
+
+
+func decir(texto: String, segundos := 4.0) -> void:
+	aviso.emit(texto, segundos)
+
+
+func en_pelea() -> bool:
+	return is_instance_valid(criatura) and criatura.despierta() and modo == Modo.JUGANDO
+
+
+func terminar(victoria: bool) -> void:
+	if modo == Modo.FIN:
+		return
+	modo = Modo.FIN
+	pelea_terminada.emit(victoria)
+
+
+## Altura del suelo en un punto. Es la única función que miran los pies del héroe, las garras y los efectos.
+func suelo_en(x: float, z: float, desde := 6.0, capas := Capas.SUELO) -> float:
+	var espacio := get_viewport().world_3d.direct_space_state
+	var rayo := PhysicsRayQueryParameters3D.create(Vector3(x, desde, z), Vector3(x, -3.0, z), capas)
+	var toque := espacio.intersect_ray(rayo)
+	return toque.position.y if toque else 0.0
+
+
+## Rompe todo lo rompible dentro de una esfera. Devuelve cuántos ladrillos u objetos se rompieron.
+func destrozar(punto: Vector3, radio: float, empuje: Vector3) -> int:
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	var bola := SphereShape3D.new()
+	bola.radius = radio
+	consulta.shape = bola
+	consulta.transform.origin = punto
+	consulta.collision_mask = Capas.ROMPIBLE | Capas.OBJETOS | Capas.ESCOMBROS
+	var vistos := {}
+	var rotos := 0
+	for toque in get_viewport().world_3d.direct_space_state.intersect_shape(consulta, 64):
+		var cosa: Object = toque.collider
+		if vistos.has(cosa):
+			continue
+		vistos[cosa] = true
+		if cosa.has_method(&"romper_en"):
+			rotos += cosa.romper_en(punto, radio, empuje)
+		elif cosa is RigidBody3D:
+			var d: Vector3 = (cosa.global_position - punto).normalized()
+			cosa.apply_central_impulse((d * 3.0 + Vector3.UP * 2.0 + empuje * 0.4) * cosa.mass)
+	return rotos
+
+
+func uno_de(a: float, b: float) -> float:
+	return azar.randf_range(a, b)

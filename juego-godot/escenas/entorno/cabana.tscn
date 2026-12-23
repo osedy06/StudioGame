@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/casas/cabana_frente.png" id="1_cabana_frente"]
+[ext_resource type="Texture2D" path="res://arte/casas/cabana_ala.png" id="2_cabana_ala"]
+[ext_resource type="Texture2D" path="res://arte/casas/cabana_lado.png" id="3_cabana_lado"]
+[ext_resource type="Texture2D" path="res://arte/casas/paja.png" id="4_paja"]
+[ext_resource type="Script" path="res://codigo/entorno/edificio.gd" id="5_edificio"]
+
+
+[node name="Cabana" type="Node3D"]
+script = ExtResource("5_edificio")
+id = &"cabana"
+frente = ExtResource("1_cabana_frente")
+ala = ExtResource("2_cabana_ala")
+lado = ExtResource("3_cabana_lado")
+tejado = ExtResource("4_paja")
+escala = 1.02
+fondo = 4.6
+alero = 0.34
+pico = 0.5
+tile_tejado = Vector2(3.094, 2.719)

@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Resource" path="res://datos/ajustes_heroe.tres" id="1_ajustes_heroe"]
+[ext_resource type="Script" path="res://codigo/personajes/heroe.gd" id="2_heroe"]
+[ext_resource type="Shader" path="res://sombreadores/figura.gdshader" id="3_figura"]
+[ext_resource type="Texture2D" path="res://arte/heroe/quieto.png" id="4_quieto"]
+[ext_resource type="Texture2D" path="res://arte/heroe/quieto_relieve.png" id="5_quieto_relieve"]
+[ext_resource type="Shader" path="res://sombreadores/silueta.gdshader" id="6_silueta"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.32
+height = 1.6
+
+[sub_resource type="QuadMesh" id="QuadMesh_2"]
+size = Vector2(1, 1.8)
+center_offset = Vector3(0, 0.9, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3"]
+shader = ExtResource("3_figura")
+shader_parameter/dibujo = ExtResource("4_quieto")
+shader_parameter/relieve = ExtResource("5_quieto_relieve")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4"]
+shader = ExtResource("6_silueta")
+shader_parameter/dibujo = ExtResource("4_quieto")
+
+[node name="Heroe" type="CharacterBody3D"]
+script = ExtResource("2_heroe")
+ajustes = ExtResource("1_ajustes_heroe")
+
+[node name="Choque" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="Dibujo" type="MeshInstance3D" parent="."]
+mesh = SubResource("QuadMesh_2")
+material_override = SubResource("ShaderMaterial_3")
+extra_cull_margin = 2.0
+
+[node name="Silueta" type="MeshInstance3D" parent="."]
+mesh = SubResource("QuadMesh_2")
+material_override = SubResource("ShaderMaterial_4")
+cast_shadow = 0
+extra_cull_margin = 2.0
+
+[node name="Luz" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 1.7, 1.2)
+light_color = Color(1, 0.85, 0.69, 1)
+light_energy = 0.9
+light_specular = 0.0
+omni_range = 5.0

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materiales/muro.tres" id="1_muro"]
+[ext_resource type="Script" path="res://codigo/entorno/estructura_rompible.gd" id="2_estructura_rompible"]
+
+
+[node name="MuroRompible" type="StaticBody3D"]
+script = ExtResource("2_estructura_rompible")
+material = ExtResource("1_muro")

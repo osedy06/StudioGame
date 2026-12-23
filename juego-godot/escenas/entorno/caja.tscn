@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materiales/tabla.tres" id="1_tabla"]
+[ext_resource type="Script" path="res://codigo/entorno/objeto_lanzable.gd" id="2_objeto_lanzable"]
+[ext_resource type="Material" path="res://materiales/caja.tres" id="3_caja"]
+[ext_resource type="Script" path="res://codigo/entorno/malla_caja.gd" id="4_malla_caja"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_1"]
+friction = 0.8
+bounce = 0.15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(0.85, 0.85, 0.85)
+
+[node name="Caja" type="RigidBody3D"]
+script = ExtResource("2_objeto_lanzable")
+mass = 40.0
+physics_material_override = SubResource("PhysicsMaterial_1")
+continuous_cd = true
+material_tabla = ExtResource("1_tabla")
+aguanta_vuelo = false
+
+[node name="Choque" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_2")
+
+[node name="Malla" type="MeshInstance3D" parent="."]
+script = ExtResource("4_malla_caja")
+material = ExtResource("3_caja")

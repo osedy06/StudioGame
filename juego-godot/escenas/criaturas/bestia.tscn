@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Resource" path="res://datos/ajustes_bestia.tres" id="1_ajustes_bestia"]
+[ext_resource type="Material" path="res://materiales/bestia_piel.tres" id="2_bestia_piel"]
+[ext_resource type="ArrayMesh" path="res://modelos/bestia_mano.res" id="3_bestia_mano"]
+[ext_resource type="ArrayMesh" path="res://modelos/bestia_placa.res" id="4_bestia_placa"]
+[ext_resource type="Script" path="res://codigo/criaturas/bestia.gd" id="5_bestia"]
+[ext_resource type="Shader" path="res://sombreadores/bestia_cuerpo_contorno.gdshader" id="6_bestia_cuerpo_contorno"]
+[ext_resource type="Shader" path="res://sombreadores/bestia_cuerpo_piel.gdshader" id="7_bestia_cuerpo_piel"]
+[ext_resource type="ArrayMesh" path="res://modelos/bestia_cuerpo.res" id="8_bestia_cuerpo"]
+[ext_resource type="ArrayMesh" path="res://modelos/bestia_cabeza.res" id="9_bestia_cabeza"]
+[ext_resource type="ArrayMesh" path="res://modelos/bestia_mandibula.res" id="10_bestia_mandibula"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.85
+height = 3.4
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2"]
+resource_local_to_scene = true
+shader = ExtResource("6_bestia_cuerpo_contorno")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3"]
+resource_local_to_scene = true
+next_pass = SubResource("ShaderMaterial_2")
+shader = ExtResource("7_bestia_cuerpo_piel")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4"]
+shading_mode = 0
+albedo_color = Color(1.5, 0.85, 0.15, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_5"]
+radius = 0.062
+height = 0.124
+radial_segments = 8
+rings = 4
+
+[node name="Bestia" type="CharacterBody3D"]
+script = ExtResource("5_bestia")
+ajustes = ExtResource("1_ajustes_bestia")
+piel = ExtResource("2_bestia_piel")
+malla_mano = ExtResource("3_bestia_mano")
+malla_placa = ExtResource("4_bestia_placa")
+nombre = "La bestia de las ruinas"
+
+[node name="Choque" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 6.1232e-17, -1, 0, 1, 6.1232e-17, 0, 0.1, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="Cuerpo" type="MeshInstance3D" parent="."]
+mesh = ExtResource("8_bestia_cuerpo")
+material_override = SubResource("ShaderMaterial_3")
+extra_cull_margin = 2.0
+
+[node name="Cabeza" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, 0.12, 1.9)
+
+[node name="Malla" type="MeshInstance3D" parent="Cabeza"]
+mesh = ExtResource("9_bestia_cabeza")
+material_override = ExtResource("2_bestia_piel")
+
+[node name="Mandibula" type="Node3D" parent="Cabeza"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0, -0.12, 0.08)
+
+[node name="Malla" type="MeshInstance3D" parent="Cabeza/Mandibula"]
+mesh = ExtResource("10_bestia_mandibula")
+material_override = ExtResource("2_bestia_piel")
+
+[node name="OjoI" type="MeshInstance3D" parent="Cabeza"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, -0.185, 0.13, 0.43)
+mesh = SubResource("SphereMesh_5")
+material_override = SubResource("StandardMaterial3D_4")
+cast_shadow = 0
+
+[node name="OjoD" type="MeshInstance3D" parent="Cabeza"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, 0, 0, 1, 0.185, 0.13, 0.43)
+mesh = SubResource("SphereMesh_5")
+material_override = SubResource("StandardMaterial3D_4")
+cast_shadow = 0
