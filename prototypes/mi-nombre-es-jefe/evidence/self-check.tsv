@@ -1,0 +1,79 @@
+time	2026-12-23 01:19:07
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: pixel art 2D de fantasía oscura con oro, en una franja ancha y baja (estilo barra de tareas) donde el jefe espera a la derecha en su guarida y los héroes llegan caminando desde la izquierda; números de daño saltan. Debajo, un panel oscuro con marcos dorados y colores de rareza (gris, verde, azul, morado, naranja). Paleta: fondo morado noche, piedra gris azulada, oro para poder y monedas, rojo para daño. Detalle propio: el nombre escrito en letras de fuego sobre la cabeza del jefe. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: TBH: Task Bar Hero (la franja compacta y el combate automático); MIR4 (Poder de combate, rarezas, mejoras). Solo valores y sensación, nada copiado.	
+checklist	L3	unlisted	-	View: 2D · Camera: static.	
+checklist	F1	unlisted	-	Nombre → jefe determinista (clase, aspecto, stats, frase)	
+checklist	F2	unlisted	-	Oleadas idle de héroes con nombres generados, Campeón cada 10	
+checklist	F3	unlisted	-	Últimas frases ridículas de los héroes	
+checklist	F4	unlisted	-	Mejoras con coste creciente y Poder visible	
+checklist	F5	unlisted	-	Botín con 5 rarezas que el jefe equipa	
+checklist	F6	unlisted	-	Caída del jefe → reliquias (prestige) y récord	
+checklist	F7	unlisted	-	Ganancias con el juego cerrado	
+checklist	F8	unlisted	-	Retar por enlace: héroe del amigo nacido de su nombre contra tu jefe	
+checklist	S1	unlisted	-	jefes · in the slice	
+checklist	S2	unlisted	-	héroes que quieren derrotar al jefe · in the slice	
+checklist	S3	unlisted	-	nombre que crea el personaje · in the slice	
+checklist	S4	unlisted	-	retar a otra persona · thin stand-in (por enlace, sin servidor) *(guessed)*	
+checklist	M1	unlisted	-	Pantalla de título: "Escribe un nombre".	
+checklist	M2	unlisted	-	Escribes uno y nace tu jefe con su clase, estadísticas, Poder y una frase.	
+checklist	M3	unlisted	-	Al momento llega el primer héroe (nombre generado), choca con el jefe y cae: suelta oro y su última frase en un bocadillo.	
+checklist	M4	unlisted	-	Si haces clic en un héroe, el jefe lo golpea extra.	
+checklist	M5	unlisted	-	A los ~20 s tienes oro para la primera mejora (Fuerza) y el Poder sube en dorado.	
+checklist	M6	unlisted	-	Al minuto, el contador muestra "Héroe 10: llega un Campeón".	
+checklist	C1	unlisted	-	Los héroes crecen con cada número; el primer Campeón (héroe 10) es una pelea real a los 1-2 minutos.	
+checklist	C2	unlisted	-	Si el jefe cae, la run termina: guardas el oro de reliquias (bonus permanente) y el récord, y el jefe renace (soft failure).	
+checklist	C3	unlisted	-	Cada 10 héroes un Campeón más duro.	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+saved	play	0	localstorage	mi-nombre-es-jefe
+scene	play	1	play
+digits	log	bold 8px monospace	tabular	0
+digits	log	bold 12px monospace	tabular	0
+digits	log	bold 10px monospace	tabular	0
+digits	log	bold 20px monospace	tabular	0
+digits	log	bold 9px monospace	tabular	0
+measure	step-time	play	0.013	1.400	586
+lane	play	stop	9.8	135
+uncaught	play	0
+text	play	canvas	992,194,1107,222	48.0	5.78	inside	Gruñón
+text	play	canvas	990,188,1105,216	48.0	10.66	inside	Gruñón
+text	play	canvas	1033,168,1043,182	27.0	6.41	inside	1
+text	play	canvas	54,16,68,36	36.0	13.81	inside	0
+text	play	canvas	314,11,410,29	33.0	14.88	inside	Héroe #3
+text	play	canvas	189,36,536,54	24.0	8.73	inside	Campeón en #10 · Gran Campeón en #50
+text	play	canvas	28,427,83,447	27.0	8.12	inside	GÓLEM
+text	play	canvas	318,432,386,448	24.0	9.43	inside	Aguante
+text	play	canvas	28,456,202,472	24.0	5.01	inside	que Nunca Contesta
+text	play	canvas	28,491,83,507	27.0	7.30	inside	PODER
+text	play	canvas	30,512,98,542	60.0	7.07	inside	172
+text	play	canvas	28,564,144,578	24.0	13.25	inside	VIDA 154/156
+text	play	canvas	28,608,77,624	24.0	10.42	inside	ATQ 8
+text	play	canvas	168,608,217,622	24.0	11.49	inside	DEF 5
+text	play	canvas	288,608,385,622	24.0	13.74	inside	VEL 0.88/s
+text	play	canvas	28,638,190,656	24.0	10.41	inside	Reliquias 0 (+0%)
+text	play	canvas	28,662,182,678	24.0	10.41	inside	Récord: héroe #0
+text	play	canvas	30,690,219,708	24.0	2.94	inside	"¿Otro? Qué pereza."
+text	play	canvas	614,429,689,445	27.0	7.30	inside	MEJORAS
+text	play	canvas	472,475,621,493	27.0	2.67	inside	[1] Fuerza Nv0
+text	play	canvas	469,496,623,512	24.0	2.67	inside	ATQ +  ·  10 oro
+text	play	canvas	695,473,822,493	27.0	2.67	inside	[2] Vida Nv0
+text	play	canvas	676,496,840,510	24.0	2.67	inside	VIDA +  ·  12 oro
+text	play	canvas	461,563,632,581	27.0	2.67	inside	[3] Armadura Nv0
+text	play	canvas	469,584,623,598	24.0	2.67	inside	DEF +  ·  15 oro
+text	play	canvas	679,561,838,581	27.0	2.67	inside	[4] Guarida Nv0
+text	play	canvas	681,584,835,598	24.0	2.67	inside	ORO +  ·  25 oro
+text	play	canvas	464,638,840,656	24.0	5.01	inside	Clic en un héroe o Espacio: golpe extra
+text	play	canvas	1045,429,1112,447	27.0	7.30	inside	EQUIPO
+text	play	canvas	921,540,963,554	24.0	2.94	inside	Garra
+text	play	canvas	1009,540,1059,554	24.0	2.94	inside	Coraza
+text	play	canvas	1101,540,1151,554	24.0	2.94	inside	Corona
+text	play	canvas	1188,540,1247,554	24.0	2.94	inside	Amuleto
+text	play	canvas	974,569,1188,589	27.0	7.80	inside	[S] Retar a un amigo
+text	play	canvas	936,590,1225,608	24.0	5.84	inside	comparte tu jefe con un enlace
+text	play	canvas	928,645,1049,661	27.0	2.33	inside	Otro nombre
+text	play	canvas	1118,643,1227,661	27.0	2.33	inside	Sonido: sí
+text	play	canvas	1039,692,1117,708	24.0	2.94	inside	P: pausa
+screen	play	drawn
+shot	play	prototypes/mi-nombre-es-jefe/evidence/play.png
+responds	same	184

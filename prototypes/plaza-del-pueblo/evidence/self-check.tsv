@@ -1,0 +1,30 @@
+time	2026-12-23 01:40:06
+not_assessed	keep	the brief has no Keep section
+briefword	pixel art	shown	evidence/play.png
+checklist	L1	unlisted	-	Look: pixel art detallado, vista desde arriba en 3/4; casas de entramado de madera con tejados de teja roja y azul, plaza empedrada, taberna con cartel colgante, pozo, puestos de mercado, faroles; atardecer con luz cálida en ventanas y faroles. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: Drakantos (captura de Edu): solo el tipo de vista y el ambiente; arte, nombres y mapa propios.	
+checklist	L3	unlisted	-	View: 2D · Camera: top-down 3/4 que sigue al personaje.	
+checklist	F1	unlisted	-	Plaza con taberna, casas, pozo, puestos, faroles y árboles	
+checklist	F2	unlisted	-	Personaje que camina en 4 direcciones y choca con los edificios	
+checklist	F3	unlisted	-	3 vecinos con diálogo	
+checklist	F4	unlisted	-	Luz de atardecer con faroles y ventanas encendidas	
+checklist	M1	unlisted	-	Apareces en la plaza al atardecer.	
+checklist	M2	unlisted	-	Caminas, ves la taberna y los faroles, y te acercas a un vecino: aparece "E: hablar" y te cuenta algo del pueblo.	
+checklist	C1	unlisted	-	Ninguno: es una muestra de aspecto.	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	bold 7px monospace	tabular	0
+measure	step-time	play	0.049	5.600	222
+lane	play	stop	3.7	106
+uncaught	play	0
+text	play	canvas	89,18,321,42	36.0	15.19	inside	Plaza de Robleda
+text	play	canvas	148,47,261,68	36.0	8.31	inside	Atardecer
+text	play	canvas	1135,20,1273,41	36.0	8.45	inside	Q: cuaderno
+text	play	canvas	976,674,988,695	36.0	13.31	inside	0
+text	play	canvas	1084,674,1096,695	36.0	13.07	inside	0
+text	play	canvas	1192,674,1204,695	36.0	12.82	inside	0
+text	play	canvas	173,606,1113,633	36.0	11.09	inside	WASD: caminar · E: hablar o mirar · Espacio: atacar · Q: cua
+screen	play	drawn
+shot	play	prototypes/plaza-del-pueblo/evidence/play.png
+responds	changed	4
