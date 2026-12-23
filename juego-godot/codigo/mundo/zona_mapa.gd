@@ -95,13 +95,12 @@ func materiales() -> Dictionary:
 	m.shader = load("res://sombreadores/terreno.gdshader")
 	m.set_shader_parameter(&"plano", terreno.plano())
 	m.set_shader_parameter(&"plano_origen", terreno.origen)
-	for n: String in ["empedrado", "hierba", "tierra", "roca", "losa"]:
+	for n: String in ["empedrado", "hierba", "tierra", "roca", "losa", "hojarasca"]:
 		var arch := "hierba_campo" if n == "hierba" else n
 		m.set_shader_parameter(n, load("res://arte/suelo/%s.png" % arch))
-		if n != "tierra":
-			m.set_shader_parameter(n + "_relieve", load("res://arte/suelo/%s_relieve.png" % arch))
+		m.set_shader_parameter(n + "_relieve", load("res://arte/suelo/%s_relieve.png" % arch))
 	return {"suelo": m, "paredes": [pared("acantilado", Vector2(1.5, 1.35), "flequillo", 0.62), pared("muro", Vector2(2.818, 1.523), "borde", 0.34),
-		pared("acantilado_cueva", Vector2(2.4, 1.3), "", 0.0)]}
+		pared("acantilado_cueva", Vector2(5.12, 5.12), "", 0.0)]}
 
 
 static func pared(dibujo: String, metros: Vector2, remate: String, alto: float) -> ShaderMaterial:

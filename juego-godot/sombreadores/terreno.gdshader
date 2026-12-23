@@ -9,6 +9,9 @@ uniform sampler2D empedrado_relieve : filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D hierba : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D hierba_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tierra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tierra_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hojarasca : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hojarasca_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roca : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roca_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D losa : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -52,17 +55,21 @@ void fragment() {
 		if (c == 2 || d == 2 || e == 2 || f == 2) t = 1;
 		else if (!verde(c) || !verde(d) || !verde(e) || !verde(f)) sombra = 0.55;
 	}
-	vec2 ue = q / 2.75, uh = q / 5.12, ut = q / vec2(1.8, 1.5), ur = q / vec2(1.75, 1.78), ul = q / vec2(2.818, 0.4545);
+	vec2 ue = q / 2.75, uh = q / 5.12, ut = q / 5.12 + 0.37, ur = q / 5.12, ul = q / vec2(2.818, 0.4545);
 	vec3 col, nor = vec3(0.5, 0.5, 1.0);
 	if (t == 2) { col = leer_nitido(empedrado, ue).rgb; nor = texture(empedrado_relieve, ue).rgb; }
-	else if (t == 1) { col = leer_nitido(tierra, ut).rgb; }
-	else if (t == 3) { col = leer_nitido(roca, ur).rgb * 1.25; nor = texture(roca_relieve, ur).rgb; }
+	else if (t == 1) { col = leer_nitido(tierra, ut).rgb; nor = texture(tierra_relieve, ut).rgb; }
+	else if (t == 3) { col = leer_nitido(roca, ur).rgb; nor = texture(roca_relieve, ur).rgb; }
 	else if (t == 4) { col = leer_nitido(losa, ul).rgb; nor = texture(losa_relieve, ul).rgb; }
 	else { // el dibujo se gira y se corre a manchas, para que no se note que se repite
 		float giro = floor(nube(floor(q * 16.0) / 16.0 * 0.45 + 17.0) * 7.0);
 		if (mod(giro, 2.0) > 0.5) uh = uh.yx;
 		uh += vec2(giro * 0.37, giro * 0.61);
-		col = leer_nitido(hierba, uh).rgb * sombra; nor = texture(hierba_relieve, uh).rgb; if (t == 5) col *= vec3(0.62, 0.80, 0.72); }
+		vec2 p = floor(q * 16.0) / 16.0;
+		if (t == 5 && nube(p * 0.31 + 3.0) * 0.65 + nube(p * 1.7) * 0.35 > 0.42) { // bajo los árboles se junta la hojarasca
+			col = leer_nitido(hojarasca, uh).rgb * sombra; nor = texture(hojarasca_relieve, uh).rgb;
+		} else { col = leer_nitido(hierba, uh).rgb * sombra; nor = texture(hierba_relieve, uh).rgb; if (t == 5) col *= vec3(0.62, 0.80, 0.72); }
+	}
 	vec2 g = floor(q * 16.0) / 16.0;
 	float m = floor((nube(g * 0.35) * 0.6 + nube(g * 0.9 + 9.0) * 0.4) * 6.0) / 6.0;
 	ALBEDO = col * mix(vec3(0.74, 0.70, 0.84), vec3(1.12, 1.06, 0.96), m);

@@ -4,8 +4,8 @@
 [ext_resource type="Texture2D" path="res://arte/suelo/plano_plaza.png" id="2"]
 [ext_resource type="Texture2D" path="res://arte/suelo/empedrado.png" id="3"]
 [ext_resource type="Texture2D" path="res://arte/suelo/empedrado_relieve.png" id="4"]
-[ext_resource type="Texture2D" path="res://arte/suelo/hierba.png" id="5"]
-[ext_resource type="Texture2D" path="res://arte/suelo/hierba_relieve.png" id="6"]
+[ext_resource type="Texture2D" path="res://arte/suelo/hierba_campo.png" id="5"]
+[ext_resource type="Texture2D" path="res://arte/suelo/hierba_campo_relieve.png" id="6"]
 [ext_resource type="Texture2D" path="res://arte/suelo/tierra.png" id="7"]
 
 [resource]

@@ -49,12 +49,12 @@ func _ready() -> void:
 	# tejado de una sola agua, que deja ver el interior desde la cámara
 	var t := ShaderMaterial.new()
 	t.shader = load("res://sombreadores/superficie.gdshader")
-	t.set_shader_parameter(&"dibujo", load("res://arte/casas/pizarra.png"))
-	if ResourceLoader.exists("res://arte/casas/pizarra_relieve.png"):
-		t.set_shader_parameter(&"relieve", load("res://arte/casas/pizarra_relieve.png"))
+	t.set_shader_parameter(&"dibujo", load("res://arte/casas/tejas.png"))
+	if ResourceLoader.exists("res://arte/casas/tejas_relieve.png"):
+		t.set_shader_parameter(&"relieve", load("res://arte/casas/tejas_relieve.png"))
 	m = Malla.new()
-	m.cara(Vector3(-3.8, 3.3, -1.0), Vector3(3.8, 3.3, -1.0), Vector3(3.8, 4.5, -3.4), Vector3(-3.8, 4.5, -3.4), 0, 0.75, 1.36, 0)
-	m.cara(Vector3(3.8, 3.2, -1.0), Vector3(-3.8, 3.2, -1.0), Vector3(-3.8, 4.4, -3.4), Vector3(3.8, 4.4, -3.4), 0, 0.75, 1.36, 0)
+	m.cara(Vector3(-3.8, 3.3, -1.0), Vector3(3.8, 3.3, -1.0), Vector3(3.8, 4.5, -3.4), Vector3(-3.8, 4.5, -3.4), 0, 0.5, 1.4844, 0)
+	m.cara(Vector3(3.8, 3.2, -1.0), Vector3(-3.8, 3.2, -1.0), Vector3(-3.8, 4.4, -3.4), Vector3(3.8, 4.4, -3.4), 0, 0.5, 1.4844, 0)
 	var techo := MeshInstance3D.new()
 	techo.mesh = m.terminar(t)
 	add_child(techo)

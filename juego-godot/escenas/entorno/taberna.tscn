@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" path="res://arte/casas/taberna_frente.png" id="1_taberna_frente"]
 [ext_resource type="Texture2D" path="res://arte/casas/taberna_ala.png" id="2_taberna_ala"]
 [ext_resource type="Texture2D" path="res://arte/casas/taberna_lado.png" id="3_taberna_lado"]
-[ext_resource type="Texture2D" path="res://arte/casas/pizarra.png" id="4_pizarra"]
+[ext_resource type="Texture2D" path="res://arte/casas/tejas.png" id="4_pizarra"]
 [ext_resource type="Texture2D" path="res://arte/casas/ruina_frente.png" id="5_ruina_frente"]
 [ext_resource type="Texture2D" path="res://arte/casas/ruina_ala.png" id="6_ruina_ala"]
 [ext_resource type="Script" path="res://codigo/entorno/edificio.gd" id="7_edificio"]
@@ -16,6 +16,7 @@ frente = ExtResource("1_taberna_frente")
 ala = ExtResource("2_taberna_ala")
 lado = ExtResource("3_taberna_lado")
 tejado = ExtResource("4_pizarra")
+tile_tejado = Vector2(5.12, 5.12)
 frente_ruina = ExtResource("5_ruina_frente")
 ala_ruina = ExtResource("6_ruina_ala")
 chimenea = true

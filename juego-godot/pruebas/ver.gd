@@ -43,6 +43,8 @@ func _ready() -> void:
 	await _pasos(4)
 	await RenderingServer.frame_post_draw
 	print("dibujos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triángulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	if a.size() > 7:
+		await _medir()
 	get_viewport().get_texture().get_image().save_png(a[3])
 	get_tree().quit()
 
@@ -50,3 +52,23 @@ func _ready() -> void:
 func _pasos(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+
+## Cuánto dibuja cada clase de cosa: se oculta y se mira la diferencia.
+func _medir() -> void:
+	var clases := {}
+	for n: Node in Juego.zona.find_children("*", "VisualInstance3D", true, false):
+		var k := n.get_class()
+		if n is MultiMeshInstance3D:
+			k += " " + str(n.multimesh.mesh.get_faces().size() / 3)
+		elif n.get_parent() != Juego.zona:
+			k = str(n.get_parent().get_script().get_global_name() if n.get_parent().get_script() else n.get_parent().get_class())
+		clases.get_or_add(k, []).append(n)
+	for k: String in clases:
+		for n in clases[k].filter(is_instance_valid):
+			n.visible = false
+		await _pasos(3)
+		await RenderingServer.frame_post_draw
+		print("dibujos sin ", k, " (", clases[k].size(), "): ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		for n in clases[k].filter(is_instance_valid):
+			n.visible = true

@@ -14,10 +14,10 @@ func _ready() -> void:
 	var y := alto - 0.01
 	var fin := -largo - 0.9
 	var m := Malla.new()
-	var t := Vector2(1.8, 1.5)
+	var t := Vector2(5.12, 5.12)
 	var L := Vector2(largo, alto).length()
 	m.cara(Vector3(-w, 0, 0), Vector3(w, 0, 0), Vector3(w, y, -largo), Vector3(-w, y, -largo), 0, L / t.y, ancho / t.x, 0)
-	m.cara(Vector3(-w, y, -largo), Vector3(w, y, -largo), Vector3(w, y, fin), Vector3(-w, y, fin), 0, 0.6, ancho / t.x, 0)
+	m.cara(Vector3(-w, y, -largo), Vector3(w, y, -largo), Vector3(w, y, fin), Vector3(-w, y, fin), 0, 0.9 / t.y, ancho / t.x, 0)
 	var malla := m.terminar(_tierra("tierra"))
 	m = Malla.new()
 	m.triangulo(Vector3(w, 0, 0), Vector3(w, 0, -largo), Vector3(w, y, -largo), Vector2(0, y / 1.35), Vector2(largo / 1.5, y / 1.35), Vector2(largo / 1.5, 0))
