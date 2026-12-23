@@ -57,7 +57,7 @@ func trazar() -> void:
 	_paso([Vector2(38, 22), Vector2(42, 17)])
 	_paso([Vector2(56, 16), Vector2(61, 23)], 2.8)
 	_paso([Vector2(66, 25), Vector2(61, 26.6)], 3.0)
-	rect(66, 21, 68, 23, {"s": 1})
+	rect(65, 21, 69, 24, {"s": 1})
 	rect(54, 23, 59, 25, {"s": 1})  # junto a la rampa no queda un hueco sin salida
 	# --- orilla este del río, meseta del este y cornisa
 	_paso([Vector2(80, 34), Vector2(80, 26), Vector2(73, 25)])
