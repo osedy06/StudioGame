@@ -306,7 +306,7 @@ def pintar(f, a, b, img, pal, tope=None):
 q, s, nn, col, ve = pintar(cuerpo, LO, HI, capa_piel, 30); print('cubos piel', len(q), 'vistos', ve.mean())
 boca = (eli(s, (0, 239.5, 140), (17, 16.5, 35)) < 0) & (np.abs(s[:, 0]) < 14.5) & (s[:, 2] < 143) & ((nn[:, 2] < .75) | (s[:, 2] < 126))
 R = hexa('1c0b0e', '331317', '56211f', '7d3a35'); col[boca] = R[np.clip(((s[boca, 2] - 108) / 11).astype(int) + (rng.random(boca.sum()) > .6), 0, 3)]
-poner(q, col * [.85, .87, .83]); np.savez('/tmp/w/piel.npz', s=s, col=col, ve=ve)
+poner(q, col * [.85, .87, .83])
 q, s, nn, col, ve = pintar(falda, (-80, 380, -80), (80, 562, 60), capa_tela, 10); poner(q, col)
 for f, a, b, R in ((duro, (-175, 505, 25), (175, 664, 95), hexa('2b2024', '43353a', '5d4b4e', '7b6765')), (dientes, (-16, 222, 126), (16, 258, 152), hexa('8c6a42', 'b9995f', 'd9c48e', 'ece0b8')), (cadena_d, (-94, 330, 6), (-78, 380, 22), hexa('2b2a2e', '48474c', '6d6b70', '918e90'))):
     q = cubos(f, a, b, 1.1); nn = gradiente(f, centro(q).astype(np.float32)); poner(q, R[np.clip(np.round(1.6 - nn[:, 1] * 1.3 + rng.random(len(q)) * .7 - .3), 0, 3).astype(int)])
@@ -322,4 +322,3 @@ i = ndimage.distance_transform_edt(~lleno, return_distances=False, return_indice
 # a metros con y hacia arriba: la rejilla se da la vuelta en y
 y0 = SUELO / C - (lo[1] + n[1]); vol = vol[:, ::-1]
 guardar('bestia_sin_ojos', P, N, T, orden, w4, HUESOS, ESCALA, SUELO, vol.transpose(2, 1, 0, 3).copy(), BORDES, [float(lo[0]), float(y0), float(lo[2])])
-np.savez('/tmp/w/malla.npz', P=P, N=N, T=T, tipo=np.repeat([t[4] for t in trozos], [len(t[0]) for t in trozos]), vol=vol, lo=lo, C=C, y0=y0)
