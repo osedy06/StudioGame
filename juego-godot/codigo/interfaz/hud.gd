@@ -76,7 +76,7 @@ func portada_del_mundo() -> void:
 	$Portada/Caja/Empezar.text = "Continuar" if Partida.hay() else "Empezar"
 	_nueva.visible = Partida.hay()
 	$Pausa/Caja/Repetir.visible = false
-	$Pausa/Caja/Controles.text = "WASD o flechas: moverte · Espacio o clic: espada\nF: hablar, leer, abrir · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa"
+	_poner_controles()
 	$Pausa/Caja/Salir.text = "Guardar y salir"
 
 
@@ -176,7 +176,21 @@ func _unhandled_input(e: InputEvent) -> void:
 			alternar_pausa()
 
 
+## Solo se nombra lo que ya se sabe hacer.
+func _poner_controles() -> void:
+	var t := "WASD o flechas: moverte · Shift: correr · Espacio o clic: espada\n"
+	if Partida.sabe(&"bloquear"):
+		t += "Clic derecho o L: bloquear   "
+	if Partida.sabe(&"dash"):
+		t += "K: dash"
+	if not t.ends_with("\n"):
+		t += "\n"
+	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa"
+
+
 func alternar_pausa() -> void:
+	if Juego.en_mundo:
+		_poner_controles()
 	if Juego.modo == Juego.Modo.JUGANDO:
 		get_tree().paused = true
 		Juego.modo = Juego.Modo.PAUSA

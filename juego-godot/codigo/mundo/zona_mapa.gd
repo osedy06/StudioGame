@@ -292,7 +292,9 @@ func arbolar() -> void:
 			var arbol := monton("arbol", 6.2, 0.9, true, tinte_en(x, z))
 			var mata := monton("arbusto", 1.5, 0.35, false, tinte_en(x, z))
 			var junto := not terreno.cerrado(x, z + 1.0) or not terreno.cerrado(x + 1.0, z) or not terreno.cerrado(x - 1.0, z)
-			if hueco > 6 and not junto:
+			if hueco > 3 and _tapa_algo(x, z): # delante de lo que importa, solo matas
+				mata.poner(Vector3(x, y, z), azar.randf_range(0.8, 1.3), 0.0, azar.randf() < 0.5)
+			elif hueco > 6 and not junto:
 				arbol.poner(Vector3(x, y, z), azar.randf_range(0.82, 1.25), 0.0, azar.randf() < 0.5)
 			elif hueco > 3 and not junto:
 				arbol.poner(Vector3(x, y, z), azar.randf_range(0.42, 0.6), 0.0, azar.randf() < 0.5)
@@ -308,6 +310,13 @@ func arbolar() -> void:
 			if libre(x + 1, z) or libre(x - 1, z) or libre(x, z + 1) or libre(x, z - 1):
 				if azar.randf() < 0.8:
 					monton("arbusto", 1.5, 0.35, false, tinte_en(x, z)).poner(Vector3(x + azar.randf_range(-0.2, 0.2), terreno.h(x, z), z + azar.randf_range(-0.2, 0.2)), azar.randf_range(0.7, 1.15), 0.0, azar.randf() < 0.5)
+
+
+func _tapa_algo(x: float, z: float) -> bool:
+	for p: Vector3 in puntos.values():
+		if absf(x - p.x) < 4.5 and z > p.z and z - p.z < 10.0:
+			return true
+	return false
 
 
 ## Briznas, flores, setas y piedras sueltas por donde haya hierba.
