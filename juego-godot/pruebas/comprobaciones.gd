@@ -10,6 +10,7 @@ func _ready() -> void:
 	var antes := Partida.edificios.duplicate()
 	await _muro_sin_apoyo()
 	await _barril_a_la_bestia()
+	await _trucos()
 	_estado_de_edificio()
 	await _todo_vuelve_a_su_sitio()
 	Partida.edificios = antes
@@ -106,3 +107,67 @@ func _todo_vuelve_a_su_sitio() -> void:
 	_comprobar("«Empezar de nuevo» quita los escombros (hay %d)" % Escombro.activos.size(), Escombro.activos.is_empty())
 	_comprobar("«Empezar de nuevo» repone la vida de los dos", Juego.criatura.vida == Juego.criatura.vida_maxima
 		and Juego.heroe.corazones == Juego.heroe.ajustes.corazones)
+
+
+func _hasta(b: Bestia, estados: Array, tope := 600) -> float:
+	var t := 0.0
+	while t < tope and not b.estado in estados:
+		await get_tree().physics_frame
+		t += 1.0
+	return t / Engine.physics_ticks_per_second
+
+
+## Lo que rompe el patrón tiene que tener siempre una pista y una respuesta.
+func _trucos() -> void:
+	var b: Bestia = Juego.criatura
+	var E := Bestia.Estado
+	var h := Juego.heroe
+	_escena.repetir()
+	await _pasos(20)
+	b._p = Vector3(2.0, 0, 4.0)
+	h.global_position = Vector3(2.0, 0.05, 7.0)
+	b.rumbo = 0.0
+	b._lado = 0
+	b._ir(E.ZARPA_AVISO)
+	var espera: float = await _hasta(b, [E.ZARPAZO])
+	_comprobar("el zarpazo de verdad enciende la garra (aviso de %.2f s)" % espera, b.patas[0]._mano.material_overlay != null)
+	h.invulnerable = 9.0
+	b._ir(E.ZARPA_AVISO)
+	b._finta = true
+	var encendida := false
+	while b.estado == E.ZARPA_AVISO:
+		await get_tree().physics_frame
+		encendida = encendida or b.patas[0]._mano.material_overlay != null
+	_comprobar("la finta no la enciende y acaba en otra cosa", not encendida and b.estado in [E.AIRE, E.PISA_AVISO, E.EMBISTE_AVISO])
+	b._ir(E.ZARPA_AVISO)
+	b._finta = true
+	_comprobar("golpearla durante la finta le duele", b.recibir_espada(1.0, b._p + b._adelante() * 3.0) == &"golpe")
+	# la piedra: quieto le da, apartándose cuando se enciende no
+	for quieto: bool in [true, false]:
+		_escena.repetir()
+		await _pasos(20)
+		h.corazones = 6
+		h.invulnerable = 0.0
+		h.global_position = Vector3(-4.0, 0.05, 7.6)
+		b._p = Vector3(3.0, 0, 7.0)
+		b.rumbo = -PI / 2
+		b._ir(E.PIEDRA_AVISO)
+		for i in 300:
+			await get_tree().physics_frame
+			b._piensa = 99.0
+			if not quieto and (b._marca or b.estado != E.PIEDRA_AVISO):
+				h.control = {"mueve": Vector2(0, -1), "golpe": false, "esquiva": false}
+		h.control = {}
+		_comprobar("la piedra %s" % ("da a quien se queda quieto" if quieto else "falla si se camina a un lado cuando se enciende"), (h.corazones < 6) == quieto)
+	# última sorpresa
+	_escena.repetir()
+	await _pasos(20)
+	h.global_position = Vector3(-6.0, 0.05, 7.0)
+	b._p = Vector3(2.0, 0, 6.0)
+	b._carta = true
+	b.estado = E.RONDA
+	b._piensa = 99.0
+	b._herir(b.vida_maxima * 0.8)
+	await _hasta(b, [E.TENDIDA])
+	_comprobar("la última sorpresa llega y la pelea sigue", b.estado == E.TENDIDA and Juego.modo == Juego.Modo.JUGANDO)
+	_comprobar("hay forma de aprovecharla", b.recibir_espada(1.0, b._p - b._adelante() * 3.0) == &"golpe" and b.estado == E.ATURDIDA)

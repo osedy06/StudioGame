@@ -9,6 +9,7 @@ signal vida_cambiada(parte: float)
 
 @export var nombre := "Criatura"
 @export var vida_maxima := 28.0
+@export var alto_brazos := 5.6      ## lo más alto que llega al atacar; la cámara no lo corta
 @export var radio := 1.7            ## tamaño a efectos de golpes, en metros
 
 var vida := 22.0

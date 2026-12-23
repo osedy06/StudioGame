@@ -51,3 +51,10 @@ guardar('dano', tono(260, 90, .25, 'square', .35), ruido(700, .15, .5), pico=.6)
 guardar('esquiva_perfecta', tono(880, 1320, .3, 'sine', .3), tono(1320, 1760, .4, 'sine', .2, .08), pico=.4)
 guardar('victoria', *[tono(f, f, .35, 'triangle', .25, i * .13) for i, f in enumerate((523, 659, 784, 1046))], pico=.5)
 guardar('hablar', tono(330, 390, .07, 'triangle', .3), tono(440, 400, .07, 'triangle', .25, .07), pico=.3)
+
+# Avisos de la bestia: cada ataque se reconoce de oído. Suben de tono hasta el momento de esquivar.
+guardar('aviso_zarpa', tono(300, 1500, .34, 'sawtooth', .3), tono(303, 1540, .34, 'square', .16), ruido(900, .4, .5, 2.5, 4200), pico=.6)
+guardar('aviso_pisoton', tono(620, 620, .14, 'square', .3), tono(620, 620, .14, 'square', .3, .2), tono(70, 190, .6, 'sawtooth', .5), pico=.62)
+crujidos = [ruido(rng.uniform(250, 900), .07, .7, 2, 180, espera=.045 * i) for i in range(14)]
+guardar('aviso_piedra', *crujidos, tono(95, 330, .75, 'triangle', .6), *[tono(980, 1100, .1, 'triangle', .35, .2 * i) for i in range(4)], pico=.68)
+guardar('aviso_ya', tono(1760, 1760, .09, 'triangle', .4), tono(2637, 2637, .16, 'sine', .3, .05), pico=.5)

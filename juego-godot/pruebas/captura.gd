@@ -163,3 +163,49 @@ func _final() -> void:
 	await _pasos(10)
 	b._herir(99.0)
 	await _pasos(260)
+
+
+## Avisos de ataque en condiciones difíciles.
+func _aviso(estado: Bestia.Estado, heroe: Vector3, donde: Vector3, giro := 0.12, polvo := false) -> void:
+	_jugar(heroe)
+	var d := heroe - donde
+	var b := _colocar_bestia(donde, atan2(d.x, d.z))
+	_escena.camara._giro_deseado = giro
+	await _pasos(90)
+	b._piensa = 99.0
+	b._ir(estado)
+	for i in 300:
+		await get_tree().process_frame
+		if b._marca:
+			break
+	if polvo:
+		Efectos.polvo(b.global_position + b._adelante() * 2.0, 26, 2.0, 1.3, 1.6)
+		Efectos.grava(b.global_position + b._adelante() * 2.0, 30, 7.0)
+	await _pasos(6)
+
+
+func _piedra_lejos() -> void:
+	await _aviso(Bestia.Estado.PIEDRA_AVISO, Vector3(-7, 0.05, 7.6), Vector3(3.5, 0, 6.5))
+
+
+func _piedra_muro() -> void:
+	await _aviso(Bestia.Estado.PIEDRA_AVISO, Vector3(3.0, 0.05, 8.2), Vector3(4.2, 0, 2.2))
+
+
+func _brazos_polvo() -> void:
+	await _aviso(Bestia.Estado.ZARPA_AVISO, Vector3(-0.6, 0.05, 7.2), Vector3(1.6, 0, 4.6), 0.12, true)
+
+
+func _brazos_girada() -> void:
+	await _aviso(Bestia.Estado.ZARPA_AVISO, Vector3(1.0, 0.05, 3.6), Vector3(1.6, 0, 6.8), 0.7)
+
+
+func _tendida() -> void:
+	_jugar(Vector3(-2.5, 0.05, 6.6))
+	var b := _colocar_bestia(Vector3(2.5, 0, 4.6), -1.0)
+	await _pasos(20)
+	b._tenderse()
+	for i in 400:
+		await get_tree().process_frame
+		if b.t > 1.7:
+			break

@@ -5,7 +5,7 @@ extends Criatura
 ## espalda, cuando se estrella contra la piedra o cuando le lanzan algo pesado.
 
 enum Estado { DORMIDA, DESPIERTA, RONDA, ACERCA, CUBIERTA, ESQUIVO, ZARPA_AVISO, ZARPAZO, PISA_AVISO, EMBISTE_AVISO, EMBISTE,
-	SALTA_AVISO, AIRE, CAE, PIEDRA_AVISO, ATURDIDA, DESCANSA, DERROTADA }
+	SALTA_AVISO, AIRE, CAE, PIEDRA_AVISO, ATURDIDA, DESCANSA, DERROTADA, TENDIDA }
 
 @export var ajustes: AjustesBestia
 @export var piel: ShaderMaterial
@@ -53,6 +53,13 @@ var _aviso := 0.85
 var _dio := false
 var _marca := false
 var _piedra: Escombro
+var _finta := false                ## este zarpazo es mentira: la garra no se enciende y pegarle de frente sí le duele
+var _retiene := 0.0                ## tiempo extra que se guarda la piedra
+var _zarpazos := 0                 ## los que ya ha enseñado en esta pelea
+var _ultimos: Array[StringName] = []
+var _encadenado := false
+var _carta := false                ## en esta pelea guarda una última sorpresa
+var _carta_lista := false
 var _destello := 0.0
 var _firme := 0.0                  ## mientras dure, un objeto no la vuelve a aturdir
 var _reloj := 0.0
@@ -112,6 +119,11 @@ func reponer() -> void:
 	_seguidos = 0
 	_firme = 0.0
 	_segundo = false
+	_zarpazos = 0
+	_ultimos.clear()
+	_encadenado = false
+	_carta_lista = false
+	_carta = Juego.azar.randf() < ajustes.prob_carta
 	enfadada = false
 	contraataca = false
 	_piensa = 1.2
@@ -165,10 +177,46 @@ func _ir(nuevo: Estado) -> void:
 	estado = nuevo
 	t = 0.0
 	_hecho = false
+	_marca = false
+	_finta = false
+	_retiene = 0.0
+	if nuevo != Estado.ZARPAZO:
+		for q in patas:
+			q.encender(false)
 	if not nuevo in [Estado.ZARPA_AVISO, Estado.ZARPAZO, Estado.PISA_AVISO, Estado.CUBIERTA, Estado.PIEDRA_AVISO]:
 		_brazos(Vector3.INF, Vector3.INF)
 	if nuevo != Estado.PIEDRA_AVISO:
 		_soltar_piedra()
+
+
+## El instante en que un ataque va en serio: la garra o la piedra se enciende y suena una nota.
+## Las fintas nunca lo hacen; esa es la pista para quien mira.
+func _va_en_serio(donde: Vector3) -> void:
+	_marca = true
+	Sonido.tocar("aviso_ya", 1.0, 0.0)
+	Efectos.destello(donde, Color(1, 0.4, 0.1), 7.0, 0.3)
+	Efectos.chispas(donde, 16, Color(1, 0.5, 0.12), 5.0)
+
+
+func _preparar_zarpazo() -> void:
+	_ir(Estado.ZARPA_AVISO)
+	_finta = _zarpazos >= ajustes.finta_desde and Juego.azar.randf() < ajustes.prob_finta
+	_zarpazos += 1
+
+
+## Amagó: cambia a otra cosa.
+func _tras_la_finta() -> void:
+	var r := Juego.azar.randf()
+	_encadenado = true
+	if r < 0.4:
+		var d := (Juego.heroe.global_position - _p) * Vector3(1, 0, 1)
+		var lado := Vector3(d.z, 0, -d.x).normalized() * (3.6 if _lado else -3.6)
+		Sonido.tocar("esquiva")
+		_brincar(Juego.heroe.global_position + lado, 0.42, 1.2, Estado.ZARPA_AVISO)
+	elif r < 0.75:
+		_ir(Estado.PISA_AVISO)
+	else:
+		_preparar_embestida(0.75)
 
 
 func _brazos(izq: Vector3, der: Vector3) -> void:
@@ -216,7 +264,16 @@ func recibir_espada(dano: float, desde: Vector3) -> StringName:
 		_bloqueado = true
 		t = minf(t, 0.3)
 		return &"bloqueo"
-	if not abierta() and _adelante().dot(n) > -0.15: # preparando un ataque, de frente: la coraza se lleva casi todo
+	if estado == Estado.TENDIDA:
+		var por_detras := _adelante().dot(n) < 0.1
+		_herir(dano)
+		if vida > 0.0:
+			if por_detras:
+				_aturdir(ajustes.choque_aturde)
+			else:
+				_se_levanta(true)
+		return &"golpe"
+	if not abierta() and not _finta and _adelante().dot(n) > -0.15: # preparando un ataque, de frente: la coraza se lleva casi todo
 		_herir(dano * ajustes.coraza)
 		return &"roce"
 	_seguidos += 1
@@ -261,6 +318,9 @@ func _herir(dano: float) -> void:
 	vida_cambiada.emit(vida / vida_maxima)
 	if not enfadada and vida < vida_maxima * ajustes.se_enfada_con:
 		enfadada = true
+	if _carta and vida > 0.0 and vida < vida_maxima * ajustes.carta_con:
+		_carta = false
+		_carta_lista = true
 	if vida <= 0.0 and estado != Estado.DERROTADA:
 		_ir(Estado.DERROTADA)
 		Juego.camara_lenta(1.1)
@@ -272,6 +332,7 @@ func _herir(dano: float) -> void:
 
 func _aturdir(tiempo: float) -> void:
 	_aturde = tiempo
+	_encadenado = false
 	_seguidos = 0
 	_ir(Estado.ATURDIDA)
 
@@ -281,26 +342,57 @@ func _aturdir(tiempo: float) -> void:
 # ---------------------------------------------------------------------------------------------------------
 
 func _decidir(lejos: float) -> void:
-	var r := Juego.azar.randf()
 	_lado = Juego.azar.randi_range(0, 1)
 	contraataca = false
+	_encadenado = false
+	var que := _elegir(lejos)
+	for i in 4: # nunca tres veces seguidas lo mismo
+		if _ultimos.count(que) < 2:
+			break
+		que = _elegir(lejos)
+	_ultimos.append(que)
+	if _ultimos.size() > 2:
+		_ultimos.pop_front()
+	match que:
+		&"embestida": _preparar_embestida(ajustes.embestida_aviso)
+		&"piedra": _ir(Estado.PIEDRA_AVISO)
+		&"salto": _ir(Estado.SALTA_AVISO)
+		&"zarpazo": _preparar_zarpazo()
+		&"pisoton": _ir(Estado.PISA_AVISO)
+		&"acerca": _ir(Estado.ACERCA)
+
+
+func _elegir(lejos: float) -> StringName:
+	var r := Juego.azar.randf()
 	if _tapado() and lejos < 12.0 and r < 0.75: # el héroe está detrás de un muro: va a por el muro
-		_preparar_embestida(ajustes.embestida_aviso)
-	elif enfadada and lejos > 5.0 and r < 0.35:
-		_ir(Estado.PIEDRA_AVISO)
-	elif lejos > 6.2:
-		if r < 0.72:
-			_preparar_embestida(ajustes.embestida_aviso)
-		else:
-			_ir(Estado.SALTA_AVISO)
-	elif lejos < 4.2:
-		_ir(Estado.ZARPA_AVISO if r < 0.55 else Estado.PISA_AVISO if r < 0.85 else Estado.SALTA_AVISO)
-	elif r < 0.42:
-		_ir(Estado.ACERCA)
-	elif r < 0.78:
-		_preparar_embestida(ajustes.embestida_aviso)
+		return &"embestida"
+	if enfadada and lejos > 5.0 and r < 0.35:
+		return &"piedra"
+	if lejos > 6.2:
+		return &"embestida" if r < 0.72 else &"salto"
+	if lejos < 4.2:
+		return &"zarpazo" if r < 0.55 else &"pisoton" if r < 0.85 else &"salto"
+	return &"acerca" if r < 0.42 else &"embestida" if r < 0.78 else &"salto"
+
+
+## La última sorpresa: se desploma como si hubiera caído, pero respira y abre un ojo de vez en cuando.
+func _tenderse() -> void:
+	_carta_lista = false
+	_firme = 0.0
+	_ir(Estado.TENDIDA)
+	Sonido.tocar("impacto", 0.8)
+	Juego.sacudir(0.35)
+	Efectos.polvo(pies(), 18, 2.2, 0.8)
+
+
+func _se_levanta(ataca: bool) -> void:
+	_rugir()
+	if ataca:
+		_lado = Juego.azar.randi_range(0, 1)
+		_ir(Estado.ZARPA_AVISO)
 	else:
-		_ir(Estado.SALTA_AVISO)
+		_piensa = 0.6
+		_ir(Estado.RONDA)
 
 
 func _tapado() -> bool:
@@ -387,6 +479,7 @@ func _coger_piedra() -> void:
 	_piedra.freeze = true
 	_piedra.collision_layer = 0
 	_piedra.collision_mask = 0
+	_piedra.encender()
 	Efectos.grava(pies() + _adelante() * 2.0, 14, 5.0)
 	Efectos.polvo(pies() + _adelante() * 2.0, 8, 0.8, 0.7)
 	Sonido.tocar("piedra")
@@ -447,7 +540,25 @@ func _physics_process(delta: float) -> void:
 	_destello = maxf(0.0, _destello - delta * 7.0)
 	var rojo := Vector3(1.6, 0.2, 0.08)
 
+	if _carta_lista and estado in [Estado.RONDA, Estado.DESCANSA, Estado.ATURDIDA] and t > 0.2:
+		_tenderse()
+
 	match estado:
+		Estado.TENDIDA:
+			mirar = false
+			_mira = 0.45
+			_mira_y = 0.5
+			boca = 0.55
+			agacha = minf(t * 2.5, 1.0) * (1.4 + sin(_reloj * 3.2) * 0.09) # sigue respirando
+			var guino := t > 1.0 and fmod(t, 1.6) < 0.22
+			_ojos = Vector3(1.4, 0.9, 0.15) if guino else Vector3(0.12, 0.06, 0.03)
+			if fmod(t, 1.96) < delta and t > 0.8:
+				Efectos.polvo(_cabeza.global_position + Vector3.DOWN * 0.4 + _adelante() * 0.8, 3, 0.3, 0.35)
+				Sonido.tocar("grunido", 0.25)
+			if t > 1.1 and lejos < 3.3 and _adelante().dot(Vector3(d.x, 0, d.z) / lejos) > 0.1:
+				_se_levanta(true)
+			elif t > A.carta_espera:
+				_se_levanta(false)
 		Estado.DORMIDA:
 			agacha = 1.0
 			mirar = false
@@ -486,7 +597,10 @@ func _physics_process(delta: float) -> void:
 			quiere = _rumbo_a(a_heroe, A.trote * 1.25 * k)
 			if lejos < 3.1 * B:
 				contraataca = false
-				_ir(Estado.ZARPA_AVISO if Juego.azar.randf() < 0.62 else Estado.PISA_AVISO)
+				if Juego.azar.randf() < 0.62:
+					_preparar_zarpazo()
+				else:
+					_ir(Estado.PISA_AVISO)
 			elif t > 2.2:
 				_piensa = 0.3
 				_ir(Estado.RONDA)
@@ -519,19 +633,25 @@ func _physics_process(delta: float) -> void:
 			var s := 1.0 if _lado else -1.0
 			if not _hecho:
 				_hecho = true
-				Sonido.tocar("aviso")
-			if u < 0.7:
+				Sonido.tocar("aviso_zarpa", 1.4, 0.03)
+			if u < 0.65:
 				_girar(a_heroe, 4.5, delta)
+			elif _finta:
+				_tras_la_finta()
+			elif not _marca:
+				_va_en_serio(patas[1 if _lado else 0].garra())
+				patas[1 if _lado else 0].encender(true)
 			if lejos > 2.6 * B:
 				quiere = _rumbo_a(a_heroe, 4.2)
-			_aura = Vector3(1.5, 0.2, 0.05) * u
-			_ojos = rojo
+			_aura = Vector3(1.5, 0.2, 0.05) * (0.0 if _finta else u)
+			if not _finta:
+				_ojos = rojo
 			boca = u * 0.7
-			alza = 0.22 * u
-			var e := smoothstep(0.0, 1.0, u)
-			var arriba := Vector3(s * lerpf(1.1, 1.85, e), lerpf(-0.4, 1.25, e), lerpf(1.5, 0.35, e))
+			alza = 0.4 * u
+			var e := smoothstep(0.0, 0.65, u) # la garra sube pronto y se queda arriba, tensa
+			var arriba := Vector3(s * lerpf(1.1, 1.9, e), lerpf(-0.4, 1.8, e) + sin(_reloj * 45.0) * 0.05 * e, lerpf(1.5, 0.3, e))
 			_brazos(arriba if s < 0 else Vector3.INF, arriba if s > 0 else Vector3.INF)
-			if t >= w:
+			if t >= w and estado == Estado.ZARPA_AVISO:
 				_ir(Estado.ZARPAZO)
 				Sonido.tocar("espada", 1.4)
 				Sonido.tocar("grunido")
@@ -572,8 +692,7 @@ func _physics_process(delta: float) -> void:
 			var u := clampf(t / w, 0, 1)
 			if not _hecho:
 				_hecho = true
-				_marca = false
-				Sonido.tocar("aviso")
+				Sonido.tocar("aviso_pisoton", 1.3, 0.03)
 			if u < 0.6:
 				_girar(a_heroe, 3.5, delta)
 			elif not _marca:
@@ -590,7 +709,11 @@ func _physics_process(delta: float) -> void:
 				_cabeceo = 0.22
 				var p := pies() + _adelante() * 2.5
 				p.y = _suelo(p.x, p.z)
-				_descansar(A.pisoton_descanso)
+				if enfadada and lejos > 3.0 and Juego.azar.randf() < A.prob_encadena_piedra:
+					_encadenado = true
+					_ir(Estado.PIEDRA_AVISO)
+				else:
+					_descansar(A.pisoton_descanso)
 				_impacto(p)
 				_morder(p, 2.2, 1.4)
 				Efectos.onda(p, A.onda_alcance, A.onda_velocidad)
@@ -639,7 +762,12 @@ func _physics_process(delta: float) -> void:
 			elif n > 0:
 				Juego.sacudir(0.25)
 			if estado == Estado.EMBISTE and _recorrido > A.embestida_distancia:
-				_descansar(A.embestida_descanso)
+				if enfadada and not _encadenado and Juego.azar.randf() < A.prob_segunda_carga:
+					_encadenado = true
+					Efectos.polvo(pies(), 14, 1.6, 0.9)
+					_preparar_embestida(0.8)
+				else:
+					_descansar(A.embestida_descanso)
 		Estado.ATURDIDA:
 			agacha = 0.85
 			boca = 0.5 + 0.2 * sin(_reloj * 9.0)
@@ -675,15 +803,19 @@ func _physics_process(delta: float) -> void:
 			_morder(p, A.salto_alcance, 1.4, 1.5)
 			_descansar(A.salto_descanso)
 		Estado.PIEDRA_AVISO:
-			var w := A.piedra_aviso / k
+			var w := A.piedra_aviso / k + _retiene
 			var u := clampf(t / w, 0, 1)
 			_girar(a_heroe, 5.0, delta)
 			if not _hecho:
 				_hecho = true
+				_retiene = A.retiene if Juego.azar.randf() < A.prob_retener else 0.0
 				_coger_piedra()
-				Sonido.tocar("aviso")
-			var e := smoothstep(0.0, 0.7, u)
-			alza = 0.7 * e
+				Sonido.tocar("aviso_piedra", 1.5, 0.03)
+			if not _marca and _retiene + A.piedra_aviso / k - t < 0.3 and is_instance_valid(_piedra):
+				_va_en_serio(_piedra.global_position)
+				_piedra.al_rojo()
+			var e := smoothstep(0.0, 0.7, minf(1.0, t / (A.piedra_aviso / k)))
+			alza = 0.85 * e
 			boca = u
 			_aura = Vector3(1.5, 0.22, 0.05) * u
 			_ojos = rojo
@@ -763,7 +895,8 @@ func _girar(hacia: float, k: float, delta: float) -> void:
 
 
 func _descansar(tiempo: float) -> void:
-	_descanso = tiempo
+	_descanso = tiempo * (ajustes.descanso_encadenado if _encadenado else 1.0)
+	_encadenado = false
 	_ir(Estado.DESCANSA)
 
 

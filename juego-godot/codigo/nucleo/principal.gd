@@ -29,13 +29,13 @@ func cargar_zona(escena: PackedScene) -> void:
 	hud.corazones(h.ajustes.corazones, h.ajustes.corazones)
 
 
-var _ultimos := 5
+var _ultimos := 6
 
 
 func empezar() -> void:
 	Juego.modo = Juego.Modo.JUGANDO
 	camara.colocar_en_heroe()
-	Juego.decir("Algo duerme entre las ruinas. Habla con los vecinos antes de acercarte.", 7.0)
+	Juego.decir("Algo duerme entre las ruinas.", 7.0)
 
 
 func repetir() -> void:

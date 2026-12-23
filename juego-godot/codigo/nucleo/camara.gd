@@ -11,6 +11,7 @@ var _foco := Vector3(0, 1, 6)
 var _distancia := 20.0
 var _giro_deseado := 0.12
 var _t := 0.0
+var _hueco := 0.0             ## metros que se abre el plano para no cortar los brazos en alto de la criatura
 
 
 func _ready() -> void:
@@ -47,13 +48,27 @@ func _process(delta: float) -> void:
 			d = 8.0
 	_foco = _foco.lerp(meta, 1.0 - exp(-5.0 * real))
 	_distancia = _suave(_distancia, clampf(cerca + (d - 4.0) * 0.75, cerca, lejos), 2.6, real)
-	var D := _distancia * (1.0 - Juego.acercar)
-	global_position = _foco + Vector3(sin(Juego.giro) * cos(inclinacion), sin(inclinacion), cos(Juego.giro) * cos(inclinacion)) * D
-	look_at(_foco)
+	var falta := 0.0
+	if is_instance_valid(c) and c.despierta():
+		falta = _se_sale(c.pies() + Vector3.UP * c.alto_brazos)
+	_hueco = _suave(_hueco, falta, 6.0, real)
+	var D := (_distancia + _hueco * 1.1) * (1.0 - Juego.acercar)
+	var foco := _foco - Vector3(sin(Juego.giro), 0, cos(Juego.giro)) * _hueco * 0.7
+	global_position = foco + Vector3(sin(Juego.giro) * cos(inclinacion), sin(inclinacion), cos(Juego.giro) * cos(inclinacion)) * D
+	look_at(foco)
 	if Juego.temblor > 0.001:
 		var s := Juego.temblor * 0.3
 		global_position += Vector3(sin(_t * 71.0), sin(_t * 93.0 + 1.0), 0) * s
 		rotate_object_local(Vector3.BACK, sin(_t * 57.0) * s * 0.035)
+
+
+## Cuántos metros se sale un punto por arriba de la pantalla con el plano de siempre.
+func _se_sale(punto: Vector3) -> float:
+	var atras := Vector3(sin(Juego.giro) * cos(inclinacion), sin(inclinacion), cos(Juego.giro) * cos(inclinacion))
+	var arriba := (Vector3.UP - atras * atras.y).normalized()
+	var v := punto - _foco
+	var hondo := _distancia - v.dot(atras)
+	return clampf(v.dot(arriba) - hondo * tan(deg_to_rad(fov) / 2.0) * 0.94, 0.0, 6.0)
 
 
 ## Vuelta lenta y baja alrededor de la criatura dormida.

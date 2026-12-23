@@ -135,6 +135,7 @@ func _choca(cuerpo: Node) -> void:
 		if fuerza > 6.0 and cuerpo.has_method(&"romper_en"):
 			cuerpo.romper_en(global_position, 0.7, _pasada * 0.4)
 		lanzado_por = null
+		_apagar()
 
 
 ## Un pedazo grande se rompe en ladrillos sueltos.
@@ -146,6 +147,7 @@ func partir() -> void:
 	Sonido.tocar("derrumbe", 0.7 if piezas.size() >= 4 else 0.3)
 	Juego.sacudir(minf(0.3, piezas.size() * 0.02))
 	lanzado_por = null
+	_apagar()
 	if piezas.size() < 2:
 		return
 	for p: Array in piezas:
@@ -188,3 +190,33 @@ static func limpiar() -> void:
 		if is_instance_valid(e):
 			e.queue_free()
 	activos.clear()
+
+
+## Piedra que la bestia va a lanzar: brasas, luz y estela para seguirla con la vista en el aire.
+func encender() -> void:
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1, 0.4, 0.12)
+	luz.light_energy = 3.0
+	luz.omni_range = 5.0
+	luz.light_specular = 0.0
+	add_child(luz)
+	add_child(Efectos.estela_de_brasas())
+
+
+## Al rojo: está a punto de salir.
+func al_rojo() -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.6, 0.45, 0.1, 0.6)
+	for n in get_children():
+		if n is MeshInstance3D:
+			n.material_overlay = m
+
+
+func _apagar() -> void:
+	for n in get_children():
+		if n is MeshInstance3D:
+			n.material_overlay = null
+		if n is OmniLight3D or n is CPUParticles3D:
+			n.queue_free()

@@ -18,9 +18,20 @@ extends Resource
 @export var golpes_seguidos := 3         ## los que aguanta antes de saltar atrás
 @export var coraza := 0.15              ## parte del daño que entra de frente mientras prepara un ataque
 @export var salto_atras := 4.4
+@export_group("Desconcierto")
+@export var finta_desde := 2             ## ataques iguales que enseña antes de empezar a fingirlos
+@export var prob_finta := 0.35
+@export var prob_retener := 0.35         ## se guarda la piedra un momento más
+@export var retiene := 0.55
+@export var prob_segunda_carga := 0.5    ## ya herida, encadena otra embestida
+@export var prob_encadena_piedra := 0.3  ## ya enfadada, del pisotón pasa a la piedra
+@export var descanso_encadenado := 1.35  ## tras encadenar, se queda abierta más tiempo
+@export var prob_carta := 0.6            ## con qué frecuencia guarda su última sorpresa
+@export var carta_con := 0.28            ## parte de la vida
+@export var carta_espera := 6.0
 @export_group("Zarpazo")
-@export var zarpazo_aviso := 0.55
-@export var zarpazo_contra := 0.4
+@export var zarpazo_aviso := 0.68
+@export var zarpazo_contra := 0.46
 @export var zarpazo_dura := 0.2
 @export var zarpazo_descanso := 0.95
 @export var zarpazo_alcance := 3.7
@@ -42,7 +53,7 @@ extends Resource
 @export var salto_descanso := 0.95
 @export var salto_alcance := 2.6
 @export_group("Lanzar piedra")
-@export var piedra_aviso := 0.95
+@export var piedra_aviso := 1.15
 @export var piedra_velocidad := 15.0
 @export var objeto_firme := 6.0          ## tras aturdirse así, este tiempo solo recibe el daño
 @export var objeto_aturde := 1.9         ## al recibir un barril, una piedra devuelta o un pilar

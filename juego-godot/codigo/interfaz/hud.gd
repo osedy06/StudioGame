@@ -4,17 +4,7 @@ extends CanvasLayer
 signal empezar
 signal repetir
 
-const CONSEJOS := [
-	"WASD o flechas: moverte · Espacio o clic: espada · Shift o K: esquivar · F: hablar",
-	"Pegarle de frente no sirve: se cubre o salta. Haz que falle y castígala.",
-	"Ponte delante de un muro o de un pilar cuando vaya a embestir.",
-	"Dale un espadazo a un barril: sale volando y le rompe la guardia.",
-	"Q y E: girar la vista · Esc: pausa",
-]
-
 var _aviso_t := 0.0
-var _consejo := -1
-var _consejo_t := 0.0
 var _lleno: Texture2D = preload("res://arte/interfaz/corazon.png")
 var _vacio: Texture2D = preload("res://arte/interfaz/corazon_vacio.png")
 var _fin_t := 0.0
@@ -44,13 +34,11 @@ func _ready() -> void:
 		mensaje.text = texto
 		_aviso_t = s)
 	Juego.modo_cambiado.connect(_modo)
-	Juego.pelea_empezada.connect(func() -> void:
-		_consejo = 0
-		_consejo_t = 1.5)
+	Juego.pelea_empezada.connect(func() -> void: _aviso_t = 0.0) # en la pelea no hay textos: se aprende mirando
 	Juego.pelea_terminada.connect(func(victoria: bool) -> void:
 		_fin_t = 0.0
 		$Final/Caja/Titulo.text = "La bestia cae" if victoria else "Has caído"
-		$Final/Caja/Texto.text = "Robleda respira tranquila esta noche." if victoria else "Mira cómo se prepara antes de atacar: siempre avisa.")
+		$Final/Caja/Texto.text = "Robleda respira tranquila esta noche." if victoria else "La plaza queda en silencio.")
 	var texto := FileAccess.get_file_as_string("res://CREDITOS.md").replace("# ", "").replace("#", "").replace("**", "").replace("`", "")
 	$Creditos/Caja/Rollo/Texto.text = texto + "\n\nLicencia de Godot Engine\n\n" + Engine.get_license_text()
 	_etiqueta_calidad()
@@ -94,12 +82,6 @@ func _process(delta: float) -> void:
 			$Final/Caja/Otra.grab_focus()
 	if Juego.modo == Juego.Modo.JUGANDO:
 		_aviso_t -= real
-		if _consejo >= 0 and _consejo < CONSEJOS.size():
-			_consejo_t -= real
-			if _consejo_t <= 0.0:
-				Juego.decir(CONSEJOS[_consejo], 6.0)
-				_consejo += 1
-				_consejo_t = 8.0
 	mensaje.visible = _aviso_t > 0.0 and Juego.modo == Juego.Modo.JUGANDO
 	_hablar_cerca()
 

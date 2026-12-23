@@ -93,6 +93,23 @@ func ajustar(nombre: StringName, valor: Variant) -> void:
 	_piel.set_shader_parameter(nombre, valor)
 
 
+## La garra se pone al rojo: este golpe va en serio.
+func encender(si: bool) -> void:
+	if not si:
+		_mano.material_overlay = null
+		return
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.6, 0.45, 0.1, 0.65)
+	_mano.material_overlay = m
+
+
+## Dónde está la garra ahora mismo.
+func garra() -> Vector3:
+	return _mano.global_position
+
+
 ## Coloca la pata entre la cadera y el pie (cinemática inversa de dos huesos).
 func resolver(marco: Transform3D, rumbo_cuerpo: float) -> void:
 	var c := marco * cadera

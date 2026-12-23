@@ -61,4 +61,4 @@ godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn 
 godot --path juego-godot res://pruebas/captura.tscn -- embestida salida.png
 ```
 
-Dificultad medida el 23-12-2026 con 20 peleas de cada tipo: quien solo se acerca y pega gana 2; quien lee los avisos gana 16.
+Dificultad medida el 23-12-2026 con 20 peleas de cada tipo: quien solo se acerca y pega gana 1; quien lee los avisos gana 17.

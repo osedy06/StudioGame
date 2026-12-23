@@ -222,6 +222,28 @@ func aviso_circulo(donde: Vector3, radio: float, dura: float) -> void:
 	_temporal(malla, preload("res://sombreadores/aviso.gdshader"), dura).material_override.set_shader_parameter(&"redondo", true)
 
 
+## Brasas que va soltando algo que se mueve. Se añade como hija de ese objeto.
+func estela_de_brasas() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.mesh = _grava
+	p.amount = 40
+	p.lifetime = 0.45
+	p.scale_amount_curve = _curva_baja
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.5
+	p.spread = 180.0
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3(0, 1.5, 0)
+	p.scale_amount_min = 0.12
+	p.scale_amount_max = 0.3
+	p.color = Color(1.0, 0.35, 0.08)
+	var m: StandardMaterial3D = _grava.surface_get_material(0).duplicate()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	p.material_override = m
+	return p
+
+
 ## Copia azul que deja el héroe al esquivar.
 func fantasma(malla: Mesh, marco: Transform3D, dibujo: Texture2D) -> void:
 	if not _mundo():
