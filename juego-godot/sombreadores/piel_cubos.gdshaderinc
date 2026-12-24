@@ -30,7 +30,12 @@ void fragment() {
 #ifdef GRIETAS
 	float g = smoothstep(0.970, 0.995, c.b);
 	ALBEDO = mix(ALBEDO, ALBEDO * (0.35 + 0.65 * grietas), g);
+#ifdef MATE
+	ALBEDO = mix(ALBEDO, luz_grietas * grietas, g); // aquí la luz pone también el color (los ojos del Ladrón)
+	brillo_metal = 0.0;
+#else
 	brillo_metal = 1.0 - g;
+#endif
 #endif
 	EMISSION = ALBEDO * 0.10 + aura * step(0.3, borde) + vec3(0.8, 0.1, 0.05) * clamp(golpe, 0.0, 1.0);
 #ifdef GRIETAS
