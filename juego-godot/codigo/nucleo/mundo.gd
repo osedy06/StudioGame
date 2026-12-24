@@ -21,6 +21,7 @@ var vida := 0
 var cerrados: Array = []         ## zarzas de esta vida
 var orden_reina: Array = []
 var sitio_llamas: Array = []     ## qué dibujo hay en cada pebetero de su sala
+var grietas_espejo: Array[Vector2] = [] ## suelo flojo en la sala del Caballero, medido desde su centro
 var pista_reina := {}            ## por vecino
 var campanas_buenas: Array = []
 var pista_campana := {}
@@ -50,6 +51,7 @@ func _preparar(n: int) -> void:
 		var x: String = sitio_llamas[i]
 		sitio_llamas[i] = sitio_llamas[j]
 		sitio_llamas[j] = x
+	grietas_espejo = _grietas(aparte)
 	cerrados = ["G3", "G5"] if n == 0 else []
 	while cerrados.is_empty():
 		var c := _barajar(PASOS.keys()).slice(0, 2)
@@ -193,3 +195,25 @@ func _decir_campana(f: Array) -> String:
 		"ama": return "El tañido de la de %s la calma... y le abre el hambre. Ni se te ocurra tocarla cerca de ella." % f[1]
 		"igual": return "Para esa bestia, la de %s y la de %s suenan igual. Lo que hace una, lo hace la otra." % [f[1], f[2]]
 	return "De la de %s y la de %s, solo una le hace daño en los oídos. La otra le encanta." % [f[1], f[2]]
+
+
+## Cinco al fondo de la sala y tres del lado de la puerta. Desde donde hay que ponerse para llevarlo a una del fondo
+## (justo enfrente, o en la esquina contraria) nunca se pisa otra.
+func _grietas(r: RandomNumberGenerator) -> Array[Vector2]:
+	var q: Array[Vector2] = []
+	var intentos := 0
+	while q.size() < 8:
+		intentos += 1
+		if intentos > 600: # se quedó sin sitio: vuelve a empezar
+			q.clear()
+			intentos = 0
+		var fondo := q.size() < 5
+		var p := Vector2(r.randf_range(-8.6, 8.6), r.randf_range(-5.4, -1.9) if fondo else r.randf_range(1.2, 4.8))
+		var vale := not (not fondo and absf(p.x) < 1.8 and p.y > 2.5) # delante de la puerta, no
+		for o in q:
+			vale = vale and p.distance_to(o) > 2.7
+			if not fondo and o.y < 0.0:
+				vale = vale and p.distance_to(Vector2(o.x, -o.y)) > 1.7 and p.distance_to(-o) > 1.7
+		if vale:
+			q.append(p)
+	return q

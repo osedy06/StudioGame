@@ -313,7 +313,7 @@ func _desarmar() -> void:
 		pieza.position = centro
 		var fuera := Vector3(centro.x, 0, centro.z).normalized() * azar.randf_range(0.2, 1.1)
 		_trozos.append({"nodo": pieza, "v": fuera + Vector3(0, azar.randf_range(-0.2, 0.7), 0), "eje": Vector3(azar.randf_range(-1, 1), azar.randf_range(-0.4, 0.4), azar.randf_range(-1, 1)).normalized(),
-			"w": azar.randf_range(1.5, 5.0), "espera": INF if k == ESPADA else centro.y * 0.16 + azar.randf_range(0.0, 0.10), "caja": caja, "botes": 0})
+			"w": azar.randf_range(1.5, 5.0), "espera": INF if k == ESPADA else centro.y * 0.05 + azar.randf_range(0.0, 0.12), "caja": caja, "botes": 0})
 	malla.visible = false
 
 
