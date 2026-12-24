@@ -367,6 +367,11 @@ func _tras_dibujar(_delta: float) -> void:
 	pass
 
 
+## Cuánto cuenta para los pies lo que se ha movido.
+func _avance(paso: Vector3) -> float:
+	return paso.dot(_frente)
+
+
 ## Lleva el cuerpo en 3D: gesto según el estado, giro hacia donde mira y pies al ritmo de lo que avanza.
 func _mover_cuerpo(delta: float) -> void:
 	_piel.set_shader_parameter(&"golpe", _blanco * 5.0)
@@ -386,7 +391,7 @@ func _mover_cuerpo(delta: float) -> void:
 	var talla := lerpf(cuerpo.scale.y / maxf(0.01, 1.0 - 0.14 * k), _tamano, 1.0 - exp(-9.0 * delta)) if _muere <= 0.0 else _tamano * encoge
 	cuerpo.scale = Vector3(talla * (1.0 + 0.1 * k), talla * (1.0 - 0.14 * k), talla * (1.0 + 0.1 * k))
 	cuerpo.position = _frente * _corre.x * mira + Vector3.UP * aire
-	var rapidez := paso.dot(_frente) / maxf(delta, 0.001) / _tamano
+	var rapidez := _avance(paso) / maxf(delta, 0.001) / _tamano
 	for c: CuerpoJefe in [cuerpo, _cuerpo_sombra]:
 		if not c:
 			continue

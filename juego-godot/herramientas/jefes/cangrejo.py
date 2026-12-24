@@ -2,7 +2,7 @@
 from carne import *
 
 lam = Lamina(FLOW + 'cangrejo-cristal-4-vistas.png', (25, 490, 257), (518, 1032, 700), (1050, 1508, 1279)); SUELO = 775.; ESCALA = .0030
-HUESOS += [('cuerpo', -1, (0, 620, 0)), ('ojo_d', 0, (-64, 570, 165)), ('ojo_i', 0, (64, 570, 165))]
+HUESOS += [('cuerpo', -1, (0, 620, 0)), ('ojo_d', 0, (-64, 570, 165)), ('ojo_i', 0, (64, 570, 165)), ('cristales', 0, (0, 550, -35))]
 for s, l in ((-1, 'd'), (1, 'i')):
     hueso(f'brazo_{l}', 'cuerpo', (112 * s, 640, 95)); hueso(f'pinza_{l}', f'brazo_{l}', (138 * s, 665, 165)); hueso(f'dedo_{l}', f'pinza_{l}', (112 * s, 700, 235))
     for i, (z, x, zf) in enumerate(((60, 178, 82), (-25, 212, -40), (-105, 186, -168))): hueso(f'pata{i}_{l}', 'cuerpo', (118 * s, 640, z)); hueso(f'garra{i}_{l}', f'pata{i}_{l}', ((x - 14) * s, 668, z * .5 + zf * .5))
@@ -39,7 +39,7 @@ par(lados)
 
 def cristal(b, t, r):
     b, t = A3(*b), A3(*t); u, v = base_de(t - b); R = lambda q, k: b + (t - b) * q + (np.cos(np.arange(6) * np.pi / 3)[:, None] * u + np.sin(np.arange(6) * np.pi / 3)[:, None] * v) * k
-    tubo([R(0, r * .8), R(.62, r), R(1, .6)], 'cristal', 'cuerpo')
+    tubo([R(0, r * .8), R(.62, r), R(1, .6)], 'cristal', 'cristales')
 
 
 for q in (((0, 545, -5), (3, 380, -80), 35), ((-45, 540, -15), (-92, 422, -50), 27), ((48, 540, -20), (95, 426, -62), 27), ((0, 548, -95), (0, 470, -150), 25), ((-8, 530, 35), (-14, 440, 30), 22), ((30, 525, 40), (40, 455, 45), 17), ((-80, 555, -30), (-128, 492, -62), 19), ((80, 555, -35), (128, 484, -70), 20),

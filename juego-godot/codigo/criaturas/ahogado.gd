@@ -21,8 +21,8 @@ func _preparar() -> void:
 	correa = 12.0
 	encarnar("morador")
 	var tex: Texture2D = load("res://arte/criaturas/ahogado.png")
-	_reflejo = Reflejo.nuevo(tex, 1.85, Y, 0.8)
-	_otro = Reflejo.nuevo(tex, 1.85, Y, 0.8)
+	_reflejo = Reflejo.nuevo(tex, 1.9, Y, 0.8)
+	_otro = Reflejo.nuevo(tex, 1.9, Y, 0.8)
 	add_child(_reflejo)
 	add_child(_otro)
 	_otro.visible = false

@@ -1,5 +1,5 @@
 """Dibuja por código lo que falta para el pantano (juncos, nenúfares, árbol seco, raíz, fuego fatuo, silueta de la capital) y saca
-al ahogado del esqueleto que ya hay en el juego. Uso: python3 juego-godot/herramientas/crear_pantano.py"""
+el reflejo del ahogado de la lámina del morador. Uso: python3 juego-godot/herramientas/crear_pantano.py"""
 import math, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -77,16 +77,12 @@ def raiz():
 
 
 def ahogado():
-    a = np.asarray(Image.open(os.path.join(ARTE, 'criaturas/esqueleto.png')).convert('RGBA')).astype(float); al = a[..., 3] > 128
-    L = a[..., :3] @ np.array([.3, .59, .11]); T = np.stack([np.interp(L, [0, 60, 130, 200, 255], v) for v in ([8, 22, 62, 132, 214], [14, 48, 104, 172, 232], [20, 54, 92, 136, 190])], -1)
-    b = np.dstack([T, al * 255]).clip(0, 255).astype(np.uint8); im = Image.fromarray(b); rng = np.random.default_rng(9); h, w = al.shape
-    for i in range(3, w - 3, 3):               # algas que le cuelgan
-        j = np.flatnonzero(al[:, i])
-        if len(j) and rng.random() < .65:
-            y = int(rng.choice(j[:max(1, len(j) // 2)]))
-            for k in range(int(rng.integers(5, 15))):
-                if y + k < h and al[y + k, i]: im.putpixel((i, y + k), (46, 78, 38, 255) if k % 3 else (84, 118, 52, 255))
-    return im
+    """El reflejo del morador: su vista de frente, recortada de la lámina de Edu."""
+    a = np.asarray(Image.open('/mnt/project-files/arte/flow-5/morador-pantano-4-vistas.png').convert('RGB'))[:, 40:580].astype(int)
+    al = np.abs(a - a[5, 5]).max(-1) > 26; y, x = np.flatnonzero(al.sum(1) > 3), np.flatnonzero(al.sum(0) > 3)
+    im = Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8)[y[0]:y[-1] + 1, x[0]:x[-1] + 1])
+    b = np.asarray(im.resize((round(im.width * 128 / im.height), 128), Image.LANCZOS)).copy(); b[..., 3] = (b[..., 3] > 128) * 255
+    return Image.fromarray(b)
 
 
 def fatuo():

@@ -145,6 +145,7 @@ func _sima() -> void:
 	cosa(Cosas.Cofre.nuevo("sima", {"esencia": 2, "cristal": 2}, ["Lo que llevaban encima los que cayeron antes que tú."]), 6.6, 19.4, "cofre sima")
 	cosa(Cosas.Veta.nueva("cristal"), 21.8, 19.6, "cristal sima")
 	criatura(Murcielago, 9, 20)
+	criatura(Cangrejo, 19.2, 14.4)
 	criatura(Babosa, 17, 23.6, {"grande": false})
 
 
@@ -215,6 +216,7 @@ func _antesala() -> void:
 		_caballero.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("caballero_mina"))
 	criatura(Esqueleto, 80, 20)
 	criatura(Murcielago, 72, 21)
+	criatura(Cangrejo, 73.4, 15.0)
 	cosa(Cosas.Veta.nueva("hierro"), 82.8, 24.6, "hierro antesala")
 	cosa(Recurso.nuevo("plata"), 69.4, 24.6, "plata antesala")
 
@@ -239,6 +241,7 @@ func _cristales() -> void:
 	criatura(Mimico, 70.4, 37.2)
 	cosa(Cosas.Cofre.nuevo("cristales", {"hierro": 4}, ["Cuatro lingotes de hierro. Este cofre era un cofre."]), 75.4, 46.6, "cofre cristales")
 	criatura(Murcielago, 84, 41)
+	criatura(Cangrejo, 77.5, 38.4)
 	# el cuarto que no se ve
 	cosa(Cosas.Cofre.nuevo("espejo", {"corazon": 1, "esencia": 3}, ["Un corazón de cristal, y un espejo de mano. En el espejo, la pared por la que has entrado no existe.", "Te sientes más entero."]), 95.4, 41.2, "cofre del espejo")
 	cosa(Recurso.nuevo("plata"), 97, 40.4, "plata del espejo")

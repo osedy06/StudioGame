@@ -84,6 +84,7 @@ func _nave() -> void:
 	figura("objetos/calaveras", 0.7, -3.4, 8.4)
 	poner("entorno/caja", 3.0, 23.6, 0.3)
 	poner("entorno/barril", -3.1, 23.4)
+	criatura(Sudario, 3.0, 8.0)
 	# antecámara
 	for x: float in [-3.4, 3.4]:
 		antorcha(x, -7.2)
@@ -138,6 +139,7 @@ func _este() -> void:
 	figura("objetos/estatua", 2.5, 14.2, -6.3, 0.5)
 	figura("objetos/calaveras", 0.75, 11.4, -5.4)
 	criatura(Babosa, 11.6, 1.4, {"grande": true})
+	criatura(Sudario, 15.4, -3.0)
 
 
 func _oeste() -> void:

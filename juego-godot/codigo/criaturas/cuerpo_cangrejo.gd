@@ -5,6 +5,7 @@ extends CuerpoBicho
 ## En las posturas, MANO_x mueve cada pinza (x: abre hacia fuera, y: sube, z: avanza) y DEDOS cuánto se abre.
 
 var rumbo_paso := Vector3.RIGHT
+var cristal := 1.0                ## 0 sin cristales, 1 con todos
 
 
 func _ready() -> void:
@@ -63,5 +64,6 @@ func _doblar(_delta: float) -> void:
 			var alza := maxf(0.0, cos(q)) * 0.4 * anda
 			_poner("pata%d%s" % [i, l], Basis.from_euler(Vector3(0, -paso * rumbo_paso.z * lado, lado * (alza - baja * 0.9 + paso * rumbo_paso.x * lado * 0.5))))
 			_poner("garra%d%s" % [i, l], Basis.from_euler(Vector3(0, 0, lado * (-alza * 0.7 + baja * 0.6))))
+	_poner("cristales", Basis.from_scale(Vector3.ONE * maxf(0.01, cristal)))
 	for i in _g.size():
 		_esqueleto.set_bone_global_pose(i, _g[i])
