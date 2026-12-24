@@ -93,50 +93,126 @@ static var _partidas: Array[Mesh] = []  ## el cuerpo sin espada, y la espada sol
 func _partir() -> void:
 	if not _partidas.is_empty():
 		return
-	var a: Array = (malla.mesh as ArrayMesh).surface_get_arrays(0)
-	var r: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
-	var suya := func(i: int) -> bool:
-		var x := r[i * 3] + 0.785
-		var y := r[i * 3 + 1]
-		return absf(x) < 0.05 and absf(r[i * 3 + 2]) < 0.2 and (y < 1.362 or y > 1.485) and y > 0.4
-	var cuerpo_i := PackedInt32Array()
-	var espada_i := PackedInt32Array()
-	var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	for i in range(0, t.size(), 3):
-		if suya.call(t[i]) and suya.call(t[i + 1]) and suya.call(t[i + 2]):
-			espada_i.append_array([t[i], t[i + 1], t[i + 2]])
-		else:
-			cuerpo_i.append_array([t[i], t[i + 1], t[i + 2]])
-	var formato := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	var sin_ella := a.duplicate()
-	sin_ella[Mesh.ARRAY_INDEX] = cuerpo_i
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sin_ella, [], {}, formato)
-	m.custom_aabb = malla.mesh.custom_aabb
-	var sola := a.duplicate()
+	var a: Array = (_entera as ArrayMesh).surface_get_arrays(0)
 	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	for i in p.size(): # el puño en el origen y la hoja hacia +z
+	# los puntos van de un lado al otro del cuerpo; donde vuelven a empezar, empieza la espada
+	var corte := p.size() - 1
+	while p[corte].x - p[corte - 1].x > -1.0:
+		corte -= 1
+	var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var cambio := t.size()
+	while t[cambio - 1] >= corte:
+		cambio -= 3
+	var formato := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var sin_ella := a.duplicate()
+	sin_ella[Mesh.ARRAY_INDEX] = t.slice(0, cambio)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sin_ella, [], {}, formato)
+	m.custom_aabb = _entera.custom_aabb
+	var sola := a.duplicate()
+	for i in range(corte, p.size()): # el puño en el origen y la hoja hacia +z
 		p[i] = Vector3(p[i].x + 0.785, p[i].z, 1.42 - p[i].y)
 		n[i] = Vector3(n[i].x, n[i].z, -n[i].y)
-	sola[Mesh.ARRAY_VERTEX] = p
-	sola[Mesh.ARRAY_NORMAL] = n
+	var suyos := t.slice(cambio)
+	for i in suyos.size():
+		suyos[i] -= corte
+	sola[Mesh.ARRAY_VERTEX] = p.slice(corte)
+	sola[Mesh.ARRAY_NORMAL] = n.slice(corte)
+	sola[Mesh.ARRAY_CUSTOM0] = (a[Mesh.ARRAY_CUSTOM0] as PackedFloat32Array).slice(corte * 3)
+	sola[Mesh.ARRAY_TANGENT] = null
 	sola[Mesh.ARRAY_BONES] = null
 	sola[Mesh.ARRAY_WEIGHTS] = null
-	sola[Mesh.ARRAY_INDEX] = espada_i
+	sola[Mesh.ARRAY_INDEX] = suyos
 	var e := ArrayMesh.new()
 	e.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sola, [], {}, formato)
 	_partidas = [m, e]
 
 
-var _entera: Mesh                  ## la malla de siempre, con su espada
+# ---- Dónde está la espada: en la mano, en la funda, o en manos de otro ------------------------------------------
+
+## Cómo cuelga la funda de la cadera izquierda, desde el hueso de la cadera: el puño arriba y la punta atrás.
+const FUNDA := Vector3(0.235, 0.075, 0.05)
+const FUNDA_HOJA := Vector3(0.10, -0.86, -0.50)
+const GESTO := 0.42                ## segundos que tarda en guardarla o sacarla sin prisa
+
+var escudo: MeshInstance3D         ## en el antebrazo izquierdo; null si este cuerpo no lleva equipo
+var _alza := 0.0                   ## 0, el escudo cuelga del brazo; 1, mira al frente
+var enfundada := false
+var trabajando := false:           ## tiene una herramienta en la mano
+	set(v):
+		trabajando = v
+		_poner_espada()
+var _falta := false                ## se la han quitado
+var _entera: Mesh                  ## la malla de siempre, con su espada en la mano
+var _funda: Node3D
+var _guardada: MeshInstance3D
+var _gesto := -1.0                 ## 0 a 1 mientras la mano va a la funda y vuelve
+var _hacia := false                ## el gesto es de guardarla
+
+
+## Le pone la funda y el escudo. Solo los lleva el héroe: los ecos y los vecinos usan el mismo cuerpo sin ella.
+func equipar() -> void:
+	_entera = malla.mesh
+	var cadera := BoneAttachment3D.new()
+	_esqueleto.add_child(cadera)
+	cadera.bone_idx = 0
+	_funda = Node3D.new()
+	cadera.add_child(_funda)
+	_funda.position = FUNDA
+	_funda.basis = Basis.looking_at(FUNDA_HOJA, Vector3.RIGHT, true) # la hoja va hacia +z y de plano contra la pierna
+	var cuero := MeshInstance3D.new()
+	cuero.mesh = Herramienta.funda()
+	_funda.add_child(cuero)
+	_guardada = MeshInstance3D.new()
+	_guardada.mesh = espada_suelta()
+	_guardada.material_override = malla.material_override
+	_funda.add_child(_guardada)
+	escudo = MeshInstance3D.new()
+	escudo.mesh = Herramienta.escudo()
+	escudo.visible = false
+	add_child(escudo)
+	enfundar(true, true)
+
+
+func enfundar(si: bool, ya := false) -> void:
+	if ya:
+		_gesto = -1.0
+		if enfundada != si:
+			enfundada = si
+		_poner_espada()
+	elif si != (_hacia if _gesto >= 0.0 else enfundada):
+		_hacia = si
+		_gesto = 0.0 if _gesto < 0.0 else 1.0 - _gesto
+
+
+func _poner_espada() -> void:
+	if not _funda:
+		return
+	malla.mesh = _partidas[0] if _falta or enfundada or trabajando else _entera
+	_guardada.visible = not _falta and (enfundada or trabajando)
+
+
+## La mano cruza hasta la cadera izquierda; a mitad de camino la espada cambia de sitio.
+func _al_cinto(p: PackedVector3Array, delta: float) -> PackedVector3Array:
+	_gesto += delta / GESTO
+	if _gesto >= 0.5 and enfundada != _hacia:
+		enfundada = _hacia
+		_poner_espada()
+		if not _falta:
+			Sonido.tocar("envaina" if _hacia else "desenvaina", 0.7)
+	var k := sin(clampf(_gesto, 0, 1) * PI)
+	p[MANO_D] = p[MANO_D].lerp(Vector3(0.52, -0.62, 0.34), k)
+	p[HOJA] = p[HOJA].lerp(FUNDA_HOJA, k)
+	p[PECHO_R] += Vector3(0.06, 0.28, 0) * k
+	if _gesto >= 1.0:
+		_gesto = -1.0
+	return p
 
 
 func sin_espada(falta: bool) -> void:
-	_partir()
-	if not _entera:
-		_entera = malla.mesh
-	malla.mesh = _partidas[0] if falta else _entera
+	_falta = falta
+	_poner_espada()
 
 
 func espada_suelta() -> Mesh:
@@ -210,6 +286,8 @@ func _marcha(corre: float) -> PackedVector3Array:
 	# el brazo de la espada se mueve poco y firme; el libre bombea con el codo doblado
 	p[MANO_D] = _brazada(-0.20, lerpf(0.05, -0.30, corre) - s * lerpf(0.30, 0.34, corre), lerpf(0.30, 1.05, corre) - s * 0.12 * corre)
 	p[MANO_I] = _brazada(lerpf(0.20, 0.10, corre), lerpf(0.02, -0.22, corre) + s * lerpf(0.36, 0.62, corre), lerpf(0.28, 1.45, corre) + s * 0.22 * corre)
+	if enfundada: # con la mano libre, los dos brazos bombean igual
+		p[MANO_D] = _brazada(-lerpf(0.20, 0.10, corre), lerpf(0.02, -0.22, corre) - s * lerpf(0.36, 0.62, corre), lerpf(0.28, 1.45, corre) - s * 0.22 * corre)
 	p[HOJA] = Vector3(-0.30, -0.5, 0.8).slerp(Vector3(-0.42, -0.62, -0.66).normalized(), corre)
 	return p
 
@@ -254,6 +332,12 @@ func _guardia(paso: PackedVector3Array, anda: float) -> PackedVector3Array:
 	p[MANO_D] = Vector3(0.02, 0.10, 0.66)
 	p[MANO_I] = Vector3(0.10, 0.22, 0.72)
 	p[HOJA] = Vector3(0.93, 0.34, 0.10)
+	if escudo and escudo.visible: # el escudo delante y la espada lista detrás
+		p[PECHO_R] = Vector3(0.14, -0.35, 0)
+		p[CABEZA_R] = Vector3(-0.04, 0.33, 0)
+		p[MANO_I] = Vector3(-0.42, 0.02, 0.62)
+		p[MANO_D] = Vector3(-0.42, -0.42, -0.05)
+		p[HOJA] = Vector3(0.15, 0.42, 0.90)
 	if anda <= 0.1:
 		p[PIE_D] = Vector3(-0.08, 0, -0.30)
 		p[PIE_I] = Vector3(0.06, 0, 0.26)
@@ -385,6 +469,9 @@ func animar(delta: float, h: Heroe) -> void:
 	elif h.intento > 0.0: # aún no sabe: levanta la espada a medias y se le cae
 		quiere = _mezcla(marcha, _guardia(marcha, 1.0), sin(clampf(h.intento / 0.4, 0, 1) * PI) * 0.6)
 		rapidez = 20.0
+	elif _gesto >= 0.0:
+		quiere = _al_cinto(quiere, delta)
+		rapidez = 24.0
 	var k := 1.0 - exp(-rapidez * delta)
 	for i in TOTAL:
 		pose[i] = pose[i].lerp(quiere[i], k)
@@ -443,9 +530,16 @@ func _doblar(delta: float, h: Heroe) -> void:
 	var brazo := (g[5].origin - g[4].origin).normalized()
 	brazo = (brazo - hoja * brazo.dot(hoja))
 	brazo = brazo.normalized() if brazo.length() > 0.02 else hoja.cross(Vector3.RIGHT).normalized()
-	g[5].basis = _marco(hoja, brazo) * _marco(Vector3(0, -1, 0), Vector3(-1, 0, 0)).transposed()
+	if not enfundada or trabajando:
+		g[5].basis = _marco(hoja, brazo) * _marco(Vector3(0, -1, 0), Vector3(-1, 0, 0)).transposed()
 	for i in 15:
 		_esqueleto.set_bone_global_pose(i, g[i])
+	if escudo and escudo.visible:
+		_alza = move_toward(_alza, 1.0 if h and (h.bloqueando or h.parando > 0.0) else 0.0, delta * 7.0)
+		var va := (g[8].origin - g[7].origin).normalized()
+		var cara := raiz.basis * Vector3(1, 0, 0.15).lerp(Vector3(0, 0.05, 1), _alza)
+		cara = (cara - va * cara.dot(va)).normalized()
+		escudo.transform = Transform3D(Basis(va.cross(cara), va, cara), g[7].origin.lerp(g[8].origin, 0.6) + cara * 0.075)
 
 
 func _marco(a: Vector3, b: Vector3) -> Basis:

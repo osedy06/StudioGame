@@ -5,6 +5,8 @@ const MADERA := Color(0.42, 0.24, 0.12)
 ## Metal de cada nivel: oxidado, hierro limpio y plata.
 const METAL := [Color.WHITE, Color(0.40, 0.33, 0.29), Color(0.56, 0.60, 0.66), Color(0.80, 0.90, 1.0)]
 
+const CUERO := Color(0.30, 0.17, 0.10)
+
 static var _hechas := {}
 
 
@@ -33,20 +35,73 @@ static func malla(que: String, nivel: int) -> ArrayMesh:
 				var ahora := [Vector2(lado * z, y + g), Vector2(lado * z, y - g), 0.024 * (1.0 - i / 4.4)]
 				_placa(m, antes[0], antes[1], antes[2], ahora[0], ahora[1], ahora[2], metal * (0.85 + i * 0.12))
 				antes = ahora
+	var mat := _material()
+	if nivel == 3:
+		mat.emission_enabled = true
+		mat.emission = Color(0.10, 0.14, 0.20)
+	_hechas[clave] = m.terminar(mat)
+	return _hechas[clave]
+
+
+static func _material() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
 	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if nivel == 3:
-		mat.emission_enabled = true
-		mat.emission = Color(0.10, 0.14, 0.20)
 	mat.next_pass = ShaderMaterial.new()
 	mat.next_pass.shader = load("res://sombreadores/heroe_contorno.gdshader")
 	mat.next_pass.set_shader_parameter(&"grosor", 0.009)
-	_hechas[clave] = m.terminar(mat)
-	return _hechas[clave]
+	return mat
+
+
+## La funda de la espada: cuero con boca y puntera de hierro. La boca queda bajo la guarda y baja por +z.
+static func funda() -> ArrayMesh:
+	if _hechas.has("funda"):
+		return _hechas["funda"]
+	var m := Malla.new()
+	var tramos := [[0.10, 0.052, 0.024, METAL[2] * 0.8], [0.145, 0.052, 0.024, CUERO], [0.40, 0.048, 0.021, CUERO * 1.25], [0.43, 0.048, 0.021, CUERO],
+		[0.82, 0.042, 0.018, METAL[2] * 0.8], [0.93, 0.030, 0.014, METAL[2] * 0.8], [0.985, 0.006, 0.006, METAL[2]]]
+	for i in tramos.size() - 1:
+		var a: Array = tramos[i]
+		var b: Array = tramos[i + 1]
+		for k in 6:
+			var u := Vector2.from_angle(k * TAU / 6.0)
+			var v := Vector2.from_angle((k + 1) * TAU / 6.0)
+			m.cara(Vector3(v.y * b[2], v.x * b[1], b[0]), Vector3(u.y * b[2], u.x * b[1], b[0]), Vector3(u.y * a[2], u.x * a[1], a[0]), Vector3(v.y * a[2], v.x * a[1], a[0]),
+				0, 1, 1, 0, a[3] * (0.85 + 0.2 * (k % 2)))
+	_hechas["funda"] = m.terminar(_material())
+	return _hechas["funda"]
+
+
+## Escudo redondo de tablas con aro y centro de hierro. Mira hacia +z.
+static func escudo() -> ArrayMesh:
+	if _hechas.has("escudo"):
+		return _hechas["escudo"]
+	var m := Malla.new()
+	var hierro: Color = METAL[2]
+	# radio, altura y color de cada anillo, del centro al borde y vuelta por detrás
+	var anillos := [[0.0, 0.075, hierro * 1.2], [0.045, 0.065, hierro], [0.07, 0.032, hierro * 0.7], [0.225, 0.012, Color()], [0.232, 0.024, hierro], [0.275, 0.012, hierro * 0.8],
+		[0.275, -0.012, MADERA * 0.6], [0.0, -0.005, MADERA * 0.6]]
+	for i in anillos.size() - 1:
+		var a: Array = anillos[i]
+		var b: Array = anillos[i + 1]
+		for k in 16:
+			var u := Vector2.from_angle(k * TAU / 16.0)
+			var v := Vector2.from_angle((k + 1) * TAU / 16.0)
+			var color: Color = a[2]
+			if i == 2: # las tablas: vetas rectas de lado a lado
+				color = MADERA * (1.25 + 0.3 * (int(floorf((u.x + v.x) * 2.5)) % 2))
+			var p := [Vector3(u.x * a[0], u.y * a[0], a[1]), Vector3(u.x * b[0], u.y * b[0], b[1]), Vector3(v.x * b[0], v.y * b[0], b[1]), Vector3(v.x * a[0], v.y * a[0], a[1])]
+			if a[0] > 0.0:
+				m.triangulo(p[0], p[1], p[3], Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, color)
+			if b[0] > 0.0:
+				m.triangulo(p[1], p[2], p[3], Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, color)
+			else:
+				m.triangulo(p[0], p[1], p[3], Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, color)
+	_hechas["escudo"] = m.terminar(_material())
+	return _hechas["escudo"]
 
 
 static func _tubo(m: Malla, alturas: Array, radios: Array, color: Color) -> void:

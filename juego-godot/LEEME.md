@@ -15,7 +15,7 @@ Versión 0.10.1: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espe
 | Moverse | WASD o flechas | Palanca izquierda |
 | Espada (tres golpes seguidos) | Espacio, clic o J | X o B |
 | Correr | Mantener Shift | Gatillo derecho |
-| Bloquear (hay que aprenderlo) | Mantener clic derecho, Ctrl o L | L1 o gatillo izquierdo |
+| Bloquear con la espada | Mantener clic derecho, Ctrl o L | L1 o gatillo izquierdo |
 | Dash (hay que aprenderlo) | Shift o K | A |
 | Hablar, leer, abrir, descansar | F | Y |
 | Talar y picar (con hacha o pico) | F, mantener para seguir | Y, mantener |

@@ -13,6 +13,7 @@ func _ready() -> void:
 	await _barril_a_la_bestia()
 	await _trucos()
 	await _boton_de_bloqueo()
+	await _funda_y_escudo()
 	_estado_de_edificio()
 	await _todo_vuelve_a_su_sitio()
 	await _portada_y_partida()
@@ -49,7 +50,7 @@ func _portada_y_partida() -> void:
 	e.queue_free()
 
 
-## Pulsa de verdad cada botón de bloqueo: sin aprender no cubre; aprendido, para el golpe.
+## Pulsa de verdad cada botón de bloqueo: cubre desde el principio; si se lo han robado, no.
 func _boton_de_bloqueo() -> void:
 	_escena.repetir()
 	await _pasos(20)
@@ -68,7 +69,8 @@ func _boton_de_bloqueo() -> void:
 	var habilidades := Partida.habilidades.duplicate()
 	for caso: Array in [["clic derecho", raton], ["Ctrl", ctrl], ["L", ele], ["L1 del mando", hombro]]:
 		for sabe: bool in [false, true]:
-			Partida.habilidades = ["bloquear"] if sabe else []
+			Partida.habilidades = []
+			Partida.robado = {} if sabe else {"bloquear": true}
 			h.invulnerable = 0.0
 			h.aturdido = 0.0
 			h.derribado = 0.0
@@ -81,8 +83,58 @@ func _boton_de_bloqueo() -> void:
 			caso[1].pressed = false
 			Input.parse_input_event(caso[1].duplicate())
 			await _pasos(50)
-			_comprobar("%s %s" % [caso[0], "para el golpe" if sabe else "no cubre sin haberlo aprendido"], paro == sabe and h.corazones == (6 if sabe else 5) and not h.bloqueando)
+			_comprobar("%s %s" % [caso[0], "para el golpe" if sabe else "no cubre si se lo han robado"], paro == sabe and h.corazones == (6 if sabe else 5) and not h.bloqueando)
 	Partida.habilidades = habilidades
+	Partida.robado = {}
+	Juego.criatura.process_mode = PROCESS_MODE_INHERIT
+
+
+## La espada sale al pelear y vuelve sola a la funda; el escudo aguanta más que la hoja y desaparece si se lo roban.
+func _funda_y_escudo() -> void:
+	_escena.repetir()
+	await _pasos(5)
+	var h := Juego.heroe
+	var c := h.cuerpo
+	var espera := int((h.ajustes.guardar_tras + 1.0) * Engine.physics_ticks_per_second)
+	Juego.criatura.process_mode = PROCESS_MODE_DISABLED
+	Juego.criatura.estado = Bestia.Estado.DORMIDA
+	_comprobar("empieza con la espada en la funda", c.enfundada and c._guardada.visible and c.malla.mesh != c._entera)
+	h.control = {"mueve": Vector2.ZERO, "golpe": true, "esquiva": false}
+	await _pasos(3)
+	_comprobar("al atacar la saca al momento", not c.enfundada and not c._guardada.visible and c.malla.mesh == c._entera)
+	await _pasos(espera)
+	_comprobar("sin nadie cerca la guarda sola", c.enfundada and c._guardada.visible)
+	h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "bloquea": true}
+	await _pasos(3)
+	_comprobar("al cubrirse la saca al momento", h.bloqueando and not c.enfundada)
+	h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false}
+	await _pasos(espera)
+	h.sin_espada(true)
+	_comprobar("si se la quitan, la funda queda vacía", not c._guardada.visible and c.malla.mesh != c._entera)
+	h.sin_espada(false)
+	Juego.criatura.estado = Bestia.Estado.DESCANSA
+	h.global_position = Juego.criatura.global_position + Vector3(0, 0, 6)
+	await _pasos(espera)
+	_comprobar("con una criatura despierta cerca la lleva en la mano", not c.enfundada)
+	var gasta := []
+	for lo_tiene: bool in [false, true]:
+		Partida.habilidades = ["bloquear"] if lo_tiene else []
+		h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "bloquea": true}
+		h.guardia = 1.0
+		h.invulnerable = 0.0
+		await _pasos(40) # que no cuente como parada a tiempo, que es gratis
+		_comprobar("el escudo %s" % ("se ve en el brazo" if lo_tiene else "no se ve antes de conseguirlo"), c.escudo.visible == lo_tiene)
+		h.recibir_golpe(h.global_position + h.adelante() * 2.0)
+		gasta.append(1.0 - h.guardia)
+		h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false}
+		await _pasos(120)
+	_comprobar("con escudo cada golpe gasta la mitad de guardia (%.2f y %.2f)" % gasta, is_equal_approx(gasta[0], gasta[1] * 2.0) and gasta[1] > 0.0)
+	Partida.robado = {"bloquear": true}
+	await _pasos(2)
+	_comprobar("si le roban el escudo deja de verse", not c.escudo.visible)
+	Partida.robado = {}
+	Partida.habilidades = []
+	h.control = {}
 	Juego.criatura.process_mode = PROCESS_MODE_INHERIT
 
 
