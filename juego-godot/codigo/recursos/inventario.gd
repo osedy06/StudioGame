@@ -40,7 +40,7 @@ static func _equipo() -> Array:
 	else:
 		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: clic o J. En el mando, X."))
 	if Partida.tiene_escudo() and Partida.sabe(&"bloquear"): # si se lo han robado, no lo lleva
-		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear: mantén clic derecho, Ctrl o L. En el mando, L1 o el gatillo izquierdo."))
+		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear: mantén clic derecho o L. En el mando, L1 o el gatillo izquierdo."))
 	for que: String in Recursos.HERRAMIENTAS:
 		var n := Recursos.nivel(que)
 		if n > 0:
@@ -58,7 +58,7 @@ static func _equipo() -> Array:
 static func _aprendido() -> Array:
 	var c := []
 	if Partida.sabe(&"dash"):
-		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: Shift o K. En el mando, B."))
+		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: dos toques seguidos hacia donde quieras ir, o K. En el mando, B."))
 	if Partida.sabe(&"doble"):
 		c.append(_cosa("doble", ICONOS % "doble", "Paso en el aire", "Algo que sonaba dentro de la bestia ahora suena bajo tus pies.", "En el aire, salta otra vez: Espacio. En el mando, A."))
 	if Partida.sabe(&"ligero"):

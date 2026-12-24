@@ -65,7 +65,7 @@ func _piensa(delta: float, d: float) -> void:
 		&"quieto":
 			_fuera = 0.0
 			vagar(0.9, 3.0, delta)
-			if d < 7.5:
+			if d < nota(7.5):
 				ir(&"acecha")
 		&"vuelve":
 			_fuera = move_toward(_fuera, 0.0, delta * 3.0)

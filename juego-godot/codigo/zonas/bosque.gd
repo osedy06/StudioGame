@@ -192,7 +192,7 @@ func _centinela() -> void:
 func _escudo_del_centinela(p: Vector3) -> void:
 	var h := Cosas.Hallazgo.nuevo("escudo", "objetos/escudo", func() -> void:
 		Partida.aprender(&"bloquear")
-		Juego.conversar("", ["Te ajustas el escudo al brazo. Las correas aún guardan la forma de otro.", "Con él aguantas más golpes al cubrirte. Lo tienes en el inventario, con la tecla I. (Bloquear: mantén clic derecho, Ctrl o L; en el mando, L1 o el gatillo izquierdo.)"], null, Callable(), false))
+		Juego.conversar("", ["Te ajustas el escudo al brazo. Las correas aún guardan la forma de otro.", "Con él aguantas más golpes al cubrirte. Lo tienes en el inventario, con la tecla I. (Bloquear: mantén clic derecho o L; en el mando, L1 o el gatillo izquierdo.)"], null, Callable(), false))
 	add_child(h)
 	h.global_position = p
 

@@ -463,6 +463,10 @@ func animar(delta: float, h: Heroe) -> void:
 		var ciclo := 2.0 * lerpf(0.48, 0.64, corre) * _pierna / lerpf(0.6, 0.36, corre)
 		fase = fposmod(fase + plano * delta / ciclo * (-1.0 if h.andar_atras() else 1.0), 1.0)
 		marcha = _marcha(corre)
+	if h.sigilo: # agachado, con el pecho adelantado y la vista al frente
+		marcha[CADERA] += Vector3(0, -0.17, 0)
+		marcha[PECHO_R] += Vector3(0.34, 0, 0)
+		marcha[CABEZA_R] += Vector3(-0.30, 0, 0)
 	var quiere := marcha
 	var rapidez := 13.0
 	_caido = move_toward(_caido, 0.0 if h.vivo and h.derribado <= 0.0 else 1.0, delta * (3.4 if not h.vivo or h.derribado > 0.0 else 99.0))

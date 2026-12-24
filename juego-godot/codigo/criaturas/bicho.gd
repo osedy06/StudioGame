@@ -139,6 +139,11 @@ func lejos() -> float:
 	return Vector2(d.x, d.z).length() + maxf(0.0, absf(d.y) - 0.8) * 3.0
 
 
+## A qué distancia nota al héroe: en sigilo hay que acercarse más.
+func nota(metros: float) -> float:
+	return metros * (Juego.heroe.ajustes.sigilo_nota if Juego.heroe.sigilo else 1.0)
+
+
 func hacia_heroe() -> Vector3:
 	var d := (Juego.heroe.global_position - global_position) * Vector3(1, 0, 1)
 	return d.normalized() if d.length() > 0.01 else Vector3.BACK

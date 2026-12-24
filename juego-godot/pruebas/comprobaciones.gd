@@ -14,6 +14,7 @@ func _ready() -> void:
 	await _trucos()
 	await _boton_de_bloqueo()
 	await _funda_y_escudo()
+	await _correr_o_dash()
 	_estado_de_edificio()
 	await _todo_vuelve_a_su_sitio()
 	await _portada_y_partida()
@@ -59,15 +60,12 @@ func _boton_de_bloqueo() -> void:
 	h.control = {}
 	var raton := InputEventMouseButton.new()
 	raton.button_index = MOUSE_BUTTON_RIGHT
-	var ctrl := InputEventKey.new()
-	ctrl.physical_keycode = KEY_CTRL
-	ctrl.keycode = KEY_CTRL
 	var ele := InputEventKey.new()
 	ele.physical_keycode = KEY_L
 	var hombro := InputEventJoypadButton.new()
 	hombro.button_index = JOY_BUTTON_LEFT_SHOULDER
 	var habilidades := Partida.habilidades.duplicate()
-	for caso: Array in [["clic derecho", raton], ["Ctrl", ctrl], ["L", ele], ["L1 del mando", hombro]]:
+	for caso: Array in [["clic derecho", raton], ["L", ele], ["L1 del mando", hombro]]:
 		for sabe: bool in [false, true]:
 			Partida.habilidades = []
 			Partida.robado = {} if sabe else {"bloquear": true}
@@ -135,6 +133,49 @@ func _funda_y_escudo() -> void:
 	Partida.robado = {}
 	Partida.habilidades = []
 	h.control = {}
+	Juego.criatura.process_mode = PROCESS_MODE_INHERIT
+
+
+func _tecla(cual: Key, pulsa: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = cual
+	e.keycode = cual
+	e.pressed = pulsa
+	Input.parse_input_event(e)
+
+
+## Con el dash aprendido: Shift solo corre, dos toques seguidos o la K hacen el dash, y Ctrl camina en sigilo.
+func _correr_o_dash() -> void:
+	_escena.repetir()
+	Juego.criatura.process_mode = PROCESS_MODE_DISABLED
+	await _pasos(5)
+	var h := Juego.heroe
+	h.control = {}
+	Partida.habilidades = ["dash"]
+	# cada caso: qué se espera y las teclas, con cuántos pasos de física dura cada cosa
+	for caso: Array in [["Shift y dirección corre sin dash", false, true, [[KEY_SHIFT, true, 5], [KEY_D, true, 90], [KEY_D, false, 0], [KEY_SHIFT, false, 0]]],
+			["dos toques seguidos hacen el dash", true, false, [[KEY_D, true, 8], [KEY_D, false, 8], [KEY_D, true, 60], [KEY_D, false, 0]]],
+			["dos toques separados no", false, false, [[KEY_D, true, 8], [KEY_D, false, 50], [KEY_D, true, 60], [KEY_D, false, 0]]],
+			["dos direcciones distintas no", false, false, [[KEY_D, true, 8], [KEY_D, false, 8], [KEY_W, true, 60], [KEY_W, false, 0]]],
+			["la K hace el dash", true, false, [[KEY_K, true, 10], [KEY_K, false, 30]]]]:
+		var hubo := false
+		var corrio := false
+		for paso: Array in caso[3]:
+			_tecla(paso[0], paso[1])
+			for i in paso[2]:
+				await _pasos(1)
+				hubo = hubo or h.esquivando > 0.0
+				corrio = corrio or h.corriendo
+		await _pasos(90)
+		_comprobar(caso[0], hubo == caso[1] and corrio == caso[2])
+	_tecla(KEY_CTRL, true)
+	_tecla(KEY_A, true)
+	await _pasos(40)
+	var v := Vector2(h.velocity.x, h.velocity.z).length()
+	_comprobar("Ctrl camina en sigilo, despacio y sin bloquear (%.1f m/s)" % v, h.sigilo and not h.bloqueando and is_equal_approx(v, h.ajustes.velocidad_sigilo))
+	_tecla(KEY_CTRL, false)
+	_tecla(KEY_A, false)
+	Partida.habilidades = []
 	Juego.criatura.process_mode = PROCESS_MODE_INHERIT
 
 
