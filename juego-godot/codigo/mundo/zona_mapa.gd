@@ -8,6 +8,7 @@ extends Zona
 var terreno: Terreno
 var entradas := {}                 ## nombre -> Transform3D
 var y_agua := -99.0                ## por debajo de esto, el héroe se ha caído
+var aguas: Array[Dictionary] = []  ## {caja, y} de cada lámina de agua
 var azar := RandomNumberGenerator.new()
 var ambiente: Ambiente
 var puntos := {}                   ## nombre -> punto que las pruebas comprueban que se puede alcanzar
@@ -213,19 +214,33 @@ func muro_rompible(x: float, z: float, celdas: Vector3i, giro := 0.0, derruido :
 	return poner("entorno/muro_rompible", x, z, giro, {"celdas": celdas, "derruido": derruido, "semilla": semilla}) as EstructuraRompible
 
 
-func agua(caja: Rect2, y: float, corriente := Vector2(0, 0.55)) -> void:
+## Altura del agua en un punto, o -99 si ahí no hay agua que cubra el suelo.
+func agua_en(x: float, z: float) -> float:
+	for a in aguas:
+		if a.caja.has_point(Vector2(x, z)) and suelo(x, z) < a.y:
+			return a.y
+	return -99.0
+
+
+func agua(caja: Rect2, y: float, corriente := Vector2(0, 0.55), quieta := {}) -> void:
 	var m := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
 	plano.size = caja.size
 	m.mesh = plano
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://sombreadores/agua.gdshader")
-	mat.set_shader_parameter(&"dibujo", load("res://arte/suelo/agua.png"))
-	mat.set_shader_parameter(&"corriente", corriente)
+	if quieta.is_empty():
+		mat.shader = load("res://sombreadores/agua.gdshader")
+		mat.set_shader_parameter(&"dibujo", load("res://arte/suelo/agua.png"))
+		mat.set_shader_parameter(&"corriente", corriente)
+	else: # agua de pantano, con sus colores
+		mat.shader = load("res://sombreadores/pantano.gdshader")
+		for c: String in quieta:
+			mat.set_shader_parameter(c, quieta[c])
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.position = Vector3(caja.get_center().x, y, caja.get_center().y)
 	add_child(m)
+	aguas.append({"caja": caja, "y": y})
 	y_agua = maxf(y_agua, y - 0.15)
 
 

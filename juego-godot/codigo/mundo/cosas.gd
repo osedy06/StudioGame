@@ -7,6 +7,7 @@ class Letrero extends Interactivo:
 	var paginas: PackedStringArray = []
 	var dibujo := "objetos/cartel"
 	var alto := 1.5
+	var al_leer := Callable()
 
 	static func nuevo(que: String, textos: PackedStringArray, imagen := "objetos/cartel", altura := 1.5) -> Letrero:
 		var l := Letrero.new()
@@ -22,6 +23,8 @@ class Letrero extends Interactivo:
 			dibujar(dibujo, alto, 0.2)
 
 	func usar() -> void:
+		if al_leer.is_valid():
+			al_leer.call()
 		Juego.conversar(titulo, paginas)
 
 

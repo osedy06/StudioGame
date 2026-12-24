@@ -25,6 +25,11 @@ var derribado := 0.0            ## segundos en el suelo tras un golpe fuerte
 var esquivando := 0.0
 var aturdido := 0.0
 var invulnerable := 0.0
+var frena := 1.0                ## lo pone el barro en cada paso: 1 es andar normal
+var hundido := 0.0              ## 0 a 1, lo que se lo ha tragado el barro
+var aguanta := 1.0              ## lo que le queda de paso ligero
+var _sobre := false             ## corre sobre el agua
+var _onda := 0.0
 var faena: Faena                ## talar y picar
 var _golpe := {}                ## vacío si no está atacando
 var _combo := 0
@@ -69,6 +74,9 @@ func colocar(donde: Transform3D) -> void:
 	velocity = Vector3.ZERO
 	esquivando = 0.0
 	derribado = 0.0
+	hundido = 0.0
+	aguanta = 1.0
+	_sobre = false
 	_golpe = {}
 	_y_visible = global_position.y
 	cuerpo.capa.recolocar()
@@ -85,6 +93,8 @@ func reponer() -> void:
 	aturdido = 0.0
 	invulnerable = 0.0
 	derribado = 0.0
+	hundido = 0.0
+	aguanta = 1.0
 	bloqueando = false
 	if desarmado:
 		sin_espada(false)
@@ -92,6 +102,36 @@ func reponer() -> void:
 	_empujon = Vector3.ZERO
 	_y_visible = global_position.y
 	corazones_cambiados.emit(corazones)
+
+
+## ¿Va sin peso? Corriendo, el barro no lo agarra y el agua lo sostiene.
+func ligero() -> bool:
+	return Partida.sabe(&"ligero") and corriendo and aguanta > 0.0 and Vector2(velocity.x, velocity.z).length() > 3.0
+
+
+## Corre sobre el agua mientras no se pare y le quede aguante. Las ondas crecen cuando se acaba.
+func _pisar_agua(plano: Vector3, delta: float) -> bool:
+	var z := Juego.zona as ZonaMapa
+	if not z or not Partida.sabe(&"ligero"):
+		return false
+	if is_on_floor():
+		if hundido <= 0.0:
+			aguanta = minf(1.0, aguanta + delta / ajustes.ligero_vuelve)
+		return false
+	var y := z.agua_en(global_position.x, global_position.z)
+	if y < -90.0 or not vivo or not corriendo or plano.length() < 3.0 or global_position.y > y + 0.06 or global_position.y < y - 0.3:
+		return false
+	aguanta -= delta / ajustes.ligero_tiempo
+	if aguanta <= 0.0:
+		return false
+	global_position.y = move_toward(global_position.y, y + 0.02, delta * 4.0)
+	velocity.y = 0.0
+	_onda -= delta
+	if _onda <= 0.0:
+		_onda = 0.24
+		Sonido.tocar("salpicar", 0.25 + 0.35 * (1.0 - aguanta))
+		Efectos.chispas(global_position, 5 + int(14.0 * (1.0 - aguanta)), Color(0.6, 0.85, 0.95), 2.5 + 2.5 * (1.0 - aguanta))
+	return true
 
 
 func sin_espada(falta: bool) -> void:
@@ -208,6 +248,8 @@ func _physics_process(delta: float) -> void:
 		plano = _empujon * aturdido * 3.0
 	elif derribado > 0.0:
 		plano = Vector3.ZERO
+	plano *= frena if esquivando <= 0.0 else 1.0
+	frena = 1.0
 	_mover(plano, delta)
 
 
@@ -217,7 +259,8 @@ func _mover(plano: Vector3, delta: float) -> void:
 	velocity.y = maxf(velocity.y, 0.0) if en_suelo and velocity.y <= 0.0 else velocity.y - ajustes.gravedad * delta
 	if esquivando > 0.0 and not en_suelo:
 		velocity.y = maxf(velocity.y, 0.0) # el dash no pierde altura: cruza huecos
-	if en_suelo and plano.length() > 0.1:
+	_sobre = _pisar_agua(plano, delta)
+	if (en_suelo or _sobre) and plano.length() > 0.1:
 		_subir_escalon(plano, delta)
 	var caida := velocity.y
 	move_and_slide()
@@ -458,7 +501,7 @@ func empujar(d: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	_y_visible = lerpf(_y_visible, global_position.y, 1.0 - exp(-22.0 * delta)) if absf(_y_visible - global_position.y) < 0.6 else global_position.y
-	cuerpo.global_position = Vector3(global_position.x, _y_visible, global_position.z)
+	cuerpo.global_position = Vector3(global_position.x, _y_visible - hundido * 1.15, global_position.z)
 	var gira := lerp_angle(cuerpo.rotation.y, rumbo, 1.0 - exp(-28.0 * delta))
 	cuerpo.rotation = Vector3(0, gira, 0)
 	cuerpo.animar(delta, self)

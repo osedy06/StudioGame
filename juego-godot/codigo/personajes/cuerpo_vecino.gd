@@ -13,6 +13,10 @@ const MANERAS := {
 	"rosa": {"d": Vector3(-0.10, -0.62, 0.44), "i": Vector3(0.34, -0.60, 0.14), "cosa": Vector3(0, -1, 0.02), "encorva": 0.08, "lleva": 1.0},
 	"ines": {"d": Vector3(0.06, -0.64, 0.34), "i": Vector3(-0.06, -0.62, 0.36), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.02, "lleva": 0.0},
 	"tomas": {"d": Vector3(-0.42, -0.44, 0.36), "i": Vector3(0.28, -0.88, 0.08), "cosa": Vector3(-0.04, 1.0, 0.04), "encorva": 0.0, "lleva": 1.0},
+	"ubalda": {"d": Vector3(0.06, -0.64, 0.34), "i": Vector3(-0.06, -0.62, 0.36), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.0, "lleva": 0.0},
+	"cosme": {"d": Vector3(-0.22, -0.52, 0.52), "i": Vector3(0.26, -0.84, 0.16), "cosa": Vector3(-0.22, 0.86, 0.34), "encorva": 0.04, "lleva": 1.0},
+	"vera": {"d": Vector3(-0.42, -0.42, 0.62), "i": Vector3(0.34, -0.84, 0.10), "cosa": Vector3(0, -1, 0.01), "encorva": 0.0, "lleva": 1.0},
+	"fermin": {"d": Vector3(-0.42, -0.44, 0.36), "i": Vector3(0.28, -0.88, 0.08), "cosa": Vector3(-0.04, -1.0, 0.04), "encorva": 0.12, "lleva": 1.0},
 	"capa": {"d": Vector3(-0.22, -0.90, 0.10), "i": Vector3(0.22, -0.90, 0.10), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.06, "lleva": 0.0},
 }
 

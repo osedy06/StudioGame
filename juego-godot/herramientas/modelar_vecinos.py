@@ -470,6 +470,41 @@ Nina.ojos = lambda s: dict(iris='5b4630', ceja='7a5230', boca='c0655a', arruga=F
 Anciano.ojos = lambda s: dict(iris='5a5548', ceja='e4e2da', boca='985c4c', arruga=True)
 
 
+# ---- La gente del pantano: mismos cuerpos, ropa húmeda y colores fríos --------------------------------------------------
+FRIA = rampa('6f6a72', '9a9698', 'bdb8b4', 'd8d3cb')
+
+
+class Ubalda(Tabernera):
+    nombre = 'ubalda'; alto = 1.76; ancho, fondo = 1.06, 1.10
+    R = {**Tabernera.R, 'piel': FRIA, 'pelo': rampa('3a3d42', '5a5f64', '80868a', 'a6abad'), 'tela': rampa('1d2a33', '2c3f4a', '415a66', '5b7783'), 'corpino': rampa('231c2b', '372d44', '4f4260', '6b5b7e'), 'falda': rampa('16211f', '22332f', '334a43', '48635a')}
+    def cosa(s, p): return []
+
+
+class Cosme(Pescador):
+    nombre = 'cosme'; alto = 1.80; ancho, fondo = 1.06, 1.06
+    R = {**Pescador.R, 'piel': FRIA, 'pelo': rampa('2a2622', '453f38', '655d52', '877d6f'), 'sombrero': rampa('2a2418', '423a28', '5e533a', '7b6e4f'), 'abrigo': rampa('182018', '253226', '374a38', '4d644d', '66805f')}
+
+
+class Vera(Nina):
+    nombre = 'vera'; alto = 1.30
+    R = {**Nina.R, 'piel': FRIA, 'pelo': rampa('1c1a22', '2e2b38', '454152', '5f5a6e'), 'capa': rampa('16232c', '233743', '35505e', '4b6b7a'), 'vestido': rampa('383a38', '535651', '71746c', '8f9288')}
+
+
+class Fermin(Anciano):
+    nombre = 'fermin'; alto = 1.70; ancho, fondo = 1.0, 1.0
+    R = {**Anciano.R, 'lino': rampa('5a3020', '7f4830', 'a36446', 'c08462'), 'chaleco': rampa('26301e', '3b4a2e', '536640', '6d8256'), 'pantalon': rampa('2a2a2e', '414147', '5b5b62', '75757c')}
+    def cosa(s, p):                 # un remo
+        q = s.en_mano(p); y = q[..., 1]
+        pala = np.maximum(np.hypot(q[..., 0] / .070, np.maximum(np.abs(y + .86) - .16, 0) / .06) * .07 - .07, np.abs(q[..., 2]) - .012)
+        return [('palo', np.minimum(cap(q, (0, .62, 0), (0, -.74, 0), .017, .019), pala))]
+
+
+Ubalda.ojos = lambda s: dict(iris='7f9aa0', ceja='5a5f64', boca='7a6a72', arruga=True)
+Cosme.ojos = lambda s: dict(iris='7f9aa0', ceja='453f38', boca='7a6a72', arruga=True)
+Vera.ojos = lambda s: dict(iris='8fb0b8', ceja='2e2b38', boca='7a6a72', arruga=False)
+Fermin.ojos = lambda s: dict(iris='5a4426', ceja='e4e2da', boca='985c4c', arruga=True)
+
+
 def hacer(cls):
     s = cls(); rng = np.random.default_rng(5); esc = s.alto / 1.85; pix = PIXEL / esc; Ps, Ns, Ts, Ws = [], [], [], []; base = 0
     x1 = s.mx + .16; zonas = {'cuerpo': ((-x1, -.02, -.36), (x1, 2.0, .30)), 'ropa': ((-.42, .2, -.36), (.42, 1.5, .36)), 'cosa': ((-x1 - .14, .0, -.24), (-s.mx + .14, 1.95, .28))}
@@ -495,6 +530,6 @@ def hacer(cls):
 
 
 if __name__ == '__main__':
-    todos = [Herrero, Tabernera, Pescador, Joven, Nina, Anciano, Encapuchado, Rosa, Ines, Tomas]
+    todos = [Herrero, Tabernera, Pescador, Joven, Nina, Anciano, Encapuchado, Rosa, Ines, Tomas, Ubalda, Cosme, Vera, Fermin]
     quiero = [c for c in todos if len(sys.argv) < 2 or c.nombre in sys.argv[1:]]
     with ProcessPoolExecutor(4) as e: print('\n'.join(e.map(hacer, quiero)))

@@ -41,7 +41,7 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 | Menús | `escenas/interfaz/interfaz.tscn` |
 
 - `codigo/nucleo`: reglas generales, cámara, efectos, sonido y guardado.
-- `codigo/zonas`: Robleda y el bosque, hechas con guion (alturas, caminos, cosas). **Ojo: ahí se leen los secretos.**
+- `codigo/zonas`: Robleda, el bosque, el pantano y las demás, hechas con guion (alturas, caminos, cosas). **Ojo: ahí se leen los secretos.**
 - `codigo/mundo`: terreno, horizonte, cofres, campanas, forja, diálogos.
 - `codigo/recursos`: árboles y minerales, herramientas, taller de Bruno y almacén.
 - `codigo/entorno`: muros que se rompen, escombros, casas, barriles.
@@ -70,6 +70,8 @@ Tiendas como Steam piden declarar que el juego usa imágenes hechas con intelige
 ```
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/comprobaciones.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recursos.tscn
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/pantano.tscn
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recorrido.tscn -- pantano 0 dash ligero
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn -- aprende 10 1
 godot --path juego-godot res://pruebas/captura.tscn -- embestida salida.png
 ```

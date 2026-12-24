@@ -4,7 +4,8 @@ extends Node
 
 const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"bosque": "res://codigo/zonas/bosque.gd",
 	&"cripta": "res://codigo/zonas/cripta.gd", &"mina": "res://codigo/zonas/mina.gd",
-	&"jardin": "res://codigo/zonas/jardin.gd", &"salas": "res://codigo/zonas/salas.gd"}
+	&"jardin": "res://codigo/zonas/jardin.gd", &"salas": "res://codigo/zonas/salas.gd",
+	&"pantano": "res://codigo/zonas/pantano.gd", &"hondo": "res://codigo/zonas/hondo.gd"}
 
 @export var zona_inicial: PackedScene
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 	Juego.viaje.connect(viajar)
 	Juego.caer.connect(_caer)
 	Juego.cruzar.connect(_cruzar)
+	Juego.tragado.connect(_al_agua)
 	add_child(Farol.new())
 	Juego.descansado.connect(_descansar)
 	Juego.pelea_terminada.connect(_fin_de_pelea)
@@ -262,6 +264,9 @@ func _apuntar_suelo_seguro() -> void:
 	if not h.is_on_floor() or not h.vivo:
 		return
 	var p := h.global_position
+	for f: Fango in get_tree().get_nodes_in_group(&"fango"):
+		if f.contiene(p):
+			return
 	for d: Vector3 in [Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0), Vector3(0, 0, 0.9), Vector3(0, 0, -0.9)]:
 		if absf(Juego.suelo_en(p.x + d.x, p.z + d.z, p.y + 1.2) - p.y) > 0.7:
 			return
@@ -311,6 +316,8 @@ func _caer(entrada: StringName) -> void:
 
 
 func _al_agua() -> void:
+	if _cambiando:
+		return
 	_cambiando = true
 	var h := Juego.heroe
 	Sonido.tocar("salpicar")

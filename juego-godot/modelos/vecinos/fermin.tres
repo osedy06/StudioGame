@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/heroe_contorno.gdshader" id="1_ijlp5"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="2_lx6oe"]
+[ext_resource type="ImageTexture3D" path="res://modelos/vecinos/fermin_color.res" id="3_lysrl"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rq7m7"]
+render_priority = 0
+shader = ExtResource("1_ijlp5")
+shader_parameter/grosor = 0.014
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_rq7m7")
+shader = ExtResource("2_lx6oe")
+shader_parameter/color_cubos = ExtResource("3_lysrl")
+shader_parameter/origen = Vector3(-67.5, -3.5, -27)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
