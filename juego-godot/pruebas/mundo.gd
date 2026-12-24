@@ -54,9 +54,7 @@ func _ready() -> void:
 	_ver("la pluma se queda clavada", Partida.plumas.size() == 1 and Juego.modo == Juego.Modo.JUGANDO)
 	# --- caminando hasta la salida del este
 	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(59, 6) + Vector3.UP * 0.1))
-	Juego.heroe.control = {"mueve": Vector2(1, 0), "golpe": false, "esquiva": false}
-	await _segundos(4.0)
-	Juego.heroe.control = {}
+	await _andar_hasta(Vector2(1, 0), &"bosque")
 	_ver("andando hacia el este se llega al bosque", _e.zona_actual == &"bosque" and Juego.modo == Juego.Modo.JUGANDO)
 	await _segundos(1.0)
 	await _foto("bosque")
@@ -130,6 +128,20 @@ func _bestia_del_claro() -> void:
 	_ver("vencida, ya no vuelve", not get_tree().get_nodes_in_group(&"criaturas").any(func(n: Node) -> bool: return n is Escucha))
 
 
+## Anda en una dirección hasta cambiar de zona (o hasta que pasa demasiado tiempo). No depende de lo ocupado que esté el ordenador.
+func _andar_hasta(hacia: Vector2, zona: StringName) -> void:
+	Juego.heroe.control = {"mueve": hacia, "golpe": false, "esquiva": false}
+	for i in 100:
+		await _segundos(0.1)
+		if _e.zona_actual == zona:
+			break
+	Juego.heroe.control = {}
+	for i in 50:
+		await _segundos(0.1)
+		if Juego.modo == Juego.Modo.JUGANDO and not _e._cambiando:
+			break
+
+
 func _poner(x: float, z: float) -> void:
 	Juego.heroe.curar(99)
 	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(x, z) + Vector3.UP * 0.1))
@@ -165,23 +177,15 @@ func _bajo_tierra() -> void:
 		b.queue_free()
 	_ver("las palancas dejan las dos verjas abiertas", Partida.bandera("verja_cripta") and Partida.bandera("verja_osario"))
 	_poner(0, 24)
-	Juego.heroe.control = {"mueve": Vector2(0, 1), "golpe": false, "esquiva": false}
-	await _segundos(2.6)
-	Juego.heroe.control = {}
+	await _andar_hasta(Vector2(0, 1), &"robleda")
 	_ver("por la verja abierta se sale al cementerio", _e.zona_actual == &"robleda")
 	_poner(-28.5, 25.4)
 	await _segundos(0.6)
-	Juego.heroe.control = {"mueve": Vector2(0, -1), "golpe": false, "esquiva": false}
-	await _segundos(1.6)
-	Juego.heroe.control = {}
-	await _segundos(0.8)
+	await _andar_hasta(Vector2(0, -1), &"cripta")
 	_ver("y por ella se vuelve a entrar", _e.zona_actual == &"cripta")
 	_poner(-30.6, -4.5)
 	await _segundos(0.6)
-	Juego.heroe.control = {"mueve": Vector2(-1, 0), "golpe": false, "esquiva": false}
-	await _segundos(1.6)
-	Juego.heroe.control = {}
-	await _segundos(0.8)
+	await _andar_hasta(Vector2(-1, 0), &"mina")
 	_ver("la cripta lleva a la mina", _e.zona_actual == &"mina")
 	# sin farol no se sube al pozo
 	_buscar("Subir por la escalera").usar()
@@ -217,10 +221,7 @@ func _bajo_tierra() -> void:
 		if m.global_position.distance_to(Vector3(118, 4.8, 11)) < 3.0:
 			for i in 12:
 				m.romper_en(m.global_position + Vector3(i * 0.5 - 2.7, 0.6, 0), 1.2, Vector3(0, 0, -3))
-	Juego.heroe.control = {"mueve": Vector2(0, -1), "golpe": false, "esquiva": false}
-	await _segundos(2.2)
-	Juego.heroe.control = {}
-	await _segundos(0.6)
+	await _andar_hasta(Vector2(0, -1), &"mina")
 	_ver("rompiendo el derrumbe se entra a la mina", _e.zona_actual == &"mina")
 	await _usar_todo()
 
