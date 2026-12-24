@@ -65,6 +65,7 @@ func _ready() -> void:
 	_nueva.text = "Nueva partida"
 	_nueva.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_nueva.pressed.connect(_pedir_nueva)
+	_nueva.theme_type_variation = &"Menu"
 	$Portada/Caja.add_child(_nueva)
 	$Portada/Caja.move_child(_nueva, $Portada/Caja/Empezar.get_index() + 1)
 	_nueva.visible = false
@@ -79,7 +80,6 @@ func _ready() -> void:
 
 ## En la partida normal, la portada ofrece seguir donde se dejó o empezar de nuevo.
 func portada_del_mundo() -> void:
-	$Portada/Caja/Texto.text = "Robleda, el Bosque de las Campanas y lo que hay debajo"
 	$Portada/Caja/Empezar.text = "Continuar" if Partida.hay() else "Empezar"
 	_nueva.visible = Partida.hay()
 	$Pausa/Caja/Repetir.visible = false

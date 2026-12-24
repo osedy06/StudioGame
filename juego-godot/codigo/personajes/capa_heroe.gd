@@ -102,7 +102,7 @@ func _mover(m: Transform3D, c: Transform3D, dt: float) -> void:
 			var eje := Geometry3D.get_closest_point_to_segment(_p[n], arriba, c.origin - c.basis.y * 0.45)
 			var d := _p[n] - eje
 			var detras := d.dot(atras)
-			var minimo := grosor_cuerpo * (0.85 if _p[n].y > c.origin.y else 1.0)
+			var minimo := grosor_cuerpo * (1.2 if _p[n].y > c.origin.y + 0.12 else 1.0) # la espalda y su correa abultan más
 			if detras < minimo:
 				_p[n] += atras * (minimo - detras)
 			_p[n].y = minf(_p[n].y, arriba.y - 0.02 * (n / columnas)) # no se le sube por encima de los hombros

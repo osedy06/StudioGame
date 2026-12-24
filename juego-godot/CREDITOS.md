@@ -20,4 +20,5 @@ Todos creados con fórmulas propias. No hay grabaciones de terceros.
 
 Godot Engine 4.8: Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. Licencia MIT, que permite vender el juego sin pagar nada. El texto completo está más abajo.
 Física: Jolt Physics, Copyright (c) Jorrit Rouwe, licencia MIT, incluida dentro de Godot.
-Letra: Verdana si está instalada en el equipo (no se distribuye con el juego) u Open Sans, incluida dentro de Godot.
+Letra del título: Cinzel, Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel), licencia SIL Open Font License 1.1, que permite usarla en juegos que se venden. El texto de la licencia está en arte/letra/OFL-Cinzel.txt y en https://scripts.sil.org/OFL.
+Letra del resto: Verdana si está instalada en el equipo (no se distribuye con el juego) u Open Sans, incluida dentro de Godot.
