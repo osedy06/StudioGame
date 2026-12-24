@@ -102,7 +102,7 @@ func poblar() -> void:
 	arbolar()
 	hierbas(0.8, 0.02)
 	entrada(&"inicio", 0, 26)
-	entrada(&"portada", 0, 9)
+	entrada(&"portada", 2.5, 14, PI)
 	entrada(&"bosque", 59, 6, -PI / 2)
 	entrada(&"cripta", -28.5, 25, 0)
 	entrada(&"pozo", 8.2, -5.4, 0)
@@ -135,6 +135,17 @@ func _plaza() -> void:
 	cosa(Cosas.Hoguera.nueva("posada", "Te sientas junto al fuego de El Jarro Torcido y descansas. Si caes, despertarás aquí.", false), -2.6, -9.9, "posada")
 	cosa(Pasos.Bajada.nueva("Asomarse al pozo", &"mina", &"pozo", Farol.encendido, "Inscripción del pozo", ["«Quien apague las luces en el orden en que la traicionaron, la dejará descansar.»", "Del fondo sube un aire frío. Sin luz no ves nada ahí abajo."]), 8.2, -6.2, "pozo")
 	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Sur: el cementerio y la cripta de la Reina.", "Este: el Bosque de las Campanas."]), 3.4, 13.6, "poste sur")
+
+
+## En la pantalla de título solo están el héroe y su pueblo: sin criaturas ni trastos entre él y las casas.
+func despejar_para_el_titulo() -> void:
+	for n in find_children("*", "Node3D", true, false):
+		var delante: bool = n is Criatura
+		if n is RigidBody3D or n is EstructuraRompible or n is Recurso or n is Interactivo:
+			var p: Vector3 = n.global_position
+			delante = absf(p.x) < 13.0 and p.z > 1.5 and p.z < 27.0
+		if delante:
+			n.queue_free()
 
 
 func _cercar() -> void:

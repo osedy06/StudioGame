@@ -41,7 +41,9 @@ func _ready() -> void:
 	add_child(h)
 	_atar_heroe()
 	Mundo.crear(Partida.vida)
-	_poner_zona(&"robleda")
+	_poner_zona(&"robleda", 0.46)
+	Juego.zona.despejar_para_el_titulo()
+	Juego.criatura = null
 	_colocar(Juego.zona.entradas[&"portada"])
 	hud.portada_del_mundo()
 	Juego.modo = Juego.Modo.PORTADA
@@ -111,7 +113,8 @@ func _entrar() -> void:
 
 # ---- Zonas ---------------------------------------------------------------------------------------------
 
-func _poner_zona(a: StringName) -> void:
+## `hora` fija la luz de la pantalla de título; al jugar manda la hora de la partida.
+func _poner_zona(a: StringName, hora := -1.0) -> void:
 	if is_instance_valid(Juego.zona) and Juego.zona is ZonaMapa and Juego.modo != Juego.Modo.PORTADA:
 		Juego.zona.guardar_mapa()
 	Efectos.limpiar()
@@ -120,6 +123,7 @@ func _poner_zona(a: StringName) -> void:
 		$Zona.remove_child(n)
 		n.free()
 	zona_actual = a
+	Ambiente.hora_titulo = hora
 	var z: ZonaMapa = load(ZONAS[a]).new()
 	$Zona.add_child(z)
 	Capas.separar_vivo(z)
@@ -351,5 +355,5 @@ func _poner_fondo(cual: String) -> void:
 
 
 func _process(_delta: float) -> void:
-	if Juego.en_mundo and Juego.zona is ZonaMapa and Engine.get_process_frames() % 60 == 0:
+	if Juego.en_mundo and is_instance_valid(Juego.zona) and Juego.zona is ZonaMapa and Engine.get_process_frames() % 60 == 0:
 		_sonar_fondo()

@@ -24,6 +24,9 @@ const MINUTOS := 14.0
 @export var niebla := 0.006
 @export var luciernagas := Vector2(30, 20)
 
+## La pantalla de título tiene su propia hora: siempre atardece. Con -1 manda la de la partida.
+static var hora_titulo := -1.0
+
 var fijo := []                          ## una línea como las de MOMENTOS, o vacío
 var noche := 0.0
 var _sol := DirectionalLight3D.new()
@@ -81,6 +84,10 @@ func _ready() -> void:
 	_aplicar(true)
 
 
+static func hora() -> float:
+	return hora_titulo if hora_titulo >= 0.0 else Partida.hora
+
+
 func _poner_bichos() -> void:
 	var punto := BoxMesh.new()
 	punto.size = Vector3.ONE * 0.05
@@ -123,8 +130,8 @@ func refrescar() -> void:
 
 
 func _aplicar(todo: bool) -> void:
-	var m := fijo if not fijo.is_empty() else mezcla(Partida.hora)
-	var h := Partida.hora
+	var m := fijo if not fijo.is_empty() else mezcla(hora())
+	var h := hora()
 	_sol.light_color = m[1]
 	_sol.light_energy = m[2]
 	_aire.ambient_light_color = m[3] * tinte
@@ -166,4 +173,4 @@ static func mezcla(h: float) -> Array:
 
 
 static func es_de_noche() -> bool:
-	return Partida.hora > 0.58 and Partida.hora < 0.97
+	return hora() > 0.58 and hora() < 0.97

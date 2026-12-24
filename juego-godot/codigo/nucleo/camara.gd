@@ -7,6 +7,10 @@ extends Camera3D
 @export var giro_inicial := 0.12
 @export var giro_maximo := 0.7
 
+## Portada: dónde está la cámara y a dónde mira, contando desde el héroe.
+const PORTADA_SITIO := Vector3(-2.1, 2.0, 9.9)
+const PORTADA_MIRA := Vector3(-2.1, 2.55, -14.0)
+
 var _foco := Vector3(0, 1, 6)
 var _distancia := 20.0
 var _giro_deseado := 0.12
@@ -76,17 +80,15 @@ func _se_sale(punto: Vector3) -> float:
 	return clampf(v.dot(arriba) - hondo * tan(deg_to_rad(fov) / 2.0) * 0.94, 0.0, 6.0)
 
 
-## Vuelta lenta y baja alrededor de la criatura dormida.
+## El héroe de espaldas, a la derecha, mirando su pueblo; la cámara apenas se mece.
 func _portada() -> void:
-	var c := Juego.criatura
-	var hay := is_instance_valid(c) and c is Bestia
-	if not hay and not is_instance_valid(Juego.heroe):
+	if not is_instance_valid(Juego.heroe):
 		return
-	var a := 0.22 + sin(_t * 0.16) * 0.2
-	var p := c.pies() if hay else Juego.heroe.global_position
-	Juego.giro = a
-	global_position = p + Vector3(sin(a) * 11.5, 4.0 + sin(_t * 0.23) * 0.4, cos(a) * 11.5)
-	look_at(p + Vector3(-2.6 * cos(a), 1.3, 2.6 * sin(a) + 1.0))
+	var p := Juego.heroe.global_position
+	var mece := Vector3(sin(_t * 0.17) * 0.45, sin(_t * 0.23) * 0.12, 0)
+	Juego.giro = 0.0
+	global_position = p + PORTADA_SITIO + mece
+	look_at(p + PORTADA_MIRA + mece * 0.4)
 
 
 func _suave(a: float, b: float, k: float, delta: float) -> float:
