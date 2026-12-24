@@ -15,6 +15,7 @@ func _ready() -> void:
 	await _boton_de_bloqueo()
 	_estado_de_edificio()
 	await _todo_vuelve_a_su_sitio()
+	await _portada_y_partida()
 	print("COMPROBACIONES: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
 
@@ -28,6 +29,24 @@ func _comprobar(que: String, bien: bool) -> void:
 func _pasos(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+
+## El título va sin criaturas y al atardecer; al continuar vuelven las criaturas, los trastos y la hora guardada.
+func _portada_y_partida() -> void:
+	_escena.free() # la de las pruebas de antes, que tiene a la bestia
+	Partida.nueva("Prueba", 0)
+	Partida.hora = 0.2
+	var e: Node = load("res://escenas/principal.tscn").instantiate()
+	add_child(e)
+	await _pasos(30)
+	_comprobar("en el título no hay criaturas", get_tree().get_nodes_in_group(&"criaturas").is_empty())
+	_comprobar("en el título atardece", is_equal_approx(Ambiente.hora(), 0.46))
+	await e.empezar()
+	await _pasos(10)
+	_comprobar("al jugar vuelven las criaturas", not get_tree().get_nodes_in_group(&"criaturas").is_empty())
+	_comprobar("al jugar vuelve la hora guardada", absf(Ambiente.hora() - 0.2) < 0.02)
+	_comprobar("al jugar ya no está la portada", Juego.modo == Juego.Modo.JUGANDO and not e.hud.portada.visible)
+	e.queue_free()
 
 
 ## Pulsa de verdad cada botón de bloqueo: sin aprender no cubre; aprendido, para el golpe.

@@ -102,7 +102,7 @@ func poblar() -> void:
 	arbolar()
 	hierbas(0.8, 0.02)
 	entrada(&"inicio", 0, 26)
-	entrada(&"portada", 0, 9)
+	entrada(&"portada", 2.5, 14, PI)
 	entrada(&"bosque", 59, 6, -PI / 2)
 	entrada(&"cripta", -28.5, 25, 0)
 	entrada(&"pozo", 8.2, -5.4, 0)
@@ -131,10 +131,20 @@ func _plaza() -> void:
 		add_child(_bestia)
 		_bestia.collision_mask |= Capas.ARENA
 		_cercar()
-	casas_mapa.append_array([Rect2(-8.4, -16.5, 9, 6), Rect2(6.6, -16.5, 9, 6), Rect2(-18, -18, 9, 6)])
 	cosa(Cosas.Hoguera.nueva("posada", "Te sientas junto al fuego de El Jarro Torcido y descansas. Si caes, despertarás aquí.", false), -2.6, -9.9, "posada")
 	cosa(Pasos.Bajada.nueva("Asomarse al pozo", &"mina", &"pozo", Farol.encendido, "Inscripción del pozo", ["«Quien apague las luces en el orden en que la traicionaron, la dejará descansar.»", "Del fondo sube un aire frío. Sin luz no ves nada ahí abajo."]), 8.2, -6.2, "pozo")
 	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Sur: el cementerio y la cripta de la Reina.", "Este: el Bosque de las Campanas."]), 3.4, 13.6, "poste sur")
+
+
+## En la pantalla de título solo están el héroe y su pueblo: sin criaturas ni trastos entre él y las casas.
+func despejar_para_el_titulo() -> void:
+	for n in find_children("*", "Node3D", true, false):
+		var delante: bool = n is Criatura
+		if n is RigidBody3D or n is EstructuraRompible or n is Recurso or n is Interactivo:
+			var p: Vector3 = n.global_position
+			delante = absf(p.x) < 13.0 and p.z > 1.5 and p.z < 27.0
+		if delante:
+			n.queue_free()
 
 
 func _cercar() -> void:
@@ -195,7 +205,6 @@ func _norte() -> void:
 
 func _casa(que: String, x: float, z: float, ident: StringName) -> void:
 	poner("entorno/" + que, x, z, 0.0, {"id": ident})
-	casas_mapa.append(Rect2(x - 3.2, z - 5.6, 9, 6))
 
 
 func _oeste() -> void:
@@ -288,7 +297,6 @@ func _este() -> void:
 	add_child(Forja.new().en(punto(FORJA.x, FORJA.y)))
 	_casa("cabana", 31, 24.6, &"casa_este_1")
 	_almacen(43.6, 22.4)
-	casas_mapa.append(Rect2(27, -2.6, 7, 4))
 	# puerta del bosque
 	for z: float in [2.2, 9.8]:
 		bloque(55.5, 7.6, z, Vector3(3.6, 7.6, 1.8), "muro", "losa", 0.34)
@@ -319,7 +327,6 @@ func _este() -> void:
 func _almacen(x: float, z: float) -> void:
 	var casa: Edificio = poner("entorno/casa_abandonada", x, z, 0.0, {"id": Recursos.ALMACEN,
 		"frente": load("res://arte/casas/taberna_frente.png"), "ala": load("res://arte/casas/taberna_ala.png")})
-	casas_mapa.append(Rect2(x - 3.2, z - 5.6, 9, 6))
 	cosa(Almacen.nuevo(casa), x - 1.95, z + 2.1, "almacén")
 	cosa(HerramientaSuelta.nueva("hacha"), x - 5.6, z + 1.6, "hacha vieja")
 	cosa(HerramientaSuelta.nueva("pico"), FORJA.x + 3.9, FORJA.y + 0.9, "pico viejo")
