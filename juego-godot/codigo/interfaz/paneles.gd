@@ -294,14 +294,22 @@ func abrir_mapa() -> void:
 	if not Juego.zona is ZonaMapa:
 		return
 	Juego.zona.guardar_mapa()
-	var c := _caja(Vector2(1500, 920), true)
-	var titulo := _letrero("", 34, Color("7a3a12"), true)
+	var c := _caja(Vector2(1800, 1000), true)
+	var titulo := _letrero("", 40, Color("7a3a12"), true)
 	c[1].add_child(titulo)
+	var medio := HBoxContainer.new()
+	medio.size_flags_vertical = SIZE_EXPAND_FILL
+	medio.add_theme_constant_override("separation", 28)
+	c[1].add_child(medio)
 	_mapa = MapaDibujado.new()
-	_mapa.size_flags_vertical = SIZE_EXPAND_FILL
+	_mapa.size_flags_horizontal = SIZE_EXPAND_FILL
 	_mapa.titulo = titulo
-	c[1].add_child(_mapa)
+	medio.add_child(_mapa)
 	_mapa.empezar()
+	if _mapa.zonas.size() > 1:
+		var estampas := _mapa.estampas(780.0)
+		medio.add_child(estampas)
+		medio.move_child(estampas, 0)
 	var fila := HBoxContainer.new()
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila.add_theme_constant_override("separation", 24)

@@ -399,24 +399,9 @@ func _cargar_mapa() -> void:
 		_visto = d.visto.to_ascii_buffer()
 	else:
 		_visto.fill(48)
-	var img := terreno.dibujo_mapa()
-	adornar_mapa(img)
-	img.save_png("user://mapa_%s.png" % id)
 	for p: Dictionary in Partida.plumas:
 		if p.zona == String(id):
 			poner_pluma(p)
-
-
-## Casas y demás cosas grandes en el dibujo del mapa. 4 puntos por metro.
-func adornar_mapa(img: Image) -> void:
-	for c: Rect2 in casas_mapa:
-		var r := Rect2i(Vector2i((c.position - Vector2(_util.position)) * 4.0), Vector2i(c.size * 4.0))
-		img.fill_rect(r, Color("6b3a22"))
-		img.fill_rect(r.grow(-1), Color("b0563a"))
-		img.fill_rect(Rect2i(r.position.x + 1, r.position.y + r.size.y / 2, r.size.x - 2, 1), Color("7f3a26"))
-
-
-var casas_mapa: Array[Rect2] = []
 
 
 func _process(delta: float) -> void:

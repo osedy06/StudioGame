@@ -9,6 +9,13 @@ SALIDA=$(realpath -m "${2:-build/NadaEsLoQueParece.exe}")
 FECHA=$(TZ=America/Bogota date "+%d-%m-%Y %H:%M")
 sed -i "s/^config\/version=.*/config\/version=\"$1\"/; s/^config\/compilado=.*/config\/compilado=\"$FECHA\"/" project.godot
 grep -q "^config/compilado=\"$FECHA\"" project.godot || { echo "No se pudo poner la fecha en project.godot"; exit 1; }
+# las miniaturas del mapa, con el mundo tal como está ahora
+ZONAS=$(grep -oE 'res://codigo/zonas/[a-z_]+\.gd' codigo/nucleo/principal.gd | sed 's#.*/##; s#\.gd##' | sort -u)
+for z in $ZONAS; do
+	timeout 300 xvfb-run -a -s "-screen 0 2400x1800x24" godot --path . res://herramientas/hornear_mapas.tscn -- "$z" 2>&1 | grep -E "SCRIPT ERROR|MAPAS" && { echo "Falló la miniatura de $z"; exit 1; }
+	[ -n "$(find "arte/mapas/${z}_celdas.png" -mmin -10)" ] || { echo "No salió la miniatura de $z"; exit 1; }
+done
+godot --headless --path . --import > /dev/null 2>&1
 mkdir -p "$(dirname "$SALIDA")"
 godot --headless --path . --export-release Windows "$SALIDA" 2>&1 | grep -iE "error|warn" && exit 1
 echo "Versión $1 · $FECHA → $SALIDA"

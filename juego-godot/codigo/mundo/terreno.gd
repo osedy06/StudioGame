@@ -291,7 +291,7 @@ func plano() -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_from_data(ancho, fondo, false, Image.FORMAT_R8, tipo))
 
 
-## El dibujo que sale en el mapa del jugador: colores planos, desniveles marcados y arbolado.
+## Plano de la zona a colores planos, con los desniveles marcados. Lo usan las pruebas.
 func dibujo_mapa() -> Image:
 	const E := 4
 	var img := Image.create(ancho * E, fondo * E, false, Image.FORMAT_RGB8)
