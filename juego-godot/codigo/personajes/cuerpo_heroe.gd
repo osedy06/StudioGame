@@ -110,6 +110,11 @@ func _quieto() -> PackedVector3Array:
 	return p
 
 
+## Dónde queda la mano si el brazo se balancea "sube" radianes y el codo se dobla "dobla". "fuera": lo que se separa del cuerpo.
+func _brazada(fuera: float, sube: float, dobla: float) -> Vector3:
+	return Vector3(fuera, -(cos(sube) + cos(sube + dobla)) * 0.5, (sin(sube) + sin(sube + dobla)) * 0.5)
+
+
 ## Un pie: apoyado retrocede a la velocidad del suelo; en el aire adelanta. Devuelve posición y giro de la punta.
 func _pisada(u: float, apoyo: float, zancada: float, alto: float) -> Array:
 	u = fposmod(u, 1.0)
@@ -135,12 +140,12 @@ func _marcha(corre: float) -> PackedVector3Array:
 	var bote := cos(fase * 2.0 * TAU)
 	p[CADERA] = Vector3(sin(fase * TAU) * -0.02, lerpf(-0.045, -0.10, corre) - bote * lerpf(0.018, 0.05, corre), 0)
 	p[CADERA_R] = Vector3(lerpf(0.04, 0.14, corre), s * lerpf(0.10, 0.2, corre), 0)
-	p[PECHO_R] = Vector3(lerpf(0.05, 0.22, corre), -s * lerpf(0.22, 0.45, corre), 0)
+	p[PECHO_R] = Vector3(lerpf(0.05, 0.22, corre), -s * lerpf(0.18, 0.28, corre), 0)
 	p[CABEZA_R] = Vector3(lerpf(-0.04, -0.26, corre), s * lerpf(0.1, 0.22, corre), 0)
-	var braceo := lerpf(0.36, 0.62, corre)
-	p[MANO_D] = Vector3(-0.28, lerpf(-0.86, -0.60, corre), 0.08 - s * braceo)
-	p[MANO_I] = Vector3(lerpf(0.26, 0.14, corre), lerpf(-0.86, -0.42, corre) , lerpf(0.06, 0.18, corre) + s * braceo)
-	p[HOJA] = Vector3(-0.30, -0.5, 0.8).lerp(Vector3(-0.35, -0.15, -0.9), corre)
+	# el brazo de la espada se mueve poco y firme; el libre bombea con el codo doblado
+	p[MANO_D] = _brazada(-0.20, lerpf(0.05, -0.30, corre) - s * lerpf(0.30, 0.34, corre), lerpf(0.30, 1.05, corre) - s * 0.12 * corre)
+	p[MANO_I] = _brazada(lerpf(0.20, 0.10, corre), lerpf(0.02, -0.22, corre) + s * lerpf(0.36, 0.62, corre), lerpf(0.28, 1.45, corre) + s * 0.22 * corre)
+	p[HOJA] = Vector3(-0.30, -0.5, 0.8).slerp(Vector3(-0.42, -0.62, -0.66).normalized(), corre)
 	return p
 
 
@@ -309,6 +314,9 @@ func animar(delta: float, h: Heroe) -> void:
 	elif h.bloqueando:
 		quiere = _guardia(marcha, 1.0 if h.andando() else 0.0)
 		rapidez = 26.0
+	elif h.intento > 0.0: # aún no sabe: levanta la espada a medias y se le cae
+		quiere = _mezcla(marcha, _guardia(marcha, 1.0), sin(clampf(h.intento / 0.4, 0, 1) * PI) * 0.6)
+		rapidez = 20.0
 	var k := 1.0 - exp(-rapidez * delta)
 	for i in TOTAL:
 		pose[i] = pose[i].lerp(quiere[i], k)
@@ -353,7 +361,9 @@ func _doblar(delta: float, h: Heroe) -> void:
 		var meta := hombro + g[1].basis * (pose[MANO_D + s] * _brazo)
 		if s == 0 and pose[MANO_D].z > 0.4: # al estirar el brazo el hombro acompaña
 			hombro += g[1].basis * Vector3(0, 0, 0.05) * _brazo
-		var codo := g[1].basis * Vector3(lado * 0.55, -0.75, -0.5)
+		# el codo dobla siempre por detrás del brazo, esté la mano donde esté: así nunca se abre ni salta
+		var va: Vector3 = pose[MANO_D + s].normalized()
+		var codo := g[1].basis * (Vector3(lado * 0.22, -va.z, va.y) + Vector3(0, -0.35, -0.25) * absf(va.x))
 		_miembro(g, b, hombro, meta, codo, Vector3(lado, 0, 0), Vector3(0, 0, -1))
 		var c := 9 + s * 3
 		var cadera := g[0] * (_j[c] - _j[0])

@@ -180,7 +180,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _poner_controles() -> void:
 	var t := "WASD o flechas: moverte · Shift: correr · Espacio o clic: espada\n"
 	if Partida.sabe(&"bloquear"):
-		t += "Clic derecho o L: bloquear   "
+		t += "Clic derecho, Ctrl o L (mantener): bloquear   "
 	if Partida.sabe(&"dash"):
 		t += "Shift o K: dash"
 	if Farol.lo_tiene():

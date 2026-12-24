@@ -12,6 +12,7 @@ func _ready() -> void:
 	await _muro_sin_apoyo()
 	await _barril_a_la_bestia()
 	await _trucos()
+	await _boton_de_bloqueo()
 	_estado_de_edificio()
 	await _todo_vuelve_a_su_sitio()
 	print("COMPROBACIONES: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
@@ -27,6 +28,43 @@ func _comprobar(que: String, bien: bool) -> void:
 func _pasos(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+
+## Pulsa de verdad cada botón de bloqueo: sin aprender no cubre; aprendido, para el golpe.
+func _boton_de_bloqueo() -> void:
+	_escena.repetir()
+	await _pasos(20)
+	var h := Juego.heroe
+	Juego.criatura.process_mode = PROCESS_MODE_DISABLED
+	h.control = {}
+	var raton := InputEventMouseButton.new()
+	raton.button_index = MOUSE_BUTTON_RIGHT
+	var ctrl := InputEventKey.new()
+	ctrl.physical_keycode = KEY_CTRL
+	ctrl.keycode = KEY_CTRL
+	var ele := InputEventKey.new()
+	ele.physical_keycode = KEY_L
+	var hombro := InputEventJoypadButton.new()
+	hombro.button_index = JOY_BUTTON_LEFT_SHOULDER
+	var habilidades := Partida.habilidades.duplicate()
+	for caso: Array in [["clic derecho", raton], ["Ctrl", ctrl], ["L", ele], ["L1 del mando", hombro]]:
+		for sabe: bool in [false, true]:
+			Partida.habilidades = ["bloquear"] if sabe else []
+			h.invulnerable = 0.0
+			h.aturdido = 0.0
+			h.derribado = 0.0
+			h.guardia = 1.0
+			h.corazones = 6
+			caso[1].pressed = true
+			Input.parse_input_event(caso[1].duplicate())
+			await _pasos(20)
+			var paro := h.recibir_golpe(h.global_position + h.adelante() * 2.0) == &"bloqueo"
+			caso[1].pressed = false
+			Input.parse_input_event(caso[1].duplicate())
+			await _pasos(50)
+			_comprobar("%s %s" % [caso[0], "para el golpe" if sabe else "no cubre sin haberlo aprendido"], paro == sabe and h.corazones == (6 if sabe else 5) and not h.bloqueando)
+	Partida.habilidades = habilidades
+	Juego.criatura.process_mode = PROCESS_MODE_INHERIT
 
 
 func _muro_sin_apoyo() -> void:
