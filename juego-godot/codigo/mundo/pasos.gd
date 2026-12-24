@@ -9,6 +9,7 @@ class Verja extends Node3D:
 	var alto := 3.3
 	var _f: Figura
 	var _s := StaticBody3D.new()
+	var _t: Tween
 
 	static func nueva(quien: String, metros: float, altura := 3.3) -> Verja:
 		var v := Verja.new()
@@ -44,9 +45,25 @@ class Verja extends Node3D:
 		_s.collision_layer = 0
 		Sonido.tocar("derrumbe", 0.7)
 		Juego.sacudir(0.25)
-		var t := create_tween()
-		t.tween_property(_f, "position:y", alto * 0.98, 1.6).set_trans(Tween.TRANS_QUAD)
-		t.tween_callback(func() -> void: _f.visible = false)
+		if _t:
+			_t.kill()
+		_t = create_tween()
+		_t.tween_property(_f, "position:y", alto * 0.98, 1.6).set_trans(Tween.TRANS_QUAD)
+		_t.tween_callback(func() -> void: _f.visible = false)
+
+	## Cae de golpe a la espalda de quien ha entrado.
+	func cerrar() -> void:
+		_s.collision_layer = Capas.SOLIDO
+		if _t:
+			_t.kill()
+		_f.visible = true
+		_f.position.y = alto * 0.98
+		_t = create_tween()
+		_t.tween_property(_f, "position:y", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_t.tween_callback(func() -> void:
+			Sonido.tocar("impacto", 0.8)
+			Juego.sacudir(0.35)
+			Efectos.polvo(global_position, 12, 0.8, 0.6))
 
 
 ## Palanca en la pared. Levanta la verja que lleva su nombre, aunque esté en otra zona.

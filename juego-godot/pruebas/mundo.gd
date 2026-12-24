@@ -128,6 +128,34 @@ func _bestia_del_claro() -> void:
 	_ver("vencida, ya no vuelve", not get_tree().get_nodes_in_group(&"criaturas").any(func(n: Node) -> bool: return n is Escucha))
 
 
+## La sala de la Reina: se entra, la verja cae al despertar ella y se levanta al acabar.
+func _reina() -> void:
+	var r: Reina = get_tree().get_nodes_in_group(&"criaturas").filter(func(n: Node) -> bool: return n is Reina)[0]
+	var v: Pasos.Verja = Juego.zona._verja_reina
+	_ver("la sala de la Reina está abierta y ella duerme", not r.despierta() and v._s.collision_layer == 0)
+	_poner(0, -13)
+	r.despertar()
+	await _segundos(0.6)
+	_ver("al despertar cae la verja", v._s.collision_layer != 0 and v._f.visible)
+	r.reponer()
+	await _segundos(0.3)
+	_ver("si se duerme otra vez, la verja se abre", v._s.collision_layer == 0)
+	r.despertar()
+	await _segundos(0.6)
+	for c: String in Mundo.actual.orden_reina:
+		for p in r.pebeteros:
+			if p.clase == c:
+				r._se_apaga(p)
+	for i in 100: # se despide
+		await _segundos(0.1)
+		if _e.hud.paneles.ocupado():
+			break
+	_ver("se despide", _e.hud.paneles.ocupado())
+	await _cerrar_charla()
+	await _segundos(0.3)
+	_ver("al vencerla se abre, queda apuntado y el juego sigue", v._s.collision_layer == 0 and Partida.bandera("reina_cripta") and Juego.modo == Juego.Modo.JUGANDO)
+
+
 ## Anda en una dirección hasta cambiar de zona (o hasta que pasa demasiado tiempo). No depende de lo ocupado que esté el ordenador.
 func _andar_hasta(hacia: Vector2, zona: StringName) -> void:
 	Juego.heroe.control = {"mueve": hacia, "golpe": false, "esquiva": false}
@@ -183,6 +211,7 @@ func _bajo_tierra() -> void:
 	await _segundos(0.6)
 	await _andar_hasta(Vector2(0, -1), &"cripta")
 	_ver("y por ella se vuelve a entrar", _e.zona_actual == &"cripta")
+	await _reina()
 	_poner(-30.6, -4.5)
 	await _segundos(0.6)
 	await _andar_hasta(Vector2(-1, 0), &"mina")
