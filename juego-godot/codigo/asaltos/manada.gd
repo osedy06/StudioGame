@@ -4,7 +4,7 @@ extends MiniJefe
 ## Malherido, los otros aprenden a tenerla, y entonces la que no cuadra es la suya. Pegar a uno falso lo pone encima de ti.
 
 const CUANTOS := 4
-const ALTO := 2.5
+const TAMANO := 1.6
 
 var reflejos: Array[OtraManada] = []
 var hueco := 0                     ## qué sitio del corro ocupa el de verdad
@@ -24,7 +24,11 @@ func _preparar() -> void:
 	vida = vida_maxima
 	radio = 0.9
 	alto_brazos = 3.0
-	vestir("criaturas/lobo_fiero", ALTO)
+	encarnar("lobo", TAMANO)
+
+
+func _gesto() -> String:
+	return gesto(self)
 
 
 func enfadar() -> void:
@@ -42,7 +46,7 @@ func al_herir() -> void:
 	super()
 	if vida <= vida_maxima * 0.5 and not _astuto:
 		_astuto = true
-		sombra_de("criaturas/lobo_manso", 0.9)
+		sombra_de_cuerpo("lobo", 0.6).manso = true
 		Capas.separar_vivo(self)
 	if _desde_golpe < 0.0:
 		_desde_golpe = 0.0
@@ -178,6 +182,13 @@ func _piensa(delta: float, d: float) -> void:
 				ir(&"ronda")
 
 
+static func gesto(b: Bicho) -> String:
+	match b.estado:
+		&"aviso", &"carga", &"patina": return String(b.estado)
+		&"asedia", &"quieto": return "reposo"
+	return "trote"
+
+
 ## Los gestos son de todos: por cómo se mueven no se distinguen.
 static func rondar(b: Bicho, meta: Vector3, delta: float) -> void:
 	var v := (meta - b.global_position) * Vector3(1, 0, 1)
@@ -230,11 +241,14 @@ class OtraManada extends Bicho:
 		vida_maxima = 1.0
 		vida = 1.0
 		radio = 0.9
-		vestir("criaturas/lobo_fiero", Manada.ALTO)
+		encarnar("lobo", Manada.TAMANO)
 		ir(&"ronda")
 
+	func _gesto() -> String:
+		return Manada.gesto(self)
+
 	func con_sombra(si: bool) -> void:
-		_dibujo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cuerpo.malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	func calmarse() -> void:
 		pass

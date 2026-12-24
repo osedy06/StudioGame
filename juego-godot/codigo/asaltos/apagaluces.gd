@@ -22,7 +22,14 @@ func _preparar() -> void:
 	vuela = 1.4
 	correa = 34.0
 	aire = vuela
-	vestir("criaturas/apagaluces", 2.3)
+	encarnar("murcielago", 3.1)
+
+
+func _gesto() -> String:
+	match estado:
+		&"apunta", &"pica": return String(estado)
+		&"caida": return "aturdido"
+	return "reposo"
 
 
 func guardia(_desde: Vector3) -> StringName:

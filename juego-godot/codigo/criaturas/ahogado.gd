@@ -19,13 +19,20 @@ func _preparar() -> void:
 	vida = vida_maxima
 	radio = 0.55
 	correa = 12.0
-	vestir("criaturas/ahogado", 1.85)
+	encarnar("morador")
 	var tex: Texture2D = load("res://arte/criaturas/ahogado.png")
 	_reflejo = Reflejo.nuevo(tex, 1.85, Y, 0.8)
 	_otro = Reflejo.nuevo(tex, 1.85, Y, 0.8)
 	add_child(_reflejo)
 	add_child(_otro)
 	_otro.visible = false
+
+
+func _gesto() -> String:
+	match estado:
+		&"sale", &"pesa": return String(estado)
+		&"baja": return "pesa"
+	return "andar"
 
 
 ## Solo anda por donde hay agua: nunca pisa tierra.
@@ -129,8 +136,8 @@ func al_herir() -> void:
 
 
 func _tras_dibujar(delta: float) -> void:
-	_dibujo.visible = _fuera > 0.02 or not viva()
-	_dibujo.position.y -= (1.0 - _fuera) * 1.8 if viva() else 0.0
+	cuerpo.visible = _fuera > 0.02 or not viva()
+	cuerpo.position.y -= (1.0 - _fuera) * 2.1 if viva() else 0.0
 	var bajo := (1.0 - _fuera * 0.75) if viva() else 0.0
 	_reflejo.seguir(global_position, bajo)
 	_reflejo.voltear(mira < 0.0)

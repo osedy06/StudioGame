@@ -30,6 +30,13 @@ var _alto := 1.0
 var _voltea := false               ## el dibujo original mira a la izquierda
 var _muere := 0.0
 var _avisado := false
+var cuerpo: CuerpoJefe             ## el cuerpo en 3D, si lo tiene; entonces el dibujo no se ve
+var _piel: ShaderMaterial
+var _tamano := 1.0
+var _frente := Vector3.BACK        ## hacia dónde mira el cuerpo
+var _antes := Vector3.INF
+var _cuerpo_sombra: CuerpoJefe     ## solo se ve su sombra
+var _tamano_sombra := 1.0
 
 
 func _ready() -> void:
@@ -73,6 +80,34 @@ func _poner(m: MeshInstance3D, mat: ShaderMaterial, que: String, alto: float) ->
 	q.size = Vector2(alto * tex.get_width() / tex.get_height(), alto * 1.12)
 	q.center_offset = Vector3(0, q.size.y / 2 - 0.04, 0)
 	m.mesh = q
+
+
+## Le da un cuerpo en 3D en lugar del dibujo. tamano: 1 es el de la lámina.
+func encarnar(que: String, tamano := 1.0) -> void:
+	_tamano = tamano
+	_alto = tamano
+	cuerpo = load("res://escenas/criaturas/cuerpo_%s.tscn" % que).instantiate()
+	add_child(cuerpo)
+	cuerpo.scale = Vector3.ONE * tamano
+	_piel = cuerpo.modelo.material.duplicate()  # cada uno se enciende por su cuenta al recibir un golpe
+	cuerpo.malla.material_override = _piel
+	_dibujo.visible = false
+
+
+## Con cuerpo en 3D, la sombra puede ser la de otro.
+func sombra_de_cuerpo(que: String, tamano: float) -> CuerpoJefe:
+	if not _cuerpo_sombra:
+		cuerpo.malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_cuerpo_sombra = load("res://escenas/criaturas/cuerpo_%s.tscn" % que).instantiate()
+		add_child(_cuerpo_sombra)
+		_cuerpo_sombra.malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_tamano_sombra = tamano
+	return _cuerpo_sombra
+
+
+## Movimiento del cuerpo que toca en cada estado. Lo dice cada criatura.
+func _gesto() -> String:
+	return "reposo"
 
 
 ## La sombra puede ser la de otra criatura.
@@ -150,6 +185,8 @@ func hacia_heroe() -> Vector3:
 
 
 func mirar(dir: Vector3) -> void:
+	if dir.length() > 0.05:
+		_frente = (dir * Vector3(1, 0, 1)).normalized()
 	var lado := dir.dot(Vector3(cos(Juego.giro), 0, -sin(Juego.giro)))
 	if absf(lado) > 0.05:
 		mira = signf(lado)
@@ -270,6 +307,7 @@ func al_herir() -> void:
 
 func morir() -> void:
 	vida = 0.0
+	t = 0.0
 	_muere = 0.001
 	collision_layer = 0
 	Efectos.polvo(global_position, 9, 0.6, 0.6)
@@ -296,6 +334,10 @@ func _process(delta: float) -> void:
 	if Juego.modo == Juego.Modo.PAUSA:
 		return
 	_blanco = maxf(0.0, _blanco - delta)
+	if cuerpo:
+		_mover_cuerpo(delta)
+		_tras_dibujar(delta)
+		return
 	_mat.set_shader_parameter(&"golpe", _blanco * 9.0)
 	var sx := _ancho.x
 	var sy := _ancho.y
@@ -325,12 +367,50 @@ func _tras_dibujar(_delta: float) -> void:
 	pass
 
 
+## Lleva el cuerpo en 3D: gesto según el estado, giro hacia donde mira y pies al ritmo de lo que avanza.
+func _mover_cuerpo(delta: float) -> void:
+	_piel.set_shader_parameter(&"golpe", _blanco * 5.0)
+	var nuevo := _antes == Vector3.INF
+	var paso := Vector3.ZERO if nuevo else global_position - _antes
+	_antes = global_position
+	if _muere > 0.0:
+		_muere += delta
+		if _muere > 1.25:
+			queue_free()
+	elif not nuevo and (not is_instance_valid(Juego.heroe) or lejos() > duerme_lejos and not despierta()):
+		return
+	var ahora := cuerpo.rotation.y
+	cuerpo.rotation.y = lerp_angle(ahora, atan2(_frente.x, _frente.z), 1.0 - exp(-14.0 * delta))
+	var encoge := clampf((1.25 - _muere) / 0.35, 0.02, 1.0)
+	var k := _aterriza / 0.16
+	var talla := lerpf(cuerpo.scale.y / maxf(0.01, 1.0 - 0.14 * k), _tamano, 1.0 - exp(-9.0 * delta)) if _muere <= 0.0 else _tamano * encoge
+	cuerpo.scale = Vector3(talla * (1.0 + 0.1 * k), talla * (1.0 - 0.14 * k), talla * (1.0 + 0.1 * k))
+	cuerpo.position = _frente * _corre.x * mira + Vector3.UP * aire
+	var rapidez := paso.dot(_frente) / maxf(delta, 0.001) / _tamano
+	for c: CuerpoJefe in [cuerpo, _cuerpo_sombra]:
+		if not c:
+			continue
+		var g := _gesto() if viva() else "derrota"
+		if c.movimiento != g:
+			c.reproducir(g)
+		c.t = t                    # así los gestos van clavados con la pelea
+		c.velocidad = lerpf(c.velocidad, clampf(rapidez, -12.0, 12.0), 1.0 - exp(-12.0 * delta))
+		c.seguir(delta)
+	if _cuerpo_sombra:
+		_cuerpo_sombra.transform = cuerpo.transform
+		_cuerpo_sombra.scale = Vector3.ONE * _tamano_sombra * encoge
+
+
 ## Copia tenue que queda atrás en una carga.
 func estela(delta: float) -> void:
 	_aparte -= delta
 	if _aparte > 0.0:
 		return
 	_aparte = 0.05
+	if cuerpo: # en 3D basta el polvo que levanta
+		_aparte = 0.09
+		Efectos.polvo(global_position + Vector3.UP * aire, 2, 0.3, 0.3)
+		return
 	var m := MeshInstance3D.new()
 	m.mesh = _dibujo.mesh
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -13,9 +13,13 @@ func _preparar() -> void:
 	vida = 1.0
 	radio = 0.5
 	alto_brazos = 2.6
-	vestir("criaturas/murcielago", 0.8)
+	encarnar("murcielago", 1.1)
 	aire = 2.0
 	_fase = Juego.uno_de(0, TAU)
+
+
+func _gesto() -> String:
+	return String(estado) if estado in [&"apunta", &"pica", &"aturdido"] else "reposo"
 
 
 func despierta() -> bool:
@@ -56,6 +60,7 @@ func _piensa(delta: float, d: float) -> void:
 				ir(&"quieto")
 		&"apunta":
 			aire = lerpf(aire, 2.6, 1.0 - exp(-6.0 * delta))
+			mirar(hacia_heroe())
 			if t > 0.45:
 				if Juego.azar.randf() < 0.25: # se lo piensa mejor
 					_calma = 0.5

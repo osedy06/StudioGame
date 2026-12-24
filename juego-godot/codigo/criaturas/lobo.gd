@@ -3,6 +3,8 @@ extends Bicho
 ## Dos lobos. Uno ruge mucho y es pura fachada; el otro parece manso y no lo es.
 ## El dibujo engaña. La sombra, no.
 
+const TAMANO := 1.2
+
 var fanfarron := false
 var _orbita := 0.0
 var _vuelta := 1.0
@@ -20,12 +22,23 @@ func _preparar() -> void:
 	alto_brazos = 2.4
 	vida_maxima = 2.0 if fanfarron else 7.0
 	vida = vida_maxima
-	if fanfarron:
-		vestir("criaturas/lobo_fiero", 1.9)
-		sombra_de("criaturas/lobo_manso", 0.75)
-	else:
-		vestir("criaturas/lobo_manso", 1.35)
-		sombra_de("criaturas/lobo_fiero", 2.7)
+	encarnar("lobo")
+	_parecer(not fanfarron, TAMANO if fanfarron else 0.95)
+	sombra_de_cuerpo("lobo", 0.5 if fanfarron else 1.75).manso = fanfarron
+
+
+## Cómo se le ve: con la cabeza gacha o enseñando los dientes.
+func _parecer(manso: bool, tamano: float) -> void:
+	cuerpo.manso = manso
+	_tamano = tamano
+
+
+func _gesto() -> String:
+	match estado:
+		&"quieto", &"vaga": return "andar" if absf(cuerpo.velocidad) > 0.25 else "reposo"
+		&"vuelve", &"ronda", &"huye": return "trote"
+		&"aviso", &"carga", &"patina", &"salto": return String(estado)
+	return "reposo"
 
 
 func guardia(_desde: Vector3) -> StringName:
@@ -49,7 +62,7 @@ func al_herir() -> void:
 
 
 func _sacar_los_dientes() -> void:
-	vestir("criaturas/lobo_fiero", 1.9)
+	_parecer(false, TAMANO)
 	_orbita = atan2(-hacia_heroe().x, -hacia_heroe().z)
 	_vuelta = 1.0 if Juego.azar.randf() < 0.5 else -1.0
 	Sonido.tocar("grunido", 0.7)
@@ -59,7 +72,7 @@ func _sacar_los_dientes() -> void:
 func calmarse() -> void:
 	aire = 0.0
 	if not fanfarron:
-		vestir("criaturas/lobo_manso", 1.35)
+		_parecer(true, 0.95)
 	super()
 
 
@@ -168,7 +181,7 @@ func morir() -> void:
 	if fanfarron: # no muere: se le cae la fachada
 		if estado != &"huye":
 			vida = 1.0
-			vestir("criaturas/lobo_manso", 1.15)
+			_parecer(true, 0.82)
 			botin("esencia")
 			ir(&"huye")
 		else:

@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="ModeloJefe" format=3]
+
+[ext_resource type="ArrayMesh" path="res://modelos/jefes/lobo_malla.res" id="1_4pqv7"]
+[ext_resource type="Shader" path="res://sombreadores/jefe_contorno.gdshader" id="2_o1e3m"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="3_r1nh2"]
+[ext_resource type="ImageTexture3D" path="res://modelos/jefes/lobo_color.res" id="4_nqqng"]
+[ext_resource type="Script" path="res://codigo/jefes/modelo_jefe.gd" id="5_l4jsx"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4r8gh"]
+render_priority = 0
+shader = ExtResource("2_o1e3m")
+shader_parameter/grosor = 0.018
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2a8li"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_4r8gh")
+shader = ExtResource("3_r1nh2")
+shader_parameter/color_cubos = ExtResource("4_nqqng")
+shader_parameter/origen = Vector3(-19, -2.5, -55)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/ardor = 0.0
+
+[sub_resource type="Skin" id="Skin_igmap"]
+bind_count = 23
+bind/0/name = &"cadera"
+bind/0/bone = 0
+bind/0/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.79625, 0.2625)
+bind/1/name = &"vientre"
+bind/1/bone = 1
+bind/1/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.81375, 0.07)
+bind/2/name = &"pecho"
+bind/2/bone = 2
+bind/2/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.79625, -0.1575)
+bind/3/name = &"cuello"
+bind/3/bone = 3
+bind/3/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.91875, -0.28875)
+bind/4/name = &"cabeza"
+bind/4/bone = 4
+bind/4/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.12, -0.44625)
+bind/5/name = &"boca"
+bind/5/bone = 5
+bind/5/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.02025, -0.49875)
+bind/6/name = &"cola1"
+bind/6/bone = 6
+bind/6/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.83125, 0.37625)
+bind/7/name = &"cola2"
+bind/7/bone = 7
+bind/7/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.63875, 0.4725)
+bind/8/name = &"cola3"
+bind/8/bone = 8
+bind/8/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.46375, 0.56875)
+bind/9/name = &"oreja_d"
+bind/9/bone = 9
+bind/9/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.091, -1.24775, -0.4165)
+bind/10/name = &"brazo_d"
+bind/10/bone = 10
+bind/10/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, -0.67375, -0.224)
+bind/11/name = &"antebrazo_d"
+bind/11/bone = 11
+bind/11/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1085, -0.4725, -0.196)
+bind/12/name = &"mano_d"
+bind/12/bone = 12
+bind/12/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, -0.1225, -0.231)
+bind/13/name = &"muslo_d"
+bind/13/bone = 13
+bind/13/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1015, -0.7, 0.25375)
+bind/14/name = &"pierna_d"
+bind/14/bone = 14
+bind/14/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.126, -0.4725, 0.16625)
+bind/15/name = &"pie_d"
+bind/15/bone = 15
+bind/15/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1295, -0.2975, 0.35875)
+bind/16/name = &"oreja_i"
+bind/16/bone = 16
+bind/16/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.091, -1.24775, -0.4165)
+bind/17/name = &"brazo_i"
+bind/17/bone = 17
+bind/17/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.105, -0.67375, -0.224)
+bind/18/name = &"antebrazo_i"
+bind/18/bone = 18
+bind/18/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1085, -0.4725, -0.196)
+bind/19/name = &"mano_i"
+bind/19/bone = 19
+bind/19/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.105, -0.1225, -0.231)
+bind/20/name = &"muslo_i"
+bind/20/bone = 20
+bind/20/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1015, -0.7, 0.25375)
+bind/21/name = &"pierna_i"
+bind/21/bone = 21
+bind/21/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.126, -0.4725, 0.16625)
+bind/22/name = &"pie_i"
+bind/22/bone = 22
+bind/22/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1295, -0.2975, 0.35875)
+
+[resource]
+script = ExtResource("5_l4jsx")
+malla = ExtResource("1_4pqv7")
+piel = SubResource("Skin_igmap")
+padres = PackedInt32Array(-1, 0, 1, 2, 3, 4, 0, 6, 7, 4, 2, 10, 11, 0, 13, 14, 4, 2, 17, 18, 0, 20, 21)
+material = SubResource("ShaderMaterial_2a8li")

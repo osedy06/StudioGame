@@ -6,7 +6,6 @@ extends Bicho
 var rumbo := 0.0
 var maestro := false               ## el de la torre: más duro, enseña algo a quien lo observa
 var _choques := 0
-var _escudo: Figura
 var _amago := false
 
 
@@ -15,12 +14,14 @@ func _preparar() -> void:
 	vida_maxima = 9.0 if maestro else 4.0
 	vida = vida_maxima
 	radio = 0.55
-	vestir("criaturas/esqueleto", 2.05 if maestro else 1.75)
-	_escudo = Figura.new()
-	_escudo.dibujo = load("res://arte/objetos/escudo.png")
-	_escudo.relieve = load("res://arte/objetos/escudo_relieve.png")
-	_escudo.alto = 0.85
-	add_child(_escudo)
+	encarnar("esqueleto", 1.17 if maestro else 1.0)
+
+
+func _gesto() -> String:
+	match estado:
+		&"anda", &"vuelve": return "andar"
+		&"aviso", &"tajo", &"empuja", &"jadea": return String(estado)
+	return "reposo"
 
 
 func _con_guardia() -> bool:
@@ -104,6 +105,7 @@ func _piensa(delta: float, d: float) -> void:
 
 func _tajo(quiere: float) -> void:
 	rumbo = rotate_toward(rumbo, quiere, 0.7)
+	mirar(Vector3(sin(rumbo), 0, cos(rumbo)))
 	Sonido.tocar("espada", 0.9)
 	Efectos.tajo(global_position + Vector3.UP * 0.9, rumbo, {"radio": 1.9, "ancho": 0.6, "colores": [Vector3(1, 1.1, 1.3), Vector3(0.4, 0.5, 0.8), Vector3(0.1, 0.1, 0.3)]})
 	ir(&"tajo")
@@ -122,13 +124,6 @@ func _otro_ataca() -> bool:
 func rechazada() -> void:
 	super()
 	ir(&"jadea")
-
-
-func _tras_dibujar(delta: float) -> void:
-	var baja := 0.0 if _con_guardia() else 1.0
-	var f := Vector3(sin(rumbo), 0, cos(rumbo))
-	_escudo.position = _escudo.position.lerp(f * (0.55 - baja * 0.35) + Vector3.UP * (0.45 - baja * 0.4), 1.0 - exp(-12.0 * delta))
-	_escudo.visible = viva()
 
 
 func soltar() -> void:

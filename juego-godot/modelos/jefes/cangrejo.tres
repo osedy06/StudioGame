@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="ModeloJefe" format=3]
+
+[ext_resource type="ArrayMesh" path="res://modelos/jefes/cangrejo_malla.res" id="1_jaf4p"]
+[ext_resource type="Shader" path="res://sombreadores/jefe_contorno.gdshader" id="2_rotmj"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="3_i8mw4"]
+[ext_resource type="ImageTexture3D" path="res://modelos/jefes/cangrejo_color.res" id="4_f5bs8"]
+[ext_resource type="Script" path="res://codigo/jefes/modelo_jefe.gd" id="5_lgs7n"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_w17fu"]
+render_priority = 0
+shader = ExtResource("2_rotmj")
+shader_parameter/grosor = 0.018
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hfctr"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_w17fu")
+shader = ExtResource("3_i8mw4")
+shader_parameter/color_cubos = ExtResource("4_f5bs8")
+shader_parameter/origen = Vector3(-58, -2, -47)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/ardor = 0.0
+
+[sub_resource type="Skin" id="Skin_t33nw"]
+bind_count = 21
+bind/0/name = &"cuerpo"
+bind/0/bone = 0
+bind/0/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.465, 0)
+bind/1/name = &"ojo_d"
+bind/1/bone = 1
+bind/1/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.192, -0.615, -0.495)
+bind/2/name = &"ojo_i"
+bind/2/bone = 2
+bind/2/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.192, -0.615, -0.495)
+bind/3/name = &"brazo_d"
+bind/3/bone = 3
+bind/3/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.336, -0.405, -0.285)
+bind/4/name = &"pinza_d"
+bind/4/bone = 4
+bind/4/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.414, -0.33, -0.495)
+bind/5/name = &"dedo_d"
+bind/5/bone = 5
+bind/5/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.336, -0.225, -0.705)
+bind/6/name = &"pata0_d"
+bind/6/bone = 6
+bind/6/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.354, -0.405, -0.18)
+bind/7/name = &"garra0_d"
+bind/7/bone = 7
+bind/7/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.492, -0.321, -0.213)
+bind/8/name = &"pata1_d"
+bind/8/bone = 8
+bind/8/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.354, -0.405, 0.075)
+bind/9/name = &"garra1_d"
+bind/9/bone = 9
+bind/9/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.594, -0.321, 0.0975)
+bind/10/name = &"pata2_d"
+bind/10/bone = 10
+bind/10/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.354, -0.405, 0.315)
+bind/11/name = &"garra2_d"
+bind/11/bone = 11
+bind/11/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.516, -0.321, 0.4095)
+bind/12/name = &"brazo_i"
+bind/12/bone = 12
+bind/12/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.336, -0.405, -0.285)
+bind/13/name = &"pinza_i"
+bind/13/bone = 13
+bind/13/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.414, -0.33, -0.495)
+bind/14/name = &"dedo_i"
+bind/14/bone = 14
+bind/14/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.336, -0.225, -0.705)
+bind/15/name = &"pata0_i"
+bind/15/bone = 15
+bind/15/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.354, -0.405, -0.18)
+bind/16/name = &"garra0_i"
+bind/16/bone = 16
+bind/16/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.492, -0.321, -0.213)
+bind/17/name = &"pata1_i"
+bind/17/bone = 17
+bind/17/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.354, -0.405, 0.075)
+bind/18/name = &"garra1_i"
+bind/18/bone = 18
+bind/18/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.594, -0.321, 0.0975)
+bind/19/name = &"pata2_i"
+bind/19/bone = 19
+bind/19/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.354, -0.405, 0.315)
+bind/20/name = &"garra2_i"
+bind/20/bone = 20
+bind/20/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.516, -0.321, 0.4095)
+
+[resource]
+script = ExtResource("5_lgs7n")
+malla = ExtResource("1_jaf4p")
+piel = SubResource("Skin_t33nw")
+padres = PackedInt32Array(-1, 0, 0, 0, 3, 4, 0, 6, 0, 8, 0, 10, 0, 12, 13, 0, 15, 0, 17, 0, 19)
+material = SubResource("ShaderMaterial_hfctr")

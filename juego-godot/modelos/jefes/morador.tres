@@ -1,0 +1,126 @@
+[gd_resource type="Resource" script_class="ModeloJefe" format=3]
+
+[ext_resource type="ArrayMesh" path="res://modelos/jefes/morador_malla.res" id="1_br1ql"]
+[ext_resource type="Shader" path="res://sombreadores/jefe_contorno.gdshader" id="2_katte"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="3_ohsbm"]
+[ext_resource type="ImageTexture3D" path="res://modelos/jefes/morador_color.res" id="4_rwi1t"]
+[ext_resource type="Script" path="res://codigo/jefes/modelo_jefe.gd" id="5_qecap"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v77k1"]
+render_priority = 0
+shader = ExtResource("2_katte")
+shader_parameter/grosor = 0.018
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1gqe2"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_v77k1")
+shader = ExtResource("3_ohsbm")
+shader_parameter/color_cubos = ExtResource("4_rwi1t")
+shader_parameter/origen = Vector3(-41, -3.0165746, -24)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/ardor = 0.0
+
+[sub_resource type="Skin" id="Skin_rlo35"]
+bind_count = 31
+bind/0/name = &"cadera"
+bind/0/bone = 0
+bind/0/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9403315, 0.040883977)
+bind/1/name = &"vientre"
+bind/1/bone = 1
+bind/1/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.0834254, 0.061325967)
+bind/2/name = &"pecho"
+bind/2/bone = 2
+bind/2/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2674034, 0.071546964)
+bind/3/name = &"cuello"
+bind/3/bone = 3
+bind/3/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6251382, -0.081767954)
+bind/4/name = &"cabeza"
+bind/4/bone = 4
+bind/4/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6864641, -0.22486188)
+bind/5/name = &"clavicula_d"
+bind/5/bone = 5
+bind/5/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.10220995, -1.5535911, 0)
+bind/6/name = &"brazo_d"
+bind/6/bone = 6
+bind/6/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24939227, -1.5229281, 0)
+bind/7/name = &"antebrazo_d"
+bind/7/bone = 7
+bind/7/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3720442, -1.0732044, -0.085856356)
+bind/8/name = &"mano_d"
+bind/8/bone = 8
+bind/8/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42110497, -0.7113812, -0.1798895)
+bind/9/name = &"dedos_d"
+bind/9/bone = 9
+bind/9/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43337017, -0.5723757, -0.20850828)
+bind/10/name = &"puntas_d"
+bind/10/bone = 10
+bind/10/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43337017, -0.44972375, -0.22077347)
+bind/11/name = &"pulgar_d"
+bind/11/bone = 11
+bind/11/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38430938, -0.66436464, -0.2044199)
+bind/12/name = &"muslo_d"
+bind/12/bone = 12
+bind/12/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11856353, -0.8994475, 0.020441988)
+bind/13/name = &"pierna_d"
+bind/13/bone = 13
+bind/13/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1798895, -0.5274033, -0.028618785)
+bind/14/name = &"pie_d"
+bind/14/bone = 14
+bind/14/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2003315, -0.122651935, 0.05723757)
+bind/15/name = &"dedos_pie_d"
+bind/15/bone = 15
+bind/15/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.21259668, -0.040883977, -0.081767954)
+bind/16/name = &"clavicula_i"
+bind/16/bone = 16
+bind/16/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10220995, -1.5535911, 0)
+bind/17/name = &"brazo_i"
+bind/17/bone = 17
+bind/17/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24939227, -1.5229281, 0)
+bind/18/name = &"antebrazo_i"
+bind/18/bone = 18
+bind/18/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3720442, -1.0732044, -0.085856356)
+bind/19/name = &"mano_i"
+bind/19/bone = 19
+bind/19/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42110497, -0.7113812, -0.1798895)
+bind/20/name = &"dedos_i"
+bind/20/bone = 20
+bind/20/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.43337017, -0.5723757, -0.20850828)
+bind/21/name = &"puntas_i"
+bind/21/bone = 21
+bind/21/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.43337017, -0.44972375, -0.22077347)
+bind/22/name = &"pulgar_i"
+bind/22/bone = 22
+bind/22/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.38430938, -0.66436464, -0.2044199)
+bind/23/name = &"muslo_i"
+bind/23/bone = 23
+bind/23/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11856353, -0.8994475, 0.020441988)
+bind/24/name = &"pierna_i"
+bind/24/bone = 24
+bind/24/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1798895, -0.5274033, -0.028618785)
+bind/25/name = &"pie_i"
+bind/25/bone = 25
+bind/25/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2003315, -0.122651935, 0.05723757)
+bind/26/name = &"dedos_pie_i"
+bind/26/bone = 26
+bind/26/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21259668, -0.040883977, -0.081767954)
+bind/27/name = &"pelo"
+bind/27/bone = 27
+bind/27/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6762431, -0.32707182)
+bind/28/name = &"pelo_d"
+bind/28/bone = 28
+bind/28/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.10220995, -1.655801, -0.26574585)
+bind/29/name = &"pelo_i"
+bind/29/bone = 29
+bind/29/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10220995, -1.655801, -0.26574585)
+bind/30/name = &"juncos"
+bind/30/bone = 30
+bind/30/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5740331, 0.122651935)
+
+[resource]
+script = ExtResource("5_qecap")
+malla = ExtResource("1_br1ql")
+piel = SubResource("Skin_rlo35")
+padres = PackedInt32Array(-1, 0, 1, 2, 3, 2, 5, 6, 7, 8, 9, 8, 0, 12, 13, 14, 2, 16, 17, 18, 19, 20, 19, 0, 23, 24, 25, 4, 4, 4, 2)
+material = SubResource("ShaderMaterial_1gqe2")
