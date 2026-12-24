@@ -35,6 +35,7 @@ func _ready() -> void:
 	_hacer_dialogo()
 	Juego.conversacion.connect(_conversar)
 	Juego.eleccion.connect(_elegir)
+	Juego.almacen_abierto.connect(abrir_almacen)
 
 
 # ---- Piezas ----------------------------------------------------------------------------------------
@@ -240,9 +241,12 @@ func abrir_cuaderno() -> void:
 	c[1].add_child(_letrero("Cuaderno de " + Partida.nombre, 38, Color("7a3a12"), true))
 	var m := Partida.materiales
 	var tengo := []
-	for k: Array in [["hierro", "hierro"], ["cristal", "cristal"], ["esencia", "esencia de alma"], ["llave", "llave"]]:
-		if m[k[0]] > 0:
-			tengo.append("%d de %s" % [m[k[0]], k[1]])
+	for k: String in Recursos.NOMBRES:
+		if m[k] > 0:
+			tengo.append("%d de %s" % [m[k], Recursos.NOMBRES[k]])
+	for q: String in Recursos.HERRAMIENTAS:
+		if Recursos.nivel(q) > 0:
+			tengo.append("%s (%s)" % [Recursos.HERRAMIENTAS[q][Recursos.nivel(q)], Recursos.estado(q)])
 	c[1].add_child(_letrero("En la bolsa: " + (", ".join(tengo) if tengo else "nada todavía") + ".", 24, Color("5a3a1a"), true))
 	var rollo := ScrollContainer.new()
 	rollo.size_flags_vertical = SIZE_EXPAND_FILL
@@ -267,6 +271,21 @@ func abrir_cuaderno() -> void:
 	_abrir(c[0])
 	rollo.grab_focus()
 	Sonido.tocar("pagina")
+
+
+# ---- Almacén ----------------------------------------------------------------------------------------------------
+
+func abrir_almacen() -> void:
+	var c := _caja(Vector2(1240, 0))
+	c[1].add_child(_letrero("Almacén", 38, Color(1, 0.83, 0.42), true))
+	var filas := PanelAlmacen.new()
+	c[1].add_child(filas)
+	c[1].add_child(_boton("Cerrar", func() -> void:
+		_cerrar()
+		Partida.guardar()))
+	_abrir(c[0])
+	filas.enfocar()
+	Sonido.tocar("cofre", 0.5)
 
 
 # ---- Mapa -------------------------------------------------------------------------------------------------------

@@ -27,8 +27,12 @@ static func hablar(id: String, v: Vecino) -> void:
 				paginas.append("Y gracias por lo de la plaza. Aún encuentro piedras en la sopa.")
 		"bruno":
 			paginas = ["Tú otra vez... ¿o es la primera? Juraría que ayer forjé algo para ti." if otra else "Si me traes hierro y cristal, te templo esa espada. Tal como está, corta el aire y poco más."]
+			if Recursos.nivel("pico") == 0:
+				paginas.append("En la forja, al lado del yunque, tengo un pico viejo muerto de risa. Si lo quieres, es tuyo.")
+			elif not Recursos.almacen_abierto():
+				paginas.append("La casa de pizarra, la del camino del estanque, lleva años vacía. Unos maderos y volvería a servir para guardar trastos.")
 			paginas.append(m.pista_reina.bruno)
-			al_acabar = forja
+			al_acabar = Taller.abrir
 		"tobias":
 			paginas = ["Barro y barro, y la plaza nunca está igual que ayer." if otra else "Llevo setenta años barriendo esta plaza. La historia de la Reina me la sé de memoria.", m.pista_reina.tobias]
 			if noche:
@@ -61,26 +65,22 @@ static func hablar(id: String, v: Vecino) -> void:
 							Cosas.dar("llave", 1, v.global_position)
 		"rosa":
 			paginas = ["Pan de ayer, castañas de hoy. Del bosque ya no trae nada nadie.", "El último que fue volvió contando que un camino estaba hecho de aire. Le cobré igual."]
+			if Partida.bandera("balanza"):
+				paginas = ["¿Has visto mi balanza? Estaba aquí mismo.", "No, tú no. Tú no eres de esos. Tienes cara de buena gente."]
+			elif Partida.bandera("balanza_dada"):
+				paginas = ["Me han robado la balanza. Ahora peso a ojo.", "Y fíjate qué cosa. Desde que peso a ojo, nadie me mira mal."]
+			elif Partida.bandera("ladron_pide") and not Partida.bandera("ladron_amigo"):
+				paginas.append("En cuanto se hace de noche cierro y me voy a la cama. ¿Quién va a venir a robarle a una vieja?")
 		"tomas":
 			paginas = ["Guardo la puerta del bosque. Bueno, la guardaba. Ahora guardo la silla.", "Hay quien cruza el foso de la muralla de un salto, sin caerse. Yo con mi rodilla no lo discuto."]
+			if Partida.bandera("balanza_dada"):
+				paginas.append("Alguien le ha robado a Rosa. Yo guardaba la puerta de fuera. A nadie se le ocurrió guardar la de dentro.")
+			elif Partida.bandera("ladron_pego") and not Partida.bandera("ladron_vencido"):
+				paginas.append("¿Uno con capucha, al sur del bosque? A mí me robó la lanza, el casco y la siesta. Pero le vi soltar la siesta para coger el casco. Manos llenas, manos torpes.")
+			elif not Partida.bandera("ladron_visto"):
+				paginas.append("Al sur del bosque hay un encapuchado con más brazos de los que tocan. Todo el que va a pegarle vuelve andando raro.")
 		"ines":
 			paginas = ["Mi abuelo está ahí enterrado. Y su abuelo. Y una lápida con un nombre que cambia.", "La puerta grande lleva cerrada desde antes que mi abuelo. Alguna noche se oye cantar detrás."]
 			if Partida.bandera("reina_cripta"):
 				paginas = ["Esta noche no ha cantado nadie. He dormido de un tirón por primera vez.", "No me digas qué has hecho ahí abajo. Dime solo que descansa."]
 	Juego.conversar(v.nombre, paginas, v.retrato(), al_acabar)
-
-
-static func forja() -> void:
-	var t := Partida.materiales
-	var hecha: bool = Partida.espada == "templada"
-	Juego.elegir("La forja de Bruno", [
-		{"texto": "Templar la espada (4 de hierro y 2 de cristal)", "puede": not hecha and t.hierro >= 4 and t.cristal >= 2,
-			"pega": "Ya llevas la mejor que sé hacer." if hecha else "Tienes %d de hierro y %d de cristal." % [t.hierro, t.cristal], "hace": func() -> void:
-				t.hierro -= 4
-				t.cristal -= 2
-				Partida.espada = "templada"
-				Partida.guardar()
-				Sonido.tocar("bloqueo")
-				Sonido.tocar("aprender")
-				Juego.conversar("Bruno", ["Templada con cristal. Ahora sí corta. No me la traigas mellada."])},
-		{"texto": "Nada, gracias", "puede": true, "pega": "", "hace": Callable()}])

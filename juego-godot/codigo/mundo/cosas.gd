@@ -114,35 +114,10 @@ class Hoguera extends Interactivo:
 		Juego.conversar("", [texto], null, Callable(), false)
 
 
-## Piedra con mineral. Vuelve a llenarse al descansar o al volver a la zona.
-class Veta extends Interactivo:
-	var clase := "hierro"
-	var _icono: Figura
-
-	static func nueva(que: String) -> Veta:
-		var v := Veta.new()
-		v.clase = que
-		return v
-
-	func _ready() -> void:
-		accion = "Recoger"
-		dibujar("objetos/rocas", 1.0, 0.45)
-		_icono = dibujar("objetos/" + clase, 0.75)
-		_icono.position = Vector3(0.1, 0.55, 0.1)
-		if clase == "cristal":
-			var l := OmniLight3D.new()
-			l.light_color = Color(0.45, 0.85, 1.0)
-			l.light_energy = 1.1
-			l.omni_range = 4.0
-			l.position.y = 1.0
-			_icono.add_child(l)
-
-	func disponible(quien: Node3D) -> bool:
-		return super(quien) and _icono.visible
-
-	func usar() -> void:
-		_icono.visible = false
-		Cosas.dar(clase, 1, global_position)
+## Piedra con mineral: se pica con el pico. Todo lo que hace está en codigo/recursos/recurso.gd.
+class Veta:
+	static func nueva(que: String) -> Recurso:
+		return Recurso.nuevo(que)
 
 
 ## Escala de cuerda: hay que soltarla desde arriba. Desde entonces se sube y se baja por ella.
@@ -260,8 +235,14 @@ class Pluma extends Interactivo:
 		Juego.conversar("Tu pluma" + vieja, [datos.texto if datos.texto != "" else "(sin nota)"], null, Callable(), false)
 
 
+static var _dado := {"clase": "", "cuantos": 0, "cuando": -9.0}
+
+
+## Mete algo en la bolsa y lo dice. Si caen varios seguidos de lo mismo, los cuenta juntos.
 static func dar(clase: String, cuantos: int, donde: Vector3) -> void:
 	Partida.materiales[clase] += cuantos
 	Sonido.tocar("esquiva_perfecta", 0.7)
-	Efectos.chispas(donde + Vector3.UP * 0.7, 16, Color(0.6, 0.9, 1.0) if clase != "hierro" else Color(0.9, 0.85, 0.8), 4.0)
-	Juego.decir("+%d %s" % [cuantos, {"hierro": "hierro", "cristal": "cristal", "esencia": "esencia de alma", "llave": "llave"}[clase]], 1.8)
+	Efectos.chispas(donde + Vector3.UP * 0.7, 16, Recursos.COLORES.get(clase, Color(0.6, 0.9, 1.0)), 4.0)
+	var seguido: bool = _dado.clase == clase and Partida.tiempo - _dado.cuando < 1.6 and Partida.tiempo >= _dado.cuando
+	_dado = {"clase": clase, "cuantos": cuantos + (_dado.cuantos if seguido else 0), "cuando": Partida.tiempo}
+	Juego.decir("+%d %s" % [_dado.cuantos, Recursos.NOMBRES[clase]], 1.8)

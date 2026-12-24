@@ -59,7 +59,7 @@ class Robado extends Node3D:
 			add_child(m)
 			return
 		var f := Figura.new()
-		var dibujo: String = {"corazon": "interfaz/corazon", "bloquear": "objetos/escudo", "nombre": "objetos/carta", "dash": "objetos/esencia", "sombra": "objetos/esencia"}[que]
+		var dibujo: String = {"corazon": "interfaz/corazon", "bloquear": "objetos/escudo", "nombre": "objetos/carta", "cuaderno": "objetos/libro", "dash": "objetos/esencia", "sombra": "objetos/esencia"}[que]
 		if not ResourceLoader.exists("res://arte/%s.png" % dibujo):
 			dibujo = "objetos/pocion"
 		f.dibujo = load("res://arte/%s.png" % dibujo)
@@ -137,6 +137,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	TratoLadron._devuelve()
 	devolver(false)
 
 
@@ -190,7 +191,7 @@ func en_mano(que: String) -> bool:
 ## Qué se lleva ahora. La espada, la primera si se la ponen delante; si no, acaba cayendo igual.
 func _elegir_robo() -> String:
 	var hay := []
-	for q: String in ["sombra", "nombre", "bloquear", "dash", "corazon", "espada"]:
+	for q: String in ["sombra", "nombre", "cuaderno", "bloquear", "dash", "corazon", "espada"]:
 		if tiene(q) or (q in ["bloquear", "dash"] and not Partida.sabe(q)) or (q == "corazon" and Juego.heroe.corazones < 2):
 			continue
 		if q != "espada" or libres() <= 2:
@@ -667,7 +668,7 @@ func _huir(d: Vector3, lejos: float, delta: float) -> void:
 		_ir(Estado.QUIEBRO)
 		return
 	rumbo = lerp_angle(rumbo, atan2(v.x, v.z), 1.0 - exp(-9.0 * delta))
-	var rapido := A.huye * (1.0 if lejos < 6.0 else 0.55) # si no lo siguen, se confía
+	var rapido := A.huye * (1.0 + 0.035 * caidas) * (1.0 if lejos < 6.0 else 0.55) # si no lo siguen, se confía
 	_mover(v * rapido, delta)
 	cuerpo.velocidad = _v.length()
 
@@ -680,6 +681,7 @@ func _process(delta: float) -> void:
 	if not cuerpo or Juego.modo == Juego.Modo.PAUSA:
 		return
 	cuerpo.seguir(delta)
+	TratoLadron.vigilar(delta)
 	for m in 4:
 		var r: Robado = manos[m]
 		if r == null or not is_instance_valid(r):

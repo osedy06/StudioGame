@@ -15,6 +15,23 @@ const QUIEN := "¿...?"
 static var _enfadado := -1        ## vida y visita en que falló las preguntas: hasta volver, no hay otra
 
 
+static var _prestado := ""        ## lo que le ha quitado mientras hablaban
+static var _suelto := 0.0
+
+
+## Pase lo que pase con la conversación, lo que quita hablando vuelve. Lo llama el Ladrón en cada cuadro.
+static func vigilar(delta: float) -> void:
+	_suelto = _suelto + delta if _prestado != "" and Juego.modo == Juego.Modo.JUGANDO else 0.0
+	if _suelto > 0.4:
+		_devuelve()
+
+
+static func _devuelve() -> void:
+	if _prestado != "":
+		Ladron.quitar(_prestado, false)
+	_prestado = ""
+
+
 static func _cara() -> Texture2D:
 	return load("res://arte/retratos/ladron.png")
 
@@ -85,7 +102,8 @@ static func _entregar(l: Ladron) -> void:
 				"Mira. Pongo la misma piedra en un plato, y luego en el otro. ¿Ves? No pesa igual. Está trucada.",
 				"Rosa llevaba años robando un puñadito a cada uno. Nadie le puso capucha.",
 				"Lo tuyo, lo prometido. Y no pongas esa cara: ahora somos dos los que no sabemos si hemos hecho bien."], func() -> void:
-					Cosas.dar("cristal", 3, l.global_position)
+					Cosas.dar("plata", 2, l.global_position)
+					Cosas.dar("cristal", 2, l.global_position)
 					Cosas.dar("hierro", 4, l.global_position))},
 		{"texto": "Todavía no", "puede": true, "pega": "", "hace": func() -> void:
 			_di(["Tarda lo que quieras. Pesa más cada hora, ¿a que sí?"])}])
@@ -127,12 +145,13 @@ static func _pregunta_una(l: Ladron) -> void:
 	_di(["Que no tengo por qué, dice. Qué bonito. ¿Y tú qué sabes de mí?",
 		"Hagamos una cosa. Tres preguntas. Si aciertas las tres, te escucho."], func() -> void:
 			if quita != "":
+				_prestado = quita
 				Ladron.quitar(quita, true)
+				Sonido.tocar("ladron_coge", 0.35)
 			_di(["Mientras yo hablaba, ¿qué te he quitado?"], _elige.bind("¿Qué te falta?", [
 				["La sombra", quita == "sombra"], ["Un corazón", false], ["La espada", quita == "espada"], ["Nada", quita == ""]],
 				func(bien: bool) -> void:
-					if quita != "":
-						Ladron.quitar(quita, false)
+					_devuelve()
 					if bien:
 						_pregunta_dos(l)
 					else:
@@ -188,6 +207,7 @@ static func cambiar() -> void:
 	Juego.elegir("El Ladrón abre los sacos", [
 		{"texto": "%d de hierro por 1 de cristal" % a, "puede": m.hierro >= a, "pega": "Tienes %d de hierro." % m.hierro, "hace": _trueque.bind("hierro", a, "cristal", 1)},
 		{"texto": "%d de esencia por 1 de cristal" % b, "puede": m.esencia >= b, "pega": "Tienes %d de esencia." % m.esencia, "hace": _trueque.bind("esencia", b, "cristal", 1)},
+		{"texto": "%d de cristal por 1 de plata" % b, "puede": m.cristal >= b, "pega": "Tienes %d de cristal." % m.cristal, "hace": _trueque.bind("cristal", b, "plata", 1)},
 		{"texto": "1 de cristal por 2 de hierro", "puede": m.cristal >= 1, "pega": "No tienes cristal.", "hace": _trueque.bind("cristal", 1, "hierro", 2)},
 		{"texto": "Nada, hoy no", "puede": true, "pega": "", "hace": Callable()}])
 

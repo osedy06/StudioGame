@@ -1,0 +1,170 @@
+extends Node
+## Imágenes de talar, picar, el almacén y el taller. Uso (con pantalla):
+## godot --path . res://pruebas/ver_recursos.tscn -- <carpeta> [toma ...]
+## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas
+
+var _e: Node
+var _carpeta := ""
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	var a := OS.get_cmdline_user_args()
+	_carpeta = a[0]
+	var tomas := a.slice(1) if a.size() > 1 else PackedStringArray(["talar", "cae", "tocon", "brote", "picar", "plata", "ruina", "almacen", "panel", "taller", "herramientas"])
+	get_viewport().disable_3d = true
+	Calidad.automatico = false
+	Sonido.silencio = true
+	Partida.ruta = "user://partida_ver_recursos.json"
+	Partida.nueva("Prueba", 3)
+	Partida.marcar("bestia_plaza")
+	_e = load("res://escenas/principal.tscn").instantiate()
+	_e.process_mode = PROCESS_MODE_PAUSABLE
+	add_child(_e)
+	await _pasos(3)
+	for t in tomas:
+		Partida.hora = 0.25
+		_e._poner_zona(&"robleda")
+		Juego.modo = Juego.Modo.JUGANDO
+		_e.hud.get_node("Portada").visible = false
+		await call("_toma_" + t)
+	get_tree().quit()
+
+
+func _pasos(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _poner(x: float, z: float) -> void:
+	_e._colocar(Transform3D(Basis(), Juego.zona.punto(x, z) + Vector3.UP * 0.1))
+	_e.camara.colocar_en_heroe()
+	await _pasos(12)
+
+
+func _foto(como: String) -> void:
+	get_viewport().disable_3d = false
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_carpeta, como])
+	get_viewport().disable_3d = true
+
+
+func _cerca(clase: String, x: float, z: float) -> Recurso:
+	var mejor: Recurso
+	var d := 1e9
+	for r: Recurso in get_tree().get_nodes_in_group(&"recursos"):
+		var l := Vector2(r.global_position.x - x, r.global_position.z - z).length()
+		if r.clase == clase and l < d:
+			d = l
+			mejor = r
+	return mejor
+
+
+## Congela el gesto en varios puntos: así se ve cada postura entera.
+func _gesto(r: Recurso, que: String, nombre: String) -> void:
+	var f: Faena = Juego.heroe.faena
+	f.empezar(r, que)
+	await _pasos(20)
+	for k: float in [0.30, 0.44, 0.56]:
+		f._t = k
+		f._pegado = true
+		get_tree().paused = true
+		for i in 60:
+			f.heroe.cuerpo.animar(1.0 / 60.0, f.heroe)
+		await get_tree().process_frame
+		f._process(0.0)
+		await _foto("%s_%d" % [nombre, roundi(k * 100)])
+		get_tree().paused = false
+	f.cortar()
+
+
+func _toma_talar() -> void:
+	Recursos.coger("hacha")
+	await _poner(38.6, 1.5)
+	await _gesto(_cerca("madera", 37.6, 0.4), "hacha", "talar")
+
+
+func _toma_cae() -> void:
+	await _poner(38.6, 1.5)
+	var r := _cerca("madera", 37.6, 0.4)
+	Partida.herramientas.hacha = {"nivel": 3, "uso": 0.0}
+	r.vida = 0.1
+	r.golpear("hacha", Vector3(-1, 0, 0))
+	await get_tree().create_timer(0.72).timeout
+	get_tree().paused = true
+	await _foto("cae")
+	get_tree().paused = false
+
+
+func _toma_tocon() -> void:
+	var r := _cerca("madera", 37.6, 0.4)
+	Recursos.agotar(r._clave, "madera")
+	await _poner(38.9, 1.9)
+	await _pasos(80)
+	for i in 3:
+		Botin.soltar("madera", r.global_position + Vector3(-2.2 - i, 0, 1.4))
+	await _pasos(70)
+	await _foto("tocon")
+
+
+func _toma_brote() -> void:
+	var r := _cerca("madera", 37.6, 0.4)
+	Recursos.agotar(r._clave, "madera")
+	Partida.agotados[r._clave].desde -= 190.0
+	Partida.agotados[r._clave].hasta -= 190.0
+	await _poner(38.9, 1.9)
+	await _pasos(80)
+	await _foto("brote")
+
+
+func _toma_picar() -> void:
+	Partida.herramientas.pico = {"nivel": 1, "uso": 0.0}
+	await _poner(50.0, 37.2)
+	await _gesto(_cerca("hierro", 51.4, 36.2), "pico", "picar")
+
+
+func _toma_plata() -> void:
+	Partida.herramientas.pico = {"nivel": 3, "uso": 0.0}
+	_e._poner_zona(&"bosque")
+	await _poner(112, 18.8)
+	await _gesto(_cerca("plata", 111, 17.6), "pico", "plata")
+
+
+func _toma_ruina() -> void:
+	Partida.herramientas.hacha = {"nivel": 0, "uso": 0.0}
+	_e._poner_zona(&"robleda")
+	await _poner(40.6, 25.2)
+	await _foto("ruina")
+
+
+func _toma_almacen() -> void:
+	Partida.almacen = {"madera": 44, "hierro": 12, "cristal": 5, "plata": 2}
+	Partida.poner_estado_edificio(Recursos.ALMACEN, Edificio.Estado.RECONSTRUIDO)
+	await _poner(42.4, 25.4)
+	await _foto("almacen")
+
+
+func _toma_panel() -> void:
+	Partida.almacen = {"madera": 44, "hierro": 12, "cristal": 5, "plata": 2}
+	Partida.materiales.merge({"madera": 20, "hierro": 7, "cristal": 3, "plata": 0}, true)
+	await _poner(42.4, 25.4)
+	_e.hud.paneles.abrir_almacen()
+	await _foto("panel")
+	_e.hud.paneles._cerrar()
+
+
+func _toma_taller() -> void:
+	Partida.herramientas = {"hacha": {"nivel": 1, "uso": 50.0}, "pico": {"nivel": 2, "uso": 10.0}}
+	await _poner(30, 5)
+	Taller.abrir()
+	await _foto("taller")
+	_e.hud.paneles._cerrar()
+
+
+func _toma_herramientas() -> void:
+	Partida.herramientas.pico = {"nivel": 0, "uso": 0.0}
+	_e._poner_zona(&"robleda")
+	await _poner(33.0, 3.0)
+	await _foto("pico_suelto")

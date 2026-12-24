@@ -376,6 +376,9 @@ func animar(delta: float, h: Heroe) -> void:
 	elif h.golpe_k() >= 0.0:
 		quiere = _ataque(h.combo(), h.golpe_k())
 		rapidez = 42.0
+	elif h.faena.activa():
+		quiere = h.faena.postura(_quieto())
+		rapidez = 30.0
 	elif h.bloqueando:
 		quiere = _guardia(marcha, 1.0 if h.andando() else 0.0)
 		rapidez = 26.0

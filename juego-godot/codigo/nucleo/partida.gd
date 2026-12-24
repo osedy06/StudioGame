@@ -6,7 +6,9 @@ signal edificio_cambiado(id: StringName, estado: int)
 signal habilidad_aprendida(id: StringName)
 signal guardada
 
-const VERSION := 2
+const VERSION := 3
+const MATERIALES := {"madera": 0, "hierro": 0, "cristal": 0, "plata": 0, "esencia": 0, "llave": 0}
+const HERRAMIENTAS := {"hacha": {"nivel": 0, "uso": 0.0}, "pico": {"nivel": 0, "uso": 0.0}}
 
 ## Las pruebas automáticas usan otro archivo para no tocar la partida del jugador.
 var ruta := "user://partida.json"
@@ -18,7 +20,11 @@ var hora := 0.47              ## 0 amanecer, 0.25 mediodía, 0.5 atardecer, 0.75
 var habilidades := []         ## "bloquear", "dash"
 var corazones_extra := 0
 var espada := "vieja"
-var materiales := {"hierro": 0, "cristal": 0, "esencia": 0, "llave": 0}
+var materiales := MATERIALES.duplicate()
+var herramientas := HERRAMIENTAS.duplicate(true)  ## nivel (0 = no la tiene) y lo que se ha usado desde que está afilada
+var almacen := {}             ## material -> cuánto hay guardado en la casa de Robleda
+var agotados := {}            ## árboles talados y piedras picadas: clave -> {desde, hasta}, en segundos de juego
+var tiempo := 0.0             ## segundos jugados: con esto se cuenta lo que tarda en renacer cada cosa
 var banderas := {}            ## cofres abiertos, atajos, criaturas únicas vencidas...
 var edificios := {}
 var descanso := {}            ## {zona, x, y, z} donde se despierta al caer
@@ -31,6 +37,11 @@ var robado := {}              ## habilidades que alguien le ha quitado por un ra
 
 func _ready() -> void:
 	cargar()
+
+
+func _process(delta: float) -> void:
+	if Juego.modo == Juego.Modo.JUGANDO:
+		tiempo += delta
 
 
 ## ¿Ha aprendido ya esta habilidad? ("bloquear", "dash")
@@ -85,7 +96,12 @@ func nueva(como: String, por_que: int) -> void:
 	habilidades = []
 	corazones_extra = 0
 	espada = "vieja"
-	materiales = {"hierro": 0, "cristal": 0, "esencia": 0, "llave": 0}
+	materiales = MATERIALES.duplicate()
+	robado.clear()
+	herramientas = HERRAMIENTAS.duplicate(true)
+	almacen = {}
+	agotados = {}
+	tiempo = 0.0
 	banderas = {}
 	edificios = {}
 	descanso = {}
@@ -96,7 +112,7 @@ func nueva(como: String, por_que: int) -> void:
 
 
 const CAMPOS := ["nombre", "motivo", "vida", "hora", "habilidades", "corazones_extra", "espada", "materiales", "banderas",
-	"edificios", "descanso", "lugar", "mapas", "plumas", "notas"]
+	"herramientas", "almacen", "agotados", "tiempo", "edificios", "descanso", "lugar", "mapas", "plumas", "notas"]
 
 
 func guardar() -> void:
@@ -122,3 +138,6 @@ func cargar() -> void:
 	for c: String in CAMPOS:
 		if d.has(c) and typeof(d[c]) == typeof(get(c)) or (d.has(c) and get(c) is int and d[c] is float):
 			set(c, d[c])
+	# las partidas de antes no traen los materiales y herramientas nuevos
+	materiales.merge(MATERIALES)
+	herramientas.merge(HERRAMIENTAS.duplicate(true))

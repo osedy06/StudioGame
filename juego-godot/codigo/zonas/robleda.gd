@@ -188,9 +188,9 @@ func _norte() -> void:
 	poner("entorno/banco", 46, -5)
 	cosa(Cosas.Veta.nueva("hierro"), 50.5, -21.5, "hierro mirador")
 	cosa(Cosas.Veta.nueva("cristal"), -43, -23, "cristal muralla")
-	var m := monton("arbol", 6.2, 0.9)
+	# los árboles sueltos se pueden talar
 	for p: Vector2 in [Vector2(-24, -16), Vector2(-10, -20.5), Vector2(11.5, -20.5), Vector2(-44, -10), Vector2(40, -19.8), Vector2(15.6, -21)]:
-		m.poner(punto(p.x, p.y), 1.0, 0.45)
+		cosa(Recurso.nuevo("madera", 1.0), p.x, p.y)
 
 
 func _casa(que: String, x: float, z: float, ident: StringName) -> void:
@@ -212,9 +212,9 @@ func _oeste() -> void:
 	poner("entorno/caja", -33.4, 8.0, 0.4, {"guarda_corazon": true})
 	for p: Vector2 in [Vector2(-34.6, 3.0), Vector2(-24, 7.4)]:
 		poner("entorno/farol", p.x, p.y)
-	var m := monton("arbol", 6.2, 0.9)
+	# los árboles sueltos se pueden talar
 	for p: Vector2 in [Vector2(-23.4, 12.4), Vector2(-44.6, -1.2), Vector2(-33, 12.4)]:
-		m.poner(punto(p.x, p.y), 0.95, 0.45)
+		cosa(Recurso.nuevo("madera", 0.95), p.x, p.y)
 
 
 func _cementerio() -> void:
@@ -287,7 +287,7 @@ func _fuego(x: float, z: float, y: float) -> void:
 func _este() -> void:
 	add_child(Forja.new().en(punto(FORJA.x, FORJA.y)))
 	_casa("cabana", 31, 24.6, &"casa_este_1")
-	_casa("casa_abandonada", 43.6, 22.4, &"casa_este_2")
+	_almacen(43.6, 22.4)
 	casas_mapa.append(Rect2(27, -2.6, 7, 4))
 	# puerta del bosque
 	for z: float in [2.2, 9.8]:
@@ -310,9 +310,27 @@ func _este() -> void:
 	cosa(Cosas.Veta.nueva("hierro"), 51.4, 36.2, "hierro estanque")
 	# huerta con su cerca
 	rect_huerta(10, 25.6)
-	var m := monton("arbol", 6.2, 0.9)
+	# los árboles sueltos se pueden talar
 	for p: Vector2 in [Vector2(47.6, 1.6), Vector2(19.4, -1), Vector2(37.6, 0.4), Vector2(17.4, 12), Vector2(33, 28.5), Vector2(5, 15), Vector2(-17, 5.8), Vector2(-6, 15.6)]:
-		m.poner(punto(p.x, p.y), 0.95, 0.45)
+		cosa(Recurso.nuevo("madera", 0.95), p.x, p.y)
+
+
+## La casa de almacenamiento: vacía y en ruinas hasta que el jugador la arregla con madera.
+func _almacen(x: float, z: float) -> void:
+	var casa: Edificio = poner("entorno/casa_abandonada", x, z, 0.0, {"id": Recursos.ALMACEN,
+		"frente": load("res://arte/casas/taberna_frente.png"), "ala": load("res://arte/casas/taberna_ala.png")})
+	casas_mapa.append(Rect2(x - 3.2, z - 5.6, 9, 6))
+	cosa(Almacen.nuevo(casa), x - 1.95, z + 2.1, "almacén")
+	cosa(HerramientaSuelta.nueva("hacha"), x - 5.6, z + 1.6, "hacha vieja")
+	cosa(HerramientaSuelta.nueva("pico"), FORJA.x + 3.9, FORJA.y + 0.9, "pico viejo")
+
+
+## Lo que tiene que ver con el encargo del Ladrón. Ver trato_ladron.gd.
+func _encargos(rosa: Vecino) -> void:
+	var b := TratoLadron.Balanza.new()
+	b.rosa = rosa
+	cosa(b, 25.7, 11.4, "balanza")
+	cosa(TratoLadron.Cascabel.new(), -37.2, 36.5, "cascabel")
 
 
 func rect_huerta(x: float, z: float) -> void:
@@ -331,12 +349,12 @@ func _vecinos() -> void:
 	_vecino("tobias", "Tobías, el anciano", "tobias", 1.78, CASAS[c.tobias], 3.0)
 	_vecino("lia", "Lía", "lia", 1.25, CASAS[c.lia], 4.0, true)
 	_vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
-	_vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true)
+	_encargos(_vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true))
 	_vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false)
 	_vecino("ines", "Inés", "ines", 1.65, Vector2(-15.4, 29.4), 1.4, true)
 
 
-func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> void:
+func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> Vecino:
 	var v := Vecino.new()
 	v.id = ident
 	v.nombre = como
@@ -346,6 +364,7 @@ func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Ve
 	v.duerme = duerme
 	anadir(v, sitio.x, sitio.y)
 	puntos["vecino " + ident] = v.position
+	return v
 
 
 func pelea_ganada() -> void:

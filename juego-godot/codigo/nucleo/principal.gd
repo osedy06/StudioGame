@@ -173,6 +173,9 @@ func _descansar(donde: Node3D) -> void:
 	Partida.descanso = {"zona": String(zona_actual), "x": p.x, "y": p.y, "z": p.z, "id": donde.get("id")}
 	_segura = Transform3D(Basis(), p)
 	if Ambiente.es_de_noche():
+		# la noche que se duerme también cuenta para lo que está creciendo
+		var dormido := fposmod(0.04 - Partida.hora, 1.0) * Ambiente.MINUTOS * 60.0
+		Partida.tiempo += dormido
 		Partida.hora = 0.04
 	Juego.heroe.curar(99)
 	guardar()
@@ -209,6 +212,7 @@ func repetir() -> void:
 	# Se despierta en otra vida: el mundo se baraja, el mapa visto se vuelve sepia y se conserva lo aprendido.
 	Juego.zona.guardar_mapa()
 	Partida.vida += 1
+	Partida.agotados = {}   # en la otra vida, el bosque está entero
 	for z: String in Partida.mapas:
 		Partida.mapas[z].visto = Partida.mapas[z].visto.replace("2", "1")
 	Mundo.crear(Partida.vida)

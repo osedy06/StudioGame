@@ -3,7 +3,7 @@ extends Resource
 ## Números del Ladrón. Se cambian en datos/ajustes_ladron.tres desde el Inspector.
 ## Tiempos en segundos, distancias en metros. Aviso: aquí se ve cómo se lo vence.
 
-@export var claro := Vector2(8.4, 5.2)   ## medio ancho y medio fondo del óvalo por el que se mueve
+@export var claro := Vector2(9.0, 5.8)   ## medio ancho y medio fondo del óvalo por el que se mueve
 @export var asoma_a := 8.0               ## a esta distancia saca las armas, como un jefe cualquiera
 @export var habla_a := 3.8               ## y a esta, habla
 @export var se_cansa_a := 17.0           ## si el héroe se aleja tanto, lo devuelve todo y se olvida

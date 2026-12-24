@@ -16,8 +16,10 @@ const MOMENTOS := [
 	[0.96, Color(0.70, 0.60, 0.80), 0.35, Color(0.54, 0.52, 0.94), 0.58, Color(0.30, 0.18, 0.28), Color(0.05, 0.06, 0.18), 0.9],
 	[1.00, Color(1.0, 0.70, 0.55), 0.85, Color(0.66, 0.62, 0.92), 0.60, Color(0.62, 0.34, 0.30), Color(0.14, 0.16, 0.38), 0.6]]
 
+const MINUTOS := 14.0
+
 ## Minutos reales que dura un día entero.
-@export var minutos := 14.0
+@export var minutos := MINUTOS
 @export var tinte := Color.WHITE       ## matiz de la zona
 @export var niebla := 0.006
 @export var luciernagas := Vector2(30, 20)

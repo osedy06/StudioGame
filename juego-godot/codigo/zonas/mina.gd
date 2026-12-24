@@ -143,6 +143,7 @@ func _lago() -> void:
 	cristales(5.4, 48.6, 1.6)
 	cosa(Cosas.Veta.nueva("hierro"), 20.4, 48.6, "hierro lago")
 	cosa(Cosas.Veta.nueva("cristal"), 24.6, 34, "cristal lago")
+	cosa(Recurso.nuevo("plata"), 6.4, 47, "plata lago")
 	entibado(2.6, 42.4, 0.1, 3.0)
 	criatura(Murcielago, 10, 34.4)
 	criatura(Murcielago, 22, 46)
@@ -239,6 +240,7 @@ func _escalera() -> void:
 	criatura(Esqueleto, 80, 20)
 	criatura(Murcielago, 72, 21)
 	cosa(Cosas.Veta.nueva("hierro"), 82.8, 24.6, "hierro escalera")
+	cosa(Recurso.nuevo("plata"), 69.4, 24.6, "plata escalera")
 
 
 func _cristales() -> void:
@@ -264,6 +266,7 @@ func _cristales() -> void:
 	# el cuarto que no se ve
 	anadir(Mentiras.ParedFalsa.nueva(Vector3(3.6, 4.8, 2.9), pared("acantilado_cueva", Vector2(5.12, 5.12), "", 0.0)), 89.2, 41.5)
 	cosa(Cosas.Cofre.nuevo("espejo", {"corazon": 1, "esencia": 3}, ["Un corazón de cristal, y un espejo de mano. En el espejo, la pared por la que has entrado no existe.", "Te sientes más entero."]), 95.4, 41.2, "cofre del espejo")
+	cosa(Recurso.nuevo("plata"), 97, 40.4, "plata del espejo")
 	cristales(92.6, 39.4, 1.6, Color(0.7, 0.5, 1.0))
 	cristales(96.6, 43.8, 1.8)
 
