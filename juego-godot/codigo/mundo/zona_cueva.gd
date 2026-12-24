@@ -105,21 +105,6 @@ func cristales(x: float, z: float, alto: float, tono := Color(0.45, 0.85, 1.0), 
 		luz(x, z + 0.5, alto * 0.8, tono, 1.5, 4.0 + alto * 2.0)
 
 
-## Puerta que no se abre todavía: cierra la sala de un jefe.
-func porton(x: float, z: float, ancho: float, alto: float) -> void:
-	var f := figura("objetos/verja", alto, x, z)
-	var s := StaticBody3D.new()
-	s.collision_layer = Capas.SOLIDO
-	s.collision_mask = 0
-	var c := CollisionShape3D.new()
-	var b := BoxShape3D.new()
-	b.size = Vector3(ancho, 5, 0.5)
-	c.shape = b
-	c.position.y = 2.5
-	s.add_child(c)
-	anadir(s, x, z)
-
-
 ## Rayo de luz que entra por una grieta, con su mancha en el suelo.
 func haz(x: float, z: float, ancho := 3.4, alto := 8.0, color := Color(0.5, 0.66, 1.0)) -> void:
 	var mi := MeshInstance3D.new()

@@ -2,7 +2,12 @@ extends ZonaCueva
 ## La Mina del Espejo.
 ## Lugares: boca (46,56), sala de las vagonetas (45,41), lago (15,41), cristales (75,41), cámara del farol (45,19),
 ## galería (61,19), sala de la escalera (76,17), sala del Espejo (78,-4), sima (14,20), paso a la cripta (0,40).
-## La sala del Espejo mide 24x16 m y está cerrada hasta que llegue su pelea.
+## La sala del Espejo mide 24x16 m. Su verja cae cuando el Caballero despierta con el héroe dentro, y se levanta al acabar.
+
+var _caballero: Caballero
+var _verja_espejo: Pasos.Verja
+var _encerrado := false
+var _espera_farol := false
 
 
 func _init() -> void:
@@ -207,17 +212,30 @@ func _escalera() -> void:
 	anadir(mi, 72, 8.5)
 	haz(72, 9.4, 2.0, 7.0, Color(0.85, 0.9, 1.0))
 	cosa(Pasos.Bajada.nueva("Subir por la escalera", &"robleda", &"pozo", Farol.encendido, "Escalera de hierro", ["Una escalera sube hacia la oscuridad. Sin luz no ves dónde acaba."]), 72, 9.8, "escalera del pozo")
-	# la sala del Espejo, cerrada
-	porton(78, 7.7, 4.2, 3.7)
+	# la sala del Espejo
+	var vencido := Partida.bandera("caballero_mina")
+	_verja_espejo = Pasos.Verja.nueva("espejo", 4.2, 3.7)
+	anadir(_verja_espejo, 78, 7.7)
+	if vencido or Farol.lo_tiene(): # sin farol no se entra: dentro no habría forma de ver nada
+		_verja_espejo.quitar()
+	else:
+		_espera_farol = true
 	for x: float in [75.4, 80.6]:
 		figura("objetos/estatua", 2.6, x, 9.4, 0.5)
-	cosa(Cosas.Letrero.nuevo("La puerta del Espejo", ["«Su armadura no se rompe. El suelo, sí.»", "Detrás de la verja hay alguien de pie. Cuando levantas la mano, la levanta."], ""), 78, 9.2, "puerta del Espejo")
+	cosa(Cosas.Letrero.nuevo("Pie de la estatua", ["«Su armadura no se rompe. El suelo, sí.»",
+		"Al fondo de la sala ya no hay nadie." if vencido else "Al fondo de la sala hay alguien de pie. Cuando levantas la mano, la levanta."], ""), 75.4, 10.4, "puerta del Espejo")
+	cosa(Cosas.Letrero.nuevo("Pie de la otra estatua", ["«Lo que tú alumbras, él también lo ve.»"], ""), 80.6, 10.4, "segunda estatua")
 	for x: float in [67.4, 88.6]:
 		antorcha(x, -10.8)
 		antorcha(x, 2.6)
 	for x: float in [72, 84]:
 		figura("objetos/columna", 3.6, x, -11.2, 0.5)
-	haz(78, -4, 4.4, 9.0)
+	puntos["sala del Espejo"] = punto(78, 1)
+	if vencido:
+		haz(78, -4, 4.4, 9.0, Color(0.95, 0.9, 0.7))
+	else:
+		_caballero = criatura(Caballero, 78, -4)
+		_caballero.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("caballero_mina"))
 	criatura(Esqueleto, 80, 20)
 	criatura(Murcielago, 72, 21)
 	cosa(Cosas.Veta.nueva("hierro"), 82.8, 24.6, "hierro escalera")
@@ -248,3 +266,17 @@ func _cristales() -> void:
 	cosa(Cosas.Cofre.nuevo("espejo", {"corazon": 1, "esencia": 3}, ["Un corazón de cristal, y un espejo de mano. En el espejo, la pared por la que has entrado no existe.", "Te sientes más entero."]), 95.4, 41.2, "cofre del espejo")
 	cristales(92.6, 39.4, 1.6, Color(0.7, 0.5, 1.0))
 	cristales(96.6, 43.8, 1.8)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _espera_farol and Farol.lo_tiene() and Juego.modo == Juego.Modo.JUGANDO:
+		_espera_farol = false
+		_verja_espejo.abrir()
+	var pelea := is_instance_valid(_caballero) and _caballero.despierta() and is_instance_valid(Juego.heroe)
+	if not _encerrado and pelea and Juego.heroe.vivo and Juego.heroe.global_position.z < 5.2:
+		_encerrado = true
+		_verja_espejo.cerrar()
+	elif _encerrado and not pelea:
+		_encerrado = false
+		_verja_espejo.abrir()
