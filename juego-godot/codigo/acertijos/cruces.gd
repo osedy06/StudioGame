@@ -75,7 +75,8 @@ func _en_boca(q: Vector3) -> Vector2i:
 	for d in Enigmas.SALIDAS:
 		var lejos := q.x * d.x + q.z * d.y
 		var lado := absf(q.x * d.y) + absf(q.z * d.x)
-		if lado < 2.5 and lejos > (absf(d.x) * medio.x + absf(d.y) * medio.y) + fondo:
+		var dentro := lejos - (absf(d.x) * medio.x + absf(d.y) * medio.y)
+		if lado < 2.5 and dentro > fondo and dentro < fondo + 4.0:
 			return d
 	return Vector2i.ZERO
 

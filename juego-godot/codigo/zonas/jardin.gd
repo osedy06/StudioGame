@@ -76,6 +76,7 @@ func poblar() -> void:
 	for p: Vector2 in [Vector2(-5.4, 1.4), Vector2(5.4, 1.4)]:
 		poner("entorno/farol", puerta.x + p.x, p.y)
 	poner("entorno/banco", puerta.x - 5.4, 5.6)
+	sin_mapa.append(Rect2(3, 12, 45, 34)) # el laberinto no se deja dibujar
 	_laberinto()
 	_fondo()
 	arbolar()
@@ -143,7 +144,7 @@ func _fondo() -> void:
 	poner("entorno/farol", 31, 54.4)
 	cosa(Cosas.Cofre.nuevo("jardin", {"corazon": 1, "plata": 2}, ["Un corazón de cristal y dos lingotes de plata.",
 		"Debajo, unas tijeras de podar con tu inicial grabada. No recuerdas haberlas tenido nunca.", "Te sientes más entero."]), 24, 52, "cofre jardín")
-	cosa(Pasos.Palanca.nueva("jardin_vuelta"), 34, 52.2, "palanca del jardín")
+	cosa(Pasos.Palanca.nueva("jardin_vuelta"), 34, 52.9, "palanca del jardín")
 	anadir(Pasos.Verja.nueva("jardin_vuelta", 3.6), VUELTA, 9.0)
 	for l: float in [-2.4, 2.4]:
 		bloque(VUELTA + l, 3.9, 9.0, Vector3(1.6, 3.9, 1.6), "muro", "losa", 0.3)
@@ -157,7 +158,7 @@ func _process(delta: float) -> void:
 		return
 	_t_bandera = 0.3
 	var p := Juego.heroe.global_position
-	if not Enigmas.resuelto("jardin") and p.z > 48.0 and p.x < 36.0:
+	if not Enigmas.resuelto("jardin") and p.z > 47.6 and p.x < 48.0:
 		Piezas.resolver("jardin")
 		for s in _setos:
 			s.poner(false, 1.6)

@@ -122,6 +122,7 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 
 ## 10. Estado actual
 
+- **Laberintos y acertijos (en el juego de Godot):** ✅ pedido por Edu: que hagan pensar en cómo se desbloquea cada cosa, sin pistas. 💡 Lectura de Claude: nada se explica ni se marca en pantalla, pero todo se puede deducir observando. Dos sitios nuevos, el Jardín de los Setos y Las Salas Calladas, distintos en cada vida hasta que se resuelven.
 - **Título:** ✅ «Nada es lo que parece». El jugador elige el nombre del héroe y por qué sale de aventura; los vecinos lo mencionan.
 - **Jugable (versión completa, dic 2026):** con el arte de Edu. Robleda, el Bosque de las Campanas, la Mina del Espejo y tres salas de jefe: la Reina Sin Vida, El Que Escucha y el Caballero del Espejo. Cada jefe se vence con una idea distinta, nunca a espadazos.
 - **También:** mapa que se dibuja al explorar, plumas con notas del jugador, cuaderno, forja de Bruno (reparar, templar, apagallamas), crecimiento sin cifras, criaturas que engañan, día y noche, descansos que guardan, guardado en el navegador y un objeto de la mina que abre atajos y secretos en zonas ya visitadas.

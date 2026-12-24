@@ -182,9 +182,9 @@ class Guardian extends Interactivo:
 			_callada = false
 
 
-## Seto que sale del suelo y se hunde. Hundido, solo asoman sus flores (rojas) o sus setas (azules).
+## Seto que sale del suelo y se hunde. Hundido, solo asoman sus flores (rojas) o sus setas (moradas).
 class Seto extends Node3D:
-	const TONOS := [Color(0.95, 0.08, 0.12), Color(0.12, 0.3, 1.0)]
+	const TONOS := [Color(0.95, 0.08, 0.12), Color(0.58, 0.22, 1.0)]
 	var color := 0
 	var tamano := Vector2(3, 2)
 	var fuera := true

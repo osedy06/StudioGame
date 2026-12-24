@@ -18,7 +18,7 @@ class Piedra extends Interactivo:
 
 	func _ready() -> void:
 		accion = "Empujar"
-		radio = 2.1
+		radio = 2.7
 		var m := Malla.new()
 		m.caja(Vector3(-0.92, 0, -0.92), Vector3(0.92, 1.15, 0.92), Vector2(1.9, 1.15))
 		var mi := MeshInstance3D.new()
@@ -49,6 +49,7 @@ class Piedra extends Interactivo:
 
 
 func _ready() -> void:
+	add_to_group(&"cambia_en_cada_vida")
 	_d = Enigmas.piedras(Partida.vida)
 	var hecho := Enigmas.resuelto("piedras")
 	for c: Vector2i in _d.huecos:
@@ -119,16 +120,20 @@ func _mirar() -> void:
 		Piezas.resolver("piedras")
 
 
-## Si la partida se abrió con el héroe donde ahora hay una piedra, se le lleva a la puerta.
+## Al volver a abrir la partida las piedras están en su sitio del principio. Si el héroe se guardó donde ahora hay una,
+## o en un rincón que ellas cierran, se le lleva a la puerta.
 func _physics_process(delta: float) -> void:
 	_t_puerta -= delta
 	if _t_puerta > 0.0 or not is_instance_valid(Juego.heroe) or Juego.modo != Juego.Modo.JUGANDO:
 		return
 	_t_puerta = 0.5
-	var q := to_local(Juego.heroe.global_position)
-	if absf(q.y) > 1.5:
+	var c := celda_de(Juego.heroe.global_position)
+	if absf(to_local(Juego.heroe.global_position).y) > 1.5 or not Rect2i(Vector2i.ZERO, _d.tamano).has_point(c) or c in _d.columnas:
 		return
-	for p in _piedras:
-		if absf(q.x - p.position.x) < 0.8 and absf(q.z - p.position.z) < 0.8:
-			Juego.heroe.colocar(Transform3D(Basis(), to_global(lugar(Enigmas.puerta_piedras(_d))) + Vector3.UP * 0.1))
-			return
+	if _piedras.any(func(p: Piedra) -> bool: return p._t and p._t.is_running()):
+		return
+	var en_piedra := _piedras.any(func(p: Piedra) -> bool:
+		var q := (to_local(Juego.heroe.global_position) - p.position).abs()
+		return q.x < 0.8 and q.z < 0.8)
+	if en_piedra or (not c in celdas() and not Enigmas.anda_piedras(_d, celdas()).has(c)):
+		Juego.heroe.colocar(Transform3D(Basis(), to_global(lugar(Enigmas.puerta_piedras(_d))) + Vector3.UP * 0.1))

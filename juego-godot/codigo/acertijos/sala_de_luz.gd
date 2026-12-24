@@ -60,6 +60,7 @@ class Espejo extends Interactivo:
 
 
 func _ready() -> void:
+	add_to_group(&"cambia_en_cada_vida")
 	_d = Enigmas.luz(Partida.vida)
 	_mat = Piezas.brillante(Color(0.75, 0.92, 1.0), 2.2)
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

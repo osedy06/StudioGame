@@ -3,7 +3,7 @@ extends Node3D
 ## Una luz canta, y cinco cristales contestan a la espada. Hay que devolverle su canto. La altura a la que salta la luz es
 ## la nota, así que también se puede resolver sin sonido. El tamaño de un cristal no dice cómo suena.
 
-const SITIO := [2, 0, 4, 1, 3]         ## qué cristal (por tamaño) hay en cada sitio, de izquierda a derecha
+const SITIO := [3, 1, 0, 4, 2]         ## qué cristal (por tamaño) hay en cada sitio, de izquierda a derecha
 const ALTOS := [0.9, 1.25, 1.6, 2.0, 2.45]
 
 var ancho := 3.0                       ## metros entre cristales
@@ -22,6 +22,7 @@ var _golpe_visto := {}
 
 
 func _ready() -> void:
+	add_to_group(&"cambia_en_cada_vida")
 	_d = Enigmas.voces(Partida.vida)
 	for i in SITIO.size():
 		var f := Figura.new()
@@ -50,7 +51,7 @@ func lugar(i: int) -> Vector3:
 
 ## Altura a la que salta la luz con cada nota.
 static func alto(nota: int) -> float:
-	return 0.9 + nota * 0.62
+	return 1.0 + nota * 0.62
 
 
 func nota_de(sitio: int) -> int:
@@ -77,7 +78,7 @@ func _process(delta: float) -> void:
 		_van.clear()
 	_calla -= delta
 	if _calla > 0.0:
-		_bola.position.y = move_toward(_bola.position.y, 0.5, delta * 1.5)
+		_bola.position.y = move_toward(_bola.position.y, 0.7, delta * 1.5)
 		return
 	_t -= delta
 	if _t <= 0.0:

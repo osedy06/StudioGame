@@ -1,0 +1,31 @@
+# Laberintos y acertijos
+
+> **Aviso: cuenta todas las soluciones.** Edu quiere resolverlos él: no lo abras si quieres jugarlos.
+
+✅ Pedido por Edu (23-12-2026): laberintos y acertijos que hagan pensar en cómo se desbloquea cada cosa, sin pistas.
+💡 Lectura de Claude: el juego no explica ni marca nada, pero todo se puede deducir mirando, oyendo y probando.
+
+Reglas comunes: ninguno deja encerrado al jugador, fallar no quita corazones, cambian en cada vida mientras no se resuelven y, una vez resueltos, así se quedan. Los números están en `juego-godot/datos/ajustes_acertijos.tres`; el código, en `codigo/acertijos/`; `enigmas.gd` los inventa y comprueba.
+
+## Jardín de los Setos (al sur del bosque, sendero desde (40, 78))
+
+- **La estatua** abre la verja tras tres respuestas buenas seguidas. Si se falla, se calla hasta que el jugador se aleja más de 9 metros, y entonces pregunta otras cosas.
+- **El laberinto** (8x6 celdas) tiene setos con flores rojas y setos con setas moradas. Pisar una losa hunde los de un color y saca los del otro. Hacen falta al menos 3 pisadas. Hundidos, se ve dónde están por lo que asoma.
+- **El seto que no se mueve con el viento** (lado oeste) es mentira: detrás hay un cofre.
+- Al fondo: cofre, palanca y un pasillo que vuelve a la entrada. El laberinto no se dibuja en el mapa.
+
+## Las Salas Calladas (ataúd abierto en la tribuna de la cripta)
+
+Cuatro salas en cualquier orden; cada una enciende un cuenco del patio, y con los cuatro se levanta la verja.
+
+- **Suelo que cede**: la maqueta de la entrada enseña las losas gastadas, pero volteada. La marca naranja y la azul son el fuego y el cristal de la sala: dicen cómo girarla.
+- **Luz**: girar espejos hasta que el rayo pase por los tres cristales a la vez. Un espejo no refleja.
+- **Piedras**: tres piedras a tres huecos, solo empujando. 13 empujones como poco. La palanca las devuelve.
+- **Voces**: devolver el canto de la luz golpeando cristales. El tamaño no dice la nota; la altura a la que salta la luz, sí (sirve sin sonido).
+- **El cruce que se repite**: cinco veces. El aire entra por una boca y sale por otra: hay que ir contra él. Equivocarse vuelve al principio; los cuencos cuentan los aciertos.
+
+## Pruebas
+
+- `pruebas/enigmas.tscn -- [vidas] [desde]`: todos tienen solución (240 vidas comprobadas).
+- `pruebas/acertijos.tscn -- <vida> [jardin|salas]`: los juega enteros andando, equivocándose aposta. Pasadas las vidas 0 a 9 del jardín y 0 a 8 de las salas.
+- Sin comprobar: si a una persona le resultan difíciles pero justos.

@@ -16,16 +16,29 @@ var _luces := {}
 
 
 func _ready() -> void:
+	add_to_group(&"cambia_en_cada_vida")
 	_d = Enigmas.losas(Partida.vida)
 	var az := RandomNumberGenerator.new()
 	az.seed = 5
+	var piedra := StandardMaterial3D.new()
+	piedra.albedo_texture = load("res://arte/suelo/roca.png")
+	piedra.albedo_color = Color(0.92, 0.9, 1.0)
+	piedra.vertex_color_use_as_albedo = true
+	piedra.uv1_triplanar = true
+	piedra.uv1_world_triplanar = true
+	piedra.uv1_scale = Vector3.ONE / 3.0
+	piedra.roughness = 1.0
+	var junta := Piezas.caja(Vector3(Enigmas.LOSAS.x * LADO, 0.02, Enigmas.LOSAS.y * LADO), StandardMaterial3D.new())
+	junta.mesh.material.albedo_color = Color(0.03, 0.03, 0.05)
+	junta.position = Vector3(Enigmas.LOSAS.x, 0.02, Enigmas.LOSAS.y) * Vector3(LADO / 2, 1, LADO / 2)
+	add_child(junta)
 	var m := Malla.new()
 	for x in Enigmas.LOSAS.x:
 		for y in Enigmas.LOSAS.y:
 			var c := centro(Vector2i(x, y))
-			m.caja(c + Vector3(-0.94, -0.05, -0.94), c + Vector3(0.94, 0.05 + az.randf() * 0.02, 0.94), Vector2(2.818, 1.36))
+			m.caja(c + Vector3(-0.94, -0.05, -0.94), c + Vector3(0.94, 0.07 + az.randf() * 0.02, 0.94), Vector2(2.818, 1.36))
 	var mi := MeshInstance3D.new()
-	mi.mesh = m.terminar(load("res://materiales/borde.tres"))
+	mi.mesh = m.terminar(piedra)
 	add_child(mi)
 	_hacer_maqueta()
 
@@ -97,7 +110,7 @@ func _physics_process(_delta: float) -> void:
 	var hueco := Piezas.caja(Vector3(1.9, 0.02, 1.9), StandardMaterial3D.new())
 	hueco.mesh.material.albedo_color = Color(0.01, 0.0, 0.02)
 	hueco.mesh.material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hueco.position = centro(c) + Vector3.UP * 0.08
+	hueco.position = centro(c) + Vector3.UP * 0.1
 	add_child(hueco)
 	get_tree().create_timer(1.2).timeout.connect(hueco.queue_free)
 	Juego.caer.emit(vuelve)
@@ -107,7 +120,7 @@ func _brilla(c: Vector2i, dura: float) -> void:
 	var m := Piezas.brillante(Color(1.0, 0.85, 0.55, 0.5), 0.8)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var b := Piezas.caja(Vector3(1.8, 0.01, 1.8), m)
-	b.position = centro(c) + Vector3.UP * 0.085
+	b.position = centro(c) + Vector3.UP * 0.105
 	add_child(b)
 	var t := create_tween()
 	t.tween_property(m, "albedo_color:a", 0.0, dura)

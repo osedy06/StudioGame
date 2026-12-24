@@ -12,6 +12,7 @@ var azar := RandomNumberGenerator.new()
 var ambiente: Ambiente
 var puntos := {}                   ## nombre -> punto que las pruebas comprueban que se puede alcanzar
 var miradores: Array[Rect2] = []   ## sitios altos donde la cámara baja y enseña el horizonte
+var sin_mapa: Array[Rect2] = []    ## sitios que cambian en cada vida y no se dejan dibujar en el mapa
 var _montones := {}
 
 
@@ -399,24 +400,9 @@ func _cargar_mapa() -> void:
 		_visto = d.visto.to_ascii_buffer()
 	else:
 		_visto.fill(48)
-	var img := terreno.dibujo_mapa()
-	adornar_mapa(img)
-	img.save_png("user://mapa_%s.png" % id)
 	for p: Dictionary in Partida.plumas:
 		if p.zona == String(id):
 			poner_pluma(p)
-
-
-## Casas y demás cosas grandes en el dibujo del mapa. 4 puntos por metro.
-func adornar_mapa(img: Image) -> void:
-	for c: Rect2 in casas_mapa:
-		var r := Rect2i(Vector2i((c.position - Vector2(_util.position)) * 4.0), Vector2i(c.size * 4.0))
-		img.fill_rect(r, Color("6b3a22"))
-		img.fill_rect(r.grow(-1), Color("b0563a"))
-		img.fill_rect(Rect2i(r.position.x + 1, r.position.y + r.size.y / 2, r.size.x - 2, 1), Color("7f3a26"))
-
-
-var casas_mapa: Array[Rect2] = []
 
 
 func _process(delta: float) -> void:
@@ -430,6 +416,9 @@ func _process(delta: float) -> void:
 	var c := (Vector2(p.x, p.z) - Vector2(_util.position)) / CELDA_MAPA
 	for j in range(maxi(0, int(c.y) - 3), mini(f, int(c.y) + 4)):
 		for i in range(maxi(0, int(c.x) - 4), mini(w, int(c.x) + 5)):
+			var medio := Vector2(_util.position) + Vector2(i + 0.5, j + 0.5) * CELDA_MAPA
+			if sin_mapa.any(func(r: Rect2) -> bool: return r.has_point(medio)):
+				continue
 			if Vector2(i + 0.5 - c.x, (j + 0.5 - c.y) * 1.25).length() < 3.6:
 				_visto[i + j * w] = 50
 
