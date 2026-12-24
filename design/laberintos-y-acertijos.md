@@ -27,5 +27,5 @@ Cuatro salas en cualquier orden; cada una enciende un cuenco del patio, y con lo
 ## Pruebas
 
 - `pruebas/enigmas.tscn -- [vidas] [desde]`: todos tienen solución (240 vidas comprobadas).
-- `pruebas/acertijos.tscn -- <vida> [jardin|salas]`: los juega enteros andando, equivocándose aposta. Pasadas las vidas 0 a 9 del jardín y 0 a 8 de las salas.
+- `pruebas/acertijos.tscn -- <vida> [jardin|salas]`: los juega enteros andando, equivocándose aposta. Pasadas las vidas 0 a 9 del jardín y 0 a 13 de las salas.
 - Sin comprobar: si a una persona le resultan difíciles pero justos.
