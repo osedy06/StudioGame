@@ -223,19 +223,7 @@ def dibujados():
             for i, q in enumerate(f):
                 if q != '.': a[j, i] = (*{'X': (27, 15, 28), 'r': r, 'w': w}[q], 255)
         Image.fromarray(a).resize((42, 36), Image.NEAREST).save(os.path.join(RAIZ, f'arte/interfaz/{n}.png'))
-    # nube de polvo: bolas superpuestas con cuatro tonos, a un tamaño de pixel parecido al del resto del mundo
-    rng = np.random.default_rng(4); N = 56
-    y, x = np.mgrid[0:N, 0:N] + .5
-    a = np.zeros((N, N, 4), np.uint8); a[..., :3] = (168, 150, 143)
-    for i in range(15):
-        g = i * 2.4; d = 15.5 * (1 - i / 15) ** .6
-        cx, cy, r = N / 2 + np.cos(g) * d, N / 2 + 3 + np.sin(g) * d * .8, rng.uniform(8, 12)
-        q = np.hypot(x - cx, y - cy) + ((x.astype(int) * 7 + y.astype(int) * 13) % 5 - 2) * .22
-        luz = np.hypot(x - cx + r * .35, y - cy + r * .45)
-        for lim, tono in ((r, (150, 133, 132)), (r * .93, (190, 174, 164)), (r * .74, (222, 209, 198)), (r * .42, (250, 243, 234))):
-            m = (q < r) & ((luz if lim < r else q) < lim * (1.25 if lim < r else 1))
-            a[m] = (*tono, 255)
-    Image.fromarray(a).save(os.path.join(RAIZ, 'arte/interfaz/polvo.png'))
+    # la nube de polvo la dibuja crear_polvo.py
 
 
 if __name__ == '__main__':

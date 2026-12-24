@@ -6,6 +6,9 @@ from scipy.signal import lfilter
 SAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sonidos')
 F = 44100
 rng = np.random.default_rng(7)
+# Estos los rehace crear_voces.py con mejor garganta. Aquí se siguen calculando (sin guardarlos) para no mover el azar de los demás.
+APARTE = ('rugido', 'grunido', 'espada', 'golpe', 'paso', 'escucha_', 'reina_', 'caballero_', 'ladron_', 'armadura_', 'alma_')
+SIGUEN = ('escucha_ya', 'reina_ya', 'caballero_ya', 'ladron_ya', 'ladron_coge')   # la señal de esquivar no cambia
 
 
 def env(n, vol): return vol * (.001 / vol) ** (np.arange(n) / n)
@@ -26,6 +29,7 @@ def ruido(f0, dur, vol=.4, q=1., f1=None, espera=0.):
 
 
 def guardar(nombre, *capas, pico=.8, fuerza=1.):
+    if nombre.startswith(APARTE) and nombre not in SIGUEN: return
     s = np.zeros(max(map(len, capas)))
     for c in capas: s[:len(c)] += c
     s = np.tanh(s * fuerza * 1.6); s = s / abs(s).max() * pico; s[-200:] *= np.linspace(1, 0, 200)

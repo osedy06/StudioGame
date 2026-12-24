@@ -27,6 +27,10 @@ func despierta() -> bool:
 	return viva() and not estado in TRANQUILOS
 
 
+func musica() -> String:
+	return "asalto"
+
+
 func calmarse() -> void:
 	ir(&"asedia")
 

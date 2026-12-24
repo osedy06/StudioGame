@@ -35,6 +35,16 @@ func enfocada() -> bool:
 	return despierta()
 
 
+## La pieza que suena mientras pelea despierta. Las criaturas pequeñas no cambian la música.
+func musica() -> String:
+	return ""
+
+
+## De piedra, hueso, madera o metal: la espada suena a otra cosa.
+func dura() -> bool:
+	return false
+
+
 func viva() -> bool:
 	return vida > 0.0
 

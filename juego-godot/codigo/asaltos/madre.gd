@@ -53,14 +53,14 @@ func herir(dano: float, _desde: Vector3) -> void:
 	_dano = 0.0
 	if masa <= 2:
 		vida = 0.0
-		Sonido.tocar("salpicar")
+		Sonido.tocar("babosa_muere", 1.2)
 		Efectos.chispas(global_position + Vector3.UP, 50, Color(0.4, 1.0, 0.4), 8.0)
 		morir()
 		return
 	masa -= 2
 	vida = masa
 	_talla()
-	Sonido.tocar("salpicar")
+	Sonido.tocar("babosa_muere", 1.2)
 	Efectos.chispas(global_position + Vector3.UP, 30, Color(0.4, 1.0, 0.4), 7.0)
 	var huye := -hacia_heroe()
 	for lado: float in [-1.0, 1.0]:
@@ -81,7 +81,7 @@ func tragar() -> void:
 	_traga = 0.5
 	_talla()
 	Sonido.tocar("salpicar", 0.8)
-	Sonido.tocar("grunido", 0.6)
+	Sonido.tocar("madre_burbujea", 0.8)
 
 
 func por_objeto(desde: Vector3, pesado: bool) -> void:

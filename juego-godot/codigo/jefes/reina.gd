@@ -131,6 +131,10 @@ func despierta() -> bool:
 	return estado != Estado.DORMIDA and estado != Estado.DERROTADA
 
 
+func musica() -> String:
+	return "jefe_reina"
+
+
 func despertar() -> void:
 	if estado != Estado.DORMIDA:
 		return
@@ -447,7 +451,7 @@ func _pensar(delta: float) -> void:
 				Sonido.tocar("reina_ya", 0.9, 0.0)
 				Efectos.destello(cuerpo.donde("mano_i" if cuerpo.izquierda else "mano_d"), Color(0.7, 0.9, 1), 2.5, 0.25, 4.0)
 			if u >= 1.0:
-				Sonido.tocar("espada", 1.4)
+				Sonido.tocar("reina_tajo", 1.3)
 				_ir(Estado.TAJO)
 		Estado.TAJO:
 			if t < 0.18:
@@ -455,7 +459,7 @@ func _pensar(delta: float) -> void:
 			if t >= CuerpoReina.PEGA.tajo * 0.6 and not _marca:
 				_marca = true
 				var s := 1.0 if cuerpo.izquierda else -1.0
-				Efectos.tajo(global_position + _adelante() * 0.3 + Vector3.UP * 1.25, rumbo, {"radio": A.tajo_alcance, "ancho": 1.0, "desde": s * 1.5, "hasta": -s * 1.2, "inclina": 0.12, "ladea": s * 0.3, "dura": 0.28, "comba": 0.35, "colores": FRIO})
+				Efectos.tajo(global_position + _adelante() * 0.3 + Vector3.UP * 1.25, rumbo, {"radio": A.tajo_alcance, "ancho": 1.0, "garras": 5, "desde": s * 1.5, "hasta": -s * 1.2, "inclina": 0.12, "ladea": s * 0.3, "dura": 0.28, "comba": 0.35, "colores": FRIO})
 			if t >= CuerpoReina.PEGA.tajo and not _hecho:
 				_hecho = true
 				var d := _a(h.global_position)
@@ -580,6 +584,7 @@ func _gritar() -> void:
 		_hecho = true
 		Juego.sacudir(0.45)
 		Efectos.destello(cuerpo.donde("cabeza"), Color(0.7, 0.88, 1), 4.0, 0.4)
+		Efectos.anillo(cuerpo.donde("cabeza"), Color(0.9, 1.25, 1.6), 1.6)
 	# medias lunas de sonido, una detrás de otra
 	while _onda < 9 and u > _onda * 0.035:
 		for r in _rumbos:

@@ -15,6 +15,7 @@ var _fuera := 0.0                      ## 0 bajo el agua, 1 de pie
 
 func _preparar() -> void:
 	nombre = "Ahogado"
+	voz = "ahogado"
 	vida_maxima = 5.0
 	vida = vida_maxima
 	radio = 0.55
@@ -76,7 +77,7 @@ func _piensa(delta: float, d: float) -> void:
 				andar(hacia_heroe(), 2.5, delta)
 			if t > 1.1 and d < 2.4:
 				_sitio = h.global_position
-				Sonido.tocar("aviso", 0.45)
+				suena("sube")
 				ir(&"aviso")
 		&"aviso": # el agua hierve donde va a salir
 			_onda = 0.0
@@ -84,7 +85,8 @@ func _piensa(delta: float, d: float) -> void:
 				Efectos.chispas(Vector3(global_position.x, Y, global_position.z) + Vector3(Juego.uno_de(-0.4, 0.4), 0, Juego.uno_de(-0.4, 0.4)), 2, Color(0.55, 0.8, 0.75), 2.5)
 			if t > (0.7 if _veces % 3 != 2 else 1.15): # cada tercera vez se hace esperar
 				_veces += 1
-				Sonido.tocar("salpicar", 0.8)
+				Sonido.en("salpicar", global_position, 0.8)
+				suena("agarra")
 				Efectos.chispas(Vector3(global_position.x, Y + 0.3, global_position.z), 26, Color(0.5, 0.75, 0.7), 6.0)
 				mirar(hacia_heroe())
 				ir(&"sale")

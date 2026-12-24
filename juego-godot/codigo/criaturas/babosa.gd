@@ -10,6 +10,7 @@ var _hacia := Vector3.ZERO
 
 func _preparar() -> void:
 	nombre = "Babosa"
+	voz = "babosa"
 	vida_maxima = 3.0 if grande else 1.6
 	vida = vida_maxima
 	radio = 0.65 if grande else 0.45
@@ -57,7 +58,7 @@ func _piensa(delta: float, d: float) -> void:
 			var k := clampf(t / maxf(0.05, _espera), 0, 1)
 			_ancho = Vector2(1 + 0.3 * k, 1 - 0.34 * k)
 			if t > _espera:
-				Sonido.tocar("paso", 0.5)
+				suena("salta", 1.0 if grande else 0.7)
 				mirar(_hacia)
 				ir(&"salta")
 		&"salta":
@@ -70,6 +71,7 @@ func _piensa(delta: float, d: float) -> void:
 			if k >= 1.0:
 				aire = 0.0
 				salto_polvo()
+				suena("cae", 1.0 if grande else 0.6)
 				_espera = Juego.uno_de(0.45, 1.3)
 				ir(&"descansa")
 		&"descansa":
