@@ -314,8 +314,8 @@ func arbolar() -> void:
 			if _sigue_camino(x, z):
 				continue
 			var y := terreno.h(x, z)
-			var hueco := 9
-			for k in range(1, 9):
+			var hueco := 13                 # metros de espesura hasta el primer claro que hay detrás
+			for k in range(1, 13):
 				if z - k > o.y and not terreno.cerrado(x, z - k) and terreno.h(x, z - k) < y + 1.5:
 					hueco = k
 					break
@@ -324,8 +324,12 @@ func arbolar() -> void:
 			var junto := not terreno.cerrado(x, z + 1.0) or not terreno.cerrado(x + 1.0, z) or not terreno.cerrado(x - 1.0, z)
 			if despejado.any(func(r: Rect2) -> bool: return r.has_point(Vector2(x, z))) or (hueco > 3 and _tapa_algo(x, z)): # delante de lo que importa, solo matas
 				mata.poner(Vector3(x, y, z), azar.randf_range(0.8, 1.3), 0.0, azar.randf() < 0.5)
-			elif hueco > 6 and not junto:
-				arbol.poner(Vector3(x, y, z), azar.randf_range(0.82, 1.25), 0.0, azar.randf() < 0.5)
+			elif hueco > 6 and not junto: # cuanto más cerca del camino, más bajo: la copa no debe caer encima
+				var tope := hueco * 0.085
+				for d: float in [-3.0, -2.0, 2.0, 3.0]:
+					if not terreno.cerrado(x + d, z):
+						tope = minf(tope, absf(d) * 0.28)
+				arbol.poner(Vector3(x, y, z), minf(azar.randf_range(0.82, 1.25), tope), 0.0, azar.randf() < 0.5)
 			elif hueco > 3 and not junto:
 				arbol.poner(Vector3(x, y, z), azar.randf_range(0.42, 0.6), 0.0, azar.randf() < 0.5)
 			else:

@@ -39,6 +39,7 @@ func trazar() -> void:
 	camino([Vector2(-31, 4), Vector2(-31, 9), Vector2(-36, 9)], 2.4, {"t": TIERRA})
 	rect(-46, -11, -18, -9, {"t": TIERRA})
 	rect(-32, -12, -30, -11, {"t": TIERRA})
+	camino([Vector2(-24.6, -18), Vector2(-24.6, -10)], 2.2, {"t": TIERRA})   # a la escalera de la muralla
 	# --- colina de la cripta y cementerio
 	rect(-42, 14, -18, 22, {"h": 2.4, "p": NATURAL})
 	rect(-42, 22, -14, 38, {"t": TIERRA})
@@ -52,7 +53,7 @@ func trazar() -> void:
 	rect(22, 0, 36, 5, {"t": E})
 	camino([Vector2(20, 8), Vector2(20, 26), Vector2(34, 26)], 2.6, {"t": TIERRA})
 	camino([Vector2(2, 24), Vector2(20, 24)], 2.6, {"t": TIERRA})
-	camino([Vector2(46, 8), Vector2(46, 23)], 2.4, {"t": TIERRA})
+	camino([Vector2(48, 8), Vector2(48, 25), Vector2(41.6, 25.2), Vector2(34, 26)], 2.4, {"t": TIERRA}) # rodea el almacén
 	elipse(44, 31, 8, 5, {"h": -1.4, "p": NATURAL, "t": TIERRA})
 	rect(43, 31, 45, 33, {"h": 0.0, "t": HIERBA})
 	# --- rincón tapiado en el muro de la terraza
@@ -65,7 +66,8 @@ func trazar() -> void:
 	rect(-1, -36, 1, -13, {"t": E})
 	rect(-4, -33, 4, -26, {"t": TIERRA})
 	rect(54, -26, 57, 3, {"h": 6.0, "p": MURO, "t": LOSA})
-	rect(54, 9, 57, 40, {"h": 6.0, "p": MURO, "t": LOSA})
+	rect(54, 9, 57, 40, {"h": 2.4, "p": MURO, "t": LOSA})
+	# al sur de la puerta la muralla está desmochada: si no, taparía a quien pasa
 	rect(54, 3, 57, 9, {"h": 0.0, "t": E})
 	# --- espesura alrededor
 	var fuera := {"s": 1, "p": NATURAL}
@@ -85,9 +87,9 @@ func trazar() -> void:
 	rect(57, 10, 64, 48, fuera)
 	elipse(-9, 20, 5, 6, fuera)
 	elipse(9, 19, 3.4, 3.4, fuera)
-	elipse(51, 14, 3.4, 5, fuera)
+	elipse(52.4, 14.4, 2.4, 4.6, fuera)
 	elipse(27, 15, 3.4, 4.2, fuera)
-	elipse(-40, -20, 5, 3.5, fuera)
+	elipse(-40, -19.4, 5, 3.0, fuera)
 	elipse(24, -19, 5, 3.5, fuera)
 	elipse(46, -17, 5, 4, fuera)
 	# lo que no debe tapar un muro alto se deja libre
@@ -185,8 +187,8 @@ func _norte() -> void:
 		bloque(x, 7.6, -25.65, Vector3(1.0, 1.6, 0.7), "muro", "losa", 0.3)
 	bloque(-45.5, 9.5, -25.2, Vector3(3.4, 7.5, 3.4), "muro", "losa", 0.34)
 	bloque(55.5, 9.5, -25.2, Vector3(3.4, 7.5, 3.4), "muro", "losa", 0.34)
-	escalera(-30, -18.5, 2.4, 3.6, 0.0, 0.46)
-	cosa(Cosas.Escala.nueva("muralla", Vector3(34, 6.0, -24.5), Vector3(34, 2.4, -23.0)), 34, -24.5)
+	escalera(-24.6, -18.5, 2.4, 3.6, 0.0, 0.46)
+	cosa(Cosas.Escala.nueva("muralla", Vector3(29.8, 6.0, -24.5), Vector3(29.8, 2.4, -23.0)), 29.8, -24.5)
 	cosa(Cosas.Cofre.nuevo("muralla", {"corazon": 1}, ["Dentro hay un corazón de cristal que late como el tuyo.", "Te sientes más entero."]), 50, -24.8, "cofre muralla")
 	figura("objetos/estandarte", 2.6, -6.5, -23.5)
 	figura("objetos/estandarte", 2.6, 6.5, -23.5)
@@ -203,7 +205,7 @@ func _norte() -> void:
 	cosa(Cosas.Veta.nueva("hierro"), 50.5, -21.5, "hierro mirador")
 	cosa(Cosas.Veta.nueva("cristal"), -43, -23, "cristal muralla")
 	# los árboles sueltos se pueden talar
-	for p: Vector2 in [Vector2(-24, -16), Vector2(-10, -20.5), Vector2(11.5, -20.5), Vector2(-44, -10), Vector2(40, -19.8), Vector2(15.6, -21)]:
+	for p: Vector2 in [Vector2(-38.6, -14), Vector2(-10, -20.5), Vector2(11.5, -20.5), Vector2(-44, -10), Vector2(40, -19.8), Vector2(15.6, -21)]:
 		cosa(Recurso.nuevo("madera", 1.0), p.x, p.y)
 
 
@@ -251,7 +253,7 @@ func _cementerio() -> void:
 	fondo.position = Vector3(-28.5, 1.9, 22.46)
 	add_child(fondo)
 	for x: float in [-31.2, -25.8]:
-		figura("objetos/antorcha", 1.5, x, 24.2, 0.2, {"brillo": 1.6})
+		figura("objetos/antorcha", 1.5, x, 24.2, 0.2, {"brillo": 1.6}).position.y += 0.3 # sobre el escalón
 		_fuego(x, 24.3, 1.7)
 	figura("objetos/estatua", 2.6, -33.6, 25.2, 0.5)
 	figura("objetos/estatua", 2.6, -23.4, 25.2, 0.5)
@@ -303,7 +305,8 @@ func _este() -> void:
 	_almacen(43.6, 22.4)
 	# puerta del bosque
 	for z: float in [2.2, 9.8]:
-		bloque(55.5, 7.6, z, Vector3(3.6, 7.6, 1.8), "muro", "losa", 0.34)
+		var alto := 7.6 if z < 5.0 else 3.2
+		bloque(55.5, alto, z, Vector3(3.6, alto, 1.8), "muro", "losa", 0.34)
 		figura("objetos/antorcha", 1.5, 52.9, z + 0.4, 0.2, {"brillo": 1.6})
 		_fuego(52.9, z + 0.5, 1.7)
 	muro_rompible(43, -3.4, Vector3i(8, 7, 1), 0.0, 0.0, 31)
@@ -323,7 +326,7 @@ func _este() -> void:
 	figura("objetos/rocas", 1.3, 53.2, 29.6, 0.6)
 	cosa(Pasos.Bajada.nueva("Meterse en el desagüe", &"hondo", &"desague", func() -> bool: return Partida.bandera("verja_desague"),
 		"Desagüe del estanque", ["Una reja vieja, cerrada por dentro. El agua del estanque se va por aquí, y baja muy despacio.", "Si acercas el oído, se oye una campana. Está muy abajo."]), 53, 31, "desagüe")
-	poner("entorno/banco", 36, 26.6)
+	poner("entorno/banco", 33.8, 28.4)
 	cosa(Cosas.Veta.nueva("hierro"), 51.4, 36.2, "hierro estanque")
 	# huerta con su cerca
 	rect_huerta(10, 25.6)

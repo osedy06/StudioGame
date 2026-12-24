@@ -18,16 +18,22 @@ var _nodos := {}                 # Vector3i(x, z, altura*4) -> índice
 var _pos: Array[Vector3] = []
 var _sale: Array = []
 var _sueltas := []
+var _escaleras: Array[Escalera] = []
 
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
+	await _preparar(a)
+	_comprobar(a, _explorar(a))
+
+
+## Monta la zona sin criaturas, tal como la pide la línea de órdenes.
+func _preparar(a: PackedStringArray) -> void:
 	Sonido.silencio = true
 	Partida.ruta = "user://partida_prueba_%s.json" % "_".join(a)
 	Partida.nueva("Prueba", 0)
 	Partida.vida = int(a[1])
 	Partida.hora = 0.2
-	var dash := "dash" in a
 	_ligero = "ligero" in a
 	_chiva = "cruza" in a
 	_doble = "doble" in a
@@ -49,6 +55,14 @@ func _ready() -> void:
 	for i in 3:
 		await get_tree().physics_frame
 	_espacio = Juego.heroe.get_world_3d().direct_space_state
+	for n in _z.get_children():
+		if n is Escalera:
+			_escaleras.append(n)
+
+
+## Llena _pos y _sale con todo lo que se alcanza desde la entrada. Devuelve la casilla de partida.
+func _explorar(a: PackedStringArray) -> int:
+	var dash := "dash" in a
 	var ini: Vector3 = _z.entradas[&"ataud" if "cerrado" in a else &"robleda" if a[0] == "bosque" else &"inicio"].origin
 	var corre := 0.25 if "corre" in a else 0.0   # la misma prueba con las casillas un poco corridas
 	var raiz := _nodo(_suelo(ini + Vector3(corre, 0.5, corre), 2.0))
@@ -77,7 +91,12 @@ func _ready() -> void:
 			if not visto.has(m):
 				visto[m] = true
 				pila.append(m)
-	_dibujar(visto, "/tmp/recorrido_%s.png" % "_".join(a))
+	return raiz
+
+
+func _comprobar(a: PackedStringArray, raiz: int) -> void:
+	var dash := "dash" in a
+	_dibujar("/tmp/recorrido_%s.png" % "_".join(a))
 	# ¿Desde dónde se puede volver a la entrada?
 	var entra := {}
 	for n in _sale.size():
@@ -86,7 +105,7 @@ func _ready() -> void:
 				entra[m] = []
 			entra[m].append(n)
 	var vuelve := {raiz: true}
-	pila = [raiz]
+	var pila := [raiz]
 	while not pila.is_empty():
 		for m: int in entra.get(pila.pop_back(), []):
 			if not vuelve.has(m):
@@ -138,7 +157,15 @@ func _suelo(p: Vector3, baja: float) -> Vector3:
 	var t := _espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * (baja + 0.5), Capas.SUELO | Capas.SOLIDO))
 	if not t or t.normal.y < 0.6 or t.position.y < maxf(_z.y_agua, -2.0):
 		return Vector3.INF
-	return t.position if _cabe(t.position) else Vector3.INF
+	return t.position if _cabe(t.position) and not _dentro_de_lo_macizo(p) else Vector3.INF
+
+
+## La pared de la espesura es una lámina: de casilla en casilla un salto podría pasarla, y el héroe no.
+func _dentro_de_lo_macizo(p: Vector3) -> bool:
+	for d: Vector2 in [Vector2.ZERO, Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+		if not _z.terreno.cerrado(p.x + d.x, p.z + d.y):
+			return false
+	return true
 
 
 func _cabe(p: Vector3) -> bool:
@@ -187,6 +214,14 @@ func _vecinos(n: int, dash: bool) -> Array:
 				break
 	if _salta:
 		_saltos(p, r)
+	for e in _escaleras: # las empinadas no caben en casillas de medio metro; que se suben de verdad lo mira caminos.gd
+		var pie: Vector3 = e.to_global(Vector3(0, 0, 0.6))
+		var cima: Vector3 = e.to_global(Vector3(0, e.alto, -e.escalones * e.huella - 0.6))
+		for q: Array in [[pie, cima], [cima, pie]]:
+			if p.distance_to(q[0]) < 0.5:
+				var s := _suelo(q[1] + Vector3.UP * 0.4, 1.0)
+				if s != Vector3.INF:
+					r.append(_nodo(s))
 	for e: Node3D in _sueltas:
 		if p.distance_to(e.arriba) < 1.0:
 			r.append(_nodo(_suelo(e.abajo + Vector3.UP * 0.4, 1.0)))
@@ -215,7 +250,7 @@ func _saltos(p: Vector3, r: Array) -> void:
 					r.append(_nodo(f))
 
 
-func _dibujar(_visto: Dictionary, ruta: String) -> void:
+func _dibujar(ruta: String) -> void:
 	var img := _z.terreno.dibujo_mapa()
 	for p in _pos:
 		var q := Vector2i((Vector2(p.x, p.z) - _z.terreno.origen) * 4.0)
