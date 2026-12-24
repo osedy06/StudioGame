@@ -31,6 +31,7 @@ func _ready() -> void:
 	Juego.viaje.connect(viajar)
 	Juego.caer.connect(_caer)
 	add_child(Farol.new())
+	add_child(Asaltos.new())
 	Juego.descansado.connect(_descansar)
 	Juego.pelea_terminada.connect(_fin_de_pelea)
 	Partida.habilidad_aprendida.connect(func(_id: StringName) -> void: Sonido.tocar("aprender"))

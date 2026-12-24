@@ -138,6 +138,29 @@ guardar('pico', tono(1180, 1080, .16, 'triangle', .3), ruido(2100, .05, .6, 1.5,
 guardar('pico_fino', *[tono(f, f * .995, d, 'sine', v) for f, d, v in ((1760, .5, .3), (2794, .4, .22), (4435, .25, .12))], ruido(3000, .04, .4, 1.5, 1200), pico=.45)
 guardar('arbol_cae', *[ruido(rng.uniform(260, 900), .06, .5, 3, 160, espera=.09 * i ** .85 + rng.uniform(0, .03)) for i in range(11)], ruido(500, .5, .5, .6, 1600, .35), ruido(150, .45, 1.2, .7, 50, .85), tono(85, 34, .4, 'sine', .8, .85), pico=.85)
 
+# Ataques a Robleda. La campana de alarma no se parece a las cuatro del claro: aguda, rota y muy seguida.
+def rebato(golpes, cada, largo):
+    r = []
+    for i in range(golpes):
+        for f, v in ((587, .5), (933, .34), (1410, .26), (1873, .16), (2960, .1)):
+            r.append(tono(f, f * .997, largo, 'sine', v * .5, i * cada))
+        r.append(ruido(2600, .03, .5, 1.5, 900, i * cada))
+    return r
+
+
+def lejos(capas, corte, eco):
+    """Lo que queda de un sonido al llegar de lejos: sin agudos y con ecos."""
+    n = max(map(len, capas)) + int(1.2 * F); s = np.zeros(n)
+    for c in capas:
+        for k, (t, v) in enumerate(eco): j = int(t * F); s[j:j + len(c)] += c[:n - j] * v
+    a = np.exp(-2 * np.pi * corte / F)
+    for _ in range(2): s = lfilter([1 - a], [1, -a], s)
+    return s
+
+
+guardar('rebato', *rebato(9, .3, .9), pico=.6)
+guardar('rebato_lejos', lejos(rebato(9, .3, .9), 900, ((0, 1), (.19, .5), (.43, .35), (.8, .2))), pico=.42, fuerza=.6)
+guardar('eco_sordo', lejos([ruido(90, .5, 1.2, .8, 40, espera=.55 * i) for i in range(3)] + rebato(5, .3, .5), 140, ((0, 1), (.27, .6), (.6, .4), (1., .25))), pico=.6, fuerza=.6)
 # El Ladrón
 guardar('ladron_rie', *[np.concatenate([np.zeros(int(.11 * i * F)), voz([(0, 250 + 34 * (i % 3)), (.09, 170)], .1, .5, 14, .05, .4)]) for i in range(8)], pico=.6)
 guardar('ladron_saca', *[tono(f, f * 1.25, .22, 'triangle', .22, .11 * i) for i, f in enumerate((1318, 1046, 1568, 880))], *[ruido(4200, .1, .4, 2, 6500, espera=.11 * i) for i in range(4)], pico=.55)

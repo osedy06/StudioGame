@@ -83,4 +83,5 @@ static func hablar(id: String, v: Vecino) -> void:
 			paginas = ["Mi abuelo está ahí enterrado. Y su abuelo. Y una lápida con un nombre que cambia.", "La puerta grande lleva cerrada desde antes que mi abuelo. Alguna noche se oye cantar detrás."]
 			if Partida.bandera("reina_cripta"):
 				paginas = ["Esta noche no ha cantado nadie. He dormido de un tirón por primera vez.", "No me digas qué has hecho ahí abajo. Dime solo que descansa."]
-	Juego.conversar(v.nombre, paginas, v.retrato(), al_acabar)
+	var tras := Asaltos.al_hablar(id, v, paginas, al_acabar) # si acaban de atacar, eso va primero
+	Juego.conversar(v.nombre, tras.paginas, v.retrato(), tras.al_acabar)

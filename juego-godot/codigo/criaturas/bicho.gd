@@ -11,6 +11,7 @@ var casa := Vector3.ZERO
 var aire := 0.0                    ## altura del salto
 var mira := 1.0                    ## 1 = hacia la derecha de la pantalla
 var correa := 17.0                 ## hasta dónde persigue
+var duerme_lejos := 34.0           ## más lejos que esto del héroe, no se mueve
 var paso_a := 0.0
 var _dibujo := MeshInstance3D.new()
 var _sombra: MeshInstance3D
@@ -95,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(h):
 		return
 	var d := lejos()
-	if d > 34.0 and not despierta():
+	if d > duerme_lejos and not despierta():
 		return
 	_reloj += delta
 	t += delta
