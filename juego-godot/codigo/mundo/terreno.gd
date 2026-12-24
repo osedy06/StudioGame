@@ -15,6 +15,7 @@ var solido := PackedByteArray()  ## 1 = espesura, roca maciza: no se puede entra
 var pared := PackedByteArray()
 var suave := true                ## bordes redondeados (campo) o rectos (ciudad)
 var suelo_minimo := -3.0
+var margen := 0                  ## metros de adorno alrededor de lo que se puede andar
 var _niveles: Array[float] = []
 
 
@@ -64,6 +65,41 @@ func pintar(caja: Rect2, dentro: Callable, cambios: Dictionary) -> void:
 			if cambios.has("t"): tipo[n] = cambios.t
 			if cambios.has("s"): solido[n] = cambios.s
 			if cambios.has("p"): pared[n] = cambios.p
+
+
+## Alarga la zona por los cuatro lados repitiendo su borde, para que desde dentro nunca se vea dónde acaba el mundo.
+func ampliar(m: int) -> void:
+	var w := ancho + m * 2
+	var f := fondo + m * 2
+	var a := PackedFloat32Array()
+	var ti := PackedByteArray()
+	var pa := PackedByteArray()
+	var so := PackedByteArray()
+	a.resize(w * f)
+	ti.resize(w * f)
+	pa.resize(w * f)
+	so.resize(w * f)
+	for j in f:
+		for i in w:
+			var n := clampi(i - m, 0, ancho - 1) + ancho * clampi(j - m, 0, fondo - 1)
+			var q := i + j * w
+			a[q] = altura[n]
+			ti[q] = tipo[n]
+			pa[q] = pared[n]
+			so[q] = solido[n] if i >= m and j >= m and i < w - m and j < f - m else 1
+	altura = a
+	tipo = ti
+	pared = pa
+	solido = so
+	origen -= Vector2(m, m)
+	ancho = w
+	fondo = f
+	margen = m
+
+
+## La zona de verdad, sin el adorno de alrededor.
+func util() -> Rect2i:
+	return Rect2i(int(origen.x) + margen, int(origen.y) + margen, ancho - margen * 2, fondo - margen * 2)
 
 
 # ---- Construcción ----------------------------------------------------------------------------------
@@ -286,4 +322,4 @@ func dibujo_mapa() -> Image:
 				img.fill_rect(Rect2i(i * E, j * E, 5, 3), Color("5f7440"))
 				img.fill_rect(Rect2i(i * E + 1, j * E - 1, 3, 1), Color("5f7440"))
 				img.fill_rect(Rect2i(i * E + 2, j * E + 3, 1, 2), tinta)
-	return img
+	return img.get_region(Rect2i(margen * E, margen * E, (ancho - margen * 2) * E, (fondo - margen * 2) * E))
