@@ -32,6 +32,7 @@ var lugar := {}               ## {zona, x, y, z} donde se guardó
 var mapas := {}               ## por zona, lo ya visto (0 nada, 1 en otra vida, 2 en esta)
 var plumas := []              ## {zona, x, y, z, texto, vida}
 var notas := []               ## {quien, texto, vida}
+var robado := {}              ## habilidades que alguien le ha quitado por un rato; no se guarda
 
 
 func _ready() -> void:
@@ -45,11 +46,11 @@ func _process(delta: float) -> void:
 
 ## ¿Ha aprendido ya esta habilidad? ("bloquear", "dash")
 func sabe(id: StringName) -> bool:
-	return habilidades.has(String(id))
+	return habilidades.has(String(id)) and not robado.has(String(id))
 
 
 func aprender(id: StringName) -> void:
-	if sabe(id):
+	if habilidades.has(String(id)):
 		return
 	habilidades.append(String(id))
 	habilidad_aprendida.emit(id)
@@ -96,6 +97,7 @@ func nueva(como: String, por_que: int) -> void:
 	corazones_extra = 0
 	espada = "vieja"
 	materiales = MATERIALES.duplicate()
+	robado.clear()
 	herramientas = HERRAMIENTAS.duplicate(true)
 	almacen = {}
 	agotados = {}

@@ -339,6 +339,14 @@ func _almacen(x: float, z: float) -> void:
 	cosa(HerramientaSuelta.nueva("pico"), FORJA.x + 3.9, FORJA.y + 0.9, "pico viejo")
 
 
+## Lo que tiene que ver con el encargo del Ladrón. Ver trato_ladron.gd.
+func _encargos(rosa: Vecino) -> void:
+	var b := TratoLadron.Balanza.new()
+	b.rosa = rosa
+	cosa(b, 24.1, 10.9, "balanza", 0.8)
+	cosa(TratoLadron.Cascabel.new(), -36.5, 35.9, "cascabel")
+
+
 func rect_huerta(x: float, z: float) -> void:
 	var m := monton("arbusto", 0.8, 0.3)
 	for j in 3:
@@ -355,12 +363,12 @@ func _vecinos() -> void:
 	_vecino("tobias", "Tobías, el anciano", "tobias", 1.78, CASAS[c.tobias], 3.0)
 	_vecino("lia", "Lía", "lia", 1.25, CASAS[c.lia], 4.0, true)
 	_vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
-	_vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true)
+	_encargos(_vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true))
 	_vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false)
 	_vecino("ines", "Inés", "ines", 1.65, Vector2(-15.4, 29.4), 1.4, true)
 
 
-func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> void:
+func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> Vecino:
 	var v := Vecino.new()
 	v.id = ident
 	v.nombre = como
@@ -370,6 +378,7 @@ func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Ve
 	v.duerme = duerme
 	anadir(v, sitio.x, sitio.y)
 	puntos["vecino " + ident] = v.position
+	return v
 
 
 func pelea_ganada() -> void:

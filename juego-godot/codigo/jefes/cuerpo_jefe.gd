@@ -6,7 +6,8 @@ extends Node3D
 
 ## Partes de una postura. Las que acaban en _R son giros (radianes); el resto, metros.
 enum { RAIZ, RAIZ_R, CADERA, CADERA_R, VIENTRE_R, PECHO_R, CUELLO_R, CABEZA_R, BOCA, OREJA_D, OREJA_I, MANO_D, MANO_I, MANO_D_R, MANO_I_R,
-	APOYA, DEDOS, PIE_D, PIE_I, PUNTAS, CODO_D, CODO_I, TOTAL }
+	APOYA, DEDOS, PIE_D, PIE_I, PUNTAS, CODO_D, CODO_I,
+	MANO2_D, MANO2_I, MANO2_D_R, MANO2_I_R, DEDOS2, TOTAL } ## los MANO2 son del segundo par de brazos, para quien lo tenga
 
 @export var modelo: ModeloJefe
 @export var automatico := false          ## se mueve solo, sin que nadie llame a seguir()
@@ -161,35 +162,7 @@ func _doblar(delta: float) -> void:
 	for s in 2:
 		var l := "_d" if s == 0 else "_i"
 		var lado := -1.0 if s == 0 else 1.0
-		# brazo: la mano va a un punto medido desde el pecho o, si apoya, desde el suelo
-		var pecho := _g[_id["pecho"]]
-		var hombro0 := pecho * (_j[_id["brazo" + l]] - _j[_id["pecho"]])
-		var libre := pecho * (_j[_id["mano" + l]] - _j[_id["pecho"]] + pose[MANO_D + s])
-		var fijo := raiz * (Vector3(_j[_id["mano" + l]].x, 0, _j[_id["mano" + l]].z) + pose[MANO_D + s])
-		var apoya: float = clampf(pose[APOYA][s], 0, 1)
-		var meta := libre.lerp(fijo, apoya)
-		var sube := pecho.basis.inverse() * (meta - hombro0)
-		var alza := clampf(sube.y * 0.42 + 0.42, 0.0, 0.75)
-		_poner("clavicula" + l, Basis.from_euler(Vector3(0, -lado * clampf(sube.z * 0.28 - 0.08, -0.3, 0.4), lado * alza)))
-		_poner("brazo" + l)
-		# el codo sigue el giro natural del hombro, pasando siempre por el costado: así el brazo no se retuerce
-		var rh: Vector3 = (_j[_id["mano" + l]] - _j[_id["brazo" + l]]).normalized()
-		var rc: Vector3 = _j[_id["antebrazo" + l]] - _j[_id["brazo" + l]]
-		rc = (rc - rh * rc.dot(rh)).normalized()
-		var paso := Vector3(lado * 0.8, -0.35, 0.45).normalized()
-		var hacia := (pecho.basis.inverse() * (meta - _g[_id["brazo" + l]].origin)).normalized()
-		var codo := pecho.basis * (Quaternion(paso, hacia) * (Quaternion(rh, paso) * rc) + pose[CODO_D + s])
-		_miembro("brazo" + l, "antebrazo" + l, "mano" + l, meta, codo)
-		var mano: int = _id["mano" + l]
-		var g := _g[mano]
-		if apoya > 0.01: # la palma se asienta en el suelo en vez de seguir al antebrazo
-			g.basis = Basis(Quaternion(g.basis.orthonormalized()).slerp(Quaternion(raiz.basis.orthonormalized()), apoya))
-		g.basis = g.basis * _girar(pose[MANO_D_R + s])
-		_g[mano] = g
-		var d: float = pose[DEDOS][s]
-		_poner("dedos" + l, Basis(Vector3(0, 0, 1), -lado * d))
-		_poner("puntas" + l, Basis(Vector3(0, 0, 1), -lado * d * 0.9))
-		_poner("pulgar" + l, Basis(Vector3(0, 0, 1), lado * d * 0.6))
+		_brazo(l, lado, pose[MANO_D + s], pose[MANO_D_R + s], pose[CODO_D + s], pose[DEDOS][s], clampf(pose[APOYA][s], 0, 1), raiz)
 		if not _id.has("muslo" + l): # hay jefes que flotan
 			continue
 		# pierna
@@ -209,6 +182,36 @@ func _doblar(delta: float) -> void:
 	_colgar(delta)
 	for i in _g.size():
 		_esqueleto.set_bone_global_pose(i, _g[i])
+
+
+func _brazo(l: String, lado: float, mueve: Vector3, giro: Vector3, dobla: Vector3, dedos: float, apoya: float, raiz: Transform3D) -> void:
+	# brazo: la mano va a un punto medido desde el pecho o, si apoya, desde el suelo
+	var pecho := _g[_id["pecho"]]
+	var hombro0 := pecho * (_j[_id["brazo" + l]] - _j[_id["pecho"]])
+	var libre := pecho * (_j[_id["mano" + l]] - _j[_id["pecho"]] + mueve)
+	var fijo := raiz * (Vector3(_j[_id["mano" + l]].x, 0, _j[_id["mano" + l]].z) + mueve)
+	var meta := libre.lerp(fijo, apoya)
+	var sube := pecho.basis.inverse() * (meta - hombro0)
+	var alza := clampf(sube.y * 0.42 + 0.42, 0.0, 0.75)
+	_poner("clavicula" + l, Basis.from_euler(Vector3(0, -lado * clampf(sube.z * 0.28 - 0.08, -0.3, 0.4), lado * alza)))
+	_poner("brazo" + l)
+	# el codo sigue el giro natural del hombro, pasando siempre por el costado: así el brazo no se retuerce
+	var rh: Vector3 = (_j[_id["mano" + l]] - _j[_id["brazo" + l]]).normalized()
+	var rc: Vector3 = _j[_id["antebrazo" + l]] - _j[_id["brazo" + l]]
+	rc = (rc - rh * rc.dot(rh)).normalized()
+	var paso := Vector3(lado * 0.8, -0.35, 0.45).normalized()
+	var hacia := (pecho.basis.inverse() * (meta - _g[_id["brazo" + l]].origin)).normalized()
+	var codo := pecho.basis * (Quaternion(paso, hacia) * (Quaternion(rh, paso) * rc) + dobla)
+	_miembro("brazo" + l, "antebrazo" + l, "mano" + l, meta, codo)
+	var mano: int = _id["mano" + l]
+	var g := _g[mano]
+	if apoya > 0.01: # la palma se asienta en el suelo en vez de seguir al antebrazo
+		g.basis = Basis(Quaternion(g.basis.orthonormalized()).slerp(Quaternion(raiz.basis.orthonormalized()), apoya))
+	g.basis = g.basis * _girar(giro)
+	_g[mano] = g
+	_poner("dedos" + l, Basis(Vector3(0, 0, 1), -lado * dedos))
+	_poner("puntas" + l, Basis(Vector3(0, 0, 1), -lado * dedos * 0.9))
+	_poner("pulgar" + l, Basis(Vector3(0, 0, 1), lado * dedos * 0.6))
 
 
 func _extras() -> void:

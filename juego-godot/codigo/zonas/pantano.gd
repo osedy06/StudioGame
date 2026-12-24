@@ -286,17 +286,18 @@ func _sur() -> void:
 	# la capital, lejísimos
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(74, 30)
+	q.size = Vector2(25, 10.1)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.disable_fog = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color.a = 0.72                          # la distancia la aclara
 	m.albedo_texture = load("res://arte/cielo/capital.png")
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	q.material = m
 	mi.mesh = q
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = Vector3(44, 15, -90)
+	mi.position = Vector3(51, 11.0, -14)       # la cámara no ve más allá de 120 m
 	add_child(mi)
 
 

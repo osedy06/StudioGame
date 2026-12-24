@@ -36,6 +36,7 @@ func _ready() -> void:
 	if modelo != "":
 		_figura = CuerpoVecino.nuevo(modelo)
 		add_child(_figura)
+		_figura.seguir(0.05) # de pie desde el principio, aunque se le vea de lejos
 		_malla.visible = false
 	add_to_group(&"vecinos")
 	add_to_group(&"reponibles")

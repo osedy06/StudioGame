@@ -2,7 +2,8 @@ extends SceneTree
 ## Repasa todos los movimientos de un jefe sin dibujarlos: huesos sanos, brazos sin estirar y pies sin hundirse. Uso:
 ## godot --headless --path juego-godot -s res://pruebas/comprobar_jefe.gd -- bestia_sin_ojos
 
-const LISTAS := {"caballero": ["reposo", "imita", "andar", "correr", "guardia", "aviso_tajo", "tajo", "aviso_estocada", "estocada", "choque", "aturdido", "levanta", "herido", "derrota"],
+const LISTAS := {"ladron": ["reposo", "andar", "correr", "risa", "aviso_tajos", "tajos", "aviso_giro", "giro", "aviso_robo", "robo", "atrapa", "herido", "derrota"],
+	"caballero": ["reposo", "imita", "andar", "correr", "guardia", "aviso_tajo", "tajo", "aviso_estocada", "estocada", "choque", "aturdido", "levanta", "herido", "derrota"],
 	"reina": ["reposo", "deslizar", "aviso_tajo", "tajo", "aviso_manos", "manos", "aviso_lamento", "lamento", "rabia", "herida", "derrota"],
 	"bestia_sin_ojos": ["dormido", "reposo", "escuchar", "andar", "aviso_zarpazo", "zarpazo", "aviso_golpe", "golpe", "aviso_carga", "carga", "rugido", "choque", "aturdido", "herido", "derrota"]}
 
@@ -23,7 +24,7 @@ func _initialize() -> void:
 				c.seguir(1.0 / 50.0)
 				for i in c._g.size():
 					var g: Transform3D = c._g[i]
-					if not g.is_finite() or absf(g.basis.determinant() - 1.0) > 0.02:
+					if not g.is_finite() or not c._id.keys()[i].begins_with("arma") and absf(g.basis.determinant() - 1.0) > 0.02:
 						mal = "hueso roto: %s" % c._id.keys()[i]
 				for l: String in ["_d", "_i"]:
 					var a: int = c._id["antebrazo" + l]

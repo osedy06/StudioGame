@@ -132,9 +132,18 @@ guardar('suelo_cruje', *[ruido(rng.uniform(500, 1500), .04, .6, 3, 300, espera=.
 guardar('suelo_cede', ruido(700, .9, .9, .8, 90), tono(80, 32, .7, 'sawtooth', .4), *[ruido(rng.uniform(300, 1200), .07, .6, 2, 160, espera=.07 * i) for i in range(9)], pico=.85)
 guardar('caballero_cae', *[tono(f, f * .97, .5, 'triangle', .2, .012 * i) for i, f in enumerate((311, 466, 740, 1175, 1865))], ruido(1500, .25, .7, 1, 300), pico=.75)
 guardar('armadura_desarma', *[tono(f := rng.uniform(260, 2300), f * .95, rng.uniform(.12, .4), 'triangle', .3, .07 * i + rng.uniform(0, .06)) for i in range(22)], *[ruido(rng.uniform(800, 3000), .06, .5, 2, 400, espera=.075 * i) for i in range(20)], pico=.8)
-
 # Talar y picar. Cuanto más fino el mineral, más limpio y agudo suena.
 guardar('hacha', ruido(420, .09, .9, 1.6, 170), tono(210, 85, .13, 'triangle', .6), ruido(1700, .04, .35, 2, 700), pico=.6)
 guardar('pico', tono(1180, 1080, .16, 'triangle', .3), ruido(2100, .05, .6, 1.5, 700), tono(260, 110, .07, 'triangle', .4), pico=.5)
 guardar('pico_fino', *[tono(f, f * .995, d, 'sine', v) for f, d, v in ((1760, .5, .3), (2794, .4, .22), (4435, .25, .12))], ruido(3000, .04, .4, 1.5, 1200), pico=.45)
 guardar('arbol_cae', *[ruido(rng.uniform(260, 900), .06, .5, 3, 160, espera=.09 * i ** .85 + rng.uniform(0, .03)) for i in range(11)], ruido(500, .5, .5, .6, 1600, .35), ruido(150, .45, 1.2, .7, 50, .85), tono(85, 34, .4, 'sine', .8, .85), pico=.85)
+
+# El Ladrón
+guardar('ladron_rie', *[np.concatenate([np.zeros(int(.11 * i * F)), voz([(0, 250 + 34 * (i % 3)), (.09, 170)], .1, .5, 14, .05, .4)]) for i in range(8)], pico=.6)
+guardar('ladron_saca', *[tono(f, f * 1.25, .22, 'triangle', .22, .11 * i) for i, f in enumerate((1318, 1046, 1568, 880))], *[ruido(4200, .1, .4, 2, 6500, espera=.11 * i) for i in range(4)], pico=.55)
+guardar('ladron_dedos', *[ruido(rng.uniform(1600, 2600), .025, .6, 4, 900, espera=.07 * i) for i in range(8)], voz([(0, 140), (.6, 210)], .6, .25, 9, .03, .3), pico=.45)
+guardar('ladron_ya', tono(1975, 1975, .06, 'triangle', .4), tono(2637, 2637, .16, 'sine', .3, .03), pico=.5)
+guardar('ladron_coge', ruido(2600, .1, .6, 1.5, 700), *[tono(f, f, .18, 'sine', .2, .05 + .035 * i) for i, f in enumerate((2093, 2637, 3136))], pico=.6)
+guardar('ladron_duele', voz([(0, 420), (.06, 300), (.22, 190)], .24, .6, 12, .06, .4), pico=.6)
+guardar('ladron_cae', *[tono(f := rng.uniform(1500, 4200), f * .98, rng.uniform(.1, .3), 'sine', .25, .05 * i + rng.uniform(0, .04)) for i in range(18)], ruido(260, .3, .8, 1, 80), pico=.75)
+guardar('cascabel', *[tono(f, f, .35, 'sine', .25, .0) for f in (3520, 5274, 7040)], *[tono(f, f, .25, 'sine', .18, .13) for f in (3520, 5588)], pico=.4)

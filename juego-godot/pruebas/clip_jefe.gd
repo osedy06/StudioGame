@@ -62,11 +62,21 @@ func _ready() -> void:
 		farol.omni_range = 8.0
 		farol.position = Vector3(1.2, 2.8, 2.6)
 		_c.add_child(farol)
+	if a[0] == "ladron": # el atardecer lo deja a contraluz
+		var lampara := OmniLight3D.new()
+		lampara.light_color = Color(1.0, 0.90, 0.74)
+		lampara.light_energy = 2.4
+		lampara.omni_range = 7.0
+		lampara.position = Vector3(0.8, 2.9, 2.8)
+		_c.add_child(lampara)
 	_camara = Camera3D.new()
 	_camara.fov = 32
 	add_child(_camara)
 	_camara.make_current()
 	var guion: Array = call("_" + a[1])
+	_c.reproducir(guion[0][0])
+	for k in 4: # que no arranque desde la postura vacía
+		_c.seguir(0.1)
 	_mover(0.0)
 	await _pasos(25)
 	get_viewport().disable_3d = false
@@ -104,6 +114,7 @@ func _plaza() -> void:
 	add_child(_escena)
 	await _pasos(10)
 	_escena.empezar()
+	await _pasos(40) # la zona se vuelve a montar al empezar
 	Juego.criatura.process_mode = PROCESS_MODE_DISABLED
 	Juego.criatura.remove_from_group(&"criaturas")
 	Juego.criatura.global_position.y = -60.0
@@ -243,3 +254,37 @@ func _caballero_estocada() -> Array:
 func _caballero_cae() -> Array:
 	_en(Vector3(78, 0, -5), 0.3, Vector3(75.7, 0.05, -2.9), Vector3(0.6, 1.8, 6.4), Vector3(77.8, 1.0, -4.6))
 	return [["derrota", 3.9]]
+
+
+# ---- El Ladrón, en la plaza (solo para enseñarlo: aún no está en el juego) ----
+
+func _ladron_presenta() -> Array:
+	_en(Vector3(0.4, 0, 6.2), 0.25, Vector3(-1.9, 0.05, 7.6), Vector3(-1.9, 0.9, 6.6), Vector3(-0.2, 1.4, 6.4))
+	_gira = 0.18
+	return [["reposo", 2.6]]
+
+
+func _ladron_camina() -> Array:
+	_en(Vector3(-3.4, 0, 6.6), PI / 2 - 0.35, Vector3(4.2, 0.05, 5.0), Vector3(1.4, 1.9, 7.6))
+	_sigue = 5.0
+	return [["andar", 1.7, {"avanza": 1.4, "velocidad": 1.4}], ["correr", 1.0, {"avanza": 4.6, "velocidad": 4.6}]]
+
+
+func _ladron_roba() -> Array:
+	_en(Vector3(-1.6, 0, 6.0), PI / 2 - 0.1, Vector3(1.6, 0.05, 6.4), Vector3(0.6, 1.8, 6.8), Vector3(-0.2, 1.3, 6.2))
+	return [["aviso_robo", 0.8], ["robo", 0.16, {"avanza": 8.0}], ["robo", 0.7], ["risa", 1.6]]
+
+
+func _ladron_tajos() -> Array:
+	_en(Vector3(0.6, 0, 5.4), -0.45, Vector3(-0.9, 0.05, 8.1), Vector3(0.6, 2.2, 7.0), Vector3(0.0, 1.4, 6.0))
+	return [["aviso_tajos", 0.85], ["tajos", 1.25, {"avanza": 0.6}]]
+
+
+func _ladron_giro() -> Array:
+	_en(Vector3(0.2, 0, 5.8), -0.3, Vector3(-2.6, 0.05, 8.0), Vector3(0.6, 2.4, 7.4), Vector3(-0.1, 1.4, 6.0))
+	return [["aviso_giro", 0.9], ["giro", 1.6]]
+
+
+func _ladron_cae() -> Array:
+	_en(Vector3(0.2, 0, 6.0), 0.3, Vector3(-2.2, 0.05, 7.8), Vector3(0.6, 1.9, 6.6), Vector3(-0.1, 1.1, 6.2))
+	return [["derrota", 3.4]]
