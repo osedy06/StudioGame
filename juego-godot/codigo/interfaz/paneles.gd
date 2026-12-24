@@ -18,12 +18,13 @@ var _dialogo: Control
 var _listo := 0.0
 var _mapa: MapaDibujado
 var _al_escribir := Callable()
+var _inventario := false      ## abierto; en los demás menús, Tab sirve para pasar de un botón a otro
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for a: Array in [["mapa", KEY_M, JOY_BUTTON_BACK], ["cuaderno", KEY_C, JOY_BUTTON_DPAD_UP], ["pluma", KEY_V, JOY_BUTTON_DPAD_DOWN]]:
+	for a: Array in [["mapa", KEY_M, JOY_BUTTON_BACK], ["cuaderno", KEY_C, JOY_BUTTON_DPAD_UP], ["pluma", KEY_V, JOY_BUTTON_DPAD_DOWN], ["inventario", KEY_I, JOY_BUTTON_RIGHT_STICK]]:
 		if not InputMap.has_action(a[0]):
 			InputMap.add_action(a[0])
 			var t := InputEventKey.new()
@@ -33,6 +34,10 @@ func _ready() -> void:
 			j.button_index = a[2]
 			InputMap.action_add_event(a[0], j)
 	_hacer_dialogo()
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	if not InputMap.action_has_event("inventario", tab):
+		InputMap.action_add_event("inventario", tab)
 	Juego.conversacion.connect(_conversar)
 	Juego.eleccion.connect(_elegir)
 	Juego.almacen_abierto.connect(abrir_almacen)
@@ -102,6 +107,7 @@ func _cerrar() -> void:
 	_dialogo.visible = false
 	_abierto = null
 	_mapa = null
+	_inventario = false
 	if Juego.modo == Juego.Modo.LEYENDO:
 		get_tree().paused = false
 		Juego.modo = Juego.Modo.JUGANDO
@@ -239,15 +245,6 @@ func abrir_cuaderno() -> void:
 	var tinta := Color("2a1a0a")
 	var c := _caja(Vector2(1300, 860), true)
 	c[1].add_child(_letrero("Cuaderno de " + Partida.nombre, 38, Color("7a3a12"), true))
-	var m := Partida.materiales
-	var tengo := []
-	for k: String in Recursos.NOMBRES:
-		if m[k] > 0:
-			tengo.append("%d de %s" % [m[k], Recursos.NOMBRES[k]])
-	for q: String in Recursos.HERRAMIENTAS:
-		if Recursos.nivel(q) > 0:
-			tengo.append("%s (%s)" % [Recursos.HERRAMIENTAS[q][Recursos.nivel(q)], Recursos.estado(q)])
-	c[1].add_child(_letrero("En la bolsa: " + (", ".join(tengo) if tengo else "nada todavía") + ".", 24, Color("5a3a1a"), true))
 	var rollo := ScrollContainer.new()
 	rollo.size_flags_vertical = SIZE_EXPAND_FILL
 	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -270,6 +267,21 @@ func abrir_cuaderno() -> void:
 	c[1].add_child(b)
 	_abrir(c[0])
 	rollo.grab_focus()
+	Sonido.tocar("pagina")
+
+
+# ---- Inventario ------------------------------------------------------------------------------------------------
+
+func abrir_inventario() -> void:
+	var c := _caja(Vector2(1560, 0))
+	c[1].add_child(_letrero("Inventario", 38, Color(1, 0.83, 0.42), true))
+	var todo := PanelInventario.new()
+	c[1].add_child(todo)
+	c[1].add_child(_boton("Cerrar", _cerrar))
+	_abrir(c[0])
+	_inventario = true
+	todo.enfocar()
+	Inventario.marcar_visto()
 	Sonido.tocar("pagina")
 
 
@@ -392,7 +404,7 @@ func _input(e: InputEvent) -> void:
 		if e.is_action_pressed("hablar") or e.is_action_pressed("atacar") or e.is_action_pressed("ui_accept") or e.is_action_pressed("pausa"):
 			get_viewport().set_input_as_handled()
 			_pasar()
-	elif e.is_action_pressed("pausa") or (Juego.modo == Juego.Modo.LEYENDO and not get_viewport().gui_get_focus_owner() is LineEdit and (e.is_action_pressed("mapa") or e.is_action_pressed("cuaderno"))):
+	elif e.is_action_pressed("pausa") or (Juego.modo == Juego.Modo.LEYENDO and not get_viewport().gui_get_focus_owner() is LineEdit and (e.is_action_pressed("mapa") or e.is_action_pressed("cuaderno") or (_inventario and e.is_action_pressed("inventario")))):
 		get_viewport().set_input_as_handled()
 		_cerrar()
 	elif _mapa and (e.is_action_pressed("ui_left") or e.is_action_pressed("ui_right")) and _mapa.zonas.size() > 1:

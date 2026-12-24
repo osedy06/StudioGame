@@ -1,7 +1,7 @@
 extends Node
 ## Imágenes de talar, picar, el almacén y el taller. Uso (con pantalla):
 ## godot --path . res://pruebas/ver_recursos.tscn -- <carpeta> [toma ...]
-## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas
+## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo
 
 var _e: Node
 var _carpeta := ""
@@ -168,3 +168,34 @@ func _toma_herramientas() -> void:
 	_e._poner_zona(&"robleda")
 	await _poner(33.0, 3.0)
 	await _foto("pico_suelto")
+
+
+func _toma_inventario() -> void:
+	Partida.habilidades = ["bloquear", "dash"]
+	Partida.herramientas = {"hacha": {"nivel": 2, "uso": 50.0}, "pico": {"nivel": 1, "uso": 10.0}}
+	Partida.materiales.merge({"madera": 20, "hierro": 7, "cristal": 3, "plata": 0, "esencia": 4, "llave": 1}, true)
+	Partida.inventario_visto = ["espada_vieja", "hacha2", "pico1", "madera", "hierro", "cristal", "esencia", "llave", "dash"]
+	await _poner(42.4, 25.4)
+	_e.hud.paneles.abrir_inventario()
+	await _foto("inventario")
+	_e.hud.paneles._cerrar()
+
+
+func _toma_inventario_vacio() -> void:
+	Partida.nueva("Prueba", 3)
+	await _poner(42.4, 25.4)
+	_e.hud.paneles.abrir_inventario()
+	await _foto("inventario_vacio")
+	_e.hud.paneles._cerrar()
+
+
+func _toma_bloqueo() -> void:
+	Partida.habilidades = ["bloquear"]
+	await _poner(33.0, 6.0)
+	for v: Array in [["frente", Vector2(0, 1)], ["lado", Vector2(1, 0)], ["lado2", Vector2(-1, 0)], ["espaldas", Vector2(0, -1)]]:
+		Juego.heroe.control = {"mueve": v[1], "bloquea": false, "golpe": false, "esquiva": false}
+		await _pasos(8)
+		Juego.heroe.control = {"mueve": Vector2.ZERO, "bloquea": true, "golpe": false, "esquiva": false}
+		await _pasos(30)
+		await _foto("bloqueo_" + v[0])
+	Juego.heroe.control = {}

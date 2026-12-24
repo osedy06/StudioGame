@@ -19,6 +19,7 @@ Versión 0.10.1: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espe
 | Dash (hay que aprenderlo) | Shift o K | A |
 | Hablar, leer, abrir, descansar | F | Y |
 | Talar y picar (con hacha o pico) | F, mantener para seguir | Y, mantener |
+| Inventario | I o Tab | Pulsar la palanca derecha |
 | Mapa | M | Select |
 | Cuaderno | C | Cruceta arriba |
 | Clavar una pluma con una nota en el mapa | V | Cruceta abajo |
@@ -38,6 +39,7 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 | Mover casas, muros, barriles y vecinos | `escenas/zonas/plaza_robleda.tscn` |
 | Lo que dice un vecino | Selecciónalo en la plaza y mira el Inspector |
 | Caminos y césped del suelo | `arte/suelo/plano_plaza.png` (cada color es un tipo de suelo) |
+| Lo que cuenta el inventario de cada cosa | `codigo/recursos/inventario.gd` (iconos en `arte/interfaz/inventario`) |
 | Dibujos | `arte/` |
 | Menús | `escenas/interfaz/interfaz.tscn` |
 

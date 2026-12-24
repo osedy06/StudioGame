@@ -1,0 +1,188 @@
+"""Dibuja los iconos del inventario que no existían como objeto del mundo: espadas, hachas, picos, habilidades y encargos.
+Uso: python3 juego-godot/herramientas/crear_inventario.py"""
+import os
+import numpy as np
+from PIL import Image, ImageDraw
+
+SALIDA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'arte', 'interfaz', 'inventario')
+K = 8               # se dibuja a lo grande y se reduce a 44 puntos
+LADO = 44
+BORDE = (30, 18, 22)
+MADERA = [(158, 98, 52), (118, 70, 36), (78, 44, 24)]
+# claro, medio, oscuro y brillo de cada metal
+VIEJO = [(172, 146, 128), (128, 100, 86), (84, 62, 56), (214, 190, 168)]
+HIERRO = [(186, 196, 210), (134, 146, 164), (84, 94, 114), (236, 242, 250)]
+PLATA = [(214, 238, 255), (150, 194, 232), (88, 128, 182), (255, 255, 255)]
+ORO = [(250, 204, 96), (204, 144, 48), (138, 86, 28), (255, 240, 176)]
+
+
+class Lienzo:
+    """Medidas en puntos del icono, con el centro en (0, 0)."""
+    def __init__(self, dx=0, dy=0, escala=1.0):
+        self.dx, self.dy, self.escala = dx, dy, escala
+        self.im = Image.new('RGBA', (LADO * K, LADO * K))
+        self.d = ImageDraw.Draw(self.im)
+
+    def _p(self, puntos):
+        return [((x * self.escala + self.dx + LADO / 2) * K, (y * self.escala + self.dy + LADO / 2) * K) for x, y in puntos]
+
+    def cara(self, puntos, color):
+        self.d.polygon(self._p(puntos), fill=color + (255,))
+
+    def raya(self, puntos, color, grueso=1.0):
+        self.d.line(self._p(puntos), fill=color + (255,), width=int(grueso * K), joint='curve')
+
+    def bola(self, x, y, rx, ry, color):
+        a, b = self._p([(x - rx, y - ry), (x + rx, y + ry)])
+        self.d.ellipse(a + b, fill=color + (255,))
+
+    def barra(self, x, y0, y1, medio, colores):
+        """Palo vertical en tres tonos: la luz viene de la izquierda."""
+        c, m, o = colores[:3]
+        self.cara([(x - medio, y0), (x + medio, y0), (x + medio, y1), (x - medio, y1)], m)
+        self.cara([(x - medio, y0), (x - medio * .3, y0), (x - medio * .3, y1), (x - medio, y1)], c)
+        self.cara([(x + medio * .4, y0), (x + medio, y0), (x + medio, y1), (x + medio * .4, y1)], o)
+
+    def guardar(self, nombre, giro=0.0, grano=0.0):
+        im = self.im.rotate(giro, Image.BICUBIC)
+        a = np.asarray(im).astype(np.float32)
+        al = a[..., 3:] / 255
+        def junta(v):
+            return v.reshape(LADO, K, LADO, K, -1).mean((1, 3))
+        suma = junta(al)
+        rgb = junta(a[..., :3] * al) / np.maximum(suma, 1e-3)
+        dentro = suma[..., 0] > .45
+        if grano:
+            rgb *= 1 + np.random.default_rng(7).uniform(-grano, grano, (LADO, LADO, 1))
+        # contorno oscuro de un punto
+        dentro[[0, -1]] = False
+        dentro[:, [0, -1]] = False
+        fuera = np.zeros_like(dentro)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            fuera |= np.roll(dentro, (dy, dx), (0, 1))
+        fuera &= ~dentro
+        out = np.zeros((LADO, LADO, 4), np.uint8)
+        out[dentro, :3] = rgb[dentro].clip(0, 255)
+        out[fuera, :3] = BORDE
+        out[dentro | fuera, 3] = 255
+        Image.fromarray(out).save(os.path.join(SALIDA, nombre + '.png'))
+
+
+def espada(nombre, hoja, guarda, gema=None, grano=0.0):
+    l = Lienzo()
+    c, m, o, b = hoja
+    l.cara([(-3.4, 9), (-3.0, -21), (0, -26), (0, 9)], c)
+    l.cara([(3.4, 9), (3.0, -21), (0, -26), (0, 9)], o)
+    l.cara([(-.9, 9), (-.9, -17), (.9, -17), (.9, 9)], m)
+    l.raya([(-2.6, 7), (-2.3, -20)], b, .8)
+    l.barra(0, 11, 21, 1.9, MADERA)
+    for y in (13, 16, 19):
+        l.raya([(-1.9, y + .8), (1.9, y - .8)], MADERA[2], .8)
+    l.cara([(-9.5, 7.6), (9.5, 7.6), (8.2, 11.4), (-8.2, 11.4)], guarda[1])
+    l.cara([(-9.5, 7.6), (9.5, 7.6), (9.0, 9.0), (-9.0, 9.0)], guarda[0])
+    l.bola(0, 22.6, 2.9, 2.9, guarda[1])
+    l.bola(-.7, 21.9, 1.3, 1.3, guarda[3])
+    if gema:
+        l.bola(0, 9.5, 2.4, 2.4, gema)
+        l.bola(-.6, 8.9, .9, .9, (255, 255, 255))
+    l.guardar(nombre, -45, grano)
+
+
+def mango(l, metal, nivel):
+    l.barra(0, -19, 25, 1.9, MADERA)
+    if nivel > 1:
+        l.barra(0, 20, 24, 2.4, metal)
+
+
+def hacha(nivel, metal, grano):
+    l = Lienzo(-4, 0, .9); c, m, o, b = metal
+    mango(l, metal, nivel)
+    l.cara([(-3.4, -16), (3.2, -16), (3.2, -6), (-3.4, -6)], o)
+    l.cara([(2.5, -15.5), (9, -19), (15, -22), (17.5, -11), (15, 0.5), (9, -3), (2.5, -6.5)], m)
+    l.cara([(2.5, -15.5), (9, -19), (15, -22), (16.6, -14), (9, -13), (2.5, -12)], c)
+    l.cara([(15, -22), (17.5, -11), (15, .5), (12.8, -1), (14.6, -11), (12.8, -20.8)], b)
+    l.guardar('hacha%d' % nivel, 32, grano)
+
+
+def pico(nivel, metal, grano):
+    l = Lienzo(); c, m, o, b = metal
+    mango(l, metal, nivel)
+    arriba = [(-20, -5), (-13, -13), (-5, -17), (0, -18), (5, -17), (13, -13), (20, -5)]
+    abajo = [(12, -8.6), (5, -11), (0, -11.6), (-5, -11), (-12, -8.6)]
+    l.cara(arriba + abajo, m)
+    l.cara([(0, -18), (5, -17), (13, -13), (20, -5), (12.4, -10.4), (5, -14), (0, -14.8)], c)
+    l.cara([(0, -18), (-5, -17), (-13, -13), (-20, -5), (-12.4, -10.4), (-5, -14), (0, -14.8)], b)
+    l.cara([(-3, -18.6), (3, -18.6), (3, -10.6), (-3, -10.6)], o)
+    l.cara([(-3, -18.6), (3, -18.6), (3, -17), (-3, -17)], c)
+    l.guardar('pico%d' % nivel, 32, grano)
+
+
+def dash():
+    """Una bota y el rastro azul que deja."""
+    l = Lienzo()
+    for y, x, t in ((-13, -12, 1), (-7, -19, 2), (-1, -14, 0), (5, -20, 1), (11, -15, 2)):
+        c = ((60, 120, 214), (96, 168, 250), (160, 216, 255))[t]
+        l.cara([(x, y + .9), (x + 7, y - .9), (3, y - 1.7), (3, y + 1.7), (x + 7, y + 1.5)], c)
+    c, m, o = (186, 118, 66), (142, 84, 46), (92, 52, 32)
+    l.cara([(0, -17), (11, -17), (11, 3), (19, 8), (20, 15), (0, 15)], m)
+    l.cara([(0, -17), (4, -17), (4, 14), (0, 14)], c)
+    l.cara([(8.5, -13), (11, -13), (11, 3), (8.5, 5)], o)
+    l.cara([(-.6, -19), (12, -19), (12, -14), (-.6, -14)], (214, 178, 132))
+    l.cara([(-.6, 13.5), (20.4, 13.5), (20.4, 17), (-.6, 17)], (54, 32, 26))
+    l.cara([(0, 0), (11, 0), (11, 3), (0, 3)], o)
+    l.bola(5.5, 1.5, 1.9, 1.9, ORO[0])
+    l.guardar('dash')
+
+
+def ligero():
+    """Una pluma que apenas toca el agua."""
+    l = Lienzo()
+    for r, t in ((19, (44, 116, 132)), (13.5, (84, 186, 190)), (7.5, (170, 242, 226))):
+        l.bola(0, 15, r, r * .3, t)
+        l.bola(0, 15, r - 1.8, (r - 1.8) * .26, (26, 70, 92))
+    eje = [(-4, 14), (-2, 4), (3, -8), (12, -20)]
+    l.cara([(-4, 9), (-9, 0), (-7, -9), (0, -17), (12, -20), (3, -8), (-2, 4)], (240, 250, 246))
+    l.cara([(-2, 8), (6, 3), (12, -6), (12, -20), (3, -8), (-2, 4)], (166, 212, 214))
+    for a, b in (((-8, -3), (-3, -1)), ((-4, -12), (1, -7)), ((9, -1), (3, -3))):
+        l.raya([a, b], (96, 148, 160), .9)
+    l.raya(eje, (92, 132, 140), 1.2)
+    l.guardar('ligero')
+
+
+def balanza():
+    l = Lienzo(); c, m, o, b = ORO
+    l.barra(0, -15, 14, 1.7, ORO)
+    l.cara([(-9, 13), (9, 13), (11, 18), (-11, 18)], m)
+    l.cara([(-9, 13), (9, 13), (9.6, 14.6), (-9.6, 14.6)], c)
+    l.raya([(-15, -9), (0, -13), (15, -13)], m, 2.4)
+    l.raya([(-15, -9.6), (0, -13.8), (15, -13.8)], b, .9)
+    l.bola(0, -16, 2.6, 2.6, c)
+    for x, y in ((-14, -9), (14, -13)):
+        l.raya([(x, y), (x - 5, y + 13)], o, .9)
+        l.raya([(x, y), (x + 5, y + 13)], o, .9)
+        l.cara([(x - 7, y + 12), (x + 7, y + 12), (x + 4, y + 17), (x - 4, y + 17)], m)
+        l.cara([(x - 7, y + 12), (x + 7, y + 12), (x + 6.4, y + 13.6), (x - 6.4, y + 13.6)], b)
+    l.guardar('balanza')
+
+
+def cascabel():
+    l = Lienzo(); c, m, o, b = ORO
+    l.raya([(-5, -12), (-4, -18), (4, -18), (5, -12)], (170, 48, 52), 2.6)
+    l.bola(0, 3, 15, 15, o)
+    l.bola(-.8, 2, 13.6, 13.6, m)
+    l.bola(-2.6, -1.4, 9.8, 9.4, c)
+    l.bola(-6, -5, 3, 2.4, b)
+    l.raya([(-14.4, 4), (14.4, 4)], o, 1.6)
+    l.raya([(0, 7), (0, 16)], (52, 28, 20), 2.4)
+    l.bola(0, 8, 2.8, 2.8, (52, 28, 20))
+    l.guardar('cascabel')
+
+
+if __name__ == '__main__':
+    os.makedirs(SALIDA, exist_ok=True)
+    espada('espada_vieja', HIERRO, VIEJO, grano=.05)
+    espada('espada_templada', PLATA, ORO, (70, 190, 255))
+    for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):
+        hacha(n, metal, g)
+        pico(n, metal, g)
+    dash(); ligero(); balanza(); cascabel()

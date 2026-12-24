@@ -33,6 +33,7 @@ var mapas := {}               ## por zona, lo ya visto (0 nada, 1 en otra vida, 
 var plumas := []              ## {zona, x, y, z, texto, vida}
 var notas := []               ## {quien, texto, vida}
 var ciudad := {}              ## ataques a Robleda y lo que cada vecino piensa del héroe: lo lleva asaltos.gd
+var inventario_visto := ["espada_vieja"]     ## lo que ya ha mirado en el inventario; lo demás sale como nuevo
 var robado := {}              ## habilidades que alguien le ha quitado por un rato; no se guarda
 
 
@@ -111,10 +112,11 @@ func nueva(como: String, por_que: int) -> void:
 	plumas = []
 	notas = []
 	ciudad = {}
+	inventario_visto = ["espada_vieja"]
 
 
 const CAMPOS := ["nombre", "motivo", "vida", "hora", "habilidades", "corazones_extra", "espada", "materiales", "banderas",
-	"herramientas", "almacen", "agotados", "tiempo", "edificios", "descanso", "lugar", "mapas", "plumas", "notas", "ciudad"]
+	"herramientas", "almacen", "agotados", "tiempo", "edificios", "descanso", "lugar", "mapas", "plumas", "notas", "ciudad", "inventario_visto"]
 
 
 func guardar() -> void:

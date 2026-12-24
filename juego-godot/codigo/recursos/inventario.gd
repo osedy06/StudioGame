@@ -1,0 +1,93 @@
+class_name Inventario
+## Lo que lleva encima el héroe, contado para enseñarlo: equipo, lo aprendido, la bolsa y los encargos.
+## Solo mira Partida; no dibuja nada, y así se puede probar suelto. Aquí nunca sale lo que aún no se ha encontrado.
+
+const ICONOS := "res://arte/interfaz/inventario/%s.png"
+const OBJETOS := "res://arte/objetos/%s.png"
+
+const MATERIAL := {
+	"madera": "Leña recién cortada. Huele a resina.",
+	"hierro": "Mineral en bruto. Bruno sabe qué hacer con él.",
+	"cristal": "Frío y afilado. Si lo miras mucho rato, parece que alguien mira desde dentro.",
+	"plata": "Brilla aunque no le dé la luz.",
+	"esencia": "Lo que queda de algo que ya no está. Está tibia.",
+	"llave": "Una llave vieja y pesada. Alguna cerradura la echa de menos.",
+}
+const PICAR := {"hacha": "Talar: F junto a un árbol. Mantener para seguir.", "pico": "Picar: F junto a una piedra con mineral. Mantener para seguir."}
+
+
+## Los apartados con lo que hay en cada uno. Cada cosa: id, dibujo, nombre, texto y, si hace falta, uso, cuantos y llena.
+static func apartados() -> Array:
+	return [
+		{"titulo": "Equipo", "cosas": _equipo()},
+		{"titulo": "Lo que has aprendido", "cosas": _aprendido()},
+		{"titulo": "La bolsa", "cosas": _bolsa()},
+	]
+
+
+static func _cosa(id: String, dibujo: String, nombre: String, texto: String, uso := "", cuantos := -1, llena := false) -> Dictionary:
+	return {"id": id, "dibujo": dibujo, "nombre": nombre, "texto": texto, "uso": uso, "cuantos": cuantos, "llena": llena}
+
+
+static func _mayuscula(t: String) -> String:
+	return t.left(1).to_upper() + t.substr(1)
+
+
+static func _equipo() -> Array:
+	var c := []
+	if Partida.espada == "templada":
+		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: clic, Espacio o J. En el mando, X o B."))
+	else:
+		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: clic, Espacio o J. En el mando, X o B."))
+	if tiene_escudo():
+		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Lo sacas en cuanto te cubres.", "Bloquear: mantén clic derecho, Ctrl o L. En el mando, L1 o el gatillo izquierdo."))
+	for que: String in Recursos.HERRAMIENTAS:
+		var n := Recursos.nivel(que)
+		if n > 0:
+			c.append(_cosa("%s%d" % [que, n], ICONOS % ("%s%d" % [que, n]), _mayuscula(Recursos.HERRAMIENTAS[que][n]),
+				"Está %s." % Recursos.estado(que), PICAR[que]))
+	if Farol.lo_tiene():
+		c.append(_cosa("farol", OBJETOS % "farol_mano", "Farol del espejo", "Un farol de cristal frío. Su luz no calienta.", "Encender y apagar: R. En el mando, pulsa el joystick izquierdo."))
+	if Partida.bandera("balanza"):
+		c.append(_cosa("balanza", ICONOS % "balanza", "Balanza de Rosa", "No es tuya."))
+	if Partida.bandera("cascabel"):
+		c.append(_cosa("cascabel", ICONOS % "cascabel", "Cascabel", "Pequeño, de los que se cosen a la ropa de un niño."))
+	return c
+
+
+static func _aprendido() -> Array:
+	var c := []
+	if Partida.sabe(&"dash"):
+		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: Shift o K. En el mando, A."))
+	if Partida.sabe(&"ligero"):
+		c.append(_cosa("ligero", ICONOS % "ligero", "Pies ligeros", "Tus pies han aprendido a no pesar.", "Corre sobre el agua o el barro, y no te pares. Aguanta poco."))
+	return c
+
+
+static func _bolsa() -> Array:
+	var c := []
+	for m: String in Recursos.NOMBRES:
+		var n := int(Partida.materiales[m])
+		if n > 0:
+			var llena := Recursos.hueco(m) == 0
+			c.append(_cosa(m, OBJETOS % m, _mayuscula(Recursos.NOMBRES[m]), MATERIAL[m], "No te cabe más." if llena else "", n, llena))
+	return c
+
+
+## El escudo y saber cubrirse son lo mismo: quien ya sabía bloquear en una partida de antes también lo tiene.
+static func tiene_escudo() -> bool:
+	return Partida.sabe(&"bloquear")
+
+
+# ---- Lo nuevo -----------------------------------------------------------------------------------------------
+
+## ¿Está por mirar? Lo que se consigue sale señalado hasta que se abre el inventario.
+static func es_nuevo(id: String) -> bool:
+	return not Partida.inventario_visto.has(id)
+
+
+static func marcar_visto() -> void:
+	for a: Dictionary in apartados():
+		for c: Dictionary in a.cosas:
+			if es_nuevo(c.id):
+				Partida.inventario_visto.append(c.id)

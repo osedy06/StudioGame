@@ -248,4 +248,6 @@ static func dar(clase: String, cuantos: int, donde: Vector3) -> void:
 	Efectos.chispas(donde + Vector3.UP * 0.7, 16, Recursos.COLORES.get(clase, Color(0.6, 0.9, 1.0)), 4.0)
 	var seguido: bool = _dado.clase == clase and Partida.tiempo - _dado.cuando < 1.6 and Partida.tiempo >= _dado.cuando
 	_dado = {"clase": clase, "cuantos": cuantos + (_dado.cuantos if seguido else 0), "cuando": Partida.tiempo}
-	Juego.decir("+%d %s" % [_dado.cuantos, Recursos.NOMBRES[clase]], 1.8)
+	# mientras no se haya visto en el inventario, se dice dónde queda
+	var primera := Inventario.es_nuevo(clase)
+	Juego.decir("+%d %s%s" % [_dado.cuantos, Recursos.NOMBRES[clase], "  (en el inventario: I)" if primera else ""], 3.0 if primera else 1.8)

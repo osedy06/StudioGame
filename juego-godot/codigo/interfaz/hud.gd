@@ -29,6 +29,13 @@ func _ready() -> void:
 	$Portada/Caja/Empezar.pressed.connect(func() -> void: empezar.emit())
 	$Portada/Caja/Creditos.pressed.connect(_ver_creditos)
 	$Pausa/Caja/Seguir.pressed.connect(alternar_pausa)
+	_boton_inventario = $Pausa/Caja/Seguir.duplicate(0)
+	_boton_inventario.name = "Inventario"
+	_boton_inventario.text = "Inventario"
+	$Pausa/Caja/Seguir.add_sibling(_boton_inventario)
+	_boton_inventario.pressed.connect(func() -> void:
+		alternar_pausa()
+		paneles.abrir_inventario())
 	$Pausa/Caja/Repetir.pressed.connect(func() -> void: repetir.emit())
 	$Pausa/Caja/Paseo.pressed.connect(_alternar_paseo)
 	$Pausa/Caja/Calidad.pressed.connect(_cambiar_calidad)
@@ -174,6 +181,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			paneles.abrir_mapa()
 		elif e.is_action_pressed("cuaderno"):
 			paneles.abrir_cuaderno()
+		elif e.is_action_pressed("inventario"):
+			paneles.abrir_inventario()
 		elif e.is_action_pressed("pluma"):
 			paneles.clavar_pluma()
 	if e.is_action_pressed("pausa"):
@@ -194,10 +203,11 @@ func _poner_controles() -> void:
 		t += "   R: farol"
 	if not t.ends_with("\n"):
 		t += "\n"
-	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir%s · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa" % (", talar y picar (mantener)" if Recursos.nivel("hacha") + Recursos.nivel("pico") > 0 else "")
+	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir%s \nI o Tab: inventario · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa" % (", talar y picar (mantener)" if Recursos.nivel("hacha") + Recursos.nivel("pico") > 0 else "")
 
 
 func alternar_pausa() -> void:
+	_boton_inventario.visible = Juego.en_mundo and not Juego.en_pelea()
 	if Juego.en_mundo:
 		_poner_controles()
 	if Juego.modo == Juego.Modo.JUGANDO:
@@ -235,6 +245,7 @@ func _etiqueta_calidad() -> void:
 
 
 var _boton_ambiente: Button
+var _boton_inventario: Button
 
 
 func _etiqueta_ambiente() -> void:
