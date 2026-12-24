@@ -36,6 +36,7 @@ func _ready() -> void:
 	Partida.habilidad_aprendida.connect(func(_id: StringName) -> void: Sonido.tocar("aprender"))
 	_fondo.process_mode = PROCESS_MODE_ALWAYS
 	add_child(_fondo)
+	Sonido.ambiente_cambiado.connect(_volumen_fondo)
 	var h: Heroe = load("res://escenas/personajes/heroe.tscn").instantiate()
 	add_child(h)
 	_atar_heroe()
@@ -304,19 +305,45 @@ func _al_agua() -> void:
 # ---- Sonido de fondo -----------------------------------------------------------------------------------------
 
 var _suena := ""
+var _cambio_fondo: Tween
 
 
+## El sonido de fondo entra y sale despacio al cambiar de zona, de día a noche o de volumen.
 func _sonar_fondo() -> void:
-	var cual: String = Juego.zona.sonido_fondo()
+	var cual := "%s %d" % [Juego.zona.sonido_fondo(), Sonido.ambiente]
 	if cual == _suena or Sonido.silencio:
 		return
 	_suena = cual
+	if _cambio_fondo:
+		_cambio_fondo.kill()
+	_cambio_fondo = create_tween()
+	if _fondo.playing:
+		_cambio_fondo.tween_property(_fondo, "volume_db", -50.0, 0.8)
+	_cambio_fondo.tween_callback(_poner_fondo.bind(Juego.zona.sonido_fondo()))
+	if Sonido.ambiente > 0:
+		_cambio_fondo.tween_property(_fondo, "volume_db", [-60.0, -15.0, -6.0][Sonido.ambiente], 1.5)
+
+
+## Desde la pausa se oye el cambio al momento.
+func _volumen_fondo() -> void:
+	if _cambio_fondo:
+		_cambio_fondo.kill()
+	_poner_fondo(Juego.zona.sonido_fondo())
+	_fondo.volume_db = [-60.0, -15.0, -6.0][Sonido.ambiente]
+	_suena = "%s %d" % [Juego.zona.sonido_fondo(), Sonido.ambiente]
+
+
+func _poner_fondo(cual: String) -> void:
+	if Sonido.ambiente == 0:
+		_fondo.stop()
+		return
 	var s: AudioStreamWAV = load("res://sonidos/%s.wav" % cual)
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(s.get_length() * s.mix_rate)
-	_fondo.stream = s
-	_fondo.volume_db = -6.0
-	_fondo.play()
+	_fondo.volume_db = -50.0
+	if _fondo.stream != s or not _fondo.playing:
+		_fondo.stream = s
+		_fondo.play()
 
 
 func _process(_delta: float) -> void:
