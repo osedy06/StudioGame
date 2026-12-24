@@ -271,7 +271,7 @@ class Balanza extends Interactivo:
 	var _dibujo := Node3D.new()
 
 	func _ready() -> void:
-		radio = 1.7
+		radio = 2.1
 		add_child(_dibujo)
 		var oro := Color(0.78, 0.56, 0.2)
 		TratoLadron._pieza(_dibujo, TratoLadron._caja(0.3, 0.05, 0.2), Vector3(0, 0.025, 0), Color(0.32, 0.2, 0.12))

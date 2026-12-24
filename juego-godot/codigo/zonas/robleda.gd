@@ -329,8 +329,8 @@ func _almacen(x: float, z: float) -> void:
 func _encargos(rosa: Vecino) -> void:
 	var b := TratoLadron.Balanza.new()
 	b.rosa = rosa
-	cosa(b, 25.7, 11.4, "balanza")
-	cosa(TratoLadron.Cascabel.new(), -37.2, 36.5, "cascabel")
+	cosa(b, 24.1, 10.9, "balanza", 0.8)
+	cosa(TratoLadron.Cascabel.new(), -36.5, 35.9, "cascabel")
 
 
 func rect_huerta(x: float, z: float) -> void:

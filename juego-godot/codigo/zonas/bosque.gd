@@ -220,6 +220,7 @@ func _ladron() -> void:
 	figura("objetos/estandarte", 2.4, 61.0, 84.6)
 	_farol(51.4, 84.8)
 	puntos["ladron"] = punto(56, 90)
+	despejado.append(Rect2(42, 90, 28, 20))
 	if Partida.bandera("ladron_vencido"):
 		cosa(Cosas.Letrero.nuevo("Mirar los trastos", ["No ha vuelto. Los trastos siguen aquí, bien ordenados, cada uno con un papelito.", "En uno pone tu nombre. No hay nada debajo."], ""), 56, 88.6, "trastos")
 		return

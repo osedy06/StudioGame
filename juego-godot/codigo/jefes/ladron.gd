@@ -159,6 +159,10 @@ func despierta() -> bool:
 	return not estado in [Estado.QUIETO, Estado.ASOMA, Estado.DERROTADO, Estado.SE_VA]
 
 
+func enfocada() -> bool:
+	return despierta() or estado == Estado.ASOMA
+
+
 func despertar() -> void:
 	if not estado in [Estado.QUIETO, Estado.ASOMA] or not viva():
 		return

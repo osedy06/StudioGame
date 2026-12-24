@@ -99,7 +99,7 @@ func _ready() -> void:
 ## Una imagen por estado, en su momento más claro.
 func _foto() -> void:
 	var e: String = Ladron.Estado.keys()[_e.estado]
-	var k: float = {"RONDA": 0.3, "ATRAPA": 0.2, "ROBO_AVISO": 0.7, "ROBO": 0.2, "RISA": 0.3, "TAJOS": 0.5, "GIRO": 0.4, "HUYE": 1.2, "GUARDA": 0.45, "CAE": 1.0, "DERROTADO": 2.0}.get(e, 0.3)
+	var k: float = {"RONDA": 0.3, "ATRAPA": 0.2, "ROBO_AVISO": 0.7, "ROBO": 0.2, "RISA": 0.3, "TAJOS": 0.5, "GIRO": 0.4, "HUYE": 0.35, "GUARDA": 0.45, "CAE": 1.0, "DERROTADO": 2.0}.get(e, 0.3)
 	if _hechas.has(e) or _e.t < k or (_solo and not e.begins_with(_solo)):
 		return
 	_hechas[e] = true

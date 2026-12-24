@@ -30,6 +30,11 @@ func despierta() -> bool:
 	return false
 
 
+## ¿Tiene que caber en el plano? Quien amenaza sin pelear también quiere que lo miren.
+func enfocada() -> bool:
+	return despierta()
+
+
 func viva() -> bool:
 	return vida > 0.0
 
