@@ -113,7 +113,7 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 - ✅ (Edu, 23-12-2026) Hay una casa para almacenar lo que recoges.
 - 💡 (decidido por Claude) Orden de finura: hierro, cristal y plata. El hacha y el pico tienen tres niveles y se mellan: siguen sirviendo, pero muerden la mitad hasta que Bruno los afila.
 - 💡 (decidido por Claude) La bolsa tiene límite. El almacén está en Robleda, en ruinas, y se arregla con madera; reforzado, cabe más. Bruno cobra también de lo guardado.
-- ✅ (Edu, 24-12-2026) Hay inventario: equipo, lo aprendido y la bolsa, con I o Tab. Solo enseña lo que ya tienes, sin cifras de fuerza. El escudo del centinela se conserva y se ve al cubrirse.
+- ✅ (Edu, 24-12-2026) Hay inventario: equipo, lo aprendido y la bolsa, con I o Tab. Solo enseña lo que ya tienes, sin cifras de fuerza. El escudo del centinela se conserva y se lleva en el brazo.
 - 💡 Cada zona tiene sus propios materiales.
 - 💡 Las recetas se descubren con vecinos, libros o experimentando.
 - 💡 Lo fabricado da opciones nuevas, no solo más daño.

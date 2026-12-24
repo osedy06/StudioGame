@@ -52,6 +52,7 @@ func _ids() -> Array:
 
 func _reglas() -> void:
 	_ver("al empezar solo está la espada, y no es nueva", _ids() == ["espada_vieja"] and not Inventario.es_nuevo("espada_vieja"))
+	_ver("saber bloquear no da el escudo", Partida.sabe(&"bloquear") and not _ids().has("escudo"))
 	Partida.habilidades = ["bloquear", "dash", "ligero"]
 	Partida.espada = "templada"
 	for m: String in Partida.materiales:
@@ -84,7 +85,7 @@ func _partida_de_antes() -> void:
 	_ver("quien ya tenía el escudo lo encuentra señalado", Partida.nombre == "Prueba" and _ids().has("escudo") and Inventario.es_nuevo("escudo"))
 
 
-## El escudo se recoge en el bosque, sale en el inventario y se ve al cubrirse.
+## El escudo se recoge en el bosque, sale en el inventario y se ve en el brazo.
 func _escudo() -> void:
 	_e._poner_zona(&"bosque")
 	await _pasos(10)
@@ -98,15 +99,8 @@ func _escudo() -> void:
 	while _e.hud.paneles.ocupado():
 		_e.hud.paneles._pasar()
 	_ver("el escudo está en el inventario", _ids().has("escudo"))
-	var visto: Array[Node] = _e.find_children("*", "Escudo", true, false)
-	_ver("sin cubrirse no se ve", visto.size() == 1 and not visto[0].visible)
-	Juego.heroe.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "bloquea": true}
-	await _pasos(20)
-	_ver("al cubrirse se ve", visto[0].visible)
-	Juego.heroe.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "bloquea": false}
-	await _pasos(20)
-	_ver("al bajar la guardia se guarda", not visto[0].visible)
-	Juego.heroe.control = {}
+	await _pasos(5)
+	_ver("y el héroe lo lleva en el brazo", Juego.heroe.cuerpo.escudo.visible)
 	_e._poner_zona(&"robleda")
 	await _pasos(10)
 

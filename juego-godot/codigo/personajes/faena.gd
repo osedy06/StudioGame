@@ -24,10 +24,8 @@ var _que := ""
 var _t := -1.0
 var _pegado := false
 var _otra := false
-var _en_mano := 0.0                   ## lo que tarda en volver a sacar la espada
+var _en_mano := 0.0                   ## lo que tarda en guardar la herramienta
 var _mesh := MeshInstance3D.new()
-var _con_espada: Mesh
-var _sin_espada: Mesh
 
 
 func _ready() -> void:
@@ -38,7 +36,6 @@ func _ready() -> void:
 	_mesh.position = Vector3(-0.065, 0, 0)
 	_mesh.visible = false
 	mano.add_child(_mesh)
-	_con_espada = cuerpo.malla.mesh
 
 
 func activa() -> bool:
@@ -146,41 +143,12 @@ func _process(_delta: float) -> void:
 
 func _sacar() -> void:
 	_en_mano = 0.7
-	if not _sin_espada:
-		_sin_espada = _quitar_espada(_con_espada)
-	heroe.cuerpo.malla.mesh = _sin_espada
+	heroe.cuerpo.trabajando = true
 	_mesh.mesh = Herramienta.malla(_que, Recursos.nivel(_que))
 	_mesh.visible = true
 
 
 func _guardar() -> void:
 	_en_mano = 0.0
-	heroe.cuerpo.malla.mesh = _con_espada
+	heroe.cuerpo.trabajando = false
 	_mesh.visible = false
-
-
-## La espada forma parte del modelo: se quitan sus triángulos, que son los de la mano derecha que quedan fuera del puño.
-func _quitar_espada(m: Mesh) -> ArrayMesh:
-	var a := m.surface_get_arrays(0)
-	var puntos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var huesos: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var por_punto := huesos.size() / puntos.size()
-	var mano: Vector3 = -heroe.cuerpo.malla.skin.get_bind_pose(5).origin
-	var es := PackedByteArray()
-	es.resize(puntos.size())
-	for i in puntos.size():
-		if huesos[i * por_punto] == 5:
-			var d := puntos[i] - mano
-			es[i] = 1 if d.y < -0.05 or d.y > 0.045 or absf(d.z) > 0.055 else 0
-	var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var quedan := PackedInt32Array()
-	for i in range(0, indices.size(), 3):
-		if es[indices[i]] + es[indices[i + 1]] + es[indices[i + 2]] < 2:
-			quedan.append(indices[i])
-			quedan.append(indices[i + 1])
-			quedan.append(indices[i + 2])
-	a[Mesh.ARRAY_INDEX] = quedan
-	var r := ArrayMesh.new()
-	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	r.custom_aabb = m.get_aabb()
-	return r

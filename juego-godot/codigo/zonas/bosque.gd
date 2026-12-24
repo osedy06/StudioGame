@@ -184,7 +184,7 @@ func _centinela() -> void:
 		c.derrotada.connect(func(_q: Criatura) -> void:
 			Partida.marcar("centinela")
 			_escudo_del_centinela(c.global_position))
-	elif not Partida.sabe(&"bloquear"):
+	elif not Partida.tiene_escudo():
 		_escudo_del_centinela(punto(10, 17.6))
 	cosa(Cosas.Letrero.nuevo("Piedra del centinela", ["«No vence quien más golpea. Vence quien sigue en pie.»"], "objetos/tumba", 1.2), 14.8, 26.4, "piedra centinela")
 
@@ -192,7 +192,7 @@ func _centinela() -> void:
 func _escudo_del_centinela(p: Vector3) -> void:
 	var h := Cosas.Hallazgo.nuevo("escudo", "objetos/escudo", func() -> void:
 		Partida.aprender(&"bloquear")
-		Juego.conversar("", ["Recoges el escudo del centinela. Las correas aún guardan la forma de otro brazo.", "Ahora puedes cubrirte. Lo tienes en el inventario, con la tecla I. (Bloquear: mantén clic derecho, Ctrl o L; en el mando, L1 o el gatillo izquierdo.)"], null, Callable(), false))
+		Juego.conversar("", ["Te ajustas el escudo al brazo. Las correas aún guardan la forma de otro.", "Con él aguantas más golpes al cubrirte. Lo tienes en el inventario, con la tecla I. (Bloquear: mantén clic derecho, Ctrl o L; en el mando, L1 o el gatillo izquierdo.)"], null, Callable(), false))
 	add_child(h)
 	h.global_position = p
 

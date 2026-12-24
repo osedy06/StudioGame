@@ -3,6 +3,8 @@ extends Node3D
 ## godot --path juego-godot res://pruebas/posturas.tscn -- salida.png
 
 const TODAS := ["frente", "lado", "espalda", "tres", "andar", "correr", "levanta1", "levanta2", "bloqueo", "dash", "dolor", "tendido"]
+## Con "espada" como segundo argumento: enfundada, sacándola y cubriéndose, sin escudo y con él.
+const ESPADA := ["frente", "lado", "espalda", "tres", "andar", "correr", "saca", "bloqueo", "escudo", "escudo_frente", "escudo_anda", "escudo_quieto"]
 
 
 ## Con "correr" o "andar" como segundo argumento, enseña el paso entero por delante y de lado.
@@ -33,7 +35,10 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a[0] == "medir":
 		return _medir()
-	if a.size() > 1:
+	var espada := a.size() > 1 and a[1] == "espada"
+	if espada:
+		LISTA = ESPADA
+	elif a.size() > 1:
 		LISTA = []
 		for i in 12:
 			LISTA.append(a[1])
@@ -64,13 +69,25 @@ func _ready() -> void:
 		var c: CuerpoHeroe = h.cuerpo
 		c.rotation.y = {"frente": 0.0, "lado": PI / 2, "espalda": PI, "tres": 0.6}.get(LISTA[i], 0.9)
 		c.fase = 0.08
-		if a.size() > 1:
+		if a.size() > 1 and not espada:
 			c.rotation.y = 0.35 if i < 6 else PI / 2
 			c.fase = (i % 6) / 6.0
+		c.enfundar(espada and not LISTA[i] in ["bloqueo", "escudo", "escudo_frente", "escudo_anda"], true)
+		c.escudo.visible = LISTA[i].begins_with("escudo")
+		if LISTA[i] in ["escudo", "escudo_frente"]:
+			c._alza = 1.0
+			h.bloqueando = true
+			c.rotation.y = 0.0 if LISTA[i] == "escudo_frente" else 0.9
 		var p := c._quieto()
 		match LISTA[i]:
 			"andar": p = c._marcha(0.0)
 			"correr": p = c._marcha(1.0)
+			"escudo", "escudo_frente": p = c._guardia(p, 0.0)
+			"escudo_anda": p = c._marcha(1.0)
+			"saca":
+				c._gesto = 0.45
+				c._hacia = false
+				p = c._al_cinto(p, 0.0)
 			"levanta1": p = c._levantarse(0.3)
 			"levanta2": p = c._levantarse(0.6)
 			"golpe0": p = c._ataque(0, 0.4)

@@ -33,8 +33,33 @@ def guardar(nombre, *capas, pico=.8, fuerza=1.):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(F); w.writeframes((s * 32767).astype('<i2').tobytes())
 
 
-guardar('espada', ruido(900, .16, .35, 1.2, 3200), pico=.35)
-guardar('golpe', ruido(500, .14, .8, .8, 160), tono(180, 60, .16, 'square', .35), pico=.7)
+suave = np.random.default_rng(11)  # azar aparte: así retocar estos no cambia los demás
+def gastar(*durs): rng.bit_generator.advance(sum(int(d * F) for d in durs))  # el azar que usaban antes
+
+
+def silbido(f0, f1, dur, vol, q=3., cima=.45):
+    """Aire cortado: crece y se apaga, sin estallido al principio. El tono sube hasta la cima y vuelve a bajar."""
+    n = int(dur * F); u = np.arange(n) / n; x = suave.uniform(-1, 1, n); y = np.zeros(n); zi = np.zeros(2); B = 64
+    sube = np.where(u < cima, u / cima, (1 - u) / (1 - cima))
+    for i in range(0, n, B):
+        w = 2 * np.pi * f0 * (f1 / f0) ** sube[i] / F; a = np.sin(w) / (2 * q); d = 1 + a
+        y[i:i + B], zi = lfilter([a / d, 0, -a / d], [1, -2 * np.cos(w) / d, (1 - a) / d], x[i:i + B], zi=zi)
+    return y * np.sin(np.pi * sube / 2) ** 2 * vol
+
+
+def ronco(f0, f1, dur, vol, tope=1800, caida=1.2, entra=.03, espera=0.):
+    """Voz grave hecha solo con los armónicos que caben bajo "tope": llena, pero sin zumbido de sierra."""
+    n = int(dur * F); f = f0 * (f1 / f0) ** (np.arange(n) / n); p = np.cumsum(f) / F; o = np.zeros(n)
+    for k in range(1, int(tope / min(f0, f1)) + 1): o += np.sin(2 * np.pi * k * p + k * k) / k ** caida * np.clip((tope - k * f) / (tope * .3), 0, 1)
+    return np.concatenate([np.zeros(int(espera * F)), o * env(n, vol) * np.minimum(1, np.arange(n) / (entra * F))])
+
+
+# La espada: el aire que corta la hoja y un hilo de acero que queda sonando.
+guardar('espada', silbido(420, 1900, .24, 1.6), *[c * np.minimum(1, np.arange(len(c)) / (.05 * F)) for c in (tono(2730, 2700, .3, 'sine', .05), tono(4120, 4080, .22, 'sine', .03))], pico=.35, fuerza=.5)
+guardar('golpe', silbido(300, 900, .09, .9, 1.5, .2), tono(170, 55, .2, 'sine', .8), tono(2350, 2300, .12, 'sine', .07), pico=.7, fuerza=.6)
+guardar('desenvaina', silbido(1500, 4200, .26, .7, 5., .8), *[c * np.minimum(1, np.arange(len(c)) / (.02 * F)) for c in (tono(2730, 2715, .5, 'sine', .14, .16), tono(4120, 4100, .4, 'sine', .08, .16))], pico=.3, fuerza=.5)
+guardar('envaina', silbido(3600, 1300, .22, .6, 5., .3), tono(210, 120, .09, 'sine', .35, .2), tono(1650, 1600, .08, 'sine', .08, .2), pico=.28, fuerza=.5)
+gastar(.16, .14)
 guardar('bloqueo', tono(1500, 900, .22, 'triangle', .4), tono(2210, 1700, .3, 'sine', .25), ruido(3200, .08, .4), pico=.55)
 guardar('paso', ruido(140, .09, .28, 1, 70), pico=.35)
 guardar('pisada_grande', ruido(110, .14, .6, 1, 50), tono(70, 35, .12, 'sine', .4), pico=.45)
@@ -43,18 +68,21 @@ piedras = [ruido(rng.uniform(300, 1400), .05 + rng.uniform(0, .06), rng.uniform(
 guardar('derrumbe', ruido(300, .8, 1.1, .5, 70), ruido(1800, .3, .5, .6, 500), tono(110, 28, .5, 'sine', .9), *piedras, pico=.95)
 guardar('piedra', ruido(700, .07, .6, 2, 260), tono(240, 120, .05, 'triangle', .3), pico=.45)
 guardar('madera', *[ruido(rng.uniform(500, 1500), .06, .5, 3, 300, espera=.02 * i + .02 * rng.random()) for i in range(9)], tono(170, 70, .14, 'triangle', .6), pico=.7)
-guardar('rugido', tono(170, 58, .9, 'sawtooth', .42), tono(121, 47, 1., 'sawtooth', .38), ruido(600, .8, .35, 1.5, 220), pico=.85)
-guardar('grunido', tono(82, 55, .4, 'sawtooth', .3), ruido(260, .35, .2, 2, 140), pico=.45)
+guardar('rugido', ronco(170, 58, 1., .42, 2000, .9, .06), ronco(121, 47, 1.1, .38, 2000, .9, .06), silbido(260, 620, .8, .5, 1.5, .2), pico=.8, fuerza=.45)
+guardar('grunido', ronco(82, 55, .42, .3, 1500, .8), silbido(150, 280, .35, .25, 2., .3), pico=.45, fuerza=.5)
+gastar(.8, .35)
 guardar('aviso', tono(420, 760, .18, 'triangle', .22), pico=.35)
 guardar('esquiva', ruido(1400, .2, .22, .8, 500), pico=.3)
-guardar('dano', tono(260, 90, .25, 'square', .35), ruido(700, .15, .5), pico=.6)
+guardar('dano', ronco(260, 90, .25, .35, 1600, entra=.004), silbido(300, 800, .12, .6, 1.5, .2), pico=.6, fuerza=.6)
+gastar(.15)
 guardar('esquiva_perfecta', tono(880, 1320, .3, 'sine', .3), tono(1320, 1760, .4, 'sine', .2, .08), pico=.4)
 guardar('victoria', *[tono(f, f, .35, 'triangle', .25, i * .13) for i, f in enumerate((523, 659, 784, 1046))], pico=.5)
 guardar('hablar', tono(330, 390, .07, 'triangle', .3), tono(440, 400, .07, 'triangle', .25, .07), pico=.3)
 
 # Avisos de la bestia: cada ataque se reconoce de oído. Suben de tono hasta el momento de esquivar.
-guardar('aviso_zarpa', tono(300, 1500, .34, 'sawtooth', .3), tono(303, 1540, .34, 'square', .16), ruido(900, .4, .5, 2.5, 4200), pico=.6)
-guardar('aviso_pisoton', tono(620, 620, .14, 'square', .3), tono(620, 620, .14, 'square', .3, .2), tono(70, 190, .6, 'sawtooth', .5), pico=.62)
+guardar('aviso_zarpa', ronco(300, 1500, .38, .3, 4200, 1.6, .02), silbido(900, 3400, .4, .5, 4., .85), pico=.55, fuerza=.5)
+gastar(.4)
+guardar('aviso_pisoton', ronco(620, 620, .14, .5, 2600, 1.6, .006), ronco(620, 620, .14, .5, 2600, 1.6, .006, .2), ronco(70, 190, .6, .32, 1200), pico=.62, fuerza=.5)
 crujidos = [ruido(rng.uniform(250, 900), .07, .7, 2, 180, espera=.045 * i) for i in range(14)]
 guardar('aviso_piedra', *crujidos, tono(95, 330, .75, 'triangle', .6), *[tono(980, 1100, .1, 'triangle', .35, .2 * i) for i in range(4)], pico=.68)
 guardar('aviso_ya', tono(1760, 1760, .09, 'triangle', .4), tono(2637, 2637, .16, 'sine', .3, .05), pico=.5)

@@ -1,7 +1,7 @@
 class_name Heroe
 extends CharacterBody3D
 ## El héroe: lo que se puede hacer con él. Cómo se ve y se mueve su cuerpo está en cuerpo_heroe.gd.
-## Bloquear y dash no se saben al principio: se aprenden explorando (Partida.sabe).
+## Bloquear se sabe desde el principio; el dash se aprende explorando (Partida.sabe).
 
 signal corazones_cambiados(quedan: int)
 signal empieza_golpe
@@ -18,7 +18,7 @@ var control := {}               ## las pruebas automáticas mandan aquí; vacío
 var corriendo := false
 var bloqueando := false
 var guardia := 1.0              ## aguante del bloqueo; a cero, se abre
-var intento := 0.0              ## quiere cubrirse pero aún no ha aprendido: levanta la espada y no aguanta
+var intento := 0.0              ## quiere cubrirse pero le han quitado el gesto: levanta la espada y no aguanta
 var parando := 0.0              ## acaba de parar un golpe con la espada
 var desarmado := false          ## alguien tiene su espada: pega con los puños
 var derribado := 0.0            ## segundos en el suelo tras un golpe fuerte
@@ -46,6 +46,7 @@ var _y_visible := 0.0
 var _inicio: Transform3D
 var _t := 0.0
 var _bloquea_desde := 0.0
+var _peleando := 0.0            ## segundos que faltan para enfundar la espada
 var _pedia_bloqueo := false
 
 @onready var cuerpo: CuerpoHeroe = $Cuerpo
@@ -58,6 +59,7 @@ func _ready() -> void:
 	faena = Faena.new()
 	faena.heroe = self
 	add_child(faena)
+	cuerpo.equipar()
 	collision_layer = Capas.HEROE
 	collision_mask = Capas.SUELO | Capas.SOLIDO | Capas.ROMPIBLE | Capas.LIMITE | Capas.OBJETOS
 	floor_snap_length = 0.45
@@ -96,6 +98,8 @@ func reponer() -> void:
 	hundido = 0.0
 	aguanta = 1.0
 	bloqueando = false
+	_peleando = 0.0
+	cuerpo.enfundar(true, true)
 	if desarmado:
 		sin_espada(false)
 	guardia = 1.0
@@ -210,6 +214,7 @@ func _physics_process(delta: float) -> void:
 	if cubre and not bloqueando:
 		_bloquea_desde = _t
 	bloqueando = cubre
+	_llevar_espada(delta)
 	guardia = minf(1.0, guardia + delta * ajustes.guardia_vuelve) if not bloqueando else guardia
 	corriendo = orden.corre and not bloqueando
 	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0:
@@ -251,6 +256,28 @@ func _physics_process(delta: float) -> void:
 	plano *= frena if esquivando <= 0.0 else 1.0
 	frena = 1.0
 	_mover(plano, delta)
+
+
+## La espada va en la funda y sale al atacar, cubrirse o recibir un golpe (al momento), o si hay una criatura despierta cerca (sin prisa).
+func _llevar_espada(delta: float) -> void:
+	_peleando -= delta
+	var ya := bloqueando or intento > 0.0 or not _golpe.is_empty() or aturdido > 0.0 or derribado > 0.0
+	if ya or _amenaza():
+		_peleando = ajustes.guardar_tras
+	if ya and cuerpo.enfundada:
+		cuerpo.enfundar(false, true)
+		if not desarmado:
+			Sonido.tocar("desenvaina", 0.6)
+	cuerpo.escudo.visible = Partida.tiene_escudo() and Partida.sabe(&"bloquear")
+	if not ya and not faena.activa() and vivo:
+		cuerpo.enfundar(_peleando <= 0.0)
+
+
+func _amenaza() -> bool:
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		if c.viva() and c.despierta() and c.global_position.distance_to(global_position) < ajustes.alerta:
+			return true
+	return false
 
 
 func _mover(plano: Vector3, delta: float) -> void:
@@ -427,7 +454,7 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
 	var a_tiempo := _t - _bloquea_desde < ajustes.bloqueo_perfecto
 	if not a_tiempo:
-		guardia -= 1.0 if fuerza > 1.0 else ajustes.guardia_por_golpe
+		guardia -= 1.0 if fuerza > 1.0 else ajustes.guardia_por_golpe * (ajustes.guardia_escudo if Partida.tiene_escudo() else 1.0)
 	var d := ((global_position - desde) * Vector3(1, 0, 1)).normalized()
 	var donde := global_position + Vector3.UP * 1.1 - d * 0.6
 	invulnerable = 0.3

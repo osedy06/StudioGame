@@ -46,9 +46,14 @@ func _process(delta: float) -> void:
 		tiempo += delta
 
 
-## ¿Ha aprendido ya esta habilidad? ("bloquear", "dash")
+## ¿Sabe hacerlo ahora? ("bloquear", "dash", "ligero")
 func sabe(id: StringName) -> bool:
-	return habilidades.has(String(id)) and not robado.has(String(id))
+	return (id == &"bloquear" or habilidades.has(String(id))) and not robado.has(String(id))
+
+
+## Cubrirse sabe desde el principio; el escudo del centinela aguanta más golpes. Se guarda como "bloquear" desde las primeras partidas.
+func tiene_escudo() -> bool:
+	return habilidades.has("bloquear")
 
 
 func aprender(id: StringName) -> void:

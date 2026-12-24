@@ -20,6 +20,7 @@ extends Resource
 @export var velocidad_bloqueo := 1.9
 @export var guardia_por_golpe := 0.4 ## parte de la guardia que gasta cada golpe normal; los fuertes, toda
 @export var guardia_vuelve := 0.45   ## cuánta recupera por segundo
+@export var guardia_escudo := 0.5     ## con el escudo cada golpe gasta esta parte de lo normal
 @export var bloqueo_perfecto := 0.16 ## segundos tras cubrirse en que parar no cuesta nada
 @export_group("Espada")
 @export var golpe_tiempo := 0.3
@@ -28,6 +29,8 @@ extends Resource
 @export var golpe_arco := 0.1
 @export var golpe_encadenar := 0.35
 @export var golpe_avance := 3.2
+@export var guardar_tras := 3.5     ## segundos sin pelear hasta que la enfunda
+@export var alerta := 9.0           ## con una criatura despierta a esta distancia, la lleva en la mano
 @export var lanzar_velocidad := 17.0 ## a qué velocidad salen los barriles y piedras
 @export_group("Daño")
 @export var invulnerable_tras_golpe := 1.0

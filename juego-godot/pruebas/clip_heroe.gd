@@ -22,6 +22,7 @@ func _ready() -> void:
 	Calidad.automatico = false
 	Sonido.silencio = true
 	_escena = load("res://escenas/principal.tscn").instantiate()
+	_escena.zona_inicial = load("res://escenas/zonas/plaza_robleda.tscn")
 	add_child(_escena)
 	await _pasos(10)
 	_escena.empezar()

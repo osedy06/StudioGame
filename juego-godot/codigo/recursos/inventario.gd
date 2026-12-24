@@ -39,8 +39,8 @@ static func _equipo() -> Array:
 		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: clic, Espacio o J. En el mando, X o B."))
 	else:
 		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: clic, Espacio o J. En el mando, X o B."))
-	if tiene_escudo():
-		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Lo sacas en cuanto te cubres.", "Bloquear: mantén clic derecho, Ctrl o L. En el mando, L1 o el gatillo izquierdo."))
+	if Partida.tiene_escudo() and Partida.sabe(&"bloquear"): # si se lo han robado, no lo lleva
+		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear: mantén clic derecho, Ctrl o L. En el mando, L1 o el gatillo izquierdo."))
 	for que: String in Recursos.HERRAMIENTAS:
 		var n := Recursos.nivel(que)
 		if n > 0:
@@ -72,11 +72,6 @@ static func _bolsa() -> Array:
 			var llena := Recursos.hueco(m) == 0
 			c.append(_cosa(m, OBJETOS % m, _mayuscula(Recursos.NOMBRES[m]), MATERIAL[m], "No te cabe más." if llena else "", n, llena))
 	return c
-
-
-## El escudo y saber cubrirse son lo mismo: quien ya sabía bloquear en una partida de antes también lo tiene.
-static func tiene_escudo() -> bool:
-	return Partida.sabe(&"bloquear")
 
 
 # ---- Lo nuevo -----------------------------------------------------------------------------------------------

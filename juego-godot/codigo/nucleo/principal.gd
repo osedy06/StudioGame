@@ -35,7 +35,6 @@ func _ready() -> void:
 	Juego.cruzar.connect(_cruzar)
 	Juego.tragado.connect(_al_agua)
 	add_child(Farol.new())
-	add_child(Escudo.new())
 	add_child(Asaltos.new())
 	Juego.descansado.connect(_descansar)
 	Juego.pelea_terminada.connect(_fin_de_pelea)
