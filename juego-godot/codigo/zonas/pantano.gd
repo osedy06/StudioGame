@@ -331,7 +331,3 @@ func _process(delta: float) -> void:
 			_refleja.fermin.seguir(v.global_position + Vector3(0, 0, 0.5), 1.0 if v.visible else 0.0)
 		elif not v._huye:
 			v.visible = Farol.alumbra(v.global_position) < 0.3
-
-
-func sonido_fondo() -> String:
-	return "fondo_noche"

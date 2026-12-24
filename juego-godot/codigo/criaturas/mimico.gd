@@ -8,10 +8,15 @@ var _saltos := 0
 
 func _preparar() -> void:
 	nombre = "Cofre"
+	voz = "mimico"
 	vida_maxima = 5.0
 	vida = vida_maxima
 	radio = 0.6
 	vestir("objetos/cofre", 1.0)
+
+
+func dura() -> bool:
+	return true
 
 
 func guardia(_desde: Vector3) -> StringName:
@@ -22,7 +27,7 @@ func guardia(_desde: Vector3) -> StringName:
 
 
 func _despertar() -> void:
-	Sonido.tocar("grunido", 0.6)
+	suena("abre")
 	Juego.sacudir(0.15)
 	_saltos = 0
 	ir(&"cerrado")
@@ -45,7 +50,7 @@ func _piensa(delta: float, d: float) -> void:
 			_corre.x = sin(t * 80.0) * 0.05
 			if t > (0.32 if _saltos % 3 == 1 else 0.6): # el segundo salto llega antes
 				_hacia = hacia_heroe() if _saltos % 3 != 2 else hacia_heroe().rotated(Vector3.UP, Juego.uno_de(-1.2, 1.2))
-				Sonido.tocar("madera", 0.7)
+				suena("muerde")
 				ir(&"salta")
 		&"salta":
 			var k := t / 0.42

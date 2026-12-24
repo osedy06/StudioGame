@@ -8,10 +8,15 @@ var _hacia := Vector3.ZERO
 
 func _preparar() -> void:
 	nombre = "Tocón"
+	voz = "tocon"
 	vida_maxima = 6.0
 	vida = vida_maxima
 	radio = 0.6
 	vestir("criaturas/tocon", 0.8)
+
+
+func dura() -> bool:
+	return true
 
 
 func calmarse() -> void:
@@ -24,7 +29,7 @@ func despierta() -> bool:
 
 func _abrir_ojos() -> void:
 	vestir("criaturas/tocon_vivo", 1.65)
-	Sonido.tocar("grunido", 0.7)
+	suena("despierta")
 	Efectos.grava(global_position, 10, 4.0, Color(0.45, 0.3, 0.2))
 	ir(&"nace")
 
@@ -70,14 +75,14 @@ func _piensa(delta: float, d: float) -> void:
 			aire = 0.0
 			_ancho = Vector2(1.18, 0.72)
 			if t > 0.55:
-				Sonido.tocar("aviso", 0.6)
+				suena("carga")
 				ir(&"zumba")
 		&"zumba":
 			_ancho = Vector2(1.18, 0.72)
 			_corre.x = sin(t * 100.0) * 0.06
 			if t > 0.5:
 				_hacia = hacia_heroe()
-				Sonido.tocar("madera", 0.6)
+				suena("gira")
 				ir(&"gira")
 		&"gira":
 			_ancho = Vector2(cos(t * 34.0) * 1.1, 0.9)
@@ -85,7 +90,7 @@ func _piensa(delta: float, d: float) -> void:
 			_hacia = _hacia.slerp(hacia_heroe(), 1.0 - exp(-1.6 * delta)) if _hacia.dot(hacia_heroe()) > -0.9 else _hacia
 			if not mover(_hacia * 6.6 * delta):
 				_hacia = _hacia.rotated(Vector3.UP, 2.3)
-				Sonido.tocar("golpe", 0.4)
+				suena("dolor", 0.7)
 			tocar_heroe(1.25)
 			if t > 1.0:
 				ir(&"mareado")

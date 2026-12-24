@@ -46,6 +46,12 @@ func _ready() -> void:
 	_boton_ambiente.pressed.connect(func() -> void:
 		Sonido.ambiente = (Sonido.ambiente + 2) % 3
 		_etiqueta_ambiente())
+	_boton_musica = _boton_ambiente.duplicate(0)
+	_boton_musica.name = "Musica"
+	_boton_ambiente.add_sibling(_boton_musica)
+	_boton_musica.pressed.connect(func() -> void:
+		Sonido.musica = (Sonido.musica + 2) % 3
+		_etiqueta_ambiente())
 	_etiqueta_ambiente()
 	$Pausa/Caja/Creditos.pressed.connect(_ver_creditos)
 	$Pausa/Caja/Salir.pressed.connect(func() -> void: salir.emit())
@@ -245,11 +251,13 @@ func _etiqueta_calidad() -> void:
 
 
 var _boton_ambiente: Button
+var _boton_musica: Button
 var _boton_inventario: Button
 
 
 func _etiqueta_ambiente() -> void:
 	_boton_ambiente.text = "Sonido de ambiente: %s" % ["no", "bajo", "normal"][Sonido.ambiente]
+	_boton_musica.text = "Música: %s" % ["no", "baja", "normal"][Sonido.musica]
 
 
 func _cambiar_pantalla() -> void:

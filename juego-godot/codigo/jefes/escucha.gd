@@ -126,6 +126,10 @@ func despierta() -> bool:
 	return estado != Estado.DORMIDA and estado != Estado.DERROTADA
 
 
+func musica() -> String:
+	return "jefe_escucha"
+
+
 func despertar() -> void:
 	if estado != Estado.DORMIDA:
 		return
@@ -508,14 +512,14 @@ func _pensar(delta: float) -> void:
 				_avanzar(_a(ruido).normalized() * minf(4.0, l - 2.0) * delta * k)
 			if u >= 1.0:
 				_ir(Estado.ZARPAZO)
-				Sonido.tocar("espada", 1.4)
+				Sonido.tocar("escucha_zarpazo", 1.3)
 		Estado.ZARPAZO:
 			if t < 0.2:
 				_avanzar(_adelante() * 4.0 * delta)
 			if t >= CuerpoEscucha.PEGA.zarpazo * 0.6 and not _marca:
 				_marca = true
 				var s := 1.0 if cuerpo.izquierda else -1.0
-				Efectos.tajo(global_position + _adelante() * 0.5 + Vector3.UP * 1.15, rumbo, {"radio": A.zarpazo_alcance, "ancho": 1.0, "desde": s * 1.5, "hasta": -s * 1.2, "inclina": 0.12, "ladea": s * 0.25,
+				Efectos.tajo(global_position + _adelante() * 0.5 + Vector3.UP * 1.15, rumbo, {"radio": A.zarpazo_alcance, "ancho": 1.0, "garras": 4, "desde": s * 1.5, "hasta": -s * 1.2, "inclina": 0.12, "ladea": s * 0.25,
 					"dura": 0.26, "comba": 0.35, "colores": [Vector3(1.0, 0.95, 0.8), Vector3(0.55, 0.42, 0.5), Vector3(0.2, 0.1, 0.18)]})
 			if t >= CuerpoEscucha.PEGA.zarpazo and not _hecho:
 				_hecho = true

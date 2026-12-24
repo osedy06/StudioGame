@@ -163,6 +163,10 @@ func enfocada() -> bool:
 	return despierta() or estado == Estado.ASOMA
 
 
+func musica() -> String:
+	return "jefe_ladron"
+
+
 func despertar() -> void:
 	if not estado in [Estado.QUIETO, Estado.ASOMA] or not viva():
 		return
@@ -542,13 +546,14 @@ func _pensar(delta: float) -> void:
 				_marca = true
 				Efectos.aviso_circulo(global_position, A.giro_alcance, _aviso * 0.45 / k + 0.1)
 			if u >= 1.0:
+				Sonido.tocar("ladron_giro")
 				_ir(Estado.GIRO)
 		Estado.GIRO:
 			if t < 1.0:
 				_mover(d.normalized() * 2.4, delta)
 				if _hecho < 3 and t > CuerpoLadron.PEGA.giro[_hecho]:
 					_hecho += 1
-					Sonido.tocar("espada", 1.2)
+					Sonido.tocar("ladron_tajo", 1.2)
 					Efectos.tajo(global_position + Vector3.UP * 1.2, rumbo + t * 9.0, {"radio": A.giro_alcance, "ancho": 0.8, "desde": -3.0, "hasta": 3.0, "inclina": 0.05, "dura": 0.26})
 					if lejos < A.giro_alcance and h.recibir_golpe(global_position, 1.0) == &"bloqueo":
 						t = maxf(t, 1.0)
@@ -636,7 +641,7 @@ func _tajos(d: Vector3, delta: float) -> void:
 		_hecho += 1
 		if manos[m] == null or manos[m].que == "espada":
 			var s := 1.0 if m % 2 == 1 else -1.0
-			Sonido.tocar("espada", 1.1)
+			Sonido.tocar("ladron_tajo", 1.1)
 			Efectos.tajo(global_position + _adelante() * 0.3 + Vector3.UP * (1.3 if m < 2 else 0.95), rumbo, {"radio": ajustes.tajo_alcance, "ancho": 0.6, "desde": s * 1.3, "hasta": -s * 1.1, "inclina": 0.1, "ladea": s * 0.3, "dura": 0.2})
 			if d.length() < ajustes.tajo_alcance and absf(h.global_position.y - global_position.y) < 1.5 and absf(angle_difference(rumbo, atan2(d.x, d.z))) < 1.0:
 				h.recibir_golpe(global_position, 1.0)

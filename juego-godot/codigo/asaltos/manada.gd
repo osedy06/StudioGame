@@ -29,7 +29,7 @@ func _preparar() -> void:
 
 func enfadar() -> void:
 	_orbita = atan2(-hacia_heroe().x, -hacia_heroe().z)
-	Sonido.tocar("rugido")
+	Sonido.tocar("manada_ruge")
 	ir(&"ronda")
 	_barajar()
 
@@ -123,7 +123,7 @@ func reflejo_roto(r: OtraManada) -> void:
 			if not mover(detras * 0.5):
 				break
 		humo(global_position, 8)
-		Sonido.tocar("rugido", 0.6)
+		Sonido.tocar("manada_ruge", 0.6)
 		ir(&"aviso")
 		t = 0.24
 
@@ -160,12 +160,12 @@ func _piensa(delta: float, d: float) -> void:
 				if not reflejos.is_empty() and Juego.azar.randf() > 0.42:
 					quien = reflejos[Juego.azar.randi_range(0, reflejos.size() - 1)]
 				if quien.estado == &"ronda":
-					Sonido.tocar("grunido", 0.7)
+					Sonido.tocar("lobo_grune", 1.1)
 					quien.ir(&"aviso")
 		&"aviso":
 			if avisar(self):
 				_carga = hacia_heroe()
-				Sonido.tocar("esquiva", 0.8)
+				Sonido.tocar("lobo_ladra", 1.1)
 				ir(&"carga")
 		&"carga":
 			if cargar(self, _carga, delta):
@@ -265,7 +265,7 @@ class OtraManada extends Bicho:
 			&"aviso":
 				if Manada.avisar(self):
 					_carga = hacia_heroe()
-					Sonido.tocar("esquiva", 0.8)
+					Sonido.tocar("lobo_ladra", 1.1)
 					ir(&"carga")
 			&"carga":
 				if Manada.cargar(self, _carga, delta):

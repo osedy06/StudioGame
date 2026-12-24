@@ -12,11 +12,18 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 }
 void fragment() {
-	vec2 u = vec2(UV.x, 1.0 - UV.y), p = (floor(u * vec2(20.0, 28.0)) + 0.5) / vec2(20.0, 28.0);
-	float q = floor(TIME * 14.0) / 14.0;
-	float w = n(vec2(p.x * 4.0 + semilla, p.y * 3.0 - q * 3.4)) * 0.6 + n(vec2(p.x * 9.0 - semilla, p.y * 7.0 - q * 6.0)) * 0.4;
+	// lenguas que suben, con el borde limpio y tres tonos que se funden
+	vec2 p = vec2(UV.x, 1.0 - UV.y);
+	float q = TIME;
+	p.x += (n(vec2(p.y * 3.0 - q * 2.2, semilla)) - 0.5) * 0.22 * p.y;
+	float w = n(vec2(p.x * 4.0 + semilla, p.y * 3.0 - q * 3.4)) * 0.55 + n(vec2(p.x * 9.0 - semilla, p.y * 7.0 - q * 6.0)) * 0.30 + n(vec2(p.x * 19.0 + semilla, p.y * 13.0 - q * 9.0)) * 0.15;
 	float d = 1.0 - abs(p.x - 0.5) * 2.4 - p.y * 1.05 + w * 0.75 - 0.42;
-	if (d < 0.08) discard;
-	ALBEDO = d > 0.62 ? vec3(1.7, 1.45, 0.7) : d > 0.38 ? vec3(1.6, 0.6, 0.08) : d > 0.2 ? vec3(1.15, 0.2, 0.02) : vec3(0.4, 0.04, 0.03);
-	ALBEDO = mix(ALBEDO, ALBEDO.bgr, frio);
+	d = min(d, p.y * 6.0 + 0.45 - abs(p.x - 0.5) * 2.6);                 // la base se redondea
+	float forma = clamp((d - 0.08) / max(fwidth(d), 1e-4) + 0.5, 0.0, 1.0);
+	if (forma < 0.01) discard;
+	vec3 c = mix(vec3(0.55, 0.05, 0.03), vec3(1.15, 0.2, 0.02), smoothstep(0.10, 0.22, d));
+	c = mix(c, vec3(1.6, 0.6, 0.08), smoothstep(0.30, 0.42, d));
+	c = mix(c, vec3(1.7, 1.45, 0.7), smoothstep(0.52, 0.70, d));
+	ALBEDO = mix(c, c.bgr, frio);
+	ALPHA = forma;
 }

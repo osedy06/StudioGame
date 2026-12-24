@@ -51,7 +51,7 @@ func por_objeto(desde: Vector3, pesado: bool) -> void:
 
 
 func enfadar() -> void:
-	Sonido.tocar("aviso_zarpa", 0.8)
+	Sonido.tocar("apaga_chilla", 0.8)
 	_fase = atan2(-hacia_heroe().x, -hacia_heroe().z)
 	ir(&"ronda")
 
@@ -81,7 +81,7 @@ static func farol_cerca(p: Vector3, alcance := LUZ) -> Figura:
 func _piensa(delta: float, d: float) -> void:
 	_ancho.y = 0.7 if int(_reloj * (18.0 if estado == &"apunta" else 7.0)) % 2 else 1.06
 	if not Ambiente.es_de_noche() and estado != &"marcha":
-		Sonido.tocar("aviso_zarpa", 0.6)
+		Sonido.tocar("apaga_chilla", 0.6)
 		ir(&"marcha")
 		ahuyentada.emit()
 		return
@@ -99,7 +99,7 @@ func _piensa(delta: float, d: float) -> void:
 			_turno -= delta
 			if _turno <= 0.0 and d < 9.0:
 				_amago = Juego.azar.randf() < 0.25
-				Sonido.tocar("aviso_zarpa", 0.6)
+				Sonido.tocar("apaga_chilla", 0.6)
 				ir(&"apunta")
 		&"apunta":
 			# si el héroe está a la luz, duda más y aparta la cara

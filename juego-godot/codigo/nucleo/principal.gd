@@ -26,6 +26,7 @@ func _ready() -> void:
 	hud.repetir.connect(repetir)
 	hud.salir.connect(salir)
 	Juego.en_mundo = zona_inicial == null
+	add_child(Musica.new())
 	if zona_inicial:
 		cargar_zona(zona_inicial)
 		return
@@ -371,9 +372,8 @@ func _poner_fondo(cual: String) -> void:
 	if Sonido.ambiente == 0:
 		_fondo.stop()
 		return
-	var s: AudioStreamWAV = load("res://sonidos/%s.wav" % cual)
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_end = int(s.get_length() * s.mix_rate)
+	var s: AudioStreamOggVorbis = load("res://sonidos/%s.ogg" % cual)
+	s.loop = true
 	_fondo.volume_db = -50.0
 	if _fondo.stream != s or not _fondo.playing:
 		_fondo.stream = s

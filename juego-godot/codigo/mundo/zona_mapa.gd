@@ -468,8 +468,24 @@ func poner_pluma(d: Dictionary) -> void:
 	add_child(p)
 
 
+## Sonido de ambiente: el de la zona si lo tiene; si no, el del día. De noche al aire libre, el de la noche.
 func sonido_fondo() -> String:
-	return "fondo_noche" if Ambiente.es_de_noche() else "fondo_dia"
+	if Ambiente.es_de_noche() and id != &"pantano":
+		return "fondo_noche"
+	var suyo := "fondo_" + String(id)
+	return suyo if ResourceLoader.exists("res://sonidos/%s.ogg" % suyo) else "fondo_dia"
+
+
+## La pieza se llama como la zona; si hay una para la noche, suena entonces.
+func musica() -> String:
+	var suya := String(id)
+	if Ambiente.es_de_noche() and ResourceLoader.exists("res://musica/%s_noche.ogg" % suya):
+		return suya + "_noche"
+	return suya if ResourceLoader.exists("res://musica/%s.ogg" % suya) else ""
+
+
+func pisada() -> String:
+	return {&"bosque": "hierba", &"jardin": "hierba", &"pantano": "barro"}.get(id, "tierra")
 
 
 ## La llama principal.gd cuando se vence a un jefe.

@@ -24,6 +24,7 @@ func recibir_espada(_dano: float, _desde: Vector3) -> StringName:
 	vestir("criaturas/disfrazado_descubierto", 1.7)
 	Efectos.polvo(global_position, 24, 1.2, 0.8, 1.2, Color(0.6, 0.5, 0.35))
 	Partida.marcar("disfrazado_visto_%d" % Partida.vida)
+	Sonido.en("prado_chilla", global_position)
 	ir(&"descubierto")
 	return &"golpe"
 
@@ -38,7 +39,7 @@ func _piensa(delta: float, d: float) -> void:
 			_ancho.y = 1.0 + sin(_reloj * 2.0) * 0.02
 			mirar(hacia_heroe())
 			if d < 5.5:
-				Sonido.tocar("rugido")
+				Sonido.en("prado_ruge", global_position, 1.1)
 				Juego.sacudir(0.45)
 				ir(&"ruge")
 		&"ruge": # ruge... y retrocede
@@ -48,7 +49,7 @@ func _piensa(delta: float, d: float) -> void:
 				andar(-hacia_heroe(), 1.2, delta)
 				mirar(hacia_heroe())
 			if t > 3.2 and d < 5.0:
-				Sonido.tocar("rugido", 0.8)
+				Sonido.en("prado_ruge", global_position, 0.9)
 				Juego.sacudir(0.3)
 				t = 0.0
 			if d > 9.0:
