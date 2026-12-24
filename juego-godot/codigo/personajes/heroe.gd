@@ -20,6 +20,7 @@ var bloqueando := false
 var guardia := 1.0              ## aguante del bloqueo; a cero, se abre
 var intento := 0.0              ## quiere cubrirse pero aún no ha aprendido: levanta la espada y no aguanta
 var parando := 0.0              ## acaba de parar un golpe con la espada
+var desarmado := false          ## alguien tiene su espada: pega con los puños
 var derribado := 0.0            ## segundos en el suelo tras un golpe fuerte
 var esquivando := 0.0
 var aturdido := 0.0
@@ -85,10 +86,17 @@ func reponer() -> void:
 	invulnerable = 0.0
 	derribado = 0.0
 	bloqueando = false
+	if desarmado:
+		sin_espada(false)
 	guardia = 1.0
 	_empujon = Vector3.ZERO
 	_y_visible = global_position.y
 	corazones_cambiados.emit(corazones)
+
+
+func sin_espada(falta: bool) -> void:
+	desarmado = falta
+	cuerpo.sin_espada(falta)
 
 
 func andando() -> bool:
@@ -271,12 +279,17 @@ func _atacar(hacia: float) -> void:
 	rumbo = hacia
 	_combo = (_combo + 1) % 3 if _encadena > 0.0 or not _golpe.is_empty() else 0
 	_golpe = {"t": 0.0, "hecho": false}
-	Sonido.tocar("espada")
+	Sonido.tocar("esquiva" if desarmado else "espada", 0.5 if desarmado else 1.0)
 	empieza_golpe.emit()
 
 
 func _dar_golpe() -> void:
 	var f := adelante()
+	if desarmado: # con los puños: corto y sin filo
+		Efectos.polvo(global_position + f * 0.8 + Vector3.UP * 1.1, 3, 0.2, 0.3, 0.5)
+		for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+			_golpear_criatura(c, f, false)
+		return
 	var grande := _combo == 2
 	var lado := -1.0 if _combo == 1 else 1.0
 	var centro := global_position + f * 0.25 + Vector3.UP * 0.95
@@ -339,10 +352,10 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 	var d := c.global_position - global_position
 	var lejos := maxf(0.01, Vector2(d.x, d.z).length())
 	var n := Vector3(d.x, 0, d.z) / lejos
-	if lejos - c.radio > ajustes.golpe_alcance or n.dot(f) < ajustes.golpe_arco or absf(c.pies().y - global_position.y) > 1.7:
+	if lejos - c.radio > ajustes.golpe_alcance * (0.62 if desarmado else 1.0) or n.dot(f) < ajustes.golpe_arco or absf(c.pies().y - global_position.y) > 1.7:
 		return
 	var donde := Vector3(c.global_position.x, c.global_position.y + 0.1, c.global_position.z) - n * minf(1.4, c.radio)
-	var dano := (1.6 if grande else 1.0) * (1.6 if Partida.espada == "templada" else 1.0)
+	var dano := (0.5 if desarmado else 1.6 if grande else 1.0) * (1.6 if Partida.espada == "templada" else 1.0)
 	match c.recibir_espada(dano, global_position):
 		&"bloqueo":
 			Sonido.tocar("bloqueo")

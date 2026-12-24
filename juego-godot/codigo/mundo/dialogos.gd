@@ -65,8 +65,20 @@ static func hablar(id: String, v: Vecino) -> void:
 							Cosas.dar("llave", 1, v.global_position)
 		"rosa":
 			paginas = ["Pan de ayer, castañas de hoy. Del bosque ya no trae nada nadie.", "El último que fue volvió contando que un camino estaba hecho de aire. Le cobré igual."]
+			if Partida.bandera("balanza"):
+				paginas = ["¿Has visto mi balanza? Estaba aquí mismo.", "No, tú no. Tú no eres de esos. Tienes cara de buena gente."]
+			elif Partida.bandera("balanza_dada"):
+				paginas = ["Me han robado la balanza. Ahora peso a ojo.", "Y fíjate qué cosa. Desde que peso a ojo, nadie me mira mal."]
+			elif Partida.bandera("ladron_pide") and not Partida.bandera("ladron_amigo"):
+				paginas.append("En cuanto se hace de noche cierro y me voy a la cama. ¿Quién va a venir a robarle a una vieja?")
 		"tomas":
 			paginas = ["Guardo la puerta del bosque. Bueno, la guardaba. Ahora guardo la silla.", "Hay quien cruza el foso de la muralla de un salto, sin caerse. Yo con mi rodilla no lo discuto."]
+			if Partida.bandera("balanza_dada"):
+				paginas.append("Alguien le ha robado a Rosa. Yo guardaba la puerta de fuera. A nadie se le ocurrió guardar la de dentro.")
+			elif Partida.bandera("ladron_pego") and not Partida.bandera("ladron_vencido"):
+				paginas.append("¿Uno con capucha, al sur del bosque? A mí me robó la lanza, el casco y la siesta. Pero le vi soltar la siesta para coger el casco. Manos llenas, manos torpes.")
+			elif not Partida.bandera("ladron_visto"):
+				paginas.append("Al sur del bosque hay un encapuchado con más brazos de los que tocan. Todo el que va a pegarle vuelve andando raro.")
 		"ines":
 			paginas = ["Mi abuelo está ahí enterrado. Y su abuelo. Y una lápida con un nombre que cambia.", "La puerta grande lleva cerrada desde antes que mi abuelo. Alguna noche se oye cantar detrás."]
 			if Partida.bandera("reina_cripta"):

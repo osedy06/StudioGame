@@ -49,7 +49,7 @@ func _init() -> void:
 	tex.create(Image.FORMAT_RGB8, t.x, t.y, t.z, false, capas)
 	ResourceSaver.save(tex, carpeta + "_color.res", ResourceSaver.FLAG_COMPRESS)
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://sombreadores/%s_piel.gdshader" % (nombre if nombre == "caballero" else "heroe"))
+	mat.shader = load("res://sombreadores/%s_piel.gdshader" % (nombre if nombre in ["caballero", "ladron"] else "heroe"))
 	mat.set_shader_parameter(&"color_cubos", load(carpeta + "_color.res"))
 	mat.set_shader_parameter(&"origen", Vector3(q.origen[0], q.origen[1], q.origen[2]))
 	mat.set_shader_parameter(&"pixel", q.pixel)

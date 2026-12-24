@@ -72,6 +72,9 @@ func trazar() -> void:
 	# --- rincones
 	_paso([Vector2(41, 48), Vector2(41, 36)], 2.0)
 	elipse(14, 86, 8.5, 6.5, VERDE)
+	_paso([Vector2(56, 78), Vector2(56, 87)], 2.4)
+	elipse(56, 90, 10.5, 7, VERDE)
+	elipse(56, 90, 5, 3.2, SENDA)
 	camino([Vector2(29, 78), Vector2(28.6, 85), Vector2(18, 85)], 4.0, {"s": 0, "t": Terreno.BOSQUE})
 	rect(92, 63, 101, 71, {"h": 3.6, "s": 0, "t": Terreno.ROCA, "p": Terreno.Pared.NATURAL})
 	rect(94, 65, 99, 71, {"h": 0.0, "t": Terreno.TIERRA})
@@ -111,6 +114,7 @@ func poblar() -> void:
 	_rio()
 	_campamento()
 	_prado()
+	_ladron()
 	_mina()
 	_secretos()
 	_criaturas()
@@ -208,6 +212,23 @@ func _claro() -> void:
 
 var _escucha: Escucha
 var _hubo_pelea := false
+
+
+## Un claro con trastos de otros y alguien que parece un jefe.
+func _ladron() -> void:
+	for p: Array in [["barril", 48.2, 86.6], ["caja", 49.3, 86.0], ["caja", 63.4, 86.2], ["barril", 64.4, 87.2]]:
+		poner("entorno/" + p[0], p[1], p[2])
+	figura("objetos/cofre", 0.9, 63.8, 93.0, 0.35)
+	figura("objetos/estatua", 1.9, 48.0, 93.4, 0.4)
+	figura("objetos/estandarte", 2.4, 61.0, 84.6)
+	_farol(51.4, 84.8)
+	puntos["ladron"] = punto(56, 90)
+	despejado.append(Rect2(42, 90, 28, 20))
+	if Partida.bandera("ladron_vencido"):
+		cosa(Cosas.Letrero.nuevo("Mirar los trastos", ["No ha vuelto. Los trastos siguen aquí, bien ordenados, cada uno con un papelito.", "En uno pone tu nombre. No hay nada debajo."], ""), 56, 88.6, "trastos")
+		return
+	var l: Ladron = criatura(Ladron, 56, 90)
+	l.derrotada.connect(func(_c: Criatura) -> void: _vuelven())
 
 
 func _guarida_vacia() -> void:

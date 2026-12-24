@@ -33,7 +33,7 @@ func _ready() -> void:
 	Partida.hora = p[2]
 	Juego.heroe.visible = false
 	for n: Node in zona.find_children("*", "", true, false):
-		var sobra: bool = n is Criatura or n is Vecino or n is Zarza or n is Eco or n is HerramientaSuelta or n is Cosas.Cofre or n is Cosas.Pluma or n is Cosas.Hallazgo or n is CPUParticles3D or n.is_in_group(&"cambia_en_cada_vida")
+		var sobra: bool = n is Criatura or n is Vecino or n is Zarza or n is Eco or n is HerramientaSuelta or n is Cosas.Cofre or n is Cosas.Pluma or n is Cosas.Hallazgo or n is CPUParticles3D or n.is_in_group(&"cambia_en_cada_vida") or n is TratoLadron.Balanza or n is TratoLadron.Cascabel
 		if sobra or (n is Recurso and n.clase != "madera"):
 			n.visible = false
 	# --- la estampa

@@ -297,7 +297,7 @@ func arbolar() -> void:
 			var arbol := monton("arbol", 6.2, 0.9, true, tinte_en(x, z))
 			var mata := monton("arbusto", 1.5, 0.35, false, tinte_en(x, z))
 			var junto := not terreno.cerrado(x, z + 1.0) or not terreno.cerrado(x + 1.0, z) or not terreno.cerrado(x - 1.0, z)
-			if hueco > 3 and _tapa_algo(x, z): # delante de lo que importa, solo matas
+			if despejado.any(func(r: Rect2) -> bool: return r.has_point(Vector2(x, z))) or (hueco > 3 and _tapa_algo(x, z)): # delante de lo que importa, solo matas
 				mata.poner(Vector3(x, y, z), azar.randf_range(0.8, 1.3), 0.0, azar.randf() < 0.5)
 			elif hueco > 6 and not junto:
 				arbol.poner(Vector3(x, y, z), azar.randf_range(0.82, 1.25), 0.0, azar.randf() < 0.5)
@@ -320,6 +320,10 @@ func arbolar() -> void:
 ## Los caminos que salen de la zona siguen a la vista un trecho, sin árboles encima.
 func _sigue_camino(x: float, z: float) -> bool:
 	return not limites.grow(0.6).has_point(Vector2(x, z)) and terreno.t(x, z) in [Terreno.TIERRA, Terreno.EMPEDRADO, Terreno.LOSA]
+
+
+## Espesura en la que solo crecen matas, para que las copas no tapen una pelea.
+var despejado: Array[Rect2] = []
 
 
 func _tapa_algo(x: float, z: float) -> bool:
