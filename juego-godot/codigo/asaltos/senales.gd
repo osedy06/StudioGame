@@ -211,22 +211,13 @@ static func _curva() -> Curve:
 ## La campana de la puerta del este. Solo la tocan los vecinos: no es de las que escucha nadie más.
 class CampanaAlarma extends Node3D:
 	const SITIO := Vector2(39.8, 9.6)
-	var _f := Figura.new()
+	var _f := CuerpoCampana.nuevo("bronce")
 	var _t := 99.0
 
 	func _ready() -> void:
 		add_to_group(&"campana_alarma")
-		var m := Malla.new()
-		for x: float in [-0.8, 0.8]:
-			m.caja(Vector3(x - 0.12, 0, -0.12), Vector3(x + 0.12, 2.8, 0.12), Vector2(1.5, 0.27))
-		m.caja(Vector3(-1.05, 2.62, -0.12), Vector3(1.05, 2.86, 0.12), Vector2(1.5, 0.27))
-		var mi := MeshInstance3D.new()
-		mi.mesh = m.terminar(load("res://materiales/tabla.tres"))
-		add_child(mi)
-		_f.dibujo = load("res://arte/objetos/campana.png")
-		_f.relieve = load("res://arte/objetos/campana_relieve.png")
-		_f.alto = 1.05
-		_f.position = Vector3(0, 1.5, 0)
+		add_child(CuerpoCampana.armazon(0.8, 2.75))
+		_f.position = Vector3(0, 2.55, 0)
 		add_child(_f)
 		var s := StaticBody3D.new()
 		s.collision_layer = Capas.SOLIDO
@@ -245,4 +236,4 @@ class CampanaAlarma extends Node3D:
 
 	func _process(delta: float) -> void:
 		_t += delta
-		_f.rotation.z = sin(_t * 15.0) * 0.5 * clampf((3.4 - _t) / 1.2, 0.0, 1.0)
+		_f.mecer(sin(_t * 13.0) * 0.55 * clampf((3.4 - _t) / 1.2, 0.0, 1.0))
