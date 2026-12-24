@@ -18,6 +18,7 @@ var control := {}               ## las pruebas automáticas mandan aquí; vacío
 var corriendo := false
 var bloqueando := false
 var guardia := 1.0              ## aguante del bloqueo; a cero, se abre
+var intento := 0.0              ## quiere cubrirse pero aún no ha aprendido: levanta la espada y no aguanta
 var parando := 0.0              ## acaba de parar un golpe con la espada
 var derribado := 0.0            ## segundos en el suelo tras un golpe fuerte
 var esquivando := 0.0
@@ -38,6 +39,7 @@ var _y_visible := 0.0
 var _inicio: Transform3D
 var _t := 0.0
 var _bloquea_desde := 0.0
+var _pedia_bloqueo := false
 
 @onready var cuerpo: CuerpoHeroe = $Cuerpo
 @onready var _piel: ShaderMaterial = cuerpo.malla.material_override
@@ -140,6 +142,7 @@ func _physics_process(delta: float) -> void:
 	var mueve: Vector2 = orden.mueve.limit_length(1.0)
 	derribado -= delta
 	parando -= delta
+	intento -= delta
 	if not vivo:
 		mueve = Vector2.ZERO
 	var quiere := Basis(Vector3.UP, Juego.giro) * Vector3(mueve.x, 0, mueve.y)
@@ -147,6 +150,10 @@ func _physics_process(delta: float) -> void:
 	_quiere_esquiva = 0.18 if orden.esquiva else _quiere_esquiva - delta
 	_quiere_golpe = 0.2 if orden.golpe else _quiere_golpe - delta
 	var cubre: bool = orden.bloquea and not ocupado and _golpe.is_empty() and guardia > 0.0 and Partida.sabe(&"bloquear")
+	if orden.bloquea and not _pedia_bloqueo and not ocupado and _golpe.is_empty() and not Partida.sabe(&"bloquear"):
+		intento = 0.4
+		Sonido.tocar("bloqueo", 0.25)
+	_pedia_bloqueo = orden.bloquea
 	if cubre and not bloqueando:
 		_bloquea_desde = _t
 	bloqueando = cubre

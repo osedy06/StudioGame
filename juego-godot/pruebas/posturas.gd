@@ -2,10 +2,41 @@ extends Node3D
 ## Enseña al héroe solo, en varias posturas, para revisar el modelo. Uso:
 ## godot --path juego-godot res://pruebas/posturas.tscn -- salida.png
 
-const LISTA := ["frente", "lado", "espalda", "tres", "andar", "correr", "levanta1", "levanta2", "bloqueo", "dash", "dolor", "tendido"]
+const TODAS := ["frente", "lado", "espalda", "tres", "andar", "correr", "levanta1", "levanta2", "bloqueo", "dash", "dolor", "tendido"]
+
+
+## Con "correr" o "andar" como segundo argumento, enseña el paso entero por delante y de lado.
+var LISTA := TODAS
+
+
+## Mide cuánto saltan los codos de un cuadro a otro en un paso entero. No necesita pantalla.
+func _medir() -> void:
+	var c: CuerpoHeroe = load("res://escenas/personajes/cuerpo_heroe.tscn").instantiate()
+	add_child(c)
+	for corre: float in [0.0, 0.5, 1.0]:
+		for b: int in [4, 7]:
+			var antes := Vector3.INF
+			var peor := 0.0
+			for i in 121:
+				c.fase = fposmod(i / 60.0, 1.0)
+				c.pose = c._marcha(corre)
+				c._doblar(0.0, null)
+				var p := c._esqueleto.get_bone_global_pose(b).origin
+				if antes != Vector3.INF:
+					peor = maxf(peor, p.distance_to(antes))
+				antes = p
+			print("codo %s, carrera %.1f: %.1f cm entre dos cuadros" % ["derecho" if b == 4 else "izquierdo", corre, peor * 100.0])
+	get_tree().quit()
 
 
 func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	if a[0] == "medir":
+		return _medir()
+	if a.size() > 1:
+		LISTA = []
+		for i in 12:
+			LISTA.append(a[1])
 	RenderingServer.set_default_clear_color(Color(0.42, 0.44, 0.5))
 	var luz := DirectionalLight3D.new()
 	luz.rotation = Vector3(-0.8, 0.6, 0)
@@ -33,6 +64,9 @@ func _ready() -> void:
 		var c: CuerpoHeroe = h.cuerpo
 		c.rotation.y = {"frente": 0.0, "lado": PI / 2, "espalda": PI, "tres": 0.6}.get(LISTA[i], 0.9)
 		c.fase = 0.08
+		if a.size() > 1:
+			c.rotation.y = 0.35 if i < 6 else PI / 2
+			c.fase = (i % 6) / 6.0
 		var p := c._quieto()
 		match LISTA[i]:
 			"andar": p = c._marcha(0.0)
