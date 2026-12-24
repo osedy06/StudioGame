@@ -15,6 +15,7 @@ var _cuenta := false                 ## ya sabe, y falta decirle cómo se hace
 
 
 func _ready() -> void:
+	add_to_group(&"cambia_en_cada_vida") # no sale en la miniatura del mapa
 	_de = global_position
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

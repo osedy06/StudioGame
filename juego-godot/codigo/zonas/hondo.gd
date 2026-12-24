@@ -74,6 +74,7 @@ func _juncal_de_abajo() -> void:
 		for q: Array in [["ubalda", 56.4, 14.0, 0.2], ["vera", 60.0, 14.4, -0.4], ["cosme", 53.6, 15.6, 0.7]]:
 			var v := CuerpoVecino.nuevo(q[0])
 			v.malla.material_override = gris
+			v.add_to_group(&"cambia_en_cada_vida") # no sale en la miniatura del mapa
 			anadir(v, q[1], q[2], 0.0, q[3])
 			for i in 40:
 				v.seguir(0.05) # una postura, y ahí se quedan

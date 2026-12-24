@@ -37,6 +37,11 @@ func _ready() -> void:
 		var sobra: bool = n is Criatura or n is Vecino or n is Zarza or n is Eco or n is HerramientaSuelta or n is Cosas.Cofre or n is Cosas.Pluma or n is Cosas.Hallazgo or n is CPUParticles3D or n.is_in_group(&"cambia_en_cada_vida") or n is TratoLadron.Balanza or n is TratoLadron.Cascabel
 		if sobra or (n is Recurso and n.clase != "madera"):
 			n.visible = false
+		if n is MeshInstance3D and n.material_override is ShaderMaterial and n.material_override.get_shader_parameter(&"verde") != null:
+			var m: ShaderMaterial = n.material_override
+			var agua: Variant = m.get_shader_parameter(&"agua")
+			m.set_shader_parameter(&"poca", agua if agua != null else Color(0.075, 0.115, 0.105)) # los vados no se delatan
+	zona.set_process(false) # el pantano vuelve a enseñar a sus vecinos en cada cuadro
 	# --- la estampa
 	e._colocar(Transform3D(Basis(), zona.punto(p[0], p[1]) + Vector3.UP * 0.1))
 	e.camara.colocar_en_heroe()

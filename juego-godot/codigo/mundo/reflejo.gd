@@ -23,6 +23,7 @@ static func nuevo(dibujo: Texture2D, alto: float, superficie: float, cuanto := 0
 	r.material_override = r._mat
 	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	r.top_level = true
+	r.add_to_group(&"cambia_en_cada_vida") # no sale en la miniatura del mapa
 	return r
 
 

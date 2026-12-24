@@ -24,6 +24,7 @@ static func nuevo(ruta: PackedVector3Array, es_verdad: bool, superficie: float) 
 
 
 func _ready() -> void:
+	add_to_group(&"cambia_en_cada_vida") # no sale en la miniatura del mapa
 	var tex: Texture2D = load("res://arte/objetos/fatuo.png")
 	var q := QuadMesh.new()
 	q.size = Vector2(1.1, 1.1)
