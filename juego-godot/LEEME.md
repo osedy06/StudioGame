@@ -34,6 +34,7 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 | Vida, velocidad y golpes del héroe | `datos/ajustes_heroe.tres` (se edita en el panel Inspector) |
 | Tiempos, daño y carácter de la bestia | `datos/ajustes_bestia.tres` |
 | Golpes, precios, desgaste, lo que cabe y lo que tarda en renacer cada material | `datos/ajustes_recursos.tres` |
+| Cada cuánto atacan Robleda, cuánto aguanta una casa y qué regala cada vecino | `datos/ajustes_asaltos.tres` |
 | Mover casas, muros, barriles y vecinos | `escenas/zonas/plaza_robleda.tscn` |
 | Lo que dice un vecino | Selecciónalo en la plaza y mira el Inspector |
 | Caminos y césped del suelo | `arte/suelo/plano_plaza.png` (cada color es un tipo de suelo) |
@@ -43,6 +44,7 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 - `codigo/nucleo`: reglas generales, cámara, efectos, sonido y guardado.
 - `codigo/zonas`: Robleda, el bosque, el pantano y las demás, hechas con guion (alturas, caminos, cosas). **Ojo: ahí se leen los secretos.**
 - `codigo/mundo`: terreno, horizonte, cofres, campanas, forja, diálogos.
+- `codigo/asaltos`: ataques a Robleda, mini jefes, señales en cada mapa y premios de los vecinos. **Ojo: ahí se lee cómo se los vence.**
 - `codigo/recursos`: árboles y minerales, herramientas, taller de Bruno y almacén.
 - `codigo/entorno`: muros que se rompen, escombros, casas, barriles.
 - `codigo/personajes` y `codigo/criaturas`: héroe, vecinos y criaturas.
@@ -53,7 +55,9 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 
 - **Una zona nueva** es una escena con el guion `zona.gd`, como la plaza.
 - **Una criatura nueva** hereda de `criatura.gd` y no depende de la plaza: se puede soltar en cualquier zona. El comportamiento ya pensado para las demás está en `design/criaturas-combate.md` (en la raíz del repositorio; cuenta soluciones, no lo leas si quieres sorpresas).
-- **Las casas ya tienen estados**: entera, dañada, en ruinas, reconstruida y reforzada, y el juego los recuerda. Para que se vean distintas basta con ponerles sus dibujos. Los ataques a la ciudad y la reconstrucción todavía no están hechos.
+- **Las casas ya tienen estados**: entera, dañada, en ruinas, reconstruida y reforzada, y el juego los recuerda. Los ataques a Robleda (`codigo/asaltos`) las dañan, y se arreglan solas con el tiempo o antes si el héroe ayuda con materiales.
+- **Lo que cada vecino piensa del héroe** está en `Asaltos`: `Asaltos.caer_mejor("marta", 1)` vale para cualquier cosa que haga en el juego. Nunca se enseña.
+- **Un mini jefe nuevo** hereda de `mini_jefe.gd` y se apunta en `Asaltos.MONSTRUOS`.
 
 ## Crear el .exe
 
@@ -72,6 +76,7 @@ godot --headless --fixed-fps 60 --path juego-godot res://pruebas/comprobaciones.
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recursos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/pantano.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recorrido.tscn -- pantano 0 dash ligero
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/asaltos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn -- aprende 10 1
 godot --path juego-godot res://pruebas/captura.tscn -- embestida salida.png
 ```
