@@ -8,6 +8,8 @@ func _ready() -> void:
 	get_viewport().disable_3d = true
 	Partida.ruta = "user://partida_prueba.json"
 	Partida.nueva("Prueba", 3)
+	for s: Array in MapaDibujado.SITIOS.get(a[0], []):
+		Partida.banderas[s[0]] = true
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
 	for i in 3:

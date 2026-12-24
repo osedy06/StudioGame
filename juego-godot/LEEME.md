@@ -38,6 +38,7 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 | Tiempos, daño y carácter de la bestia | `datos/ajustes_bestia.tres` |
 | Golpes, precios, desgaste, lo que cabe y lo que tarda en renacer cada material | `datos/ajustes_recursos.tres` |
 | Cada cuánto atacan Robleda, cuánto aguanta una casa y qué regala cada vecino | `datos/ajustes_asaltos.tres` |
+| Ritmo de las rocas y las tablas en el reto de saltos de la mina | `datos/ajustes_reto.tres` |
 | Mover casas, muros, barriles y vecinos | `escenas/zonas/plaza_robleda.tscn` |
 | Lo que dice un vecino | Selecciónalo en la plaza y mira el Inspector |
 | Caminos y césped del suelo | `arte/suelo/plano_plaza.png` (cada color es un tipo de suelo) |

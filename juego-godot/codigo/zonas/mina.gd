@@ -1,7 +1,7 @@
 extends ZonaCueva
 ## La Mina del Espejo.
 ## Lugares: boca (46,56), sala de las vagonetas (45,41), lago (15,41), cristales (75,41), cámara del farol (45,19),
-## galería (61,19), antesala del Espejo (76,17), sala del Espejo (78,-4), sima (14,20), paso a la cripta (0,40).
+## galería (61,19), Paso del Vértigo (reto de saltos, 55..98 x 58), antesala del Espejo (76,17), sala del Espejo (78,-4), sima (14,20), paso a la cripta (0,40).
 ## La sala del Espejo mide 24x16 m. Su verja cae cuando el Caballero despierta con el héroe dentro, y se levanta al acabar.
 
 var piezas := PiezasMina.new(self)
@@ -43,8 +43,15 @@ func trazar() -> void:
 	sala(74, 24, 78, 28, 6.6)
 	sala(86, 40, 91, 43, 5.4)                   # cuarto escondido
 	sala(91, 38, 98, 45, 5.4)
+	sala(53, 46, 57, 62, 4.2, T)                # Paso del Vértigo: entrada, foso y final
+	sala(57, 55, 95, 62, 0.0, Terreno.SOMBRA)
+	sala(95, 55, 98, 62, 4.8)
 	esconder([Rect2(88, 40, 3, 3), Rect2(91, 38, 7, 7)])
 	levantar_roca()
+	for z in range(50, 62): # el tabique entre la boca y el Paso, bajo y parejo
+		for x in range(50, 53):
+			var n := terreno.indice(x + 0.5, z + 0.5)
+			terreno.altura[n] = 5.4
 
 
 func preparar_ambiente() -> void:
@@ -67,6 +74,7 @@ func poblar() -> void:
 	_farol()
 	_antesala()
 	_cristales()
+	_vertigo()
 
 
 func _vagonetas() -> void:
@@ -236,6 +244,31 @@ func _cristales() -> void:
 	cosa(Recurso.nuevo("plata"), 97, 40.4, "plata del espejo")
 	cristales(92.6, 39.4, 1.6, Color(0.7, 0.5, 1.0))
 	cristales(96.6, 43.8, 1.8)
+
+
+## Opcional: quien quiera lo pasa, y quien no, se da la vuelta. Los números, en datos/ajustes_reto.tres.
+func _vertigo() -> void:
+	add_child(RetoSaltos.nuevo(self))
+	var s := RetoSaltos.Senal.new()
+	s.titulo = "Tablón clavado en la entrada"
+	s.paginas = ["«PASO DEL VÉRTIGO. El filón bueno está al otro lado.»",
+		"«El techo se cae, pero cruje antes. Las tablas aguantan un suspiro. En cada descanso hay una cuerda para volver. No es vergüenza usarla.»"]
+	cosa(s, 53.8, 50.4, "señal del Vértigo")
+	piezas.entibado(55, 48.6, 3.6)
+	piezas.candil(55, 48.9, 3.2)
+	piezas.trastos(56.0, 56.0, 31)
+	cosa(Cosas.Cofre.nuevo("vertigo", {"corazon": 1, "plata": 4, "esencia": 3}, ["Un corazón de cristal, y plata para llenar los bolsillos. Alguien grabó en la tapa: «Yo también crucé».", "Te sientes más entero."]), 96.9, 57.2)
+	antorcha(97.2, 55.4)
+	for x: float in [62.0, 71.3, 78.6, 85.5, 91.5]:
+		luz(x, 56.4, 6.6, Color(1.0, 0.72, 0.46), 2.0, 8.5)
+	var fondo := Rocalla.new() # agujas en lo hondo del foso
+	add_child(fondo)
+	var az := RandomNumberGenerator.new()
+	az.seed = 77
+	for i in 90:
+		var g := az.randf_range(0.25, 0.5)
+		fondo.poner(Rocalla.AGUJA, Vector3(az.randf_range(57.6, 94.4), -0.1, az.randf_range(55.6, 61.4)), Vector3(g, az.randf_range(0.4, 1.0), g), az.randf() * TAU, Color(0.5, 0.45, 0.6))
+	fondo.terminar()
 
 
 func _process(delta: float) -> void:

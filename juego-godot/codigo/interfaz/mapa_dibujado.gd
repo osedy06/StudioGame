@@ -6,6 +6,8 @@ extends Control
 const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo",
 	"jardin": "Jardín de los Setos", "salas": "Las Salas Calladas",
 	"pantano": "Pantano de Juncal", "hondo": "Lo hondo"}
+## Sitios que se marcan solos al descubrirlos: bandera que los enseña, bandera de hecho, nombre y dónde está su entrada.
+const SITIOS := {"mina": [["reto_visto", "cofre_vertigo", "Paso del Vértigo", Vector3(55, 4.2, 52)]]}
 ## El color de cada región: su título y el marco de su estampa.
 const COLORES := {"robleda": Color("b0452a"), "bosque": Color("3f7a2c"), "cripta": Color("7a3f8c"), "mina": Color("2a6a9c"),
 	"jardin": Color("5f8f2a"), "salas": Color("4a4f9c"),
@@ -151,11 +153,23 @@ func _draw() -> void:
 			_nota(sitios[n], mias[n].texto, int(mias[n].vida) == Partida.vida, ocupado)
 	for n in mias.size():
 		_pluma(sitios[n], int(mias[n].vida) == Partida.vida)
+	for s: Array in SITIOS.get(z, []):
+		if Partida.bandera(s[0]):
+			_sitio(o + en_papel(s[3], _marco) * escala, s[2], Partida.bandera(s[1]))
 	if z == String(Juego.zona.id):
 		var q := o + en_papel(Juego.heroe.global_position, _marco) * escala
 		draw_circle(q, 13, TINTA)
 		draw_circle(q, 11, PAPEL)
 		draw_circle(q, 7, Color("d8281c"))
+
+
+## Un rombo con su nombre. Verde si ya se ha superado.
+func _sitio(q: Vector2, nombre: String, hecho: bool) -> void:
+	for d: Array in [[15.0, TINTA], [12.0, PAPEL], [8.0, Color("3f7a2c") if hecho else Color("d8781c")]]:
+		draw_colored_polygon([q + Vector2(0, -d[0]), q + Vector2(d[0], 0), q + Vector2(0, d[0]), q + Vector2(-d[0], 0)], d[1])
+	var letra := get_theme_default_font()
+	draw_string_outline(letra, q + Vector2(20, 7), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 8, TINTA)
+	draw_string(letra, q + Vector2(20, 7), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, PAPEL)
 
 
 func _pluma(q: Vector2, de_ahora: bool) -> void:
