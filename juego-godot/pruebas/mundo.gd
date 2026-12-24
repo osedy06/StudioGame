@@ -70,6 +70,7 @@ func _ready() -> void:
 	Juego.heroe.global_position = Vector3(70, 0.0, 55)
 	await _segundos(2.0)
 	_ver("del río se sale con un corazón menos (%d de %d)" % [Juego.heroe.corazones, c], Juego.heroe.global_position.y > -0.3 and Juego.heroe.corazones == c - 1 and Juego.modo == Juego.Modo.JUGANDO)
+	await _bestia_del_claro()
 	await _bajo_tierra()
 	# --- guardar, cerrar y abrir
 	Partida.materiales.hierro = 7
@@ -99,6 +100,34 @@ func _ready() -> void:
 	await _foto("otra_vida")
 	printerr("MUNDO: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
+
+
+## La bestia sin ojos: duerme, despierta con el ruido, los vecinos se esconden y vuelven, y al caer ya no reaparece.
+func _bestia_del_claro() -> void:
+	_e.viajar(&"robleda", &"bosque")
+	await _segundos(1.4)
+	_e.viajar(&"bosque", &"robleda")
+	await _segundos(1.6)
+	var b: Escucha = get_tree().get_nodes_in_group(&"criaturas").filter(func(n: Node) -> bool: return n is Escucha)[0]
+	_ver("la bestia duerme en su claro", not b.despierta() and b.global_position.distance_to(Vector3(50, 4.8, 12)) < 0.5)
+	b.despertar()
+	await _segundos(2.0)
+	var nico: Vecino = get_tree().get_nodes_in_group(&"vecinos").filter(func(v: Vecino) -> bool: return v.id == "nico")[0]
+	_ver("al despertar, el pescador se esconde", not nico.visible)
+	b.reponer()
+	await _segundos(0.3)
+	_ver("si se vuelve a dormir, el pescador sale", nico.visible)
+	b.despertar()
+	b.estado = Escucha.Estado.ATURDIDA
+	b.vida = 0.1
+	b.recibir_espada(5.0, b.global_position + Vector3(0, 0, 1))
+	await _segundos(3.0)
+	_ver("al vencerla queda apuntado y el juego sigue", Partida.bandera("bestia_claro") and Juego.modo == Juego.Modo.JUGANDO and nico.visible)
+	_e.viajar(&"robleda", &"bosque")
+	await _segundos(1.4)
+	_e.viajar(&"bosque", &"robleda")
+	await _segundos(1.6)
+	_ver("vencida, ya no vuelve", not get_tree().get_nodes_in_group(&"criaturas").any(func(n: Node) -> bool: return n is Escucha))
 
 
 func _poner(x: float, z: float) -> void:
