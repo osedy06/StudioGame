@@ -8,8 +8,8 @@ extends Node
 const PUNTOS := 12.0          ## por metro
 const FINO := 3               ## puntos de la miniatura por cada punto de las casillas
 ## Dónde se hace la estampa: x, z, y hora del día.
-const POSTALES := {"robleda": [0.0, 7.0, 0.25], "bosque": [61.0, 48.0, 0.25], "cripta": [0.0, 10.0, 0.3], "mina": [76.0, 41.0, 0.3]}
-const AIRES := {"cripta": Color(0.86, 0.72, 1.0), "mina": Color(0.62, 0.82, 1.0)}
+const POSTALES := {"robleda": [0.0, 7.0, 0.25], "bosque": [61.0, 48.0, 0.25], "cripta": [0.0, 10.0, 0.3], "mina": [76.0, 41.0, 0.3], "pantano": [60.0, 50.0, 0.46], "hondo": [22.0, 14.0, 0.3]}
+const AIRES := {"cripta": Color(0.86, 0.72, 1.0), "mina": Color(0.62, 0.82, 1.0), "hondo": Color(0.6, 1.0, 0.92)}
 
 
 func _ready() -> void:

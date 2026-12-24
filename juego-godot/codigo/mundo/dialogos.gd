@@ -63,6 +63,28 @@ static func hablar(id: String, v: Vecino) -> void:
 						if not Partida.bandera("capa_llave"):
 							Partida.marcar("capa_llave")
 							Cosas.dar("llave", 1, v.global_position)
+		"ubalda":
+			if not Partida.bandera("juncal_visto"):
+				paginas = ["Bienvenido a Juncal, %s. Aquí no falta de nada. Aquí nunca ha faltado de nada." % yo,
+					"Si vas al barrizal del oeste, un consejo de Regidora: no te pares. Corre, corre todo lo que puedas.",
+					"La capital nos manda recado cada invierno. Este año se retrasa. Siempre se retrasa."]
+			elif Partida.bandera("juncal_callado"):
+				paginas = ["No sé qué viste ahí abajo, ni te lo voy a preguntar. Sé que has vuelto callado.", "Cuando necesites a Juncal, toca esa campana. Iremos. No tenemos otro sitio adonde ir."]
+			else:
+				paginas = ["Traes barro de muy hondo en las botas, %s." % yo, "Dime qué has visto. No me mires así. Dímelo."]
+				al_acabar = _verdad_de_juncal
+		"vera":
+			paginas = ["Mi madre no me deja asomarme a la alberca. Dice que me voy a asustar.", "Una luz me dijo que la siguiera. Era muy bonita. No me acuerdo de lo que pasó después."]
+			if Juego.azar.randf() < 0.5:
+				paginas = ["He perdido un zapato. El otro lo tengo guardado, por si vuelve.", "¿Tú duermes? Yo antes dormía."]
+		"cosme":
+			paginas = ["Echo la red y sale vacía. La echo otra vez y sale vacía. Mañana será mejor.", "El vado del este tiene buena pesca. Algo tira de la red desde abajo, así que pesca hay."]
+		"fermin":
+			if Partida.bandera("juncal_en_paz"):
+				paginas = ["Esta mañana he puesto cuatro platos, por costumbre.", "Has hecho lo que yo no me atreví en veinte años. No sé si darte las gracias."]
+			else:
+				paginas = ["Llegué a Juncal el día después de la riada. No me dejaron marcharme. Son buena gente.", "Al barro no le gusta la prisa. A mí me ha soltado siempre, y ya ves lo que corro yo."]
+				paginas.append("Mi hermano se echó a descansar en un barro que no respiraba. A los tres días me saludó desde debajo del agua." if noche or Juego.azar.randf() < 0.6 else "De las luces, me fío de las que se miran en el agua. Como la gente.")
 		"rosa":
 			paginas = ["Pan de ayer, castañas de hoy. Del bosque ya no trae nada nadie.", "El último que fue volvió contando que un camino estaba hecho de aire. Le cobré igual."]
 		"tomas":
@@ -72,3 +94,18 @@ static func hablar(id: String, v: Vecino) -> void:
 			if Partida.bandera("reina_cripta"):
 				paginas = ["Esta noche no ha cantado nadie. He dormido de un tirón por primera vez.", "No me digas qué has hecho ahí abajo. Dime solo que descansa."]
 	Juego.conversar(v.nombre, paginas, v.retrato(), al_acabar)
+
+
+## Aviso: aquí se ve el secreto de Juncal. Las dos respuestas tienen su precio, y no se dice cuál.
+static func _verdad_de_juncal() -> void:
+	Juego.elegir("¿Qué le dices?", [
+		{"texto": "Contarle lo que has visto", "puede": true, "pega": "", "hace": func() -> void:
+			Partida.corazones_extra += 1
+			Juego.heroe.curar(99)
+			Juego.conversar("Ubalda, la Regidora", ["Entonces la campana no llegó a sonar.", "Vera lo sabía. Creo que lo sabíamos todos.", "Gracias. Llévate esto: a mí ya no me late."], load("res://arte/retratos/ubalda.png"), func() -> void:
+				Partida.marcar("juncal_en_paz")
+				if Juego.zona is Pantano:
+					Juego.zona.despedir())},
+		{"texto": "Decirle que no había nada", "puede": true, "pega": "", "hace": func() -> void:
+			Partida.marcar("juncal_callado")
+			Juego.conversar("Ubalda, la Regidora", ["Nada. Bien. Nada es una buena noticia.", "Juncal no olvida a quien le hace un favor, aunque no sepa cuál."], load("res://arte/retratos/ubalda.png"))}])

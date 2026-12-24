@@ -3,9 +3,11 @@ extends Control
 ## El mapa que se pinta solo al explorar: la miniatura a color de la región, tus plumas y dónde estás. Nada más.
 ## Las miniaturas se hacen con herramientas/hornear_mapas.gd (entregar.sh las rehace en cada entrega).
 
-const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo"}
+const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo",
+	"pantano": "Pantano de Juncal", "hondo": "Lo hondo"}
 ## El color de cada región: su título y el marco de su estampa.
-const COLORES := {"robleda": Color("b0452a"), "bosque": Color("3f7a2c"), "cripta": Color("7a3f8c"), "mina": Color("2a6a9c")}
+const COLORES := {"robleda": Color("b0452a"), "bosque": Color("3f7a2c"), "cripta": Color("7a3f8c"), "mina": Color("2a6a9c"),
+	"pantano": Color("5a6b2a"), "hondo": Color("2f7a72")}
 ## La miniatura se mira desde arriba, un poco inclinada: x va recto; z y la altura se juntan en la vertical.
 const VISTA := 0.96                                 ## radianes sobre el horizonte
 const S := 0.8191915683                             ## sin(VISTA)

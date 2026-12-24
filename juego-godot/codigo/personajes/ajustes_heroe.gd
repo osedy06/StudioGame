@@ -13,6 +13,9 @@ extends Resource
 @export var esquiva_tiempo := 0.3
 @export var esquiva_invulnerable := 0.27
 @export var esquiva_espera := 0.5
+@export_group("Paso ligero")
+@export var ligero_tiempo := 3.0     ## segundos que aguanta corriendo sobre el agua
+@export var ligero_vuelve := 0.8     ## segundos en suelo firme para recuperarlo entero
 @export_group("Bloqueo")
 @export var velocidad_bloqueo := 1.9
 @export var guardia_por_golpe := 0.4 ## parte de la guardia que gasta cada golpe normal; los fuertes, toda

@@ -38,6 +38,7 @@ func trazar() -> void:
 	_paso([Vector2(84, 48), Vector2(88, 62), Vector2(84, 78)])
 	_paso([Vector2(84, 48), Vector2(80, 42), Vector2(80, 34)])
 	_paso([Vector2(30, 72), Vector2(40, 67)], 2.6)
+	_paso([Vector2(100, 77), Vector2(101, 88), Vector2(100, 102)])   # hacia el pantano
 	elipse(24, 50, 6, 5, SENDA)
 	elipse(84, 48, 7, 5, VERDE)
 	elipse(84, 48, 4, 3, SENDA)
@@ -82,8 +83,11 @@ func trazar() -> void:
 		var x := 70.0 + sin(z * 0.09) * 1.0
 		var medio := 3.6 if not (z >= 32 and z < 40) else 4.4
 		rect(x - medio, z, x + medio, z + 1, {"h": -1.6, "s": 0, "t": Terreno.ROCA})
+	# --- rincón de la orilla este, río arriba: solo se llega por el agua
+	rect(73, 15, 80, 20, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
 	# --- la orilla baja, frente al rincón de las piedras
-	rect(74, 34, 79, 39, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
+	rect(73, 31, 78, 34, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
+	rect(73, 34, 79, 39, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
 
 
 func tinte_en(x: float, z: float) -> Color:
@@ -100,6 +104,8 @@ func poblar() -> void:
 	entrada(&"robleda", 1.5, 50, PI / 2)
 	entrada(&"inicio", 1.5, 50, PI / 2)
 	entrada(&"mina", 118, 12.6, 0)
+	entrada(&"pantano", 100.2, 97, PI)
+	salida(100, 100.8, Vector2(7, 1.4), &"pantano", &"bosque")
 	salida(-3.0, 50, Vector2(1.6, 7), &"robleda", &"bosque")
 	_caminos()
 	_cruce()
@@ -319,6 +325,8 @@ func _secretos() -> void:
 	anadir(l, 13, 86, 2.0)
 	cosa(Cosas.Cofre.nuevo("piedras", {"corazon": 1}, ["Un corazón de cristal, frío como el río.", "Te sientes más entero."]), 58, 35, "cofre río")
 	cosa(Cosas.Veta.nueva("cristal"), 62, 36.6)
+	cosa(Cosas.Cofre.nuevo("orilla", {"corazon": 1, "plata": 2}, ["Un corazón de cristal y dos trozos de plata, en una caja de aparejos.", "La caja tiene grabado un nombre: Nico. Él jura que nunca ha estado aquí."]), 77.4, 16.8, "cofre orilla")
+	cosa(Cosas.Letrero.nuevo("Poste torcido", ["Sur: el agua. Alguien ha tachado el nombre del pueblo.", "Debajo, con otra letra: «ya no hay nadie». Y con otra más: «sí hay»."], "objetos/cartel", 1.6), 103.4, 90, "poste pantano")
 	cosa(Cosas.Veta.nueva("cristal"), 98, 27, "cristal cornisa")
 
 

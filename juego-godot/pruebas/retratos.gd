@@ -39,5 +39,16 @@ func _ready() -> void:
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		v.get_texture().get_image().save_png("res://arte/retratos/%s.png" % q)
+		if q == "fermin": # cuerpo entero, para su reflejo en el agua
+			c.mira = 0.0
+			cam.look_at_from_position(Vector3(0, 0.9, 6.0), Vector3(0, 0.9, 0))
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := v.get_texture().get_image()
+			var r := img.get_used_rect()
+			img = img.get_region(r)
+			img.resize(int(96.0 * r.size.x / r.size.y), 96, Image.INTERPOLATE_NEAREST)
+			img.save_png("res://arte/vecinos/fermin_reflejo.png")
 		c.free()
 	get_tree().quit()

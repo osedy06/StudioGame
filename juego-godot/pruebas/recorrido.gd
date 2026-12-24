@@ -1,10 +1,13 @@
 extends Node
 ## Comprueba que el mundo se puede recorrer: desde la entrada se llega a cada sitio marcado y desde cualquier sitio se puede volver.
 ## Prueba casillas de medio metro con el cuerpo del héroe, subiendo escalones, bajando desniveles y, si se pide, con dash.
-## Uso: godot --headless --path . res://pruebas/recorrido.tscn -- <zona> <vida> [dash] [cerrado] [corre]
+## Uso: godot --headless --path . res://pruebas/recorrido.tscn -- <zona> <vida> [dash] [ligero] [cerrado] [corre]
 
 const PASO := 0.5
 const NECESITAN_DASH := ["cofre muralla", "cofre río", "eco_vuelta", "cofre capilla", "cofre lago"]
+## Se llega solo corriendo sobre el agua. La prueba da 14,5 m de carrera; el héroe aguanta unos 16.
+const NECESITAN_LIGERO := ["cofre orilla", "cofre estanque", "cofre torre", "pretil", "cofre islote", "islote", "palanca del desagüe", "subida del desagüe", "plata hondo", "los de abajo", "cofre hondo", "entrada desague"]
+var _ligero := false
 var _espacio: PhysicsDirectSpaceState3D
 var _z: ZonaMapa
 var _nodos := {}                 # Vector3i(x, z, altura*4) -> índice
@@ -21,12 +24,15 @@ func _ready() -> void:
 	Partida.vida = int(a[1])
 	Partida.hora = 0.2
 	var dash := "dash" in a
+	_ligero = "ligero" in a
 	if not "cerrado" in a: # con las verjas ya levantadas
 		for v: String in ["cripta", "osario"]:
 			Partida.marcar("verja_" + v)
 		Partida.marcar("farol")
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
+	if _ligero:
+		Partida.habilidades.append("ligero")
 	e._poner_zona(StringName(a[0]))
 	_z = Juego.zona
 	for c in get_tree().get_nodes_in_group(&"criaturas"):
@@ -86,7 +92,11 @@ func _ready() -> void:
 		var cerca := 1e9
 		for p in _pos:
 			cerca = minf(cerca, p.distance_to(_z.puntos[q]))
-		if cerca > 1.9 and (dash or not q in NECESITAN_DASH):
+		var pide_agua: bool = q in NECESITAN_LIGERO and not (a[0] == "robleda" and q == "entrada desague")
+		if cerca <= 1.9 and not _ligero and pide_agua:
+			fallos += 1
+			print("  SE LLEGA SIN PASO LIGERO a ", q)
+		if cerca > 1.9 and (dash or not q in NECESITAN_DASH) and (_ligero or not pide_agua):
 			fallos += 1
 			print("  NO SE LLEGA a ", q, " ", _z.puntos[q], " (a ", snappedf(cerca, 0.1), " m)")
 		elif cerca <= 1.9 and not dash and q in NECESITAN_DASH:
@@ -144,6 +154,23 @@ func _vecinos(n: int, dash: bool) -> Array:
 				if libre and f != Vector3.INF:
 					r.append(_nodo(f))
 					break
+	if _ligero:
+		for i in 16:
+			var d := Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16))
+			var q := p + d * PASO
+			if _z.agua_en(q.x, q.z) < -90.0 or _z.agua_en(q.x, q.z) > p.y + 0.5:
+				continue
+			for k in range(2, 30):
+				q = p + d * k * PASO
+				var y := _z.agua_en(q.x, q.z)
+				if y > -90.0:
+					if not _cabe(Vector3(q.x, y, q.z)):
+						break
+					continue
+				var f := _suelo(Vector3(q.x, _z.y_agua + 0.65, q.z), 1.0) # la orilla, si no es un acantilado
+				if f != Vector3.INF and _z.suelo(q.x, q.z) < f.y + 0.6: # si no, el rayo ha salido por dentro de la roca
+					r.append(_nodo(f))
+				break
 	for e: Node3D in _sueltas:
 		if p.distance_to(e.arriba) < 1.0:
 			r.append(_nodo(_suelo(e.abajo + Vector3.UP * 0.4, 1.0)))

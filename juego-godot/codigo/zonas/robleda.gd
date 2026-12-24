@@ -53,6 +53,7 @@ func trazar() -> void:
 	camino([Vector2(2, 24), Vector2(20, 24)], 2.6, {"t": TIERRA})
 	camino([Vector2(46, 8), Vector2(46, 23)], 2.4, {"t": TIERRA})
 	elipse(44, 31, 8, 5, {"h": -1.4, "p": NATURAL, "t": TIERRA})
+	rect(43, 31, 45, 33, {"h": 0.0, "t": HIERBA})
 	# --- rincón tapiado en el muro de la terraza
 	rect(41, -7, 45, -3, {"h": 0.0, "t": TIERRA})
 	# --- terraza este: el mirador
@@ -106,6 +107,7 @@ func poblar() -> void:
 	entrada(&"bosque", 59, 6, -PI / 2)
 	entrada(&"cripta", -28.5, 25, 0)
 	entrada(&"pozo", 8.2, -5.4, 0)
+	entrada(&"desague", 53, 32.4, -PI / 2)
 	salida(63, 6, Vector2(1.6, 6), &"bosque", &"robleda")
 
 
@@ -314,6 +316,11 @@ func _este() -> void:
 	for p: Vector2 in [Vector2(18, 3.2), Vector2(37.8, 3.2), Vector2(47, 3.2), Vector2(22, 22.4), Vector2(3, 22.6)]:
 		poner("entorno/farol", p.x, p.y)
 	agua(Rect2(35, 25, 18, 12), -0.35, Vector2(0.06, 0.05))
+	cosa(Cosas.Cofre.nuevo("estanque", {"plata": 2, "esencia": 3}, ["Plata y almas, dentro de un zapato de niña.", "El otro zapato no está."]), 44, 31.8, "cofre estanque")
+	# el desagüe del estanque: se abre desde el otro lado
+	figura("objetos/rocas", 1.3, 53.2, 29.6, 0.6)
+	cosa(Pasos.Bajada.nueva("Meterse en el desagüe", &"hondo", &"desague", func() -> bool: return Partida.bandera("verja_desague"),
+		"Desagüe del estanque", ["Una reja vieja, cerrada por dentro. El agua del estanque se va por aquí, y baja muy despacio.", "Si acercas el oído, se oye una campana. Está muy abajo."]), 53, 31, "desagüe")
 	poner("entorno/banco", 36, 26.6)
 	cosa(Cosas.Veta.nueva("hierro"), 51.4, 36.2, "hierro estanque")
 	# huerta con su cerca
