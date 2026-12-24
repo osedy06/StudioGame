@@ -1,6 +1,6 @@
 # Nada es lo que parece, en Godot 2.5D
 
-Versión 0.6.0: Robleda, el Bosque de las Campanas, la cripta y la Mina del Espejo, unidos y abiertos para explorar, con partida guardada. Los tres jefes ya están en su sitio: en el claro de las campanas, en la cripta y en la mina.
+Versión 0.6.1: Robleda, el Bosque de las Campanas, la cripta y la Mina del Espejo, unidos y abiertos para explorar, con partida guardada. Los tres jefes ya están en su sitio: en el claro de las campanas, en la cripta y en la mina.
 
 ## Cómo abrirlo
 
@@ -15,7 +15,7 @@ Versión 0.6.0: Robleda, el Bosque de las Campanas, la cripta y la Mina del Espe
 | Moverse | WASD o flechas | Palanca izquierda |
 | Espada (tres golpes seguidos) | Espacio, clic o J | X o B |
 | Correr | Mantener Shift | Gatillo derecho |
-| Bloquear (hay que aprenderlo) | Clic derecho o L | Gatillo izquierdo |
+| Bloquear (hay que aprenderlo) | Mantener clic derecho, Ctrl o L | L1 o gatillo izquierdo |
 | Dash (hay que aprenderlo) | Shift o K | A |
 | Hablar, leer, abrir, descansar | F | Y |
 | Mapa | M | Select |

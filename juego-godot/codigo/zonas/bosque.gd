@@ -121,7 +121,7 @@ func poblar() -> void:
 
 
 func _caminos() -> void:
-	agua(Rect2(64, -6, 12, 108), -0.45, Vector2(0.02, 0.6))
+	agua(Rect2(64, -30, 12, 156), -0.45, Vector2(0.02, 0.6))
 	agua(Rect2(105.6, 21, 2.8, 16), -0.6, Vector2(0.0, 0.2))
 	puente(63.6, 76.4, 48, 3.6, 0.0)
 	puente(63.4, 76.4, 78, 3.6, 0.0)
@@ -176,7 +176,7 @@ func _centinela() -> void:
 func _escudo_del_centinela(p: Vector3) -> void:
 	var h := Cosas.Hallazgo.nuevo("escudo", "objetos/escudo", func() -> void:
 		Partida.aprender(&"bloquear")
-		Juego.conversar("", ["El escudo se deshace al cogerlo, pero tus brazos se quedan con el gesto.", "Ahora sabes cubrirte. (Bloquear: clic derecho o L, o el gatillo izquierdo del mando.)"], null, Callable(), false))
+		Juego.conversar("", ["El escudo se deshace al cogerlo, pero tus brazos se quedan con el gesto.", "Ahora sabes cubrirte. (Bloquear: mantén clic derecho, Ctrl o L; en el mando, L1 o el gatillo izquierdo.)"], null, Callable(), false))
 	add_child(h)
 	h.global_position = p
 

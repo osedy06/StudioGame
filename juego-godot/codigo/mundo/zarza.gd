@@ -14,6 +14,7 @@ func _ready() -> void:
 		f.relieve = load("res://arte/objetos/arbusto_relieve.png")
 		f.alto = az.randf_range(1.5, 2.3)
 		f.viento = 0.2
+		f.rotation.y = -rotation.y # el dibujo mira a la cámara aunque la zarza cruce de lado
 		add_child(f)
 		f.position = Vector3((i + 0.5) / 3.0 - ancho / 2, -0.05, az.randf_range(-0.7, 0.7))
 		f._malla.material_override.set_shader_parameter(&"color_golpe", Color(0.55, 0.05, 0.22))

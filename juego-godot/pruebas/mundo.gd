@@ -68,6 +68,7 @@ func _ready() -> void:
 	Juego.heroe.global_position = Vector3(70, 0.0, 55)
 	await _segundos(2.0)
 	_ver("del río se sale con un corazón menos (%d de %d)" % [Juego.heroe.corazones, c], Juego.heroe.global_position.y > -0.3 and Juego.heroe.corazones == c - 1 and Juego.modo == Juego.Modo.JUGANDO)
+	await _sombra()
 	await _bestia_del_claro()
 	await _bajo_tierra()
 	# --- guardar, cerrar y abrir
@@ -126,6 +127,32 @@ func _bestia_del_claro() -> void:
 	_e.viajar(&"bosque", &"robleda")
 	await _segundos(1.6)
 	_ver("vencida, ya no vuelve", not get_tree().get_nodes_in_group(&"criaturas").any(func(n: Node) -> bool: return n is Escucha))
+
+
+## La sombra del hueco: enseña desde las dos orillas, y lo aprendido basta para cruzar en los dos sentidos.
+func _sombra() -> void:
+	var h := Juego.heroe
+	for lado: Array in [[105.0, 1.0, "oeste"], [108.8, -1.0, "este"]]:
+		Partida.habilidades.erase("dash")
+		_poner(lado[0], 28)
+		h.rumbo = 0.0
+		await _segundos(4.0)
+		_ver("mirando a otro lado, la sombra no enseña (%s)" % lado[2], not Partida.sabe(&"dash"))
+		h.rumbo = lado[1] * PI / 2
+		await _segundos(1.6)
+		_ver("imitándola se aprende (%s)" % lado[2], Partida.sabe(&"dash"))
+		await _cerrar_charla()
+		await _segundos(0.3)
+		_poner(105.4 if lado[1] > 0.0 else 108.6, 28)
+		h.rumbo = lado[1] * PI / 2
+		await _segundos(0.3)
+		h.control = {"mueve": Vector2(lado[1], 0).rotated(Juego.giro), "golpe": false, "esquiva": true}
+		await _segundos(0.45)
+		h.control = {}
+		await _segundos(0.8)
+		var llega := h.global_position.x > 107.9 if lado[1] > 0.0 else h.global_position.x < 106.1
+		_ver("con lo aprendido se cruza (%s, x %.1f)" % [lado[2], h.global_position.x], llega and h.global_position.y > 2.0)
+	Partida.habilidades.erase("dash")
 
 
 ## La sala del Espejo: con farol se abre, la verja cae al entrar y se levanta al acabar.

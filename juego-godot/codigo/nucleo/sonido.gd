@@ -1,13 +1,27 @@
 extends Node
 ## Reproduce los sonidos de la carpeta sonidos/ por su nombre: Sonido.tocar("golpe").
 
+signal ambiente_cambiado
+
+const AJUSTES := "user://sonido.cfg"
+
 var silencio := false
+var ambiente := 2:                 ## sonido de fondo: 0 apagado, 1 bajo, 2 normal
+	set(v):
+		ambiente = v
+		var c := ConfigFile.new()
+		c.set_value("sonido", "ambiente", v)
+		c.save(AJUSTES)
+		ambiente_cambiado.emit()
 var _voces: Array[AudioStreamPlayer] = []
 var _cargados := {}
 var _siguiente := 0
 
 
 func _ready() -> void:
+	var c := ConfigFile.new()
+	if c.load(AJUSTES) == OK:
+		ambiente = clampi(c.get_value("sonido", "ambiente", 2), 0, 2)
 	for i in 20:
 		var voz := AudioStreamPlayer.new()
 		add_child(voz)

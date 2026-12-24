@@ -28,7 +28,9 @@ func _ready() -> void:
 	terreno = Terreno.new()
 	add_child(terreno)
 	trazar()
-	limites = Rect2(terreno.origen, Vector2(terreno.ancho, terreno.fondo)).grow(-0.6)
+	limites = Rect2(terreno.util()).grow(-0.6)
+	if not self is ZonaCueva:
+		terreno.ampliar(24)
 	terreno.construir(materiales())
 	preparar_ambiente()
 	add_child(ambiente)
@@ -283,6 +285,8 @@ func arbolar() -> void:
 			var z := o.y + (j + 0.5 + azar.randf_range(-0.42, 0.42)) * paso
 			if not terreno.cerrado(x, z) or terreno.pared[terreno.indice(x, z)] != Terreno.Pared.NATURAL or terreno.h(x, z) < -0.5:
 				continue
+			if _sigue_camino(x, z):
+				continue
 			var y := terreno.h(x, z)
 			var hueco := 9
 			for k in range(1, 9):
@@ -305,11 +309,16 @@ func arbolar() -> void:
 		for i in terreno.ancho:
 			var x := o.x + i + 0.5
 			var z := o.y + j + 0.5
-			if not terreno.cerrado(x, z) or terreno.pared[terreno.indice(x, z)] != Terreno.Pared.NATURAL or terreno.h(x, z) < -0.5:
+			if not terreno.cerrado(x, z) or terreno.pared[terreno.indice(x, z)] != Terreno.Pared.NATURAL or terreno.h(x, z) < -0.5 or _sigue_camino(x, z):
 				continue
 			if libre(x + 1, z) or libre(x - 1, z) or libre(x, z + 1) or libre(x, z - 1):
 				if azar.randf() < 0.8:
 					monton("arbusto", 1.5, 0.35, false, tinte_en(x, z)).poner(Vector3(x + azar.randf_range(-0.2, 0.2), terreno.h(x, z), z + azar.randf_range(-0.2, 0.2)), azar.randf_range(0.7, 1.15), 0.0, azar.randf() < 0.5)
+
+
+## Los caminos que salen de la zona siguen a la vista un trecho, sin árboles encima.
+func _sigue_camino(x: float, z: float) -> bool:
+	return not limites.grow(0.6).has_point(Vector2(x, z)) and terreno.t(x, z) in [Terreno.TIERRA, Terreno.EMPEDRADO, Terreno.LOSA]
 
 
 func _tapa_algo(x: float, z: float) -> bool:
@@ -376,12 +385,14 @@ func hierbas(por_metro := 0.9, adornos := 0.03) -> void:
 
 const CELDA_MAPA := 3
 var _visto := PackedByteArray()
+var _util := Rect2i()
 var _t_mapa := 0.0
 
 
 func _cargar_mapa() -> void:
-	var w := int(ceil(terreno.ancho / float(CELDA_MAPA)))
-	var f := int(ceil(terreno.fondo / float(CELDA_MAPA)))
+	_util = terreno.util()
+	var w := int(ceil(_util.size.x / float(CELDA_MAPA)))
+	var f := int(ceil(_util.size.y / float(CELDA_MAPA)))
 	var d: Dictionary = Partida.mapas.get(String(id), {})
 	_visto.resize(w * f)
 	if d.has("visto") and d.visto.length() == w * f:
@@ -399,7 +410,7 @@ func _cargar_mapa() -> void:
 ## Casas y demás cosas grandes en el dibujo del mapa. 4 puntos por metro.
 func adornar_mapa(img: Image) -> void:
 	for c: Rect2 in casas_mapa:
-		var r := Rect2i(Vector2i((c.position - terreno.origen) * 4.0), Vector2i(c.size * 4.0))
+		var r := Rect2i(Vector2i((c.position - Vector2(_util.position)) * 4.0), Vector2i(c.size * 4.0))
 		img.fill_rect(r, Color("6b3a22"))
 		img.fill_rect(r.grow(-1), Color("b0563a"))
 		img.fill_rect(Rect2i(r.position.x + 1, r.position.y + r.size.y / 2, r.size.x - 2, 1), Color("7f3a26"))
@@ -414,9 +425,9 @@ func _process(delta: float) -> void:
 		return
 	_t_mapa = 0.3
 	var p := Juego.heroe.global_position
-	var w := int(ceil(terreno.ancho / float(CELDA_MAPA)))
-	var f := int(ceil(terreno.fondo / float(CELDA_MAPA)))
-	var c := (Vector2(p.x, p.z) - terreno.origen) / CELDA_MAPA
+	var w := int(ceil(_util.size.x / float(CELDA_MAPA)))
+	var f := int(ceil(_util.size.y / float(CELDA_MAPA)))
+	var c := (Vector2(p.x, p.z) - Vector2(_util.position)) / CELDA_MAPA
 	for j in range(maxi(0, int(c.y) - 3), mini(f, int(c.y) + 4)):
 		for i in range(maxi(0, int(c.x) - 4), mini(w, int(c.x) + 5)):
 			if Vector2(i + 0.5 - c.x, (j + 0.5 - c.y) * 1.25).length() < 3.6:
@@ -424,7 +435,7 @@ func _process(delta: float) -> void:
 
 
 func guardar_mapa() -> void:
-	Partida.mapas[String(id)] = {"x": terreno.origen.x, "z": terreno.origen.y, "ancho": terreno.ancho, "fondo": terreno.fondo,
+	Partida.mapas[String(id)] = {"x": _util.position.x, "z": _util.position.y, "ancho": _util.size.x, "fondo": _util.size.y,
 		"celda": CELDA_MAPA, "visto": _visto.get_string_from_ascii()}
 
 
