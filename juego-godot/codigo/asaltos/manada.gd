@@ -6,7 +6,7 @@ extends MiniJefe
 const CUANTOS := 4
 const ALTO := 2.5
 
-var reflejos: Array[Reflejo] = []
+var reflejos: Array[OtraManada] = []
 var hueco := 0                     ## qué sitio del corro ocupa el de verdad
 var _orbita := 0.0
 var _vuelta := 1.0
@@ -73,7 +73,7 @@ func _barajar() -> void:
 	for i in CUANTOS:
 		if i == hueco:
 			continue
-		var r := Reflejo.new()
+		var r := OtraManada.new()
 		r.jefe = self
 		r.hueco = i
 		r.position = position
@@ -107,7 +107,7 @@ func _sitio(i: int) -> Vector3:
 
 
 ## Han pegado a uno que no era.
-func reflejo_roto(r: Reflejo) -> void:
+func reflejo_roto(r: OtraManada) -> void:
 	reflejos.erase(r)
 	_rotos += 1
 	# cada error le da fuerzas: a base de golpes a ciegas no se acaba nunca
@@ -220,7 +220,7 @@ func morir() -> void:
 
 
 ## Uno de los que no son. Se mueve igual, pero no pesa: no hiere y se deshace al tocarlo.
-class Reflejo extends Bicho:
+class OtraManada extends Bicho:
 	var jefe: Manada
 	var hueco := 0
 	var _carga := Vector3.ZERO

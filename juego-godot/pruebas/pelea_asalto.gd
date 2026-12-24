@@ -119,7 +119,7 @@ func _jugar(b: MiniJefe) -> void:
 	elif b is Manada:
 		var ataca: Bicho = null
 		for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
-			if (c is Manada or c is Manada.Reflejo) and c.viva() and c.estado in [&"aviso", &"carga"] and c.t > 0.25:
+			if (c is Manada or c is Manada.OtraManada) and c.viva() and c.estado in [&"aviso", &"carga"] and c.t > 0.25:
 				ataca = c
 		if ataca:
 			_manda(_plano(ataca.hacia_heroe()).rotated(Vector3.UP, PI / 2))
