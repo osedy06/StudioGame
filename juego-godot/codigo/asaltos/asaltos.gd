@@ -12,7 +12,7 @@ const SITIOS := {
 	"norte": {"casa": &"casa_norte_2", "en": Vector2(21.0, -10.4), "pared": Vector2(21.0, -13)},
 	"noroeste": {"casa": &"casa_norte_1", "en": Vector2(-29.0, -11.4), "pared": Vector2(-29.0, -14)},
 	"oeste": {"casa": &"casa_oeste_2", "en": Vector2(-27.0, 4.2), "pared": Vector2(-27.0, 1.5)},
-	"este": {"casa": &"casa_este_1", "en": Vector2(33.0, 26.6), "pared": Vector2(33.0, 24.6)}}
+	"este": {"casa": &"casa_este_1", "en": Vector2(33.0, 24.6), "pared": Vector2(33.0, 22.0)}}
 ## Segundos desde que empieza en que se repiten las señales. Pocas: nada de ruido constante.
 const TOQUES := [0.0, 14.0, 42.0, 90.0, 150.0]
 

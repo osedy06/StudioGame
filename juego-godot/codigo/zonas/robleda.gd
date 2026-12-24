@@ -37,7 +37,8 @@ func trazar() -> void:
 	rect(-46, -3, -22, 14, {"h": 1.2, "p": MURO})
 	rect(-44, 3, -22, 6, {"t": E})
 	camino([Vector2(-31, 4), Vector2(-31, 9), Vector2(-36, 9)], 2.4, {"t": TIERRA})
-	rect(-46, -14, -18, -11, {"t": TIERRA})
+	rect(-46, -11, -18, -9, {"t": TIERRA})
+	rect(-32, -12, -30, -11, {"t": TIERRA})
 	# --- colina de la cripta y cementerio
 	rect(-42, 14, -18, 22, {"h": 2.4, "p": NATURAL})
 	rect(-42, 22, -14, 38, {"t": TIERRA})
@@ -298,7 +299,7 @@ func _fuego(x: float, z: float, y: float) -> void:
 
 func _este() -> void:
 	add_child(Forja.new().en(punto(FORJA.x, FORJA.y)))
-	_casa("cabana", 31, 24.6, &"casa_este_1")
+	_casa("cabana", 31, 22.0, &"casa_este_1")
 	_almacen(43.6, 22.4)
 	# puerta del bosque
 	for z: float in [2.2, 9.8]:
@@ -327,7 +328,7 @@ func _este() -> void:
 	# huerta con su cerca
 	rect_huerta(10, 25.6)
 	# los árboles sueltos se pueden talar
-	for p: Vector2 in [Vector2(47.6, 1.6), Vector2(19.4, -1), Vector2(37.6, 0.4), Vector2(17.4, 12), Vector2(33, 28.5), Vector2(5, 15), Vector2(-17, 5.8), Vector2(-6, 15.6)]:
+	for p: Vector2 in [Vector2(47.6, 1.6), Vector2(19.4, -1), Vector2(37.6, 0.4), Vector2(17.4, 12), Vector2(38.6, 19), Vector2(5, 15), Vector2(-17, 5.8), Vector2(-6, 15.6)]:
 		cosa(Recurso.nuevo("madera", 0.95), p.x, p.y)
 
 
