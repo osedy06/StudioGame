@@ -18,6 +18,7 @@ Versión 0.6.1: Robleda, el Bosque de las Campanas, la cripta y la Mina del Espe
 | Bloquear (hay que aprenderlo) | Mantener clic derecho, Ctrl o L | L1 o gatillo izquierdo |
 | Dash (hay que aprenderlo) | Shift o K | A |
 | Hablar, leer, abrir, descansar | F | Y |
+| Talar y picar (con hacha o pico) | F, mantener para seguir | Y, mantener |
 | Mapa | M | Select |
 | Cuaderno | C | Cruceta arriba |
 | Clavar una pluma con una nota en el mapa | V | Cruceta abajo |
@@ -32,6 +33,7 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 |---|---|
 | Vida, velocidad y golpes del héroe | `datos/ajustes_heroe.tres` (se edita en el panel Inspector) |
 | Tiempos, daño y carácter de la bestia | `datos/ajustes_bestia.tres` |
+| Golpes, precios, desgaste, lo que cabe y lo que tarda en renacer cada material | `datos/ajustes_recursos.tres` |
 | Mover casas, muros, barriles y vecinos | `escenas/zonas/plaza_robleda.tscn` |
 | Lo que dice un vecino | Selecciónalo en la plaza y mira el Inspector |
 | Caminos y césped del suelo | `arte/suelo/plano_plaza.png` (cada color es un tipo de suelo) |
@@ -41,6 +43,7 @@ En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza 
 - `codigo/nucleo`: reglas generales, cámara, efectos, sonido y guardado.
 - `codigo/zonas`: Robleda y el bosque, hechas con guion (alturas, caminos, cosas). **Ojo: ahí se leen los secretos.**
 - `codigo/mundo`: terreno, horizonte, cofres, campanas, forja, diálogos.
+- `codigo/recursos`: árboles y minerales, herramientas, taller de Bruno y almacén.
 - `codigo/entorno`: muros que se rompen, escombros, casas, barriles.
 - `codigo/personajes` y `codigo/criaturas`: héroe, vecinos y criaturas.
 - `pruebas`: jugadores automáticos, comprobaciones y capturas. No van dentro del .exe.
@@ -66,6 +69,7 @@ Tiendas como Steam piden declarar que el juego usa imágenes hechas con intelige
 
 ```
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/comprobaciones.tscn
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recursos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn -- aprende 10 1
 godot --path juego-godot res://pruebas/captura.tscn -- embestida salida.png
 ```

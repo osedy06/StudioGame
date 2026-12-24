@@ -100,6 +100,11 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 
 - ✅ El equipo se desgasta con el uso y las peleas.
 - ✅ Eso te obliga a buscar materiales para fabricar cosas mejores.
+- ✅ (Edu, 23-12-2026) Se tala madera y se pican minerales con herramientas, y al cabo de un tiempo vuelven a nacer.
+- ✅ (Edu, 23-12-2026) Cuanto más fino es el mineral, más golpes pide; con mejor pico, menos.
+- ✅ (Edu, 23-12-2026) Hay una casa para almacenar lo que recoges.
+- 💡 (decidido por Claude) Orden de finura: hierro, cristal y plata. El hacha y el pico tienen tres niveles y se mellan: siguen sirviendo, pero muerden la mitad hasta que Bruno los afila.
+- 💡 (decidido por Claude) La bolsa tiene límite. El almacén está en Robleda, en ruinas, y se arregla con madera; reforzado, cabe más. Bruno cobra también de lo guardado.
 - 💡 Cada zona tiene sus propios materiales.
 - 💡 Las recetas se descubren con vecinos, libros o experimentando.
 - 💡 Lo fabricado da opciones nuevas, no solo más daño.
