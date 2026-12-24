@@ -2,7 +2,8 @@ extends SceneTree
 ## Repasa todos los movimientos de un jefe sin dibujarlos: huesos sanos, brazos sin estirar y pies sin hundirse. Uso:
 ## godot --headless --path juego-godot -s res://pruebas/comprobar_jefe.gd -- bestia_sin_ojos
 
-const LISTA := ["dormido", "reposo", "escuchar", "andar", "aviso_zarpazo", "zarpazo", "aviso_golpe", "golpe", "aviso_carga", "carga", "rugido", "choque", "aturdido", "herido", "derrota"]
+const LISTAS := {"reina": ["reposo", "deslizar", "aviso_tajo", "tajo", "aviso_manos", "manos", "aviso_lamento", "lamento", "rabia", "herida", "derrota"],
+	"bestia_sin_ojos": ["dormido", "reposo", "escuchar", "andar", "aviso_zarpazo", "zarpazo", "aviso_golpe", "golpe", "aviso_carga", "carga", "rugido", "choque", "aturdido", "herido", "derrota"]}
 
 
 func _initialize() -> void:
@@ -12,7 +13,7 @@ func _initialize() -> void:
 	var fallos := 0
 	for izquierda in [false, true]:
 		c.izquierda = izquierda
-		for n: String in LISTA:
+		for n: String in LISTAS[OS.get_cmdline_user_args()[0]]:
 			c.velocidad = 8.0 if n == "carga" else 1.7
 			c.pose = c.base() # cada uno se prueba desde cero, no levantándose del anterior
 			var dura: float = c.reproducir(n)
@@ -28,7 +29,7 @@ func _initialize() -> void:
 					var m: int = c._id["mano" + l]
 					if absf(c._g[a].origin.distance_to(c._g[m].origin) - c._j[a].distance_to(c._j[m])) > 0.01:
 						mal = "antebrazo estirado"
-					if c._g[c._id["pie" + l]].origin.y < 0.1 and n != "derrota":
+					if c._id.has("pie" + l) and c._g[c._id["pie" + l]].origin.y < 0.1 and n != "derrota":
 						mal = "pie hundido"
 			print("%-14s %s" % [n, "bien" if mal == "" else "MAL: " + mal], "" if dura == 0.0 else "  (%.2f s)" % dura)
 			fallos += int(mal != "")

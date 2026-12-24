@@ -12,6 +12,7 @@ var _desde := Vector3(0, 5.6, 10.5)
 var _sigue := 0.0                 ## cuánto sigue la cámara al jefe
 var _gira := 0.0                  ## vuelta de la cámara, radianes por segundo
 var _t := 0.0
+var _y := 0.0                     ## altura del suelo de la zona
 
 
 func _ready() -> void:
@@ -23,24 +24,28 @@ func _ready() -> void:
 	Calidad.automatico = false
 	Sonido.silencio = true
 	_escena = load("res://escenas/principal.tscn").instantiate()
-	add_child(_escena)
-	await _pasos(10)
-	_escena.empezar()
-	Juego.criatura.process_mode = PROCESS_MODE_DISABLED
-	Juego.criatura.remove_from_group(&"criaturas")
-	Juego.criatura.global_position.y = -60.0
-	Juego.criatura.visible = false
-	for o in _escena.find_children("*", "RigidBody3D", true, false):
-		o.queue_free()
-	for o in _escena.find_children("*Muro*", "", true, false): # que nada tape al jefe
-		o.queue_free()
-	for o: Node3D in _escena.find_children("Pilar*", "", true, false):
-		if o.global_position.z > 5.0:
-			o.queue_free()
+	if a[0] == "reina": # se graba en su sala de la cripta
+		add_child(_escena)
+		await _pasos(5)
+		_escena._poner_zona(&"cripta")
+		Juego.modo = Juego.Modo.LEYENDO
+		_y = Juego.zona.punto(0, -19).y
+		for n: Node3D in Juego.zona.find_children("*", "Node3D", true, false): # sin el haz violeta, que la camufla
+			if Vector2(n.global_position.x, n.global_position.z + 19).length() < 0.6:
+				n.visible = false
+	else:
+		await _plaza()
 	for c in _escena.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
 	_c = load("res://escenas/criaturas/cuerpo_%s.tscn" % a[0]).instantiate()
 	add_child(_c)
+	if a[0] == "reina": # luz de velas, a su altura y algo delante
+		var vela := OmniLight3D.new()
+		vela.light_color = Color(1.0, 0.86, 0.68)
+		vela.light_energy = 1.6
+		vela.omni_range = 7.0
+		vela.position = Vector3(0.9, 2.6, 2.2)
+		_c.add_child(vela)
 	_camara = Camera3D.new()
 	_camara.fov = 32
 	add_child(_camara)
@@ -79,6 +84,23 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+func _plaza() -> void:
+	add_child(_escena)
+	await _pasos(10)
+	_escena.empezar()
+	Juego.criatura.process_mode = PROCESS_MODE_DISABLED
+	Juego.criatura.remove_from_group(&"criaturas")
+	Juego.criatura.global_position.y = -60.0
+	Juego.criatura.visible = false
+	for o in _escena.find_children("*", "RigidBody3D", true, false):
+		o.queue_free()
+	for o in _escena.find_children("*Muro*", "", true, false): # que nada tape al jefe
+		o.queue_free()
+	for o: Node3D in _escena.find_children("Pilar*", "", true, false):
+		if o.global_position.z > 5.0:
+			o.queue_free()
+
+
 func _mover(delta: float) -> void:
 	_t += delta
 	if _sigue > 0.0:
@@ -94,13 +116,15 @@ func _pasos(n: int) -> void:
 
 
 func _en(jefe: Vector3, rumbo: float, heroe: Vector3, desde: Vector3, mira := Vector3.INF) -> void:
+	jefe.y += _y
+	heroe.y += _y
 	_c.global_position = jefe
 	_c.rotation.y = rumbo
 	var d := jefe - heroe
 	Juego.heroe.colocar(Transform3D(Basis.IDENTITY, heroe))
 	Juego.heroe.rumbo = atan2(d.x, d.z)
 	_desde = desde
-	_ancla = jefe + Vector3(0, 1.5, 0) if mira == Vector3.INF else mira
+	_ancla = jefe + Vector3(0, 1.5, 0) if mira == Vector3.INF else mira + Vector3(0, _y, 0)
 
 
 func _presenta() -> Array:
@@ -139,3 +163,37 @@ func _ruge() -> Array:
 func _cae() -> Array:
 	_en(Vector3(-0.4, 0, 5.6), 0.35, Vector3(-2.4, 0.05, 8.0), Vector3(0.6, 3.6, 7.8), Vector3(0.0, 1.3, 6.0))
 	return [["reposo", 0.2], ["herido", 0.5], ["derrota", 3.0]]
+
+
+# ---- La Reina Sin Vida, en su sala ----
+
+func _reina_presenta() -> Array:
+	_en(Vector3(0, 0, -20.0), 0.2, Vector3(-2.6, 0.05, -17.6), Vector3(-1.8, 0.9, 6.8), Vector3(-0.4, 1.6, -19.8))
+	_gira = 0.14
+	return [["reposo", 3.0]]
+
+
+func _reina_flota() -> Array:
+	_en(Vector3(-4.4, 0, -19.4), PI / 2 - 0.25, Vector3(4.4, 0.05, -18.0), Vector3(1.6, 2.4, 9.6))
+	_sigue = 4.0
+	return [["deslizar", 2.4, {"avanza": 2.6}], ["reposo", 0.4]]
+
+
+func _reina_tajo() -> Array:
+	_en(Vector3(0.6, 0, -20.0), -0.5, Vector3(-1.0, 0.05, -17.2), Vector3(0.6, 1.9, 7.0), Vector3(-0.1, 1.5, -19.2))
+	return [["reposo", 0.3], ["aviso_tajo", 0.75], ["tajo", 0.8]]
+
+
+func _reina_manos() -> Array:
+	_en(Vector3(0.4, 0, -20.4), -0.3, Vector3(-2.2, 0.05, -16.8), Vector3(0.6, 1.8, 7.4), Vector3(-0.3, 1.6, -19.4))
+	return [["reposo", 0.2], ["aviso_manos", 0.95], ["manos", 1.0]]
+
+
+func _reina_lamento() -> Array:
+	_en(Vector3(0.2, 0, -20.0), 0.1, Vector3(-3.0, 0.05, -17.4), Vector3(-1.4, 0.8, 7.2), Vector3(0.1, 1.8, -20.0))
+	return [["aviso_lamento", 1.0], ["lamento", 1.4]]
+
+
+func _reina_cae() -> Array:
+	_en(Vector3(0, 0, -19.6), 0.3, Vector3(-2.4, 0.05, -17.4), Vector3(0.6, 1.9, 6.8), Vector3(-0.2, 1.2, -19.2))
+	return [["derrota", 4.0]]

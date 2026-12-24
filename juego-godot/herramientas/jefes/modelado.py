@@ -127,8 +127,8 @@ def pegar(f, puntos, fuera, vueltas=12):
 
 
 def suavizar(puntos, n):
-    P = np.array(puntos, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
-    return np.stack([PchipInterpolator(s, P[:, i])(np.linspace(0, s[-1], n)) for i in range(3)], 1)
+    P = np.array(puntos, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :3], axis=0), axis=1))]
+    return np.stack([PchipInterpolator(s, P[:, i])(np.linspace(0, s[-1], n)) for i in range(P.shape[1])], 1)
 
 
 # ---------------------------------------------------------------- color: se lee de la lámina

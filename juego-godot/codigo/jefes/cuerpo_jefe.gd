@@ -190,6 +190,8 @@ func _doblar(delta: float) -> void:
 		_poner("dedos" + l, Basis(Vector3(0, 0, 1), -lado * d))
 		_poner("puntas" + l, Basis(Vector3(0, 0, 1), -lado * d * 0.9))
 		_poner("pulgar" + l, Basis(Vector3(0, 0, 1), lado * d * 0.6))
+		if not _id.has("muslo" + l): # hay jefes que flotan
+			continue
 		# pierna
 		var pie := _j[_id["pie" + l]]
 		var p := pie + pose[PIE_D + s]
