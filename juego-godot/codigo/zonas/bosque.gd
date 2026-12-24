@@ -122,7 +122,7 @@ func poblar() -> void:
 
 
 func _caminos() -> void:
-	agua(Rect2(64, -6, 12, 108), -0.45, Vector2(0.02, 0.6))
+	agua(Rect2(64, -30, 12, 156), -0.45, Vector2(0.02, 0.6))
 	agua(Rect2(105.6, 21, 2.8, 16), -0.6, Vector2(0.0, 0.2))
 	puente(63.6, 76.4, 48, 3.6, 0.0)
 	puente(63.4, 76.4, 78, 3.6, 0.0)

@@ -69,28 +69,7 @@ for nombre, f in (('bronce', 220), ('plata', 523), ('hierro', 147), ('hueso', 33
     guardar('campana_' + nombre, *(capas if nombre != 'hueso' else [ruido(f * 2, .12, .8, 5), tono(f, f * .9, .5, 'triangle', .4)]), pico=.6)
 
 
-def bucle(nombre, dur, capas, pico):
-    """Sonido de fondo que se repite sin que se note el corte: el final se mezcla con el principio."""
-    n = int(dur * F); m = int(1.0 * F); s = np.zeros(n + m)
-    for c, i in capas: s[i:i + len(c)] += c[:max(0, len(s) - i)]
-    k = np.linspace(0, 1, m); s[:m] = s[:m] * k + s[n:n + m] * (1 - k); s = s[:n]; s = s / abs(s).max() * pico
-    with wave.open(os.path.join(SAL, nombre + '.wav'), 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(F); w.writeframes((s * 32767).astype('<i2').tobytes())
-
-
-def viento(dur, f=260):
-    n = int(dur * F); x = np.convolve(rng.uniform(-1, 1, n), np.ones(60) / 60, 'same')
-    return x * (.6 + .4 * np.sin(2 * np.pi * np.arange(n) / F / 5.3)) * .8
-
-
-def pajaro(f): return np.concatenate([tono(f * rng.uniform(.9, 1.2), f * rng.uniform(.8, 1.4), .09, 'sine', .3) for _ in range(rng.integers(2, 5))])
-def grillo(f): return np.concatenate([np.concatenate([tono(f, f, .03, 'sine', .25), np.zeros(int(.02 * F))]) for _ in range(rng.integers(3, 6))])
-
-
-bucle('fondo_dia', 12., [(viento(13.), 0)] + [(pajaro(rng.uniform(2200, 3800)) * .25, int(rng.uniform(0, 11.5) * F)) for _ in range(12)], .16)
-bucle('fondo_noche', 12., [(viento(13.) * .8, 0)] + [(grillo(rng.choice([3900, 4200, 4500])) * .22, int(rng.uniform(0, 12.3) * F)) for _ in range(34)], .15)
-gotas = [(tono(rng.uniform(700, 1500), rng.uniform(1600, 2400), .08, 'sine', .3) * .6, int(rng.uniform(0, 12.) * F)) for _ in range(8)]
-bucle('fondo_cueva', 12., [(viento(13.) * .6, 0)] + gotas, .15)
+rng.bit_generator.advance(1720096)  # el azar que gastaban los fondos (ahora en crear_ambiente.py), para que lo de abajo siga sonando igual
 
 
 # El Que Escucha. Lleva campanillas colgadas: tintinean mientras prepara un ataque y se callan de golpe justo antes.

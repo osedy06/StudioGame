@@ -33,6 +33,13 @@ func _ready() -> void:
 	$Pausa/Caja/Paseo.pressed.connect(_alternar_paseo)
 	$Pausa/Caja/Calidad.pressed.connect(_cambiar_calidad)
 	$Pausa/Caja/Pantalla.pressed.connect(_cambiar_pantalla)
+	_boton_ambiente = $Pausa/Caja/Calidad.duplicate(0)
+	_boton_ambiente.name = "Ambiente"
+	$Pausa/Caja/Calidad.add_sibling(_boton_ambiente)
+	_boton_ambiente.pressed.connect(func() -> void:
+		Sonido.ambiente = (Sonido.ambiente + 2) % 3
+		_etiqueta_ambiente())
+	_etiqueta_ambiente()
 	$Pausa/Caja/Creditos.pressed.connect(_ver_creditos)
 	$Pausa/Caja/Salir.pressed.connect(func() -> void: salir.emit())
 	$Creditos/Caja/Volver.pressed.connect(_cerrar_creditos)
@@ -225,6 +232,13 @@ func _cambiar_calidad() -> void:
 
 func _etiqueta_calidad() -> void:
 	$Pausa/Caja/Calidad.text = "Efectos de luz: %s" % ["bajos", "medios", "altos"][Calidad.nivel]
+
+
+var _boton_ambiente: Button
+
+
+func _etiqueta_ambiente() -> void:
+	_boton_ambiente.text = "Sonido de ambiente: %s" % ["no", "bajo", "normal"][Sonido.ambiente]
 
 
 func _cambiar_pantalla() -> void:
