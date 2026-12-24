@@ -285,7 +285,7 @@ text = "Salir"
 size_flags_horizontal = 1
 
 [node name="Controles" type="Label" parent="Pausa/Caja"]
-text = "WASD o flechas: moverte · Espacio o clic: espada
+text = "WASD o flechas: moverte · Espacio: saltar · Clic o J: espada
 Shift o K: esquivar · F: hablar
 Q y E: girar la vista · Esc: pausa"
 horizontal_alignment = 1

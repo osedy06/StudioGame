@@ -178,6 +178,20 @@ def cascabel():
     l.guardar('cascabel')
 
 
+def doble():
+    l = Lienzo(); c, m, o, b = ORO
+    for k, (y, r) in enumerate(((15, 15), (8, 10))):  # dos anillos de aire, uno sobre otro
+        l.bola(0, y, r, r * .34, (o, m)[k])
+        l.bola(0, y, r - 2.6, r * .34 - 1.6, (62, 40, 40))
+    for lado in (-1, 1):  # bota con alas
+        l.cara([(lado * 5, -7), (lado * 19, -19), (lado * 17, -11), (lado * 14, -8), (lado * 12, -4), (lado * 6, -1)], (236, 226, 206) if lado < 0 else (198, 184, 168))
+    l.cara([(-5, -17), (4, -17), (4, -6), (11, -2), (11, 3), (-6, 3)], (150, 92, 50))
+    l.cara([(-5, -17), (-2, -17), (-3, 3), (-6, 3)], (190, 126, 72))
+    l.cara([(-6, 3), (11, 3), (11, 5.4), (-6, 5.4)], (74, 44, 28))
+    l.cara([(-5.6, -18.4), (4.6, -18.4), (4.6, -14.6), (-5.6, -14.6)], m)
+    l.guardar('doble')
+
+
 if __name__ == '__main__':
     os.makedirs(SALIDA, exist_ok=True)
     espada('espada_vieja', HIERRO, VIEJO, grano=.05)
@@ -185,4 +199,4 @@ if __name__ == '__main__':
     for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):
         hacha(n, metal, g)
         pico(n, metal, g)
-    dash(); ligero(); balanza(); cascabel()
+    dash(); ligero(); balanza(); cascabel(); doble()

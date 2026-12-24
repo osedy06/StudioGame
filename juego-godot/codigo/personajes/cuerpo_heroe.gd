@@ -360,6 +360,37 @@ func _impulso(k: float) -> PackedVector3Array:
 	return p
 
 
+## En el aire: al subir recoge las piernas y abre los brazos; al bajar los alza y busca el suelo con los pies.
+func _aire(sube: float, corre: float) -> PackedVector3Array:
+	var p := _quieto()
+	var s := smoothstep(-0.5, 0.6, sube)
+	p[RAIZ] = Vector3(lerpf(0.02, 0.16, s) + corre * 0.08, 0, 0)
+	p[CADERA] = Vector3(0, 0.02, 0)
+	p[PECHO_R] = Vector3(lerpf(0.02, 0.22, s), 0.12, 0)
+	p[CABEZA_R] = Vector3(lerpf(0.24, -0.22, s), -0.1, 0)
+	p[MANO_D] = Vector3(-0.72, -0.35, -0.30).lerp(Vector3(-0.52, -0.30, 0.42), s)
+	p[MANO_I] = Vector3(0.86, 0.12, 0.05).lerp(Vector3(0.42, 0.35, 0.55), s)
+	p[HOJA] = Vector3(-0.55, -0.35, -0.75)
+	p[PIE_I] = Vector3(0.05, 0.10, 0.26).lerp(Vector3(0.03, 0.52, 0.42), s)
+	p[PIE_D] = Vector3(-0.05, 0.16, -0.16).lerp(Vector3(-0.03, 0.26, -0.44), s)
+	p[PUNTAS] = Vector3(0.55, 0.2, 0).lerp(Vector3(0.95, 0.35, 0), s)
+	return p
+
+
+func _ovillo() -> PackedVector3Array:
+	var p := _quieto()
+	p[CADERA] = Vector3(0, 0.1, 0)
+	p[PECHO_R] = Vector3(0.75, 0, 0)
+	p[CABEZA_R] = Vector3(0.4, 0, 0)
+	p[MANO_D] = Vector3(-0.12, -0.62, 0.55)
+	p[MANO_I] = Vector3(0.12, -0.62, 0.55)
+	p[HOJA] = Vector3(-0.4, -0.3, -0.8)
+	p[PIE_D] = Vector3(-0.02, 0.62, 0.26)
+	p[PIE_I] = Vector3(0.02, 0.66, 0.32)
+	p[PUNTAS] = Vector3(0.7, 0.7, 0)
+	return p
+
+
 func _dolor(k: float) -> PackedVector3Array:
 	var p := _quieto()
 	var f := 1.0 - k
@@ -463,6 +494,17 @@ func animar(delta: float, h: Heroe) -> void:
 	elif h.faena.activa():
 		quiere = h.faena.postura(_quieto())
 		rapidez = 30.0
+	elif h.voltereta >= 0.0:
+		quiere = _ovillo()
+		rapidez = 30.0
+	elif h.en_el_aire():
+		quiere = _aire(h.velocity.y / h.ajustes.salto, corre)
+		rapidez = 20.0
+	elif h.cayendo() > 0.0 and not h.bloqueando:
+		quiere = marcha
+		quiere[CADERA] += Vector3(0, -0.2 * h.cayendo(), 0)
+		quiere[PECHO_R] += Vector3(0.22 * h.cayendo(), 0, 0)
+		rapidez = 26.0
 	elif h.bloqueando:
 		quiere = _guardia(marcha, 1.0 if h.andando() else 0.0)
 		rapidez = 26.0
@@ -475,7 +517,11 @@ func animar(delta: float, h: Heroe) -> void:
 	var k := 1.0 - exp(-rapidez * delta)
 	for i in TOTAL:
 		pose[i] = pose[i].lerp(quiere[i], k)
+	var recta := pose[RAIZ].x
+	if h.voltereta >= 0.0: # la vuelta entera, sin que la mezcla la deshaga
+		pose[RAIZ].x = maxf(0.02, smoothstep(0.0, 1.0, h.voltereta) * TAU)
 	_doblar(delta, h)
+	pose[RAIZ].x = recta
 
 
 func _suelo_bajo(p: Vector3, y: float) -> float:

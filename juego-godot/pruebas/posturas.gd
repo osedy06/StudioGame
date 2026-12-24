@@ -6,6 +6,8 @@ const TODAS := ["frente", "lado", "espalda", "tres", "andar", "correr", "levanta
 ## Con "espada" como segundo argumento: enfundada, sacándola y cubriéndose, sin escudo y con él.
 const ESPADA := ["frente", "lado", "espalda", "tres", "andar", "correr", "saca", "bloqueo", "escudo", "escudo_frente", "escudo_anda", "escudo_quieto"]
 
+const SALTO := ["sube", "sube", "cima", "cima", "baja", "baja", "vuelta0", "vuelta1", "vuelta2", "vuelta3", "vuelta4", "pisa"]
+
 
 ## Con "correr" o "andar" como segundo argumento, enseña el paso entero por delante y de lado.
 var LISTA := TODAS
@@ -38,6 +40,8 @@ func _ready() -> void:
 	var espada := a.size() > 1 and a[1] == "espada"
 	if espada:
 		LISTA = ESPADA
+	elif a.size() > 1 and a[1] == "salto":
+		LISTA = SALTO
 	elif a.size() > 1:
 		LISTA = []
 		for i in 12:
@@ -72,6 +76,8 @@ func _ready() -> void:
 		if a.size() > 1 and not espada:
 			c.rotation.y = 0.35 if i < 6 else PI / 2
 			c.fase = (i % 6) / 6.0
+		if LISTA == SALTO:
+			c.rotation.y = PI / 2 if i % 2 == 0 or i > 5 else 0.6
 		c.enfundar(espada and not LISTA[i] in ["bloqueo", "escudo", "escudo_frente", "escudo_anda"], true)
 		c.escudo.visible = LISTA[i].begins_with("escudo")
 		if LISTA[i] in ["escudo", "escudo_frente"]:
@@ -93,6 +99,12 @@ func _ready() -> void:
 			"golpe0": p = c._ataque(0, 0.4)
 			"golpe2": p = c._ataque(2, 0.1)
 			"bloqueo": p = c._guardia(p, 0.0)
+			"sube": p = c._aire(1.0, i % 2)
+			"cima": p = c._aire(0.0, i % 2)
+			"baja": p = c._aire(-1.0, i % 2)
+			"vuelta0", "vuelta1", "vuelta2", "vuelta3", "vuelta4":
+				p = c._ovillo()
+				p[CuerpoHeroe.RAIZ].x = 0.02 + int(LISTA[i].right(1)) * TAU / 5.0
 			"dash": p = c._impulso(0.5)
 			"dolor": p = c._dolor(0.0)
 			"tendido": p = c._tendido(1.0)

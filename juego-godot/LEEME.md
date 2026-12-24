@@ -13,10 +13,11 @@ Versión 0.12.0: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espe
 | Acción | Teclado y ratón | Mando |
 |---|---|---|
 | Moverse | WASD o flechas | Palanca izquierda |
-| Espada (tres golpes seguidos) | Espacio, clic o J | X o B |
+| Espada (tres golpes seguidos) | Clic o J | X |
 | Correr | Mantener Shift | Gatillo derecho |
 | Bloquear con la espada | Mantener clic derecho, Ctrl o L | L1 o gatillo izquierdo |
-| Dash (hay que aprenderlo) | Shift o K | A |
+| Saltar (mantener para llegar más alto) | Espacio | A |
+| Dash (hay que aprenderlo) | Shift o K | B |
 | Hablar, leer, abrir, descansar | F | Y |
 | Talar y picar (con hacha o pico) | F, mantener para seguir | Y, mantener |
 | Inventario | I o Tab | Pulsar la palanca derecha |

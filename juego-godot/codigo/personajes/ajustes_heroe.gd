@@ -8,6 +8,11 @@ extends Resource
 @export var giro := 16.0             ## lo rápido que se da la vuelta
 @export var escalon := 0.5          ## altura máxima que sube andando
 @export var gravedad := 26.0
+@export_group("Salto")
+@export var salto := 7.1             ## fuerza del salto: unos 0,95 m de alto y 3 de largo corriendo
+@export var salto_doble := 6.7       ## con los dos llega a 1,8 m: sube a una terraza, no a dos
+@export var salto_corto := 0.45      ## si se suelta pronto la tecla, se queda con esta parte del impulso
+@export var salto_perdon := 0.11     ## segundos que aún puede saltar después de pisar el borde
 @export_group("Esquiva")
 @export var esquiva_velocidad := 13.5
 @export var esquiva_tiempo := 0.3

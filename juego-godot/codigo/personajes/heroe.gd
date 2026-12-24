@@ -1,7 +1,7 @@
 class_name Heroe
 extends CharacterBody3D
 ## El héroe: lo que se puede hacer con él. Cómo se ve y se mueve su cuerpo está en cuerpo_heroe.gd.
-## Bloquear se sabe desde el principio; el dash se aprende explorando (Partida.sabe).
+## Saltar y bloquear se sabe desde el principio; el dash y el segundo salto se aprenden explorando (Partida.sabe).
 
 signal corazones_cambiados(quedan: int)
 signal empieza_golpe
@@ -31,6 +31,14 @@ var aguanta := 1.0              ## lo que le queda de paso ligero
 var _sobre := false             ## corre sobre el agua
 var _onda := 0.0
 var faena: Faena                ## talar y picar
+var voltereta := -1.0           ## 0 a 1 durante el segundo salto; -1 si no
+var _aire := 0.0                ## segundos desde que dejó de pisar
+var _saltos := 0                ## los que ha gastado desde que dejó de pisar
+var _dash_aire := false         ## en el aire solo hay un dash
+var _sube := false              ## sigue apretando el salto
+var _quiere_salto := 0.0
+var _cae := 0.0                 ## acaba de tocar tierra: dobla las rodillas
+var _sombra: MeshInstance3D
 var _golpe := {}                ## vacío si no está atacando
 var _combo := 0
 var _encadena := 0.0
@@ -67,6 +75,7 @@ func _ready() -> void:
 	_inicio = global_transform
 	corazones = maximo()
 	_y_visible = global_position.y
+	_poner_sombra()
 
 
 ## Lo lleva a otro sitio (al cambiar de zona, al despertar o al caer al agua). Desde aquí empieza de nuevo.
@@ -79,6 +88,8 @@ func colocar(donde: Transform3D) -> void:
 	hundido = 0.0
 	aguanta = 1.0
 	_sobre = false
+	_saltos = 0
+	voltereta = -1.0
 	_golpe = {}
 	_y_visible = global_position.y
 	cuerpo.capa.recolocar()
@@ -152,6 +163,14 @@ func andar_atras() -> bool:
 	return bloqueando and Vector3(velocity.x, 0, velocity.z).dot(adelante()) < -0.1
 
 
+func en_el_aire() -> bool:
+	return _aire > 0.07 and not _sobre
+
+
+func cayendo() -> float:
+	return clampf(_cae / 0.16, 0.0, 1.0)
+
+
 ## Punto del golpe, de 0 a 1; -1 si no está atacando.
 func golpe_k() -> float:
 	return -1.0 if _golpe.is_empty() else clampf(_golpe.t / ajustes.golpe_tiempo, 0, 1)
@@ -180,12 +199,14 @@ func _leer() -> Dictionary:
 		var c := control.duplicate()
 		control.golpe = false
 		control.esquiva = false
-		return c.merged({"corre": true, "bloquea": false})
+		control.salta = false
+		return c.merged({"corre": true, "bloquea": false, "salta": false, "sube": true})
 	if Juego.modo != Juego.Modo.JUGANDO:
-		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "corre": false, "bloquea": false}
+		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "corre": false, "bloquea": false, "salta": false, "sube": false}
 	return {"mueve": Input.get_vector("izquierda", "derecha", "arriba", "abajo"),
 		"golpe": Input.is_action_just_pressed("atacar"), "esquiva": Input.is_action_just_pressed("esquivar"),
-		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear")}
+		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear"),
+		"salta": Input.is_action_just_pressed("saltar"), "sube": Input.is_action_pressed("saltar")}
 
 
 func _physics_process(delta: float) -> void:
@@ -202,9 +223,11 @@ func _physics_process(delta: float) -> void:
 	if not vivo:
 		mueve = Vector2.ZERO
 	var quiere := Basis(Vector3.UP, Juego.giro) * Vector3(mueve.x, 0, mueve.y)
-	faena.avanzar(delta, mueve.length() > 0.2 or orden.golpe or orden.esquiva or orden.bloquea)
+	faena.avanzar(delta, mueve.length() > 0.2 or orden.golpe or orden.esquiva or orden.bloquea or orden.salta)
 	var ocupado := faena.activa() or esquivando > 0.0 or aturdido > 0.0 or derribado > 0.0 or not vivo
 	_quiere_esquiva = 0.18 if orden.esquiva else _quiere_esquiva - delta
+	_quiere_salto = 0.13 if orden.salta else _quiere_salto - delta
+	_sube = _sube and orden.sube
 	_quiere_golpe = 0.2 if orden.golpe else _quiere_golpe - delta
 	var cubre: bool = orden.bloquea and not ocupado and _golpe.is_empty() and guardia > 0.0 and Partida.sabe(&"bloquear")
 	if orden.bloquea and not _pedia_bloqueo and not ocupado and _golpe.is_empty() and not Partida.sabe(&"bloquear"):
@@ -217,8 +240,10 @@ func _physics_process(delta: float) -> void:
 	_llevar_espada(delta)
 	guardia = minf(1.0, guardia + delta * ajustes.guardia_vuelve) if not bloqueando else guardia
 	corriendo = orden.corre and not bloqueando
-	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0:
+	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0 and not (_dash_aire and not is_on_floor()):
 		_esquivar(quiere)
+	elif _quiere_salto > 0.0 and not ocupado and _golpe.is_empty() and _puede_saltar():
+		_saltar()
 	elif _quiere_golpe > 0.0 and not ocupado and (_golpe.is_empty() or _golpe.t > ajustes.golpe_tiempo * 0.8):
 		_quiere_golpe = 0.0
 		_atacar(atan2(quiere.x, quiere.z) if quiere.length() > 0.1 else rumbo)
@@ -283,17 +308,27 @@ func _amenaza() -> bool:
 func _mover(plano: Vector3, delta: float) -> void:
 	velocity = Vector3(plano.x, velocity.y, plano.z)
 	var en_suelo := is_on_floor()
+	if en_suelo and velocity.y <= 0.0:
+		_aire = 0.0
+		_saltos = 0
+		_dash_aire = false
+	else:
+		_aire += delta
+	if velocity.y > 0.0 and _saltos > 0 and not _sube: # tecla suelta: salto corto
+		velocity.y = minf(velocity.y, ajustes.salto * ajustes.salto_corto)
 	velocity.y = maxf(velocity.y, 0.0) if en_suelo and velocity.y <= 0.0 else velocity.y - ajustes.gravedad * delta
 	if esquivando > 0.0 and not en_suelo:
-		velocity.y = maxf(velocity.y, 0.0) # el dash no pierde altura: cruza huecos
+		velocity.y = 0.0 # el dash no pierde altura: cruza huecos
+		_dash_aire = true
 	_sobre = _pisar_agua(plano, delta)
 	if (en_suelo or _sobre) and plano.length() > 0.1:
 		_subir_escalon(plano, delta)
 	var caida := velocity.y
 	move_and_slide()
-	if is_on_floor() and not en_suelo and caida < -6.0:
-		Efectos.polvo(global_position, 9, 0.7, 0.55)
-		Sonido.tocar("paso", 1.0)
+	if is_on_floor() and not en_suelo and caida < -4.0:
+		_cae = 0.16
+		Efectos.polvo(global_position, 9 if caida < -7.5 else 5, 0.7, 0.55 if caida < -7.5 else 0.4)
+		Sonido.tocar("cae", 1.0 if caida < -7.5 else 0.6)
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
@@ -301,6 +336,66 @@ func _mover(plano: Vector3, delta: float) -> void:
 			o.apply_central_impulse(-c.get_normal() * Vector3(1, 0, 1) * o.mass * 0.12)
 	if global_position.y < -6.0:
 		global_transform = _inicio
+
+
+## En el barro y sobre el agua no hay de dónde impulsarse.
+func _puede_saltar() -> bool:
+	if hundido > 0.12 or _sobre:
+		return false
+	if _saltos == 0 and _aire <= ajustes.salto_perdon:
+		return true
+	return _saltos < 2 and _aire > 0.05 and Partida.sabe(&"doble")
+
+
+func _saltar() -> void:
+	_quiere_salto = 0.0
+	_sube = true
+	var segundo := _aire > ajustes.salto_perdon or _saltos > 0
+	_saltos = 2 if segundo else 1
+	velocity.y = ajustes.salto_doble if segundo else ajustes.salto
+	if segundo: # el aire suena y lo empuja
+		voltereta = 0.0
+		Sonido.tocar("salto_doble")
+		Efectos.anillo(global_position + Vector3.UP * 0.05)
+		Efectos.chispas(global_position, 14, Color(1.0, 0.8, 0.45), 3.5)
+	else:
+		Sonido.tocar("salto")
+		Efectos.polvo(global_position, 5, 0.4, 0.4)
+
+
+## En el aire, una mancha en el suelo dice dónde va a caer: bajo tierra no hay sol que la haga.
+func _poner_sombra() -> void:
+	_sombra = MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(0.95, 0.95)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(0.5, 0.0)
+	g.gradient = Gradient.new()
+	g.gradient.offsets = PackedFloat32Array([0.0, 0.7, 0.95])
+	g.gradient.colors = PackedColorArray([Color(0, 0, 0, 0.6), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0)])
+	m.albedo_texture = g
+	q.material = m
+	_sombra.mesh = q
+	_sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sombra.top_level = true
+	_sombra.visible = false
+	add_child(_sombra)
+
+
+func _mover_sombra() -> void:
+	_sombra.visible = _aire > 0.06 and vivo and cuerpo.visible
+	if not _sombra.visible:
+		return
+	var y := Juego.suelo_en(global_position.x, global_position.z, global_position.y + 0.3, Capas.SUELO | Capas.SOLIDO | Capas.ROMPIBLE)
+	var alto := global_position.y - y
+	_sombra.visible = alto < 6.0
+	_sombra.global_position = Vector3(global_position.x, y + 0.04, global_position.z)
+	_sombra.scale = Vector3.ONE * clampf(1.0 - alto * 0.12, 0.5, 1.0)
 
 
 func _subir_escalon(plano: Vector3, delta: float) -> void:
@@ -531,7 +626,13 @@ func _process(delta: float) -> void:
 	cuerpo.global_position = Vector3(global_position.x, _y_visible - hundido * 1.15, global_position.z)
 	var gira := lerp_angle(cuerpo.rotation.y, rumbo, 1.0 - exp(-28.0 * delta))
 	cuerpo.rotation = Vector3(0, gira, 0)
+	if voltereta >= 0.0:
+		voltereta += delta / 0.42
+		if voltereta >= 1.0 or is_on_floor():
+			voltereta = -1.0
+	_cae -= delta
 	cuerpo.animar(delta, self)
+	_mover_sombra()
 	_rojo = maxf(0.0, _rojo - delta)
 	_piel.set_shader_parameter(&"golpe", _rojo * 2.5)
 	_tela.set_shader_parameter(&"golpe", _rojo * 2.5)

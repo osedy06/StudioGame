@@ -1,13 +1,15 @@
 extends Node
 ## Comprueba que el mundo se puede recorrer: desde la entrada se llega a cada sitio marcado y desde cualquier sitio se puede volver.
 ## Prueba casillas de medio metro con el cuerpo del héroe, subiendo escalones, bajando desniveles y, si se pide, con dash.
-## Uso: godot --headless --path . res://pruebas/recorrido.tscn -- <zona> <vida> [dash] [ligero] [cerrado] [corre]
+## Uso: godot --headless --path . res://pruebas/recorrido.tscn -- <zona> <vida> [dash] [ligero] [salto] [doble] [cerrado] [corre]
 
 const PASO := 0.5
 const NECESITAN_DASH := ["cofre muralla", "cofre río", "eco_vuelta", "cofre capilla", "cofre lago"]
 ## Se llega solo corriendo sobre el agua. La prueba da 14,5 m de carrera; el héroe aguanta unos 16.
 const NECESITAN_LIGERO := ["cofre orilla", "cofre estanque", "cofre torre", "pretil", "cofre islote", "islote", "palanca del desagüe", "subida del desagüe", "plata hondo", "los de abajo", "cofre hondo", "entrada desague"]
 var _ligero := false
+var _salta := false
+var _doble := false
 var _espacio: PhysicsDirectSpaceState3D
 var _z: ZonaMapa
 var _nodos := {}                 # Vector3i(x, z, altura*4) -> índice
@@ -25,6 +27,8 @@ func _ready() -> void:
 	Partida.hora = 0.2
 	var dash := "dash" in a
 	_ligero = "ligero" in a
+	_doble = "doble" in a
+	_salta = _doble or "salto" in a
 	if not "cerrado" in a: # con las verjas ya levantadas
 		for v: String in ["cripta", "osario", "jardin", "jardin_vuelta", "salas_norte", "salas_tesoro"]:
 			Partida.marcar("verja_" + v)
@@ -173,12 +177,32 @@ func _vecinos(n: int, dash: bool) -> Array:
 				if f != Vector3.INF and _z.suelo(q.x, q.z) < f.y + 0.6: # si no, el rayo ha salido por dentro de la roca
 					r.append(_nodo(f))
 				break
+	if _salta:
+		_saltos(p, r)
 	for e: Node3D in _sueltas:
 		if p.distance_to(e.arriba) < 1.0:
 			r.append(_nodo(_suelo(e.abajo + Vector3.UP * 0.4, 1.0)))
 		elif p.distance_to(e.abajo) < 1.0:
 			r.append(_nodo(_suelo(e.arriba + Vector3.UP * 0.4, 1.0)))
 	return r
+
+
+## Adónde se llega de un salto (o de dos) en ocho direcciones. Un pelo menos de lo que da el héroe: 0,9 y 1,7 m de alto, 2,75 y 4,5 de largo.
+func _saltos(p: Vector3, r: Array) -> void:
+	var alto := 1.7 if _doble else 0.9
+	var pasos := 9 if _doble else 5
+	if not _cabe(p + Vector3.UP * alto):
+		return
+	for i in 8:
+		var d := Vector3(cos(i * TAU / 8), 0, sin(i * TAU / 8))
+		for k in range(1, pasos + 1):
+			var q := p + d * (k * PASO + (0.25 if k == pasos else 0.0))
+			if not _cabe(q + Vector3.UP * alto):
+				break
+			if k == 1 and not _cabe(q + Vector3.UP * 0.5) or k > 1:
+				var f := _suelo(q + Vector3.UP * alto, alto + 1.0 if k > 1 else alto)
+				if f != Vector3.INF and f.y > p.y - 1.0:
+					r.append(_nodo(f))
 
 
 func _dibujar(_visto: Dictionary, ruta: String) -> void:

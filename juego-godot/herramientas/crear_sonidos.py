@@ -202,3 +202,8 @@ guardar('cascabel', *[tono(f, f, .35, 'sine', .25, .0) for f in (3520, 5274, 704
 # Las voces de las Salas Calladas: cinco notas que se distinguen bien.
 for i, f in enumerate((262, 330, 392, 523, 659)):
     guardar('nota_%d' % i, *[tono(f * k, f * k * .999, d, 'sine', v) for k, v, d in ((1, .5, 1.3), (2, .22, .9), (3.01, .12, .6), (5.02, .05, .3))], pico=.55)
+
+# El salto: tela y aire al subir, tierra al caer. El segundo hace sonar el aire como una campana pequeña.
+guardar('salto', silbido(260, 760, .2, .8, 1.6, .35), pico=.2, fuerza=.5)
+guardar('cae', silbido(120, 240, .14, .9, 1.2, .1), tono(96, 48, .12, 'sine', .5), pico=.32, fuerza=.5)
+guardar('salto_doble', silbido(420, 1500, .26, .5, 2.5, .4), *[c * np.minimum(1, np.arange(len(c)) / (.008 * F)) for c in (tono(784, 782, .8, 'sine', .3), tono(1572, 1566, .5, 'sine', .14), tono(2360, 2350, .3, 'sine', .07))], pico=.36, fuerza=.5)

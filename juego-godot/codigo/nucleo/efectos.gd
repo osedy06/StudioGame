@@ -244,6 +244,33 @@ func estela_de_brasas() -> CPUParticles3D:
 	return p
 
 
+## Anillo que se abre a ras del aire donde pisa el segundo salto.
+func anillo(donde: Vector3, color := Color(1.6, 1.15, 0.5), ancho := 1.5) -> void:
+	if not _mundo():
+		return
+	for i in 2:
+		var m := MeshInstance3D.new()
+		var t := TorusMesh.new()
+		t.inner_radius = 0.40
+		t.outer_radius = 0.46
+		t.rings = 24
+		t.ring_segments = 4
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = color
+		t.material = mat
+		m.mesh = t
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mundo().add_child(m)
+		m.global_position = donde
+		m.scale = Vector3.ONE * 0.5
+		var tw := m.create_tween().set_parallel()
+		tw.tween_property(m, "scale", Vector3(ancho, 0.4, ancho) * (2.2 - i * 0.9), 0.38).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.38)
+		tw.chain().tween_callback(m.queue_free)
+
+
 ## Copia azul que deja el héroe al esquivar.
 func fantasma(malla: Mesh, marco: Transform3D) -> void:
 	if not _mundo() or not malla:

@@ -36,9 +36,9 @@ static func _mayuscula(t: String) -> String:
 static func _equipo() -> Array:
 	var c := []
 	if Partida.espada == "templada":
-		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: clic, Espacio o J. En el mando, X o B."))
+		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: clic o J. En el mando, X."))
 	else:
-		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: clic, Espacio o J. En el mando, X o B."))
+		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: clic o J. En el mando, X."))
 	if Partida.tiene_escudo() and Partida.sabe(&"bloquear"): # si se lo han robado, no lo lleva
 		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear: mantén clic derecho, Ctrl o L. En el mando, L1 o el gatillo izquierdo."))
 	for que: String in Recursos.HERRAMIENTAS:
@@ -58,7 +58,9 @@ static func _equipo() -> Array:
 static func _aprendido() -> Array:
 	var c := []
 	if Partida.sabe(&"dash"):
-		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: Shift o K. En el mando, A."))
+		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: Shift o K. En el mando, B."))
+	if Partida.sabe(&"doble"):
+		c.append(_cosa("doble", ICONOS % "doble", "Paso en el aire", "Algo que sonaba dentro de la bestia ahora suena bajo tus pies.", "En el aire, salta otra vez: Espacio. En el mando, A."))
 	if Partida.sabe(&"ligero"):
 		c.append(_cosa("ligero", ICONOS % "ligero", "Pies ligeros", "Tus pies han aprendido a no pesar.", "Corre sobre el agua o el barro, y no te pares. Aguanta poco."))
 	return c
