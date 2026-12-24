@@ -2,7 +2,11 @@ extends ZonaCueva
 ## La cripta de la Reina, bajo la colina del cementerio.
 ## Lugares: vestíbulo (0,22), nave (0,10), antecámara (0,-3), sala de la Reina (0,-19), osario (-21,12),
 ## capilla (-16,-4), galería de las estatuas (19,11), tribuna (18,-1), paso a la mina (-25,-5).
-## La sala de la Reina mide 24x16 m y está cerrada hasta que llegue su pelea.
+## La sala de la Reina mide 24x16 m. Su verja cae cuando ella despierta con el héroe dentro, y se levanta al acabar.
+
+var _reina_viva: Reina
+var _verja_reina: Pasos.Verja
+var _encerrado := false
 
 
 func _init() -> void:
@@ -63,7 +67,7 @@ func _nave() -> void:
 	cosa(Pasos.Palanca.nueva("cripta"), 3.0, 20.4, "palanca de la verja")
 	antorcha(-3.2, 18.8)
 	antorcha(3.2, 18.8)
-	escalera(0, 4.0, 6.0, 1.2)
+	escalera(0, 3.94, 6.0, 1.2)
 	for z: float in [6.0, 10.6, 15.2]:
 		for x: float in [-4.6, 4.6]:
 			figura("objetos/columna", 3.6, x, z, 0.5)
@@ -77,12 +81,13 @@ func _nave() -> void:
 	figura("objetos/calaveras", 0.7, 3.4, 8.4)
 	poner("entorno/caja", -3.0, 23.6, 0.3)
 	poner("entorno/barril", 3.1, 23.4)
-	# antecámara: cuatro velas apagadas y la puerta que no se abre
-	porton(0, -8.2, 4.2, 3.7)
+	# antecámara
 	for x: float in [-3.4, 3.4]:
 		antorcha(x, -7.2)
 		figura("objetos/estandarte", 2.4, x * 1.75, -7.5)
-	cosa(Cosas.Letrero.nuevo("La puerta de la Reina", ["Cuatro huecos con cera seca: un sol, una luna, una rosa, una corona.", "Al otro lado alguien canta muy bajo. Cuando acercas la mano, se calla."], ""), 0, -6.8, "puerta de la Reina")
+	var vencida := Partida.bandera("reina_cripta")
+	cosa(Cosas.Letrero.nuevo("La puerta de la Reina", ["Cuatro huecos con cera seca: un sol, una luna, una rosa, una corona.",
+		"Al otro lado no se oye nada. Nada de nada." if vencida else "Al otro lado alguien canta muy bajo. Cuando acercas la mano, se calla."], ""), -2.6, -7.0, "puerta de la Reina")
 	cosa(Cosas.Hoguera.nueva("cripta", "El fuego no da humo. Alguien lo cuida. Si caes, despertarás aquí."), 5.0, -1.4, "hoguera cripta")
 	figura("objetos/tumba", 1.3, -5.6, -0.6, 0.42)
 
@@ -144,7 +149,6 @@ func _este() -> void:
 	criatura(Murcielago, 24, -2)
 
 
-## Preparada para su pelea: 24x16 m, sin nada en medio.
 func _reina() -> void:
 	figura("objetos/trono", 3.6, 0, -25.4, 1.0)
 	for x: float in [-10.4, 10.4]:
@@ -152,4 +156,23 @@ func _reina() -> void:
 			antorcha(x, z)
 	for x: float in [-6, 6]:
 		figura("objetos/estandarte", 2.8, x, -26.4)
-	haz(0, -19, 5.0, 9.0, Color(0.6, 0.5, 1.0))
+	puntos["sala de la Reina"] = punto(0, -14)
+	_verja_reina = Pasos.Verja.nueva("reina", 4.2, 3.7)
+	anadir(_verja_reina, 0, -8.2)
+	_verja_reina.quitar()
+	if Partida.bandera("reina_cripta"):
+		haz(0, -19, 5.0, 9.0, Color(0.95, 0.9, 0.7)) # por primera vez entra luz de verdad
+		return
+	_reina_viva = criatura(Reina, 0, -19)
+	_reina_viva.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("reina_cripta"))
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	var pelea := is_instance_valid(_reina_viva) and _reina_viva.despierta() and is_instance_valid(Juego.heroe)
+	if not _encerrado and pelea and Juego.heroe.vivo and Juego.heroe.global_position.z < -10.8:
+		_encerrado = true
+		_verja_reina.cerrar()
+	elif _encerrado and not pelea:
+		_encerrado = false
+		_verja_reina.abrir()
