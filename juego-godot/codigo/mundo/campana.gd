@@ -3,7 +3,7 @@ extends StaticBody3D
 ## Una de las cuatro campanas del claro. Suena al darle con la espada. Cada una tiene su voz.
 
 var clase := "bronce"
-var _f: Figura
+var _f: CuerpoCampana
 var _t := 9.0
 var _golpe_previo := 0.0
 
@@ -12,21 +12,10 @@ func _ready() -> void:
 	add_to_group(&"campanas")
 	collision_layer = Capas.SOLIDO
 	collision_mask = 0
-	var m := Malla.new()
-	for x: float in [-1.0, 1.0]:
-		m.caja(Vector3(x - 0.13, 0, -0.13), Vector3(x + 0.13, 3.1, 0.13), Vector2(1.5, 0.27))
-	m.caja(Vector3(-1.3, 2.9, -0.12), Vector3(1.3, 3.14, 0.12), Vector2(1.5, 0.27))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.terminar(load("res://materiales/tabla.tres"))
-	add_child(mi)
-	_f = Figura.new()
-	_f.dibujo = load("res://arte/objetos/campana.png")
-	_f.relieve = load("res://arte/objetos/campana_relieve.png")
-	_f.alto = 1.35
-	_f.position = Vector3(0, 1.45, 0)
+	add_child(CuerpoCampana.armazon(1.0, 3.0))
+	_f = CuerpoCampana.nuevo(clase)
+	_f.position = Vector3(0, 2.8, 0)
 	add_child(_f)
-	_f._malla.material_override.set_shader_parameter(&"color_golpe", {"bronce": Color(0.5, 0.25, 0.05), "plata": Color(0.45, 0.55, 0.7), "hierro": Color(0.02, 0.02, 0.05), "hueso": Color(0.6, 0.55, 0.42)}[clase])
-	_f._malla.material_override.set_shader_parameter(&"golpe", 0.45)
 	for x: float in [-1.0, 1.0]:
 		var c := CollisionShape3D.new()
 		var b := BoxShape3D.new()
@@ -38,7 +27,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_f.rotation.z = sin(_t * 9.0) * 0.4 * exp(-_t * 1.3)
+	_f.mecer(sin(_t * 7.0) * 0.5 * exp(-_t * 1.0))
 	var h := Juego.heroe
 	if is_instance_valid(h) and h._golpe and h._golpe.hecho and _t > 0.5:
 		var d := global_position - h.global_position

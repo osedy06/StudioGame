@@ -65,8 +65,20 @@ func _juncal_de_abajo() -> void:
 	poner("entorno/casa_abandonada", 52.6, 11.4, 0.0, {"estado": Edificio.Estado.EN_RUINAS})
 	poner("entorno/casa_abandonada", 61.4, 11.0, 0.0, {"estado": Edificio.Estado.EN_RUINAS})
 	luz(58, 14, 3.4, Color(0.45, 0.95, 0.95), 1.5, 9.0)
-	var c := figura("objetos/campana", 1.6, 58, 12.6, 0.5)
-	c.rotation.z = 0.0
+	var c := StaticBody3D.new() # la campana, caída y medio hundida
+	c.collision_layer = Capas.SOLIDO
+	c.collision_mask = 0
+	var forma := CollisionShape3D.new()
+	var bola := SphereShape3D.new()
+	bola.radius = 0.6
+	forma.shape = bola
+	c.add_child(forma)
+	var bronce := CuerpoCampana.nuevo("bronce")
+	bronce.position.y = 1.02
+	bronce.rotation = Vector3(0.12, 0.0, 0.3)
+	bronce.scale = Vector3.ONE * 1.15
+	c.add_child(bronce)
+	anadir(c, 58, 12.6)
 	if not Partida.bandera("juncal_en_paz"):
 		var gris := StandardMaterial3D.new()
 		gris.albedo_color = Color(0.40, 0.56, 0.56)

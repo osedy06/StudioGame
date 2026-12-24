@@ -67,6 +67,8 @@ func trazar() -> void:
 	elipse(118, 29, 13, 6.6, VERDE)
 	_paso([Vector2(114, 36), Vector2(116, 28), Vector2(118, 20)])
 	elipse(118, 14.6, 12, 6, {"s": 0, "t": Terreno.ROCA})
+	for x: float in [111, 116]:
+		rect(x, 36, x + 1, 39, {"s": 1})  # a los lados de la cuesta no quedan huecos sin salida
 	# --- hondonada: hueco que corta la cornisa
 	rect(106, 22, 108, 36, {"s": 0, "h": -1.4, "t": Terreno.ROCA})
 	rect(108, 23, 109, 33, {"s": 0})
