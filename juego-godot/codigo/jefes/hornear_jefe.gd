@@ -11,13 +11,14 @@ func _init() -> void:
 	var p: PackedFloat32Array = lee.call("p").to_float32_array()
 	var n: PackedFloat32Array = lee.call("n").to_float32_array()
 	var b: PackedFloat32Array = lee.call("b").to_float32_array()
+	var pieza: PackedFloat32Array = lee.call("z").to_float32_array() if FileAccess.file_exists(base + "_z.bin") else PackedFloat32Array()
 	var puntos := PackedVector3Array()
 	var normales := PackedVector3Array()
 	var borde := PackedColorArray()
 	for i in b.size():
 		puntos.append(Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]))
 		normales.append(Vector3(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]))
-		borde.append(Color(b[i], 0, 0))
+		borde.append(Color(b[i], pieza[i] / 255.0 if i < pieza.size() else 0.0, 0)) # pieza: a qué pieza pertenece, en los que se desarman
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = puntos
@@ -48,7 +49,7 @@ func _init() -> void:
 	tex.create(Image.FORMAT_RGB8, t.x, t.y, t.z, false, capas)
 	ResourceSaver.save(tex, carpeta + "_color.res", ResourceSaver.FLAG_COMPRESS)
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://sombreadores/heroe_piel.gdshader")
+	mat.shader = load("res://sombreadores/%s_piel.gdshader" % (nombre if nombre == "caballero" else "heroe"))
 	mat.set_shader_parameter(&"color_cubos", load(carpeta + "_color.res"))
 	mat.set_shader_parameter(&"origen", Vector3(q.origen[0], q.origen[1], q.origen[2]))
 	mat.set_shader_parameter(&"pixel", q.pixel)

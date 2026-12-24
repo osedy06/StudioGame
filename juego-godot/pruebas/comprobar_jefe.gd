@@ -2,7 +2,8 @@ extends SceneTree
 ## Repasa todos los movimientos de un jefe sin dibujarlos: huesos sanos, brazos sin estirar y pies sin hundirse. Uso:
 ## godot --headless --path juego-godot -s res://pruebas/comprobar_jefe.gd -- bestia_sin_ojos
 
-const LISTAS := {"reina": ["reposo", "deslizar", "aviso_tajo", "tajo", "aviso_manos", "manos", "aviso_lamento", "lamento", "rabia", "herida", "derrota"],
+const LISTAS := {"caballero": ["reposo", "imita", "andar", "correr", "guardia", "aviso_tajo", "tajo", "aviso_estocada", "estocada", "choque", "aturdido", "levanta", "herido", "derrota"],
+	"reina": ["reposo", "deslizar", "aviso_tajo", "tajo", "aviso_manos", "manos", "aviso_lamento", "lamento", "rabia", "herida", "derrota"],
 	"bestia_sin_ojos": ["dormido", "reposo", "escuchar", "andar", "aviso_zarpazo", "zarpazo", "aviso_golpe", "golpe", "aviso_carga", "carga", "rugido", "choque", "aturdido", "herido", "derrota"]}
 
 

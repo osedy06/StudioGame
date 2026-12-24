@@ -10,6 +10,7 @@ Láminas creadas por Edu con Google Flow (inteligencia artificial) y recortadas 
 El modelo 3D del héroe está hecho por código a partir de su lámina de cuatro vistas, con la capa en rojo. Los vecinos están hechos igual, a partir de las suyas.
 El Que Escucha es un modelo propio, hecho con fórmulas; sus medidas y colores salen de la lámina de cuatro vistas de Edu.
 La Reina Sin Vida es un modelo propio, hecho con fórmulas; sus medidas y colores salen de la lámina de cuatro vistas de Edu.
+El Caballero del Espejo es un modelo propio, hecho con fórmulas; sus medidas y colores salen de la lámina de cuatro vistas de Edu.
 
 # Sonidos
 

@@ -33,6 +33,15 @@ func _ready() -> void:
 		for n: Node3D in Juego.zona.find_children("*", "Node3D", true, false): # sin el haz violeta, que la camufla
 			if Vector2(n.global_position.x, n.global_position.z + 19).length() < 0.6:
 				n.visible = false
+	elif a[0] == "caballero": # y él, en la suya de la mina
+		add_child(_escena)
+		await _pasos(5)
+		_escena._poner_zona(&"mina")
+		Juego.modo = Juego.Modo.LEYENDO
+		_y = Juego.zona.punto(78, -4).y
+		for n: Node3D in Juego.zona.find_children("*", "Node3D", true, false): # sin el haz azul, que lo destiñe
+			if Vector2(n.global_position.x - 78, n.global_position.z + 4).length() < 1.6:
+				n.visible = false
 	else:
 		await _plaza()
 	for c in _escena.find_children("*", "CanvasLayer", true, false):
@@ -46,6 +55,13 @@ func _ready() -> void:
 		vela.omni_range = 7.0
 		vela.position = Vector3(0.9, 2.6, 2.2)
 		_c.add_child(vela)
+	if a[0] == "caballero": # la luz de un farol, para que se vea el acero
+		var farol := OmniLight3D.new()
+		farol.light_color = Color(1.0, 0.90, 0.76)
+		farol.light_energy = 2.7
+		farol.omni_range = 8.0
+		farol.position = Vector3(1.2, 2.8, 2.6)
+		_c.add_child(farol)
 	_camara = Camera3D.new()
 	_camara.fov = 32
 	add_child(_camara)
@@ -197,3 +213,33 @@ func _reina_lamento() -> Array:
 func _reina_cae() -> Array:
 	_en(Vector3(0, 0, -19.6), 0.3, Vector3(-2.4, 0.05, -17.4), Vector3(0.6, 1.9, 6.8), Vector3(-0.2, 1.2, -19.2))
 	return [["derrota", 4.0]]
+
+
+# ---- El Caballero del Espejo, en su sala de la mina ----
+
+func _caballero_presenta() -> Array:
+	_en(Vector3(78, 0, -5), 0.25, Vector3(75.6, 0.05, -3.0), Vector3(-1.8, 0.7, 6.0), Vector3(77.6, 1.35, -4.8))
+	_gira = 0.16
+	return [["reposo", 3.0]]
+
+
+func _caballero_camina() -> Array:
+	_en(Vector3(74.4, 0, -4.6), PI / 2 - 0.3, Vector3(81.6, 0.05, -3.4), Vector3(1.4, 2.0, 7.6))
+	_sigue = 5.0
+	return [["andar", 2.6, {"avanza": 1.6, "velocidad": 1.6}]]
+
+
+func _caballero_tajo() -> Array:
+	_en(Vector3(78.4, 0, -5.2), -0.45, Vector3(77.0, 0.05, -2.7), Vector3(0.6, 1.9, 6.4), Vector3(77.9, 1.3, -4.4))
+	return [["reposo", 0.2], ["aviso_tajo", 0.7], ["tajo", 0.45, {"avanza": 0.8}], ["aviso_tajo", 0.4, {"izquierda": true}], ["tajo", 0.75, {"avanza": 0.6}]]
+
+
+func _caballero_estocada() -> Array:
+	_en(Vector3(75.4, 0, -5.0), PI / 2 - 0.12, Vector3(80.6, 0.05, -3.4), Vector3(0.6, 1.9, 7.4), Vector3(77.4, 1.3, -4.8))
+	_sigue = 2.0
+	return [["aviso_estocada", 1.0], ["estocada", 0.35, {"avanza": 8.0}], ["estocada", 0.5]]
+
+
+func _caballero_cae() -> Array:
+	_en(Vector3(78, 0, -5), 0.3, Vector3(75.7, 0.05, -2.9), Vector3(0.6, 1.8, 6.4), Vector3(77.8, 1.0, -4.6))
+	return [["derrota", 3.9]]

@@ -9,6 +9,11 @@ varying vec3 reposo;
 uniform float humo = 0.0;   // 0, entera · 1, desvanecida: se va deshaciendo en cubitos
 #include "humo.gdshaderinc"
 #endif
+#ifdef GRIETAS
+uniform float grietas = 1.0;   // cuánto alumbran las grietas; 0, apagadas
+uniform vec3 luz_grietas : source_color = vec3(0.55, 0.9, 1.0);
+varying float brillo_metal;
+#endif
 void vertex() { reposo = CUSTOM0.xyz; }
 void fragment() {
 #ifdef HUMO
@@ -22,10 +27,22 @@ void fragment() {
 	ALBEDO = mix(c, vec3(1.0, 0.12, 0.06), clamp(golpe, 0.0, 0.8));
 	ROUGHNESS = 1.0;
 	float borde = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 2.0);
+#ifdef GRIETAS
+	float g = smoothstep(0.970, 0.995, c.b);
+	ALBEDO = mix(ALBEDO, ALBEDO * (0.35 + 0.65 * grietas), g);
+	brillo_metal = 1.0 - g;
+#endif
 	EMISSION = ALBEDO * 0.10 + aura * step(0.3, borde) + vec3(0.8, 0.1, 0.05) * clamp(golpe, 0.0, 1.0);
+#ifdef GRIETAS
+	EMISSION += luz_grietas * g * grietas * 0.9;
+#endif
 }
 void light() {
 	float d = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
 	float k = pow(d, 0.6);
+#ifdef GRIETAS
+	float r = pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), 26.0) * ATTENUATION;
+	DIFFUSE_LIGHT += floor(r * 3.0 + 0.5) / 3.0 * 0.5 * brillo_metal * LIGHT_COLOR / PI;
+#endif
 	DIFFUSE_LIGHT += mix(k, floor(k * 5.0 + 0.5) / 5.0, 0.85) * d / max(k, 0.001) * LIGHT_COLOR / PI;
 }
