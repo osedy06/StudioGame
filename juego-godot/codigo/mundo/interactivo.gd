@@ -3,6 +3,7 @@ extends Node3D
 ## Algo que se usa con la tecla de hablar: carteles, cofres, hogueras, piedras con mineral...
 
 @export var radio := 1.9
+@export var alcance_y := 1.8        ## diferencia de altura desde la que se llega con la mano
 @export var accion := "Mirar"
 
 
@@ -13,7 +14,7 @@ func _enter_tree() -> void:
 ## ¿Se puede usar ahora mismo desde ahí?
 func disponible(quien: Node3D) -> bool:
 	var d := quien.global_position - global_position
-	return visible and Vector2(d.x, d.z).length() < radio and absf(d.y) < 1.8
+	return visible and Vector2(d.x, d.z).length() < radio and absf(d.y) < alcance_y
 
 
 func usar() -> void:

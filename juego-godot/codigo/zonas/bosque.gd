@@ -86,6 +86,9 @@ func trazar() -> void:
 	_paso([Vector2(96.5, 72), Vector2(92, 76)], 2.6)
 	elipse(60.6, 35.8, 6.6, 3.4, {"s": 0, "h": 0.0, "t": Terreno.HIERBA})
 	rect(54, 33, 68, 39, {"h": 0.0})
+	# --- dos peñas altas
+	rect(40, 61, 43, 63, {"h": 1.5, "s": 0, "t": Terreno.ROCA, "p": Terreno.Pared.NATURAL})
+	rect(123, 25, 126, 27, {"h": 3.9, "s": 0, "t": Terreno.ROCA, "p": Terreno.Pared.NATURAL})
 	# --- el río, de norte a sur
 	for z in range(-6, 102):
 		var x := 70.0 + sin(z * 0.09) * 1.0
@@ -209,6 +212,8 @@ func _claro() -> void:
 		figura("objetos/calaveras", 0.7, p.x, p.y)
 	puntos["claro"] = punto(50, 12)
 	cosa(Cosas.Veta.nueva("cristal"), 38.4, 8.4, "cristal claro")
+	cosa(Cosas.Cofre.nuevo("pena_oeste", {"corazon": 1}, ["Alguien subió esto hasta aquí, y no hay huellas de cómo.", "Tu corazón late más fuerte."]), 41.5, 61.9, "cofre peña oeste").alcance_y = 0.45 # no se abre desde abajo
+	cosa(Cosas.Cofre.nuevo("pena_este", {"cristal": 4, "esencia": 6}, ["Lleva aquí más tiempo que el musgo."]), 124.5, 25.9, "cofre peña este").alcance_y = 0.45
 	# la guarida
 	if Partida.bandera("bestia_claro"):
 		_guarida_vacia()
@@ -216,11 +221,14 @@ func _claro() -> void:
 		_escucha = criatura(Escucha, 50, 12)
 		_escucha.derrotada.connect(func(_c: Criatura) -> void:
 			Partida.marcar("bestia_claro")
+			_cascabel(_escucha.global_position + Vector3(0, 0, 1.6))
 			_escucha = null
 			_vuelven())
 
 
 var _escucha: Escucha
+var _nido: Node3D
+var _replicas := {}
 var _hubo_pelea := false
 
 
@@ -242,7 +250,40 @@ func _ladron() -> void:
 
 
 func _guarida_vacia() -> void:
-	cosa(Cosas.Letrero.nuevo("Guarida", ["Hierba aplastada en círculo. Ya está fría.", "Por primera vez, el claro está en silencio."], ""), 50, 12.0)
+	_nido = cosa(Cosas.Letrero.nuevo("Guarida", ["Hierba aplastada en círculo. Ya está fría.", "Por primera vez, el claro está en silencio."], ""), 50, 12.0)
+	_cascabel(punto(51.4, 13.4))
+	Juego.campana_sonada.connect(_replica)
+
+
+## Lo que la bestia llevaba dentro. Si ya se la había vencido, espera en la guarida vacía.
+func _cascabel(p: Vector3) -> void:
+	if Partida.sabe(&"doble"):
+		return
+	var c := VozDeHueso.new()
+	add_child(c)
+	c.global_position = p
+
+
+## Con el claro vacío, las cuatro campanas seguidas la llaman otra vez, y viene ya furiosa.
+func _replica(clase: String, donde: Vector3) -> void:
+	if is_instance_valid(_escucha) or donde.distance_to(punto(50, 12)) > 30.0:
+		return
+	var ahora := Time.get_ticks_msec()
+	_replicas[clase] = ahora
+	if _replicas.size() < 4 or _replicas.values().any(func(q: int) -> bool: return ahora - q > 45000):
+		return
+	_replicas.clear()
+	_nido.visible = false
+	Juego.sacudir(0.6)
+	Sonido.tocar("escucha_ruge", 1.1)
+	Efectos.polvo(punto(50, 12), 40, 2.6, 1.4)
+	Efectos.grava(punto(50, 12), 40, 7.0)
+	_escucha = criatura(Escucha, 50, 12)
+	_escucha.furia_inicial = 2.0
+	_escucha.derrotada.connect(func(_c: Criatura) -> void:
+		_escucha = null
+		_vuelven())
+	_escucha.despertar.call_deferred()
 
 
 func _vuelven() -> void:

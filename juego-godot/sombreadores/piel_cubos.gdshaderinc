@@ -4,6 +4,7 @@ uniform vec3 origen;   // en pixeles
 uniform float pixel = 0.02;
 uniform float golpe = 0.0;
 uniform vec3 aura = vec3(0.0);
+uniform float ardor = 0.0; // la furia: la piel se enciende por dentro, más en las grietas
 varying vec3 reposo;
 #ifdef HUMO
 uniform float humo = 0.0;   // 0, entera · 1, desvanecida: se va deshaciendo en cubitos
@@ -37,7 +38,9 @@ void fragment() {
 	brillo_metal = 1.0 - g;
 #endif
 #endif
-	EMISSION = ALBEDO * 0.10 + aura * step(0.3, borde) + vec3(0.8, 0.1, 0.05) * clamp(golpe, 0.0, 1.0);
+	float claro_piel = dot(ALBEDO, vec3(0.33));
+	ALBEDO *= mix(vec3(1.0), vec3(0.72, 0.42, 0.40), ardor);
+	EMISSION = ALBEDO * 0.10 + vec3(0.95, 0.16, 0.03) * ardor * (1.0 - smoothstep(0.03, 0.2, claro_piel)) + aura * step(0.3, borde) + vec3(0.8, 0.1, 0.05) * clamp(golpe, 0.0, 1.0);
 #ifdef GRIETAS
 	EMISSION += luz_grietas * g * grietas * 0.9;
 #endif

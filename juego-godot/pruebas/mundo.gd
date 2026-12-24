@@ -126,7 +126,31 @@ func _bestia_del_claro() -> void:
 	await _segundos(1.4)
 	_e.viajar(&"bosque", &"robleda")
 	await _segundos(1.6)
-	_ver("vencida, ya no vuelve", not get_tree().get_nodes_in_group(&"criaturas").any(func(n: Node) -> bool: return n is Escucha))
+	var esta := func() -> bool: return get_tree().get_nodes_in_group(&"criaturas").any(func(n: Node) -> bool: return n is Escucha and not n.is_queued_for_deletion())
+	_ver("vencida, ya no vuelve", not esta.call())
+	var voz := get_tree().get_nodes_in_group(&"interactivos").filter(func(n: Node) -> bool: return n is VozDeHueso)
+	_ver("lo que dejó sigue esperando en la guarida", voz.size() == 1)
+	if voz.size() == 1:
+		voz[0].usar()
+		await _segundos(0.3)
+		_ver("y enseña el segundo salto", Partida.sabe(&"doble"))
+		Juego.modo = Juego.Modo.JUGANDO
+	var campanas := get_tree().get_nodes_in_group(&"campanas")
+	for i in 3:
+		campanas[i].sonar()
+	await _segundos(0.2)
+	_ver("tres campanas no la llaman", not esta.call())
+	campanas[3].sonar()
+	await _segundos(0.4)
+	_ver("las cuatro, sí", esta.call())
+	for c: Node in get_tree().get_nodes_in_group(&"criaturas"):
+		if c is Escucha:
+			_ver("y viene furiosa", c.furia >= 2.0 and c.despierta())
+			c.estado = Escucha.Estado.ATURDIDA
+			c.vida = 0.1
+			c.recibir_espada(5.0, c.global_position + Vector3(0, 0, 1))
+	await _segundos(2.5)
+	_ver("al volver a caer, el juego sigue y no deja otra", Juego.modo == Juego.Modo.JUGANDO and not get_tree().get_nodes_in_group(&"interactivos").any(func(n: Node) -> bool: return n is VozDeHueso and not n.is_queued_for_deletion()))
 
 
 ## La sombra del hueco: enseña desde las dos orillas, y lo aprendido basta para cruzar en los dos sentidos.

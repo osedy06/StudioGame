@@ -4,6 +4,7 @@ extends Criatura
 ## Caminar hace poco ruido, correr mucho, y quedarse quieto casi nada. Aviso: aquí se ve cómo se le vence.
 ##
 ## Dos de las cuatro campanas le duelen: carga contra ellas, se estrella y queda aturdida; solo entonces se le hiere.
+## Cada campana que suena y cada caída la ponen más furiosa: más rápida, más terca, menos tiempo en el suelo y peor engañada.
 ## Las otras dos le abren el hambre. Cuáles son, lo decide Mundo.actual.campanas_buenas en cada vida.
 
 enum Estado { DORMIDA, DESPIERTA, RONDA, ESCUCHA, ZARPA_AVISO, ZARPAZO, GOLPE_AVISO, GOLPE, CARGA_AVISO, CARGA, FRENA, RUGE,
@@ -18,6 +19,8 @@ var cuerpo: CuerpoEscucha
 var ruido := Vector3.ZERO          ## dónde cree que está el héroe
 var hambre := 0.0
 var enfadada := false
+var furia := 0.0                   ## de 0 a ajustes.furia_maxima
+var furia_inicial := 0.0           ## la segunda vez que se la ve, ya viene furiosa
 
 var _casa := Transform3D.IDENTITY
 var _aviso := 1.0                  ## duración del aviso en curso
@@ -55,6 +58,8 @@ var _cerca_t := 0.0
 var _lejos_t := 0.0
 var _escucho: Heroe
 var _piel: ShaderMaterial
+var _repite := 0                   ## cargas seguidas que le quedan
+var _brasas: OmniLight3D
 
 
 func _ready() -> void:
@@ -78,6 +83,13 @@ func _ready() -> void:
 	add_child(cuerpo)
 	_piel = cuerpo.malla.material_override.duplicate()
 	cuerpo.malla.material_override = _piel
+	_brasas = OmniLight3D.new()
+	_brasas.light_color = Color(1.0, 0.22, 0.12)
+	_brasas.light_energy = 0.0
+	_brasas.omni_range = 5.0
+	_brasas.light_specular = 0.0
+	_brasas.position.y = 2.2
+	add_child(_brasas)
 	Juego.campana_sonada.connect(_suena_campana)
 	_casa = global_transform
 	reponer.call_deferred()
@@ -90,6 +102,8 @@ func reponer() -> void:
 	vida = vida_maxima
 	hambre = 0.0
 	enfadada = false
+	furia = furia_inicial
+	_repite = 0
 	_oido = false
 	_silencio = 0.0
 	_seguidos = 0
@@ -119,6 +133,15 @@ func despertar() -> void:
 	despertada.emit()
 	if not Juego.paseo:
 		Juego.pelea_empezada.emit()
+
+
+func _enfurecer(cuanto: float) -> void:
+	var antes := floori(furia)
+	furia = minf(ajustes.furia_maxima, furia + cuanto)
+	if floori(furia) > antes: # se nota de golpe: tiembla el claro y le sale vapor
+		Sonido.tocar("escucha_ruge", 0.6 + furia * 0.12)
+		Juego.sacudir(0.12 + furia * 0.06)
+		Efectos.polvo(cuerpo.donde("cabeza"), 8 + int(furia * 4.0), 0.8, 0.9, 1.6, Color(0.95, 0.72, 0.66))
 
 
 ## Solo en el suelo se le puede hacer daño.
@@ -180,6 +203,7 @@ func _suena_campana(clase: String, donde: Vector3) -> void:
 	if abierta() or estado == Estado.DERROTADA:
 		return
 	_vibran[cual] = ajustes.campana_vibra
+	_enfurecer(ajustes.furia_campana)
 	_pendiente = cual
 	_pendiente_t = 2.5
 
@@ -193,15 +217,21 @@ func _atender_campana() -> void:
 		hambre = ajustes.hambre
 		_silencio = 0.0
 		ruido = Juego.heroe.global_position
+		_enfurecer(ajustes.furia_campana) # estas la ponen peor que las otras
 		Sonido.tocar("escucha_hambre", 1.1)
 		_ir(Estado.RUGE)
+	elif c == _ultima_campana and furia >= ajustes.furia_escarmienta: # esa ya la conoce: sabe que quien la toca está al lado
+		ruido = Juego.heroe.global_position
+		_silencio = 0.0
+		_repite = 1
+		_preparar_carga(ajustes.carga_aviso)
 	elif _firme > 0.0:
 		Sonido.tocar("escucha_dolor", 0.8)
 		_ir(Estado.HERIDA)
 	else:
 		_campana = c
 		hambre = 0.0
-		_desconfia = enfadada and not _desconfio and Juego.azar.randf() < ajustes.prob_desconfia
+		_desconfia = furia >= 1.5 and not _desconfio and Juego.azar.randf() < ajustes.prob_desconfia + (furia - 1.0) * ajustes.furia_desconfia
 		_desconfio = _desconfia
 		Sonido.tocar("escucha_dolor")
 		_preparar_carga(ajustes.campana_aviso)
@@ -252,8 +282,8 @@ func _herir(dano: float) -> void:
 		Juego.camara_lenta(1.1)
 		Juego.sacudir(0.5)
 		Sonido.tocar("escucha_fin")
-		for i in 5:
-			Botin.soltar("cristal" if i < 2 else "esencia", global_position)
+		for que: String in ["cristal", "cristal", "cristal", "cristal", "hierro", "hierro", "esencia", "esencia", "esencia", "esencia", "esencia", "esencia"]:
+			Botin.soltar(que, global_position)
 		derrotada.emit(self)
 		Juego.terminar(true)
 
@@ -263,8 +293,8 @@ func _herir(dano: float) -> void:
 # ---------------------------------------------------------------------------------------------------------
 
 func _prisa() -> float:
-	var k := ajustes.prisa_hambre if hambre > 0.0 else 1.1 if enfadada else 1.0
-	return k if Partida.sabe(&"dash") else k * ajustes.calma
+	var k := (ajustes.prisa_hambre if hambre > 0.0 else 1.0) + furia * ajustes.furia_prisa
+	return k if Partida.sabe(&"dash") else k * lerpf(ajustes.calma, 1.0, furia / ajustes.furia_maxima)
 
 
 func _ir(nuevo: Estado) -> void:
@@ -303,7 +333,7 @@ func _decidir() -> void:
 		_ultimos.pop_front()
 	match que:
 		&"zarpazo":
-			_cadena = Juego.azar.randi_range(0, 3 if hambre > 0.0 else 2)
+			_cadena = Juego.azar.randi_range(int(furia >= 2.0), (3 if hambre > 0.0 else 2) + int(furia >= 3.0))
 			cuerpo.izquierda = Juego.azar.randf() < 0.5
 			_preparar_zarpazo(ajustes.zarpazo_aviso)
 		&"golpe":
@@ -311,6 +341,7 @@ func _decidir() -> void:
 			Sonido.tocar("escucha_golpe", 1.2)
 			_ir(Estado.GOLPE_AVISO)
 		&"carga":
+			_repite = maxi(0, floori(furia - ajustes.furia_encadena) + 1)
 			_preparar_carga(ajustes.carga_aviso)
 		&"nada": # se acerca en silencio a ver qué era
 			_meta = ruido
@@ -524,7 +555,7 @@ func _pensar(delta: float) -> void:
 				Efectos.destello(p + Vector3.UP * 0.5, Color(1, 0.8, 0.55), 3.0, 0.25)
 				Juego.destrozar(p + Vector3.UP * 0.8, 1.1, Vector3.UP * 3.0)
 				_morder(p, A.golpe_radio, 1.5)
-				if enfadada or hambre > 0.0:
+				if furia >= 1.0 or enfadada or hambre > 0.0:
 					Efectos.onda(p, A.onda_alcance if Partida.sabe(&"dash") else A.onda_corta, 9.0)
 			if t > 1.0:
 				_descansar(A.descanso * 1.2 / k)
@@ -578,8 +609,10 @@ func _pensar(delta: float) -> void:
 				var a := t * 5.0 + Juego.uno_de(0, TAU)
 				Efectos.chispas(cuerpo.donde("cabeza") + Vector3(cos(a) * 0.5, 0.6, sin(a) * 0.5), 2, Color(1, 0.8, 0.25), 1.2)
 			if t + 0.6 > _aturde or _seguidos >= ajustes.golpes_por_caida:
-				_firme = 4.0
+				_firme = 4.0 - furia * 0.5
 				_seguidos = 0
+				_enfurecer(ajustes.furia_caida)
+				_rugido_busca = furia >= 2.0 # y con el rugido te encuentra
 				_meta = _casa.origin
 				Sonido.tocar("escucha_ruge", 0.8)
 				_empujon()
@@ -688,6 +721,11 @@ func _cargar(delta: float, k: float) -> void:
 		_ir(Estado.FRENA)
 	elif _recorrido > _tope or (not libre and t > 0.25):
 		_freno = v * 0.5
+		if _repite > 0 and not _dio: # furiosa, no se conforma con fallar: se revuelve y carga otra vez
+			_repite -= 1
+			ruido = Juego.heroe.global_position if _silencio < 1.2 else ruido
+			_preparar_carga(ajustes.carga_aviso * 0.8)
+			return
 		_descansar(A.descanso * 1.2 / k)
 
 
@@ -710,7 +748,7 @@ func _estrellarse(c: Campana) -> void:
 	_seguidos = 0
 	if buena:
 		hambre = 0.0
-		_aturde = ajustes.aturde_repetida if repetida else ajustes.aturde
+		_aturde = maxf(1.9, (ajustes.aturde_repetida if repetida else ajustes.aturde) - furia * ajustes.furia_aturde)
 		_ir(Estado.CHOQUE)
 	else: # chocó con una de las que le gustan: no le duele, le abre el hambre
 		hambre = ajustes.hambre
@@ -761,7 +799,7 @@ func _manos() -> Vector3:
 func _process(delta: float) -> void:
 	if Juego.modo == Juego.Modo.PAUSA:
 		return
-	cuerpo.seguir(delta)
+	cuerpo.seguir(delta * (_prisa() if estado in [Estado.ZARPA_AVISO, Estado.GOLPE_AVISO, Estado.CARGA_AVISO] else 1.0))
 	_blanco = maxf(0.0, _blanco - delta * 7.0)
 	_piel.set_shader_parameter(&"golpe", _blanco * 0.8)
 	var quiere := Vector3.ZERO
@@ -769,4 +807,11 @@ func _process(delta: float) -> void:
 		quiere = Vector3(0.5, 0.06, 0.05) * (0.7 + 0.3 * sin(t * 9.0))
 	elif abierta():
 		quiere = Vector3(0.3, 0.24, 0.05)
+	elif viva() and despierta():
+		quiere = Vector3(0.42, 0.05, 0.02) * (furia / ajustes.furia_maxima) * (0.65 + 0.35 * sin(t * (4.0 + furia * 2.0)))
+	var ardor := furia / ajustes.furia_maxima if viva() and despierta() else 0.0
+	_piel.set_shader_parameter(&"ardor", ardor * (0.75 + 0.25 * sin(t * (4.0 + furia * 2.0))))
+	_brasas.light_energy = lerpf(_brasas.light_energy, ardor * (1.7 + 0.5 * sin(t * (4.0 + furia * 2.0))), 1.0 - exp(-4.0 * delta))
+	if furia >= 1.0 and viva() and despierta() and randf() < delta * furia * 3.0:
+		Efectos.polvo(cuerpo.donde("cabeza"), 1, 0.35, 0.7, 1.3, Color(0.95, 0.78, 0.74))
 	_piel.set_shader_parameter(&"aura", quiere)

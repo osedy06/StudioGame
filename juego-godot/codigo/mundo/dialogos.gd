@@ -44,7 +44,7 @@ static func hablar(id: String, v: Vecino) -> void:
 			else:
 				paginas.append("¿Te has fijado en la sombra de las cosas? A mí me gusta más que las cosas.")
 		"nico":
-			paginas = ["Al norte hay un claro con cuatro campanas viejas. Dicen que ahí duerme una bestia sin ojos.", "No ve nada, pero oye hasta un suspiro. Yo pesco lejos, y en silencio.", m.pista_campana.nico]
+			paginas = ["Al norte hay un claro con cuatro campanas que nadie toca. Yo pesco lejos, y no silbo.", "¿Que por qué? Mi abuela me contaba una cosa...", m.pista_campana.nico]
 		"emi":
 			paginas = ["Las zarzas de este bosque cambian de sitio. Juro que ayer el camino era otro.", m.pista_campana.emi, "Si quieres descansar, mi hoguera es tuya."]
 		"capa":

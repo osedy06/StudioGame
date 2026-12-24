@@ -6,6 +6,7 @@ extends Node
 const PASO := 0.5
 const NECESITAN_DASH := ["cofre muralla", "cofre río", "eco_vuelta", "cofre capilla", "cofre lago"]
 ## Se llega solo corriendo sobre el agua. La prueba da 14,5 m de carrera; el héroe aguanta unos 16.
+const NECESITAN_DOBLE := ["cofre peña oeste", "cofre peña este"]
 const NECESITAN_LIGERO := ["cofre orilla", "cofre estanque", "cofre torre", "pretil", "cofre islote", "islote", "palanca del desagüe", "subida del desagüe", "plata hondo", "los de abajo", "cofre hondo", "entrada desague"]
 var _ligero := false
 var _salta := false
@@ -102,8 +103,13 @@ func _ready() -> void:
 			cerca = minf(cerca, p.distance_to(_z.puntos[q]))
 		var pide_agua: bool = q in NECESITAN_LIGERO and not (a[0] == "robleda" and q == "entrada desague")
 		if cerca <= 1.9 and not _ligero and pide_agua:
-			fallos += 1
+			fallos += int(not _doble) # con el segundo salto hay otra manera, y vale
 			print("  SE LLEGA SIN PASO LIGERO a ", q)
+		if q in NECESITAN_DOBLE:
+			if (cerca <= 1.2) != _doble:
+				fallos += 1
+				print("  AL REVÉS CON EL SEGUNDO SALTO: ", q, " (a ", snappedf(cerca, 0.1), " m)")
+			continue
 		if cerca > 1.9 and (dash or not q in NECESITAN_DASH) and (_ligero or not pide_agua):
 			fallos += 1
 			print("  NO SE LLEGA a ", q, " ", _z.puntos[q], " (a ", snappedf(cerca, 0.1), " m)")

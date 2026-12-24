@@ -157,7 +157,7 @@ func _jugar() -> void:
 		_va = null
 		var mejor := 1e9
 		for q: Campana in get_tree().get_nodes_in_group(&"campanas"):
-			if _e._vibran.get(q, 0.0) > 0.0 or (_tipo == "aprende" and not q.clase in Mundo.actual.campanas_buenas):
+			if _e._vibran.get(q, 0.0) > 0.0 or (_tipo == "aprende" and (not q.clase in Mundo.actual.campanas_buenas or (q == _e._ultima_campana and _e.furia >= _e.ajustes.furia_escarmienta))):
 				continue
 			var nota := q.global_position.distance_to(h.global_position) if _tipo == "aprende" else _azar.randf()
 			if nota < mejor:

@@ -191,10 +191,10 @@ func _campanas() -> void:
 
 func _decir_campana(f: Array) -> String:
 	match f[0]:
-		"odia": return "Una vez hice sonar una campana de %s y la bestia salió corriendo, como si le quemara los oídos." % f[1]
-		"ama": return "El tañido de la de %s la calma... y le abre el hambre. Ni se te ocurra tocarla cerca de ella." % f[1]
-		"igual": return "Para esa bestia, la de %s y la de %s suenan igual. Lo que hace una, lo hace la otra." % [f[1], f[2]]
-	return "De la de %s y la de %s, solo una le hace daño en los oídos. La otra le encanta." % [f[1], f[2]]
+		"odia": return "En una aldea que ya no existe clavaban %s en las puertas las noches sin luna. Esas fueron las únicas que amanecieron sin arañazos." % f[1]
+		"ama": return "A un viejo pastor lo enterraron con su cencerro de %s. Por la mañana la tierra estaba abierta, y el cencerro, lamido." % f[1]
+		"igual": return "Dos hermanas cruzaron el claro cantando, una con un collar de %s y la otra de %s. Unos cuentan que volvieron las dos, y otros, que ninguna. Nadie cuenta otra cosa." % [f[1], f[2]]
+	return "Dos hermanos cruzaron el claro de noche, uno con un amuleto de %s y el otro de %s. Al día siguiente su madre puso un solo plato en la mesa." % [f[1], f[2]]
 
 
 ## Cinco al fondo de la sala y tres del lado de la puerta. Desde donde hay que ponerse para llevarlo a una del fondo

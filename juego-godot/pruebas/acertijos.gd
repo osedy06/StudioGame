@@ -136,7 +136,7 @@ func _contestar(p: Dictionary, bien: bool) -> void:
 func _salas() -> void:
 	await _viajar(&"cripta", &"inicio")
 	_quitar_criaturas()
-	_poner(22.5, -3.2)
+	_poner(-22.5, -3.2)
 	await _segundos(0.4)
 	await _usar("Mirar dentro del ataúd")
 	await _segundos(1.5)
