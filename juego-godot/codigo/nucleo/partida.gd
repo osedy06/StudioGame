@@ -6,7 +6,7 @@ signal edificio_cambiado(id: StringName, estado: int)
 signal habilidad_aprendida(id: StringName)
 signal guardada
 
-const VERSION := 3
+const VERSION := 4
 const MATERIALES := {"madera": 0, "hierro": 0, "cristal": 0, "plata": 0, "esencia": 0, "llave": 0}
 const HERRAMIENTAS := {"hacha": {"nivel": 0, "uso": 0.0}, "pico": {"nivel": 0, "uso": 0.0}}
 
@@ -150,3 +150,22 @@ func cargar() -> void:
 	# las partidas de antes no traen los materiales y herramientas nuevos
 	materiales.merge(MATERIALES)
 	herramientas.merge(HERRAMIENTAS.duplicate(true))
+	if int(d.get("version", 0)) < 4:
+		_girar_cripta()
+
+
+## Hasta la 0.12 la cripta estaba al revés: se salía de la mina por la izquierda y se aparecía también por la izquierda.
+## A quien ya la conocía se le da la vuelta a su mapa, sus plumas y el sitio donde estaba.
+func _girar_cripta() -> void:
+	for l: Dictionary in [lugar, descanso] + plumas:
+		if l.get("zona", "") == "cripta":
+			l.x = -l.x
+	var m: Dictionary = mapas.get("cripta", {})
+	if m.is_empty() or m.x != -36:
+		return
+	var w := int(ceil(m.ancho / m.celda))
+	var dado := ""
+	for j in range(0, m.visto.length(), w):
+		dado += m.visto.substr(j, w).reverse()
+	m.visto = dado
+	m.x = -30

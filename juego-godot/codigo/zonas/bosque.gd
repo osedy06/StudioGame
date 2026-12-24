@@ -67,6 +67,8 @@ func trazar() -> void:
 	elipse(118, 29, 13, 6.6, VERDE)
 	_paso([Vector2(114, 36), Vector2(116, 28), Vector2(118, 20)])
 	elipse(118, 14.6, 12, 6, {"s": 0, "t": Terreno.ROCA})
+	rect(115, 3, 121, 10, {"h": 4.8, "s": 0, "t": Terreno.ROCA})  # la boca de la mina entra de verdad en la roca
+	_paso([Vector2(118, 20), Vector2(118, 11)], 3.0)
 	for x: float in [111, 116]:
 		rect(x, 36, x + 1, 39, {"s": 1})  # a los lados de la cuesta no quedan huecos sin salida
 	# --- hondonada: hueco que corta la cornisa
@@ -296,32 +298,21 @@ func _prado() -> void:
 
 
 func _mina() -> void:
-	bloque(114.4, 9.4, 9.2, Vector3(1.6, 4.8, 1.8), "muro", "losa", 0.3)
-	bloque(121.6, 9.4, 9.2, Vector3(1.6, 4.8, 1.8), "muro", "losa", 0.3)
-	bloque(118, 10.4, 9.2, Vector3(9.4, 1.4, 1.8), "muro", "losa", 0.3)
-	var negro := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(5.8, 4.4)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.disable_fog = true
-	mat.albedo_color = Color(0.015, 0.01, 0.03)
-	q.material = mat
-	negro.mesh = q
-	negro.position = Vector3(118, 7.0, 9.3)
-	add_child(negro)
-	muro_rompible(118, 11.0, Vector3i(10, 7, 1), 0.0, 0.35, 61)
-	for p: Vector3 in [Vector3(115.4, 11.7, 1.5), Vector3(116.8, 12.1, 0.9), Vector3(120.7, 11.8, 1.3)]:
-		figura("objetos/rocas", p.z, p.x, p.y)
-	salida(118, 10.2, Vector2(5.4, 0.6), &"mina", &"bosque")
-	for x: float in [112.6, 123.4]:
-		figura("objetos/antorcha", 1.5, x, 10.8, 0.2, {"brillo": 1.6})
-		var l := OmniLight3D.new()
-		l.light_color = Color(1, 0.6, 0.28)
-		l.light_energy = 2.0
-		l.omni_range = 7.0
-		l.light_specular = 0.0
-		anadir(l, x, 11, 1.7)
+	var p := PiezasMina.new(self)
+	p.boca(118, 9.6)
+	p.via(118, 3.4, 16.6)
+	p.vagoneta(113.4, 14.4, 0.9, 1)
+	p.trastos(124.4, 11.6, 4)
+	p.trastos(111.2, 12.0, 9)
+	var m := muro_rompible(118, 10.9, Vector3i(6, 5, 1), 0.0, 0.45, 61)
+	m.material = p.piedra()
+	m.ladrillo = Vector3(0.92, 0.5, 0.9)
+	p.derrumbe(m)
+	for q: Vector3 in [Vector3(115.7, 12.0, 1.4), Vector3(117.0, 12.3, 0.8), Vector3(120.6, 12.0, 1.2)]:
+		figura("objetos/rocas", q.z, q.x, q.y)
+	salida(118, 7.4, Vector2(5.4, 1.4), &"mina", &"bosque")
+	for x: float in [113.0, 123.0]:
+		figura("objetos/antorcha", 1.5, x, 11.6, 0.2, {"brillo": 1.6})
 	cosa(Cosas.Letrero.nuevo("Boca de la mina", ["Mina del Espejo. La entrada se vino abajo hace años.", "Entre las piedras sale aire frío. Y, si acercas el oído, alguien que respira al mismo tiempo que tú."], "objetos/cartel", 1.6), 122.4, 14, "mina")
 	cosa(Cosas.Veta.nueva("hierro"), 109, 14.6, "hierro mina")
 	cosa(Cosas.Veta.nueva("hierro"), 127, 15.6, "hierro mina 2")

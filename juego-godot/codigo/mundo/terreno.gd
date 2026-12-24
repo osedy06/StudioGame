@@ -17,6 +17,8 @@ var suave := true                ## bordes redondeados (campo) o rectos (ciudad)
 var suelo_minimo := -3.0
 var margen := 0                  ## metros de adorno alrededor de lo que se puede andar
 var _niveles: Array[float] = []
+var solo := PackedByteArray()    ## si no está vacío, solo se dibujan las celdas marcadas, y sin choque: es una tapa
+var malla: MeshInstance3D
 
 
 func preparar(o: Vector2, w: int, f: int, h := 0.0, t := HIERBA) -> void:
@@ -106,6 +108,8 @@ func util() -> Rect2i:
 
 func construir(materiales: Dictionary) -> void:
 	var vistos := {}
+	for v in _niveles: # los de otro terreno, para que las franjas de pared coincidan
+		vistos[v] = true
 	for v in altura:
 		vistos[v] = true
 	_niveles.assign(vistos.keys())
@@ -130,6 +134,8 @@ func construir(materiales: Dictionary) -> void:
 		var W := ancho + 2
 		for j in fondo + 1:
 			for i in ancho + 1:
+				if not solo.is_empty() and not _marcada(i, j):
+					continue
 				var q := i + j * W
 				var a := campo[q]
 				var b := campo[q + 1]
@@ -151,17 +157,29 @@ func construir(materiales: Dictionary) -> void:
 							choque.append(v)
 				for s: Array in poli.bordes:
 					_lado(s[0], s[1], L, baja, lados, hay, choque)
-	var malla := arriba.commit()
-	malla.surface_set_material(0, materiales.suelo)
+	var m := arriba.commit()
+	m.surface_set_material(0, materiales.suelo)
 	for i in 3:
 		if hay[i]:
-			lados[i].commit(malla)
-			malla.surface_set_material(malla.get_surface_count() - 1, materiales.paredes[i])
-	var mi := MeshInstance3D.new()
-	mi.mesh = malla
-	add_child(mi)
+			lados[i].commit(m)
+			m.surface_set_material(m.get_surface_count() - 1, materiales.paredes[i])
+	malla = MeshInstance3D.new()
+	malla.mesh = m
+	add_child(malla)
+	if not solo.is_empty():
+		return
 	_cuerpo(choque, Capas.SUELO)
 	_espesura()
+
+
+## Un cuadro de la malla toca cuatro celdas: se dibuja si alguna está marcada.
+func _marcada(i: int, j: int) -> bool:
+	for d: Vector2i in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]:
+		var x := i + d.x
+		var z := j + d.y
+		if x >= 0 and z >= 0 and x < ancho and z < fondo and solo[x + z * ancho]:
+			return true
+	return false
 
 
 ## Campo suavizado (con una celda de margen) cuyo contorno a 0,5 es el borde de la zona.

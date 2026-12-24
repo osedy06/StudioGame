@@ -10,6 +10,7 @@ uniform vec2 metros_remate = vec2(1.6, 0.78);
 uniform float alto_remate = 0.0; // 0 = sin remate
 uniform vec3 tinte : source_color = vec3(1.0);
 uniform bool es_hierba = false;
+uniform bool cueva = false;   // bajo tierra el dibujo va seguido de arriba abajo y la pared se pierde en la oscuridad
 uniform float deshace = 0.0; // paredes que no son: se caen a pedazos de pixel
 varying vec3 mundo;
 varying float con_remate;
@@ -30,7 +31,7 @@ void vertex() {
 }
 void fragment() {
 	if (deshace > 0.0 && azar(floor(vec2(UV.x, mundo.y) * 12.0) + 3.0) < deshace) discard;
-	vec2 u = UV / metros;
+	vec2 u = (cueva ? vec2(UV.x, -mundo.y) : UV) / metros;
 	vec3 c = leer_nitido(dibujo, u).rgb;
 	vec2 g = floor(vec2(UV.x, mundo.y) * 16.0) / 16.0;
 	float m = floor((nube(g * 0.4) * 0.6 + nube(g * 1.1 + 9.0) * 0.4) * 6.0) / 6.0;
@@ -41,6 +42,11 @@ void fragment() {
 		vec4 f = leer_nitido(remate, r);
 		if (!es_hierba || f.a > 0.5) { c = f.rgb * (es_hierba ? 0.95 : 1.05); }
 		else if (UV.y < alto_remate) { c *= 0.72; }
+	}
+	if (cueva && con_remate > 0.5) c *= mix(0.22, 1.0, smoothstep(-0.2, 2.1, floor(UV.y * 16.0) / 16.0 + (nube(g * 0.8) - 0.5) * 1.2));
+	if (cueva) { // regueros de humedad
+		float r = nube(vec2(g.x * 2.3, g.y * 0.22));
+		c *= r > 0.66 ? vec3(0.55, 0.62, 0.72) : r > 0.60 ? vec3(0.78, 0.82, 0.9) : vec3(1.0);
 	}
 	ALBEDO = c * mix(1.0, 0.14, step(0.5, maciza));
 	NORMAL_MAP_DEPTH = 1.4;

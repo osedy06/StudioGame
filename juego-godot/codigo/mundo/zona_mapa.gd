@@ -31,9 +31,9 @@ func _ready() -> void:
 	add_child(terreno)
 	trazar()
 	limites = Rect2(terreno.util()).grow(-0.6)
-	if not self is ZonaCueva:
-		terreno.ampliar(24)
+	terreno.ampliar(24)
 	terreno.construir(materiales())
+	tras_construir()
 	preparar_ambiente()
 	add_child(ambiente)
 	poblar()
@@ -49,6 +49,11 @@ func trazar() -> void:
 
 
 func poblar() -> void:
+	pass
+
+
+## Recién hecho el terreno, antes de poner nada encima.
+func tras_construir() -> void:
 	pass
 
 
@@ -99,12 +104,16 @@ func materiales() -> Dictionary:
 	m.shader = load("res://sombreadores/terreno.gdshader")
 	m.set_shader_parameter(&"plano", terreno.plano())
 	m.set_shader_parameter(&"plano_origen", terreno.origen)
+	m.set_shader_parameter(&"cueva", self is ZonaCueva)
 	for n: String in ["empedrado", "hierba", "tierra", "roca", "losa", "hojarasca"]:
 		var arch := "hierba_campo" if n == "hierba" else n
 		m.set_shader_parameter(n, load("res://arte/suelo/%s.png" % arch))
 		m.set_shader_parameter(n + "_relieve", load("res://arte/suelo/%s_relieve.png" % arch))
-	return {"suelo": m, "paredes": [pared("acantilado", Vector2(1.5, 1.35), "flequillo", 0.62), pared("muro", Vector2(2.818, 1.523), "borde", 0.34),
+	var p := {"suelo": m, "paredes": [pared("acantilado", Vector2(1.5, 1.35), "flequillo", 0.62), pared("muro", Vector2(2.818, 1.523), "borde", 0.34),
 		pared("acantilado_cueva", Vector2(5.12, 5.12), "", 0.0)]}
+	for q: ShaderMaterial in p.paredes:
+		q.set_shader_parameter(&"cueva", self is ZonaCueva)
+	return p
 
 
 static func pared(dibujo: String, metros: Vector2, remate: String, alto: float) -> ShaderMaterial:

@@ -16,6 +16,8 @@ uniform sampler2D roca : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D roca_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D losa : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D losa_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool cueva = false;
+uniform float deshace = 0.0;
 varying vec3 mundo;
 
 float azar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -54,6 +56,7 @@ int tipo_suave(vec2 q) {
 bool verde(int t) { return t == 0 || t == 5; }
 void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	if (deshace > 0.0 && azar(floor(mundo.xz * 12.0) + 3.0) < deshace) discard;
 	vec2 q = mundo.xz;
 	int t = tipo_suave(q);
 	float sombra = 1.0;
@@ -79,6 +82,24 @@ void fragment() {
 		} else { col = leer_nitido(hierba, uh).rgb * sombra; nor = texture(hierba_relieve, uh).rgb; if (t == 5) col *= vec3(0.62, 0.80, 0.72); }
 	}
 	vec2 g = floor(q * 16.0) / 16.0;
+	if (cueva && t == 3) { // la roca viva asoma entre tierra pisada, con charcos y guijarros
+		float a = nube(g * 0.33 + 5.0) * 0.6 + nube(g * 1.3 + 2.0) * 0.28 + nube(g * 4.0) * 0.12;
+		if (a > 0.47) {
+			col = leer_nitido(tierra, ut).rgb * vec3(0.56, 0.52, 0.62); nor = texture(tierra_relieve, ut).rgb;
+			if (a < 0.485) col *= 0.6;
+			float canto = azar(floor(q * 5.0) + 11.0);
+			vec2 e = fract(q * 5.0) - 0.5 - (vec2(azar(floor(q * 5.0)), azar(floor(q * 5.0) + 7.0)) - 0.5) * 0.5;
+			e = floor(e * 3.2 * 5.0) / 16.0;
+			if (canto > 0.93 && length(e * vec2(1.0, 1.4)) < 0.24) col = vec3(0.15, 0.13, 0.17) * (e.y < 0.0 ? 1.35 : 0.6);
+		}
+		float w = nube(g * 0.27 + 60.0) * 0.72 + nube(g * 1.5 + 13.0) * 0.28;
+		if (w > 0.735) { // charco: oscuro, con el borde claro y un brillo que se mueve despacio
+			col = mix(vec3(0.035, 0.06, 0.12), col * 0.35, 0.3);
+			nor = vec3(0.5, 0.5, 1.0);
+			float b = nube(g * vec2(1.6, 4.5) + vec2(floor(TIME * 3.0) * 0.06, 0.0));
+			if (b > 0.74) col += vec3(0.10, 0.17, 0.26);
+		} else if (w > 0.722) col *= 0.45;
+	}
 	float m = floor((nube(g * 0.35) * 0.6 + nube(g * 0.9 + 9.0) * 0.4) * 6.0) / 6.0;
 	ALBEDO = col * mix(vec3(0.74, 0.70, 0.84), vec3(1.12, 1.06, 0.96), m);
 	NORMAL_MAP = nor;

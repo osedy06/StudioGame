@@ -10,6 +10,7 @@ const NECESITAN_LIGERO := ["cofre orilla", "cofre estanque", "cofre torre", "pre
 var _ligero := false
 var _salta := false
 var _doble := false
+var _chiva := false              ## con "cruza" cuenta por dónde se cuela en la espesura
 var _espacio: PhysicsDirectSpaceState3D
 var _z: ZonaMapa
 var _nodos := {}                 # Vector3i(x, z, altura*4) -> índice
@@ -27,6 +28,7 @@ func _ready() -> void:
 	Partida.hora = 0.2
 	var dash := "dash" in a
 	_ligero = "ligero" in a
+	_chiva = "cruza" in a
 	_doble = "doble" in a
 	_salta = _doble or "salto" in a
 	if not "cerrado" in a: # con las verjas ya levantadas
@@ -197,11 +199,13 @@ func _saltos(p: Vector3, r: Array) -> void:
 		var d := Vector3(cos(i * TAU / 8), 0, sin(i * TAU / 8))
 		for k in range(1, pasos + 1):
 			var q := p + d * (k * PASO + (0.25 if k == pasos else 0.0))
-			if not _cabe(q + Vector3.UP * alto):
+			if not _cabe(q + Vector3.UP * alto) or not _cabe(p + d * k * PASO + Vector3.UP * alto):
 				break
 			if k == 1 and not _cabe(q + Vector3.UP * 0.5) or k > 1:
 				var f := _suelo(q + Vector3.UP * alto, alto + 1.0 if k > 1 else alto)
 				if f != Vector3.INF and f.y > p.y - 1.0:
+					if _chiva and not _z.terreno.cerrado(p.x, p.z) and _z.terreno.cerrado(f.x, f.z):
+						print("  CRUZA ", p, " -> ", f, " suelo ", _z.suelo(f.x, f.z))
 					r.append(_nodo(f))
 
 

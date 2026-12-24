@@ -1,9 +1,10 @@
 extends ZonaCueva
 ## La Mina del Espejo.
 ## Lugares: boca (46,56), sala de las vagonetas (45,41), lago (15,41), cristales (75,41), cámara del farol (45,19),
-## galería (61,19), sala de la escalera (76,17), sala del Espejo (78,-4), sima (14,20), paso a la cripta (0,40).
+## galería (61,19), antesala del Espejo (76,17), sala del Espejo (78,-4), sima (14,20), paso a la cripta (0,40).
 ## La sala del Espejo mide 24x16 m. Su verja cae cuando el Caballero despierta con el héroe dentro, y se levanta al acabar.
 
+var piezas := PiezasMina.new(self)
 var _caballero: Caballero
 var _verja_espejo: Pasos.Verja
 var _encerrado := false
@@ -32,7 +33,7 @@ func trazar() -> void:
 	sala(36, 12, 54, 26, 6.6)
 	sala(23, 17, 36, 20, 6.6)
 	sala(54, 16, 68, 22, 6.6)                   # galería
-	sala(68, 8, 84, 26, 6.6)                    # escalera de hierro
+	sala(68, 8, 84, 26, 6.6)                    # antesala del Espejo
 	sala(76, 4, 80, 8, 6.6, Terreno.LOSA)
 	sala(66, -12, 90, 4, 6.6, Terreno.LOSA)     # sala del Espejo
 	sala_redonda(75, 41, 13, 9, 5.4)            # cristales
@@ -42,6 +43,7 @@ func trazar() -> void:
 	sala(74, 24, 78, 28, 6.6)
 	sala(86, 40, 91, 43, 5.4)                   # cuarto escondido
 	sala(91, 38, 98, 45, 5.4)
+	esconder([Rect2(88, 40, 3, 3), Rect2(91, 38, 7, 7)])
 	levantar_roca()
 
 
@@ -56,7 +58,6 @@ func poblar() -> void:
 	entrada(&"inicio", 46, 56.4, PI)
 	entrada(&"bosque", 46, 56.4, PI)
 	entrada(&"cripta", 0.4, 40, PI / 2)
-	entrada(&"pozo", 72, 12.4, 0)
 	entrada(&"sima", 14, 17.6, 0)
 	salida(46, 59.6, Vector2(8, 1.4), &"bosque", &"mina")
 	salida(-3.6, 40, Vector2(1.6, 4), &"cripta", &"mina")
@@ -64,57 +65,25 @@ func poblar() -> void:
 	_lago()
 	_sima()
 	_farol()
-	_escalera()
+	_antesala()
 	_cristales()
 
 
-## Entibado de madera: dos postes y una viga.
-func entibado(x: float, z: float, ancho: float, alto := 3.4) -> void:
-	var m := Malla.new()
-	for l: float in [-1.0, 1.0]:
-		m.caja(Vector3(l * ancho / 2 - 0.16, 0, -0.16), Vector3(l * ancho / 2 + 0.16, alto, 0.16), Vector2(1.5, 0.27))
-	m.caja(Vector3(-ancho / 2 - 0.35, alto - 0.1, -0.2), Vector3(ancho / 2 + 0.35, alto + 0.24, 0.2), Vector2(1.5, 0.27))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.terminar(load("res://materiales/tabla.tres"))
-	anadir(mi, x, z)
-	var s := StaticBody3D.new()
-	s.collision_layer = Capas.SOLIDO
-	s.collision_mask = 0
-	for l: float in [-1.0, 1.0]:
-		var c := CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		b.size = Vector3(0.34, 3, 0.34)
-		c.shape = b
-		c.position = Vector3(l * ancho / 2, 1.5, 0)
-		s.add_child(c)
-	anadir(s, x, z)
-
-
-## Vía de vagoneta: traviesas y dos raíles, de z0 a z1.
-func via(x: float, z0: float, z1: float) -> void:
-	var m := Malla.new()
-	for i in int((z1 - z0) / 0.7) + 1:
-		m.caja(Vector3(-0.75, 0, z0 + i * 0.7), Vector3(0.75, 0.05, z0 + i * 0.7 + 0.22), Vector2(1.5, 0.27))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.terminar(load("res://materiales/tabla.tres"))
-	mi.position = Vector3(x, terreno.h(x, z0), 0)
-	add_child(mi)
-	var r := MeshInstance3D.new()
-	var malla := Malla.new()
-	for l: float in [-0.5, 0.5]:
-		malla.caja(Vector3(l - 0.04, 0.05, z0), Vector3(l + 0.04, 0.13, z1), Vector2.ONE)
-	var hierro := StandardMaterial3D.new()
-	hierro.albedo_color = Color(0.42, 0.36, 0.36)
-	hierro.roughness = 0.6
-	r.mesh = malla.terminar(hierro)
-	r.position = mi.position
-	add_child(r)
-
-
 func _vagonetas() -> void:
-	via(45, 34.5, 59)
-	entibado(45, 49.6, 6.4)
-	entibado(45, 33.0, 5.2)
+	piezas.via(45, 28.0, 59)
+	piezas.vagoneta(45, 38.6, 0.0, 1)
+	piezas.vagoneta(48.3, 54.6, 0.7, 0, 1.25)
+	piezas.vagoneta(54.6, 41.4, 1.35, 1, 0.0)
+	piezas.candil(45, 49.8)
+	piezas.candil(42.6, 33.2, 3.2, false)
+	piezas.candil(47.4, 33.2, 3.2)
+	piezas.entibado(45, 56.2, 6.4)
+	piezas.candil(45, 56.4, 3.3, false)
+	piezas.trastos(40.6, 47.4, 3)
+	piezas.trastos(56, 38, 5)
+	piezas.trastos(34.6, 41.8, 8)
+	piezas.entibado(45, 49.6, 6.4)
+	piezas.entibado(45, 33.0, 5.2)
 	antorcha(42.8, 51)
 	antorcha(37.4, 34.6)
 	antorcha(53, 34.8)
@@ -134,8 +103,8 @@ func _vagonetas() -> void:
 func _lago() -> void:
 	rampa(28.4, 40.5, 5.0, 1.8, 3.6, -PI / 2)
 	agua(Rect2(5, 34, 20, 14), 1.5, Vector2(0.05, 0.03))
-	bloque(10.5, 2.4, 41, Vector3(2, 2.6, 2), "muro", "losa")
-	bloque(15.5, 2.4, 41, Vector3(3, 2.6, 3), "muro", "losa")
+	isla(10.5, 2.4, 41, Vector3(2, 2.6, 2))
+	isla(15.5, 2.4, 41, Vector3(3, 2.6, 3))
 	cosa(Cosas.Cofre.nuevo("lago", {"corazon": 1}, ["Un corazón de cristal. En el agua, tu reflejo tarda un poco en agacharse.", "Te sientes más entero."]), 15.9, 40.4, "cofre lago", 2.4)
 	antorcha(26, 33)
 	antorcha(5, 33)
@@ -144,7 +113,11 @@ func _lago() -> void:
 	cosa(Cosas.Veta.nueva("hierro"), 20.4, 48.6, "hierro lago")
 	cosa(Cosas.Veta.nueva("cristal"), 24.6, 34, "cristal lago")
 	cosa(Recurso.nuevo("plata"), 6.4, 47, "plata lago")
-	entibado(2.6, 42.4, 0.1, 3.0)
+	for x: float in [-1.4, 2.8]: # la galería hacia la cripta, apuntalada en la pared del fondo
+		piezas.entibado_de_pared(x, 38.1, 3.2)
+	piezas.candil(0.7, 38.6, 2.9)
+	piezas.vagoneta(20.6, 33.4, 1.5, 0)
+	piezas.trastos(8.2, 33.4, 13)
 	criatura(Murcielago, 10, 34.4)
 	criatura(Murcielago, 22, 46)
 	criatura(Babosa, 24, 43, {"grande": true})
@@ -199,24 +172,19 @@ func _coger_farol() -> void:
 	Juego.conversar("Farol del espejo", ["Un farol de cristal frío. Su luz no calienta, y no es como la de una antorcha.", "Bajo ella, tu sombra tarda un instante en seguirte. (Encender y apagar: R, o el joystick izquierdo.)"])
 
 
-func _escalera() -> void:
-	antorcha(69.4, 9)
-	antorcha(82.6, 9)
-	# escalera de hierro del pozo
-	var m := Malla.new()
-	for l: float in [-0.4, 0.4]:
-		m.caja(Vector3(l - 0.05, 0, -0.05), Vector3(l + 0.05, 5.4, 0.05), Vector2(1.5, 0.27))
-	for i in 15:
-		m.caja(Vector3(-0.4, 0.3 + i * 0.35, -0.04), Vector3(0.4, 0.38 + i * 0.35, 0.04), Vector2(1.5, 0.27))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.terminar(load("res://materiales/tabla.tres"))
-	anadir(mi, 72, 8.5)
-	haz(72, 9.4, 2.0, 7.0, Color(0.85, 0.9, 1.0))
-	cosa(Pasos.Bajada.nueva("Subir por la escalera", &"robleda", &"pozo", Farol.encendido, "Escalera de hierro", ["Una escalera sube hacia la oscuridad. Sin luz no ves dónde acaba."]), 72, 9.8, "escalera del pozo")
+func _antesala() -> void:
+	antorcha(68.8, 11)
+	antorcha(83.2, 9.4)
 	# la sala del Espejo
 	var vencido := Partida.bandera("caballero_mina")
 	_verja_espejo = Pasos.Verja.nueva("espejo", 4.2, 3.7)
 	anadir(_verja_espejo, 78, 7.7)
+	portico(78, 7.6, 3.7, 6.0)
+	# lo que queda del montacargas, junto a la pared del norte
+	piezas.vagoneta(70.6, 9.6, 0.5, 2)
+	piezas.entibado_de_pared(71.6, 8.4, 3.4)
+	piezas.candil(71.6, 8.7, 3.1)
+	piezas.trastos(83, 12.2, 21)
 	if vencido or Farol.lo_tiene(): # sin farol no se entra: dentro no habría forma de ver nada
 		_verja_espejo.quitar()
 	else:
@@ -239,14 +207,14 @@ func _escalera() -> void:
 		_caballero.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("caballero_mina"))
 	criatura(Esqueleto, 80, 20)
 	criatura(Murcielago, 72, 21)
-	cosa(Cosas.Veta.nueva("hierro"), 82.8, 24.6, "hierro escalera")
-	cosa(Recurso.nuevo("plata"), 69.4, 24.6, "plata escalera")
+	cosa(Cosas.Veta.nueva("hierro"), 82.8, 24.6, "hierro antesala")
+	cosa(Recurso.nuevo("plata"), 69.4, 24.6, "plata antesala")
 
 
 func _cristales() -> void:
 	rampa(60.2, 40.5, 5.0, 1.2, 2.8, -PI / 2)
 	rampa(76, 30.8, 3.8, 1.2, 2.8)
-	entibado(76, 33.4, 3.8)
+	piezas.entibado(76, 33.4, 3.8)
 	for p: Array in [[66.4, 36.6, 2.2], [70, 34, 1.6], [81, 33.8, 2.4], [86, 37.4, 1.8], [84.6, 45.6, 2.1], [78, 48.4, 1.5], [68.6, 47.4, 1.9], [73.4, 40, 1.4]]:
 		cristales(p[0], p[1], p[2], [Color(0.45, 0.85, 1.0), Color(0.7, 0.5, 1.0), Color(0.4, 1.0, 0.85)][int(p[0]) % 3])
 	for i in 26:
@@ -264,7 +232,6 @@ func _cristales() -> void:
 	cosa(Cosas.Cofre.nuevo("cristales", {"hierro": 4}, ["Cuatro lingotes de hierro. Este cofre era un cofre."]), 75.4, 46.6, "cofre cristales")
 	criatura(Murcielago, 84, 41)
 	# el cuarto que no se ve
-	anadir(Mentiras.ParedFalsa.nueva(Vector3(3.6, 4.8, 2.9), pared("acantilado_cueva", Vector2(5.12, 5.12), "", 0.0)), 89.2, 41.5)
 	cosa(Cosas.Cofre.nuevo("espejo", {"corazon": 1, "esencia": 3}, ["Un corazón de cristal, y un espejo de mano. En el espejo, la pared por la que has entrado no existe.", "Te sientes más entero."]), 95.4, 41.2, "cofre del espejo")
 	cosa(Recurso.nuevo("plata"), 97, 40.4, "plata del espejo")
 	cristales(92.6, 39.4, 1.6, Color(0.7, 0.5, 1.0))
