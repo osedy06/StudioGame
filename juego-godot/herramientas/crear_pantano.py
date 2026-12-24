@@ -82,6 +82,7 @@ def ahogado():
     al = np.abs(a - a[5, 5]).max(-1) > 26; y, x = np.flatnonzero(al.sum(1) > 3), np.flatnonzero(al.sum(0) > 3)
     im = Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8)[y[0]:y[-1] + 1, x[0]:x[-1] + 1])
     b = np.asarray(im.resize((round(im.width * 128 / im.height), 128), Image.LANCZOS)).copy(); b[..., 3] = (b[..., 3] > 128) * 255
+    b[..., :3] = np.clip((b[..., :3] / 255.) ** .62 * 330, 0, 255)      # el agua lo oscurece: se aclara para que se vea
     return Image.fromarray(b)
 
 
