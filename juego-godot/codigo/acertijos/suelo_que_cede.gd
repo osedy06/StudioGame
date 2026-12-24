@@ -1,0 +1,114 @@
+class_name SueloQueCede
+extends Node3D
+## Sala de losas iguales: casi todas ceden. En la entrada hay una maqueta con las gastadas, pero está del revés.
+## Se sabe cómo mirarla por las dos marcas de sus esquinas: el fuego y el cristal de la sala.
+## El nodo va en la esquina noroeste de las losas. Aviso: aquí se ve la solución.
+
+const LADO := 2.0
+const MINI := 0.36
+
+var maqueta := Vector3.ZERO        ## centro de la maqueta, medido desde el nodo
+var vuelve := &"losas"             ## entrada de la zona adonde se vuelve al caer
+var _d := {}
+var _ultima := Vector2i(-9, -9)
+var _cae := false
+var _luces := {}
+
+
+func _ready() -> void:
+	_d = Enigmas.losas(Partida.vida)
+	var az := RandomNumberGenerator.new()
+	az.seed = 5
+	var m := Malla.new()
+	for x in Enigmas.LOSAS.x:
+		for y in Enigmas.LOSAS.y:
+			var c := centro(Vector2i(x, y))
+			m.caja(c + Vector3(-0.94, -0.05, -0.94), c + Vector3(0.94, 0.05 + az.randf() * 0.02, 0.94), Vector2(2.818, 1.36))
+	var mi := MeshInstance3D.new()
+	mi.mesh = m.terminar(load("res://materiales/borde.tres"))
+	add_child(mi)
+	_hacer_maqueta()
+
+
+func centro(c: Vector2i) -> Vector3:
+	return Vector3((c.x + 0.5) * LADO, 0, (c.y + 0.5) * LADO)
+
+
+func _mini(c: Vector2i) -> Vector3:
+	var q := Enigmas.en_maqueta(c, _d.vuelta)
+	return maqueta + Vector3((q.x + 0.5) * MINI - Enigmas.LOSAS.x * MINI / 2, 0.86, (q.y + 0.5) * MINI - Enigmas.LOSAS.y * MINI / 2)
+
+
+func _hacer_maqueta() -> void:
+	var ancho := Enigmas.LOSAS.x * MINI + 1.0
+	var pie := Piezas.caja(Vector3(ancho, 0.8, Enigmas.LOSAS.y * MINI + 0.3), load("res://materiales/borde.tres"))
+	pie.position = maqueta + Vector3.UP * 0.4
+	add_child(pie)
+	var s := Piezas.choque(Vector3(ancho, 2.0, Enigmas.LOSAS.y * MINI + 0.3))
+	s.position = maqueta
+	add_child(s)
+	var gastada := StandardMaterial3D.new()
+	gastada.albedo_color = Color(0.86, 0.80, 0.68)
+	var aspera := StandardMaterial3D.new()
+	aspera.albedo_color = Color(0.30, 0.29, 0.36)
+	for x in Enigmas.LOSAS.x:
+		for y in Enigmas.LOSAS.y:
+			var c := Vector2i(x, y)
+			var si: bool = c in _d.camino
+			var t := Piezas.caja(Vector3(MINI * 0.88, 0.06 if si else 0.12, MINI * 0.88), gastada if si else aspera)
+			t.position = _mini(c)
+			add_child(t)
+	for q: Array in [[Vector2i(-1, 0), Color(1.0, 0.45, 0.1)], [Vector2i(-1, Enigmas.LOSAS.y - 1), Color(0.3, 0.75, 1.0)]]:
+		var marca := Piezas.caja(Vector3(0.2, 0.34, 0.2), Piezas.brillante(q[1], 1.6))
+		marca.position = _mini(q[0]) + Vector3.UP * 0.1
+		add_child(marca)
+
+
+func casilla(p: Vector3) -> Vector2i:
+	var q := to_local(p)
+	return Vector2i(int(floor(q.x / LADO)), int(floor(q.z / LADO)))
+
+
+func _physics_process(_delta: float) -> void:
+	var h := Juego.heroe
+	if Juego.modo != Juego.Modo.JUGANDO or not is_instance_valid(h) or not h.vivo or not h.is_on_floor():
+		return
+	_cae = false
+	var c := casilla(h.global_position)
+	var fila: bool = c.y >= 0 and c.y < Enigmas.LOSAS.y
+	if fila and c.x == -1 and not Enigmas.resuelto("losas"):
+		Piezas.resolver("losas")
+		for q: Vector2i in _d.camino:
+			_brilla(q, 3.0)
+	if not fila or c.x < 0 or c.x >= Enigmas.LOSAS.x:
+		_ultima = c
+		return
+	if c in _d.camino or Enigmas.resuelto("losas"):
+		if c != _ultima:
+			Sonido.tocar("piedra", 0.45)
+			_brilla(c, 1.4)
+		_ultima = c
+		return
+	var q := to_local(h.global_position) - centro(c)
+	if LADO / 2 - maxf(absf(q.x), absf(q.z)) < AjustesAcertijos.leer().margen_losa or _cae:
+		return
+	_cae = true
+	_ultima = Vector2i(-9, -9)
+	var hueco := Piezas.caja(Vector3(1.9, 0.02, 1.9), StandardMaterial3D.new())
+	hueco.mesh.material.albedo_color = Color(0.01, 0.0, 0.02)
+	hueco.mesh.material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hueco.position = centro(c) + Vector3.UP * 0.08
+	add_child(hueco)
+	get_tree().create_timer(1.2).timeout.connect(hueco.queue_free)
+	Juego.caer.emit(vuelve)
+
+
+func _brilla(c: Vector2i, dura: float) -> void:
+	var m := Piezas.brillante(Color(1.0, 0.85, 0.55, 0.5), 0.8)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var b := Piezas.caja(Vector3(1.8, 0.01, 1.8), m)
+	b.position = centro(c) + Vector3.UP * 0.085
+	add_child(b)
+	var t := create_tween()
+	t.tween_property(m, "albedo_color:a", 0.0, dura)
+	t.tween_callback(b.queue_free)

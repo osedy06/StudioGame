@@ -51,6 +51,7 @@ func poblar() -> void:
 	entrada(&"inicio", 0, 23, PI)
 	entrada(&"robleda", 0, 23, PI)
 	entrada(&"ataud", -24, 15.6, PI)
+	entrada(&"salas", 22.5, -3.0, 0)
 	entrada(&"mina", -30.6, -4.5, PI / 2)
 	salida(0, 27, Vector2(5, 1.2), &"robleda", &"cripta")
 	salida(-34, -4.5, Vector2(1.6, 3), &"mina", &"cripta")
@@ -145,6 +146,8 @@ func _este() -> void:
 	cosa(Cosas.Cofre.nuevo("tribuna", {"cristal": 2, "esencia": 2}, ["Dos cristales y dos almas, dentro de una caja de música que ya no suena."]), 19, -3.6, "cofre tribuna")
 	figura("objetos/columna", 3.4, 15, 2.6, 0.5)
 	figura("objetos/columna", 3.4, 19.2, 2.6, 0.5)
+	figura("objetos/ataud_abierto", 1.6, 22.5, -5.4, 0.5)
+	cosa(Pasos.Bajada.nueva("Mirar dentro del ataúd", &"salas", &"cripta"), 22.5, -4.4, "bajada a las salas")
 	criatura(Murcielago, 15, -1)
 	criatura(Murcielago, 24, -2)
 

@@ -3,7 +3,8 @@ extends Node
 ## Con "zona_inicial" puesta funciona como una sala suelta: así la usan las pruebas de la plaza.
 
 const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"bosque": "res://codigo/zonas/bosque.gd",
-	&"cripta": "res://codigo/zonas/cripta.gd", &"mina": "res://codigo/zonas/mina.gd"}
+	&"cripta": "res://codigo/zonas/cripta.gd", &"mina": "res://codigo/zonas/mina.gd",
+	&"jardin": "res://codigo/zonas/jardin.gd", &"salas": "res://codigo/zonas/salas.gd"}
 
 @export var zona_inicial: PackedScene
 
@@ -30,6 +31,7 @@ func _ready() -> void:
 	hud.comenzar.connect(_nueva)
 	Juego.viaje.connect(viajar)
 	Juego.caer.connect(_caer)
+	Juego.cruzar.connect(_cruzar)
 	add_child(Farol.new())
 	Juego.descansado.connect(_descansar)
 	Juego.pelea_terminada.connect(_fin_de_pelea)
@@ -260,6 +262,20 @@ func _apuntar_suelo_seguro() -> void:
 		if absf(Juego.suelo_en(p.x + d.x, p.z + d.z, p.y + 1.2) - p.y) > 0.7:
 			return
 	_segura = Transform3D(Basis(), p + Vector3.UP * 0.05)
+
+
+## Un parpadeo a oscuras y se está en otro sitio de la misma zona, sin avisar de nada.
+func _cruzar(donde: Transform3D) -> void:
+	if _cambiando:
+		return
+	_cambiando = true
+	Juego.modo = Juego.Modo.LEYENDO
+	await hud.velo(1.0, 0.22)
+	_colocar(donde)
+	camara.colocar_en_heroe()
+	Juego.modo = Juego.Modo.JUGANDO
+	_cambiando = false
+	await hud.velo(0.0, 0.3)
 
 
 ## El suelo no estaba: todo se oscurece y se despierta más abajo.

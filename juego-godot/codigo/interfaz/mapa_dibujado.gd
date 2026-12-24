@@ -2,7 +2,7 @@ class_name MapaDibujado
 extends Control
 ## El mapa que se dibuja solo al explorar. Enseña lo pisado, tus plumas y dónde estás. Nada más.
 
-const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo"}
+const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo", "jardin": "Jardín de los Setos", "salas": "Las Salas Calladas"}
 
 var titulo: Label
 var zonas := []

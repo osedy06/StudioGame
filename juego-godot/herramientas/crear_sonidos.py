@@ -138,3 +138,7 @@ guardar('hacha', ruido(420, .09, .9, 1.6, 170), tono(210, 85, .13, 'triangle', .
 guardar('pico', tono(1180, 1080, .16, 'triangle', .3), ruido(2100, .05, .6, 1.5, 700), tono(260, 110, .07, 'triangle', .4), pico=.5)
 guardar('pico_fino', *[tono(f, f * .995, d, 'sine', v) for f, d, v in ((1760, .5, .3), (2794, .4, .22), (4435, .25, .12))], ruido(3000, .04, .4, 1.5, 1200), pico=.45)
 guardar('arbol_cae', *[ruido(rng.uniform(260, 900), .06, .5, 3, 160, espera=.09 * i ** .85 + rng.uniform(0, .03)) for i in range(11)], ruido(500, .5, .5, .6, 1600, .35), ruido(150, .45, 1.2, .7, 50, .85), tono(85, 34, .4, 'sine', .8, .85), pico=.85)
+
+# Las voces de las Salas Calladas: cinco notas que se distinguen bien.
+for i, f in enumerate((262, 330, 392, 523, 659)):
+    guardar('nota_%d' % i, *[tono(f * k, f * k * .999, d, 'sine', v) for k, v, d in ((1, .5, 1.3), (2, .22, .9), (3.01, .12, .6), (5.02, .05, .3))], pico=.55)

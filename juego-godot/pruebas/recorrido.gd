@@ -22,9 +22,11 @@ func _ready() -> void:
 	Partida.hora = 0.2
 	var dash := "dash" in a
 	if not "cerrado" in a: # con las verjas ya levantadas
-		for v: String in ["cripta", "osario"]:
+		for v: String in ["cripta", "osario", "jardin", "jardin_vuelta", "salas_norte", "salas_tesoro"]:
 			Partida.marcar("verja_" + v)
 		Partida.marcar("farol")
+		for v: String in ["jardin"] + Enigmas.NOMBRES:
+			Partida.marcar("acertijo_" + v)
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
 	e._poner_zona(StringName(a[0]))

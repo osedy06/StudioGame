@@ -34,6 +34,7 @@ func trazar() -> void:
 	_paso([Vector2(73, 48), Vector2(84, 48), Vector2(97, 46), Vector2(114, 43)])
 	_paso([Vector2(24, 50), Vector2(24, 34)])
 	_paso([Vector2(24, 50), Vector2(24.5, 64), Vector2(29, 78), Vector2(67, 78)])
+	_paso([Vector2(40, 78), Vector2(40, 104)], 3.0) # al Jardín de los Setos
 	_paso([Vector2(73, 78), Vector2(84, 78), Vector2(108, 76), Vector2(114, 62), Vector2(114, 36)])
 	_paso([Vector2(84, 48), Vector2(88, 62), Vector2(84, 78)])
 	_paso([Vector2(84, 48), Vector2(80, 42), Vector2(80, 34)])
@@ -100,7 +101,9 @@ func poblar() -> void:
 	entrada(&"robleda", 1.5, 50, PI / 2)
 	entrada(&"inicio", 1.5, 50, PI / 2)
 	entrada(&"mina", 118, 12.6, 0)
+	entrada(&"jardin", 40, 97.4, PI)
 	salida(-3.0, 50, Vector2(1.6, 7), &"robleda", &"bosque")
+	salida(40, 100.6, Vector2(6, 1.4), &"jardin", &"bosque")
 	_caminos()
 	_cruce()
 	_centinela()
