@@ -2,7 +2,7 @@
 
 **Nada es lo que parece**
 Idea, historia y dirección: Edu.
-Programación, modelos 3D del héroe, los vecinos, la criatura y los jefes, animaciones, efectos y sonidos: hechos para este juego con Claude.
+Programación, modelos 3D del héroe, los vecinos, la criatura y los jefes, animaciones, efectos, música y sonidos: hechos para este juego con Claude.
 
 # Imágenes
 
@@ -16,6 +16,11 @@ El Ladrón es un modelo propio, hecho con fórmulas; sus medidas y colores, y la
 # Sonidos
 
 Todos creados con fórmulas propias. No hay grabaciones de terceros.
+
+# Música
+
+Melodías y arreglos originales, escritos para este juego con Claude.
+Instrumentos: FluidR3 GM, Copyright (c) 2000-2002, 2008 Frank Wen, licencia MIT, que permite usarlos en juegos que se venden.
 
 # Programas
 

@@ -11,6 +11,7 @@ var _amago := false
 
 func _preparar() -> void:
 	nombre = "Esqueleto"
+	voz = "esqueleto"
 	vida_maxima = 9.0 if maestro else 4.0
 	vida = vida_maxima
 	radio = 0.55
@@ -22,6 +23,10 @@ func _gesto() -> String:
 		&"anda", &"vuelve": return "andar"
 		&"aviso", &"tajo", &"empuja", &"jadea": return String(estado)
 	return "reposo"
+
+
+func dura() -> bool:
+	return true
 
 
 func _con_guardia() -> bool:
@@ -53,7 +58,7 @@ func _piensa(delta: float, d: float) -> void:
 			_ancho.y = 1.0 + sin(_reloj * 2.0) * 0.015
 			if d < nota(6.5):
 				rumbo = quiere
-				Sonido.tocar("bloqueo", 0.35)
+				suena("despierta")
 				ir(&"anda")
 		&"vuelve":
 			volver(1.6, delta)
@@ -67,7 +72,7 @@ func _piensa(delta: float, d: float) -> void:
 				andar(f.rotated(Vector3.UP, 1.5), 1.3, delta)
 			elif t > 0.35:
 				_amago = Juego.azar.randf() < 0.3
-				Sonido.tocar("aviso", 0.5)
+				suena("alza")
 				ir(&"aviso")
 		&"aviso":
 			var k := minf(1.0, t / 0.6)
@@ -106,7 +111,7 @@ func _piensa(delta: float, d: float) -> void:
 func _tajo(quiere: float) -> void:
 	rumbo = rotate_toward(rumbo, quiere, 0.7)
 	mirar(Vector3(sin(rumbo), 0, cos(rumbo)))
-	Sonido.tocar("espada", 0.9)
+	suena("tajo", 1.2)
 	Efectos.tajo(global_position + Vector3.UP * 0.9, rumbo, {"radio": 1.9, "ancho": 0.6, "colores": [Vector3(1, 1.1, 1.3), Vector3(0.4, 0.5, 0.8), Vector3(0.1, 0.1, 0.3)]})
 	ir(&"tajo")
 	var d := hacia_heroe()

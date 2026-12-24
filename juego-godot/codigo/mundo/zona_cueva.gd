@@ -151,7 +151,16 @@ func _process(delta: float) -> void:
 
 
 func sonido_fondo() -> String:
-	return "fondo_cueva"
+	var suyo := "fondo_" + String(id)
+	return suyo if ResourceLoader.exists("res://sonidos/%s.ogg" % suyo) else "fondo_cueva"
+
+
+func musica() -> String:
+	return String(id) if ResourceLoader.exists("res://musica/%s.ogg" % id) else ""
+
+
+func pisada() -> String:
+	return "piedra"
 
 
 ## Polvo en el aire alrededor del héroe.

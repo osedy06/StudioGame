@@ -557,7 +557,7 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 			Efectos.chispas(donde, 10, Color(0.75, 0.7, 0.65), 6.0, -n)
 			Juego.congelar(0.03)
 		&"golpe":
-			Sonido.tocar("golpe")
+			Sonido.tocar("golpe_duro" if c.dura() else "golpe")
 			Efectos.chispas(donde, 44 if grande else 26, Color(1, 0.5, 0.12), 10.0, -n)
 			Efectos.grava(donde, 7 if grande else 4, 4.5, Color(0.6, 0.25, 0.22), 0.1)
 			Efectos.destello(donde, Color(1, 0.65, 0.35), 5.0 if grande else 3.5)

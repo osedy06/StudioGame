@@ -35,6 +35,16 @@ func dentro(p: Vector3, margen := 0.0) -> Vector3:
 	return Vector3(clampf(p.x, m.position.x, m.end.x), p.y, clampf(p.z, m.position.y, m.end.y))
 
 
+## Qué pieza suena aquí (carpeta musica/). Vacío: ninguna.
+func musica() -> String:
+	return ""
+
+
+## A qué suena pisar aquí: tierra, hierba, piedra o barro.
+func pisada() -> String:
+	return "tierra"
+
+
 ## Deja la zona como al principio: muros, barriles, criaturas, vecinos y héroe.
 func reponer() -> void:
 	Efectos.limpiar()

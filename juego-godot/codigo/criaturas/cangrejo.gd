@@ -17,6 +17,7 @@ var _brillo := 0.0
 
 func _preparar() -> void:
 	nombre = "Cangrejo de cristal"
+	voz = "cangrejo"
 	vida_maxima = 7.0
 	vida = vida_maxima
 	radio = 0.8
@@ -60,9 +61,14 @@ func guardia(_desde: Vector3) -> StringName:
 	return &"bloqueo"
 
 
+## El caparazón es de piedra; debajo, no.
+func dura() -> bool:
+	return not estado in [&"clavada", &"pelado"]
+
+
 func leido() -> StringName: # pelado y acosado, se entierra y vuelve a salir con los cristales crecidos
 	if estado == &"pelado":
-		Sonido.tocar("derrumbe", 0.35)
+		suena("cava")
 		Efectos.grava(global_position, 14, 4.5)
 		ir(&"entierra")
 		return &"nada"
@@ -92,21 +98,21 @@ func golpe_de_objeto(dano: float, desde: Vector3, pesado := true) -> void:
 func _salir() -> void:
 	var d := hacia_heroe()
 	rumbo = atan2(d.x, d.z)
-	Sonido.tocar("derrumbe", 0.35)
+	suena("cava")
 	Efectos.grava(global_position, 14, 4.5)
 	Efectos.polvo(global_position, 8, 0.8, 0.6)
 	ir(&"sale")
 
 
 func _cargar() -> void:
-	Sonido.tocar("nota_4", 0.7)
+	suena("vibra", 1.1)
 	ir(&"brilla")
 
 
 func _romper() -> void:
 	_guardados = 0
 	_cristal = 0.0
-	Sonido.tocar("parada", 0.9)
+	suena("estalla", 1.2)
 	var centro := global_position + Vector3.UP * 0.9
 	Efectos.grava(centro, 34, 9.0, Color(0.55, 0.85, 1.0), 0.2)
 	Efectos.destello(centro, Color(0.5, 0.8, 1.0), 6.0, 0.35)
@@ -142,7 +148,7 @@ func _piensa(delta: float, d: float) -> void:
 				_lado = -_lado
 			if d < 2.3 and t > 0.8 and absf(angle_difference(rumbo, quiere)) < 0.45:
 				_amago = Juego.azar.randf() < 0.3
-				Sonido.tocar("suelo_cruje", 0.6)
+				suena("alza")
 				ir(&"aviso")
 			elif t > 2.2:
 				_lado = -_lado
@@ -180,7 +186,7 @@ func _piensa(delta: float, d: float) -> void:
 			if d < 3.6:
 				mover((f.rotated(Vector3.UP, 1.57 * _lado) - hacia_heroe() * 0.5).normalized() * 1.5 * delta)
 			if t > 3.2:
-				Sonido.tocar("nota_2", 0.4)
+				suena("crece")
 				ir(&"anda")
 	if estado != &"brilla":
 		_brillo = move_toward(_brillo, 0.25 * _guardados, delta * 2.0)
@@ -191,7 +197,7 @@ func _pinza(quiere: float) -> void:
 	rumbo = rotate_toward(rumbo, quiere, 0.35)
 	_mirar_rumbo()
 	var punta := global_position + _frente * 1.2
-	Sonido.tocar("impacto", 0.7)
+	suena("pinza")
 	Efectos.grava(punta, 12, 5.0)
 	Efectos.polvo(punta, 6, 0.6, 0.5)
 	Juego.sacudir(0.2)

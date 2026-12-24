@@ -18,6 +18,7 @@ func _ready() -> void:
 	mesh = _malla
 	material_override = ShaderMaterial.new()
 	material_override.shader = preload("res://sombreadores/onda.gdshader")
+	material_override.set_shader_parameter(&"vueltas", roundf(alcance * 9.0))
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	_medir.call_deferred()
 
@@ -71,13 +72,13 @@ func _process(_delta: float) -> void:
 	var k := _t * velocidad / alcance
 	var radio := 0.5 + _t * velocidad
 	var alto := 0.75 * (1.0 - k * k)
-	var perfil := [[-0.75, 0.03, Color(0.3, 0.03, 0.03)], [-0.2, 0.35, Color(1.2, 0.3, 0.05)], [0.0, 1.0, Color(1.3, 0.75, 0.15)], [0.12, 0.02, Color(0.6, 0.1, 0.05)]]
+	var perfil := [[-0.75, 0.03], [-0.2, 0.45], [0.0, 1.25], [0.12, 0.02]]
 	var filas := []
 	for i in PASOS:
 		var a := i * TAU / PASOS
 		var s := Vector3(sin(a), 0, cos(a))
 		var y := Juego.suelo_en(global_position.x + s.x * radio, global_position.z + s.z * radio, global_position.y + 2.0) - global_position.y
-		var pico := 1.0 + 0.35 * sin(i * 2.4 + k * 30.0)
+		var pico := 1.0 + 0.12 * sin(i * TAU * 5.0 / PASOS + k * 9.0)
 		var fila := PackedVector3Array()
 		for p: Array in perfil:
 			fila.append(s * maxf(0.05, radio + p[0] * (1.0 - k * 0.7)) + Vector3.UP * (y + 0.04 + p[1] * alto * (pico if p[1] > 0.1 else 1.0)))
@@ -92,7 +93,7 @@ func _process(_delta: float) -> void:
 		alguno = true
 		for j in 3:
 			for v: Array in [[A, j], [B, j], [A, j + 1], [B, j], [B, j + 1], [A, j + 1]]:
-				_malla.surface_set_color(perfil[v[1]][2])
+				_malla.surface_set_uv(Vector2((i + (1 if is_same(v[0], B) else 0)) / float(PASOS), v[1] / 3.0))
 				_malla.surface_add_vertex(v[0][0][v[1]])
 	if not alguno:
 		for n in 3:

@@ -5,6 +5,7 @@ extends Criatura
 
 const REPITE := 0.95               ## dos golpes más seguidos que esto y ya te ha leído
 
+var voz := ""                     ## con qué nombre empiezan sus sonidos: voz_dolor, voz_muere...
 var estado := &"quieto"
 var t := 0.0
 var casa := Vector3.ZERO
@@ -257,6 +258,12 @@ func rechazada() -> void:
 	_empuje = -hacia_heroe() * 6.0
 
 
+## Un sonido suyo, desde donde está: se oye de qué lado y a qué distancia.
+func suena(que: String, fuerza := 1.0) -> void:
+	if voz != "":
+		Sonido.en(voz + "_" + que, global_position + Vector3.UP * (0.6 + aire), fuerza)
+
+
 # ---- Golpes ----------------------------------------------------------------------------------------
 
 ## ¿Puede entrar ahora un golpe? &"golpe", &"bloqueo" o &"nada" (fuera de alcance).
@@ -298,6 +305,7 @@ func herir(dano: float, desde: Vector3) -> void:
 	if vida <= 0.0:
 		morir()
 	else:
+		suena("dolor", 0.8)
 		al_herir()
 
 
@@ -309,6 +317,7 @@ func morir() -> void:
 	vida = 0.0
 	t = 0.0
 	_muere = 0.001
+	suena("muere")
 	collision_layer = 0
 	Efectos.polvo(global_position, 9, 0.6, 0.6)
 	derrotada.emit(self)
@@ -424,7 +433,7 @@ func estela(delta: float) -> void:
 	mat.albedo_texture = _mat.get_shader_parameter(&"dibujo")
 	mat.albedo_color = Color(0.7, 0.55, 0.8, 0.35)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.material_override = mat
 	Juego.zona.add_child(m)

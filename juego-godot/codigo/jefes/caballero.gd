@@ -117,6 +117,14 @@ func despierta() -> bool:
 	return estado != Estado.DORMIDO and estado != Estado.DERROTADO
 
 
+func dura() -> bool:
+	return true
+
+
+func musica() -> String:
+	return "jefe_caballero"
+
+
 func despertar() -> void:
 	if estado != Estado.DORMIDO:
 		return
@@ -393,7 +401,7 @@ func _pensar(delta: float) -> void:
 				Sonido.tocar("caballero_ya", 0.8, 0.0)
 				Efectos.destello(cuerpo.donde("espada", Vector3(0, 0, 1.0)), Color(0.6, 0.9, 1), 2.5, 0.22, 4.0)
 			if u >= 1.0:
-				Sonido.tocar("espada", 1.3)
+				Sonido.tocar("caballero_tajo", 1.2)
 				_ir(Estado.TAJO)
 		Estado.TAJO:
 			if t < 0.18:

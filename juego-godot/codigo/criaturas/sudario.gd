@@ -18,6 +18,7 @@ var _cruza := Vector3.ZERO
 
 func _preparar() -> void:
 	nombre = "Sudario"
+	voz = "sudario"
 	vida_maxima = 5.0
 	vida = vida_maxima
 	radio = 0.6
@@ -53,7 +54,7 @@ func guardia(desde: Vector3) -> StringName:
 
 ## La espada no encuentra nada: cruza a través del héroe y abraza por la espalda.
 func _pasar() -> void:
-	Sonido.tocar("esquiva", 0.5)
+	suena("cruza")
 	Efectos.polvo(global_position + Vector3.UP * 0.8, 6, 0.6, 0.5, 0.6, Color(0.62, 0.62, 0.72))
 	_cruza = hacia_heroe() * (lejos() + 1.6) / 0.34
 	ir(&"cruza")
@@ -65,7 +66,6 @@ func golpe_de_objeto(dano: float, desde: Vector3, pesado := true) -> void:
 
 
 func al_herir() -> void:
-	Sonido.tocar("reina_aire", 0.5)
 	ir(&"encoge")
 
 
@@ -83,12 +83,12 @@ func _avisar(dura: float) -> void:
 	_dura = dura
 	_veces += 1
 	_amago = _veces % 3 == 0       # a la tercera, engaña
-	Sonido.tocar("reina_aire", 0.6)
+	suena("abre")
 	ir(&"aviso")
 
 
 func _esfumarse() -> void:
-	Sonido.tocar("llama_apaga", 0.5)
+	suena("esfuma")
 	Efectos.polvo(global_position + Vector3.UP * 0.8, 14, 0.8, 0.8, 1.6, Color(0.5, 0.5, 0.62))
 	ir(&"humo")
 
@@ -116,7 +116,7 @@ func _piensa(delta: float, d: float) -> void:
 	match estado:
 		&"quieto":
 			if d < nota(5.5):
-				Sonido.tocar("reina_aire", 0.4)
+				suena("despierta")
 				ir(&"flota")
 		&"vuelve":
 			volver(2.4, delta)
@@ -146,7 +146,7 @@ func _piensa(delta: float, d: float) -> void:
 				_amago = false
 				_esfumarse()
 			elif t > _dura:
-				Sonido.tocar("esquiva", 0.7)
+				suena("abraza")
 				ir(&"abraza")
 				mover(hacia_heroe() * minf(0.8, maxf(0.0, d - 0.9)), true)
 				tocar_heroe(1.75)

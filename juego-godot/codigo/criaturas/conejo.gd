@@ -11,6 +11,7 @@ var _saltos := 0
 
 func _preparar() -> void:
 	nombre = "Conejo"
+	voz = "conejo"
 	radio = 0.35
 	vida_maxima = 0.5
 	vida = vida_maxima
@@ -43,7 +44,8 @@ func _descubrirse() -> void:
 	peso_camara = 0.45
 	vida_maxima = 11.0
 	vida = vida_maxima
-	Sonido.tocar("rugido")
+	voz = "palida"
+	suena("nace", 1.2)
 	Juego.sacudir(0.5)
 	Efectos.polvo(global_position, 22, 1.4, 0.8)
 	ir(&"nace")
@@ -54,6 +56,7 @@ func calmarse() -> void:
 	if not bestia:
 		return
 	radio = 0.35
+	voz = "conejo"
 	vestir("criaturas/conejo", 0.85)
 	ir(&"vuelve")
 
@@ -71,7 +74,7 @@ func leido() -> StringName: # harta de golpes, salta ya
 
 func _agacharse() -> void:
 	ir(&"agacha")
-	Sonido.tocar("grunido", 0.6)
+	suena("grune")
 
 
 func _piensa(delta: float, d: float) -> void:
@@ -131,7 +134,7 @@ func _piensa(delta: float, d: float) -> void:
 			if k >= 1.0:
 				aire = 0.0
 				salto_polvo()
-				Sonido.tocar("impacto", 0.8)
+				Sonido.en("impacto", global_position, 0.8)
 				Juego.sacudir(0.35)
 				Efectos.grava(global_position, 14, 5.0)
 				Juego.destrozar(global_position + Vector3.UP * 0.6, 1.3, Vector3.UP * 2.0)

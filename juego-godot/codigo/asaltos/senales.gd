@@ -65,6 +65,7 @@ static func _pavesas(h: Vector3, norte: bool) -> CPUParticles3D:
 static func _sonar(que: String, donde: Vector3, volumen: float) -> void:
 	if Sonido.silencio:
 		return
+	Sonido.suena.emit(que)
 	var a := AudioStreamPlayer3D.new()
 	a.stream = load("res://sonidos/%s.wav" % que)
 	a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED # se oye en todas partes, pero de su lado
@@ -191,8 +192,10 @@ static func _bocanada(tam: float, color: Color) -> Mesh:
 	q.size = Vector2.ONE * tam
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://arte/interfaz/polvo.png")
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.particles_anim_h_frames = 2
+	m.particles_anim_v_frames = 2
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	m.albedo_color = color

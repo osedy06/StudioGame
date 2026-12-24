@@ -2,7 +2,7 @@ extends Node
 ## Todos los efectos visuales, con volumen: chispas, polvo, estelas, avisos en el suelo, ondas y pedazos.
 ## Se usa desde cualquier sitio como `Efectos`. Si una zona no está cargada no hace nada.
 
-var _chispa: BoxMesh
+var _chispa: SphereMesh
 var _polvo: QuadMesh
 var _grava: Mesh
 var _curva_baja: Curve
@@ -10,8 +10,11 @@ var _m_trozo: Shader = preload("res://sombreadores/superficie.gdshader")
 
 
 func _ready() -> void:
-	_chispa = BoxMesh.new()
-	_chispa.size = Vector3(0.05, 0.16, 0.05)
+	_chispa = SphereMesh.new()       # una gota de luz alargada: acaba en punta
+	_chispa.radius = 0.024
+	_chispa.height = 0.24
+	_chispa.radial_segments = 6
+	_chispa.rings = 4
 	var mc := StandardMaterial3D.new()
 	mc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mc.vertex_color_use_as_albedo = true
@@ -20,8 +23,10 @@ func _ready() -> void:
 	_polvo = QuadMesh.new()
 	var mp := StandardMaterial3D.new()
 	mp.albedo_texture = load("res://arte/interfaz/polvo.png")
-	mp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mp.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mp.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mp.particles_anim_h_frames = 2   # cuatro nubecillas distintas
+	mp.particles_anim_v_frames = 2
 	mp.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mp.billboard_keep_scale = true
 	mp.vertex_color_use_as_albedo = true
@@ -29,20 +34,41 @@ func _ready() -> void:
 	mp.emission_enabled = true
 	mp.emission = Color(0.05, 0.04, 0.07)
 	_polvo.material = mp
-	var g := SphereMesh.new()
-	g.radius = 0.5
-	g.height = 0.8
-	g.radial_segments = 5
-	g.rings = 2
+	var g := _piedrecilla()
 	var mg := StandardMaterial3D.new()
 	mg.vertex_color_use_as_albedo = true
 	mg.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	g.material = mg
+	g.surface_set_material(0, mg)
 	_grava = g
 	_curva_baja = Curve.new()
 	_curva_baja.add_point(Vector2(0, 0.35))
 	_curva_baja.add_point(Vector2(0.12, 1))
 	_curva_baja.add_point(Vector2(1, 0))
+
+
+## Una piedra de caras planas, irregular.
+func _piedrecilla() -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var anillos := []
+	for q: Vector2 in [Vector2(0.4, 0.22), Vector2(0.05, 0.5), Vector2(-0.3, 0.32)]:
+		var fila := []
+		for i in 6:
+			var a := i * TAU / 6.0 + r.randf_range(-0.25, 0.25)
+			fila.append(Vector3(sin(a) * q.y, q.x, cos(a) * q.y) * r.randf_range(0.82, 1.12))
+		anillos.append(fila)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in 6:
+		var j := (i + 1) % 6
+		for t: Array in [[Vector3(0, 0.46, 0), anillos[0][j], anillos[0][i]], [Vector3(0, -0.4, 0), anillos[2][i], anillos[2][j]],
+				[anillos[0][i], anillos[0][j], anillos[1][i]], [anillos[0][j], anillos[1][j], anillos[1][i]],
+				[anillos[1][i], anillos[1][j], anillos[2][i]], [anillos[1][j], anillos[2][j], anillos[2][i]]]:
+			for p: Vector3 in t:
+				st.add_vertex(p)
+	st.generate_normals()
+	return st.commit()
 
 
 func _mundo() -> Node:
@@ -90,6 +116,9 @@ func polvo(donde: Vector3, cuantas: int, ancho := 0.5, tamano := 0.6, sube := 1.
 		return
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = ancho * 0.5
+	p.angle_min = -35.0
+	p.angle_max = 35.0
+	p.anim_offset_max = 1.0
 	p.direction = Vector3(0, 0.3, 0)
 	p.spread = 85.0
 	p.initial_velocity_min = ancho
@@ -148,7 +177,7 @@ func _temporal(malla: Mesh, sombreador: Shader, dura: float) -> MeshInstance3D:
 	return m
 
 
-## Estela de un golpe. "colores": borde, centro y cola.
+## Estela de un golpe. "colores": borde, centro y cola. "garras": cuántos surcos (0, una hoja).
 func tajo(donde: Vector3, rumbo: float, op := {}) -> void:
 	if not _mundo():
 		return
@@ -173,6 +202,7 @@ func tajo(donde: Vector3, rumbo: float, op := {}) -> void:
 				st.add_index(n)
 	var m := _temporal(st.commit(), preload("res://sombreadores/tajo.gdshader"), op.get("dura", 0.24))
 	m.global_position = donde
+	m.material_override.set_shader_parameter(&"garras", float(op.get("garras", 0)))
 	m.rotation = Vector3(op.get("inclina", 0.0), rumbo, op.get("ladea", 0.0))
 	var c: Array = op.get("colores", [])
 	if c.size() == 3:

@@ -18,6 +18,7 @@ var _seguida := 0
 
 func _preparar() -> void:
 	nombre = "Lobo"
+	voz = "lobo"
 	radio = 0.7
 	alto_brazos = 2.4
 	vida_maxima = 2.0 if fanfarron else 7.0
@@ -65,7 +66,7 @@ func _sacar_los_dientes() -> void:
 	_parecer(false, TAMANO)
 	_orbita = atan2(-hacia_heroe().x, -hacia_heroe().z)
 	_vuelta = 1.0 if Juego.azar.randf() < 0.5 else -1.0
-	Sonido.tocar("grunido", 0.7)
+	suena("grune", 1.2)
 	ir(&"ronda")
 
 
@@ -88,7 +89,7 @@ func _piensa(delta: float, d: float) -> void:
 			vagar(1.3, 5.0, delta)
 			_ladeo = sin(paso_a * 9.0) * 0.03
 			if fanfarron and d < nota(6.5):
-				Sonido.tocar("rugido", 0.8)
+				suena("ruge")
 				Juego.sacudir(0.2)
 				ir(&"aviso")
 			elif not fanfarron and d < 2.6: # se deja acercar; hasta parece que quiere una caricia
@@ -112,7 +113,7 @@ func _piensa(delta: float, d: float) -> void:
 				_piensa_t = Juego.uno_de(0.7, 1.9)
 				_finge = Juego.azar.randf() < 0.3
 				_seguida = 1 if Juego.azar.randf() < 0.35 else 0
-				Sonido.tocar("grunido", 0.5)
+				suena("grune")
 				ir(&"aviso")
 		&"aviso":
 			var dura := 1.15 if fanfarron else 0.6
@@ -126,7 +127,7 @@ func _piensa(delta: float, d: float) -> void:
 					_vuelta = -_vuelta
 					_saltar(_carga.rotated(Vector3.UP, 1.5 * _vuelta) * 7.0)
 				else:
-					Sonido.tocar("esquiva", 0.8)
+					suena("ladra")
 					ir(&"carga")
 		&"carga":
 			_ancho = Vector2(1.2, 0.86)
@@ -182,6 +183,7 @@ func morir() -> void:
 		if estado != &"huye":
 			vida = 1.0
 			_parecer(true, 0.82)
+			suena("gime")
 			botin("esencia")
 			ir(&"huye")
 		else:

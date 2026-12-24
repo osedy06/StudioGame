@@ -144,6 +144,11 @@ func despierta() -> bool:
 	return estado != Estado.DORMIDA and estado != Estado.DERROTADA
 
 
+## Tendida se calla también la música, como si ya hubiera acabado.
+func musica() -> String:
+	return "" if estado == Estado.TENDIDA else "bestia"
+
+
 func despertar() -> void:
 	if estado == Estado.DORMIDA:
 		_ir(Estado.DESPIERTA)
@@ -655,10 +660,9 @@ func _physics_process(delta: float) -> void:
 			_brazos(arriba if s < 0 else Vector3.INF, arriba if s > 0 else Vector3.INF)
 			if t >= w and estado == Estado.ZARPA_AVISO:
 				_ir(Estado.ZARPAZO)
-				Sonido.tocar("espada", 1.4)
-				Sonido.tocar("grunido")
+				Sonido.tocar("bestia_zarpazo", 1.3)
 				var f := _adelante()
-				Efectos.tajo(global_position + f * 0.7 + Vector3.DOWN * 0.25, rumbo, {"radio": 3.5 * B, "ancho": 1.35, "desde": s * 1.7, "hasta": -s * 1.3,
+				Efectos.tajo(global_position + f * 0.7 + Vector3.DOWN * 0.25, rumbo, {"radio": 3.5 * B, "ancho": 1.35, "garras": 4, "desde": s * 1.7, "hasta": -s * 1.3,
 					"inclina": 0.12, "ladea": s * 0.2, "dura": 0.3, "comba": 0.4, "colores": [Vector3(1.4, 1.0, 0.4), Vector3(1.25, 0.2, 0.04), Vector3(0.5, 0.03, 0.05)]})
 				Efectos.destello(global_position + f * 2.4, Color(1, 0.42, 0.19), 3.5, 0.3)
 		Estado.ZARPAZO:

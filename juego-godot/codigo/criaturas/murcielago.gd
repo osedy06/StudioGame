@@ -9,6 +9,7 @@ var _fase := 0.0
 
 func _preparar() -> void:
 	nombre = "Murciélago"
+	voz = "murci"
 	vida_maxima = 1.0
 	vida = 1.0
 	radio = 0.5
@@ -48,13 +49,14 @@ func _piensa(delta: float, d: float) -> void:
 			_volar(casa + Vector3(sin(_reloj + _fase), 0, cos(_reloj * 1.3 + _fase)) * 2.0, 2.4, delta)
 			aire = lerpf(aire, 2.0, 1.0 - exp(-3.0 * delta))
 			if d < nota(7.0):
+				suena("ronda")
 				ir(&"ronda")
 		&"ronda":
 			var h := Juego.heroe.global_position
 			_volar(h + Vector3(sin(_reloj * 2.2 + _fase) * 2.4, 0, cos(_reloj * 2.9 + _fase) * 1.6), 3.8, delta)
 			aire = lerpf(aire, 1.9, 1.0 - exp(-4.0 * delta))
 			if _calma <= 0.0 and d < 4.5 and t > 0.8:
-				Sonido.tocar("aviso_ya", 0.4)
+				suena("chilla")
 				ir(&"apunta")
 			elif d > 11.0:
 				ir(&"quieto")
@@ -67,6 +69,7 @@ func _piensa(delta: float, d: float) -> void:
 					ir(&"ronda")
 					return
 				_pica = hacia_heroe()
+				suena("pica")
 				ir(&"pica")
 		&"pica":
 			mover(_pica * 9.0 * delta)
