@@ -6,7 +6,7 @@ signal edificio_cambiado(id: StringName, estado: int)
 signal habilidad_aprendida(id: StringName)
 signal guardada
 
-const VERSION := 4
+const VERSION := 5
 const MATERIALES := {"madera": 0, "hierro": 0, "cristal": 0, "plata": 0, "esencia": 0, "llave": 0}
 const HERRAMIENTAS := {"hacha": {"nivel": 0, "uso": 0.0}, "pico": {"nivel": 0, "uso": 0.0}}
 
@@ -151,21 +151,25 @@ func cargar() -> void:
 	materiales.merge(MATERIALES)
 	herramientas.merge(HERRAMIENTAS.duplicate(true))
 	if int(d.get("version", 0)) < 4:
-		_girar_cripta()
+		_girar("cripta", 0.0, -36, -30)
+	if int(d.get("version", 0)) < 5:
+		_girar("hondo", 82.0, -4, -4)
 
 
 ## Hasta la 0.12 la cripta estaba al revés: se salía de la mina por la izquierda y se aparecía también por la izquierda.
-## A quien ya la conocía se le da la vuelta a su mapa, sus plumas y el sitio donde estaba.
-func _girar_cripta() -> void:
+## Hasta la 0.14, con lo hondo pasaba lo mismo: Robleda queda al oeste y se salía por el este.
+## A quien ya las conocía se le da la vuelta a su mapa, sus plumas y el sitio donde estaba.
+## "suma" es lo que suman la x de antes y la de ahora; "de" y "a", dónde empezaba y dónde empieza el mapa.
+func _girar(zona: String, suma: float, de: int, a: int) -> void:
 	for l: Dictionary in [lugar, descanso] + plumas:
-		if l.get("zona", "") == "cripta":
-			l.x = -l.x
-	var m: Dictionary = mapas.get("cripta", {})
-	if m.is_empty() or m.x != -36:
+		if l.get("zona", "") == zona:
+			l.x = suma - l.x
+	var m: Dictionary = mapas.get(zona, {})
+	if m.is_empty() or m.x != de:
 		return
 	var w := int(ceil(m.ancho / m.celda))
 	var dado := ""
 	for j in range(0, m.visto.length(), w):
 		dado += m.visto.substr(j, w).reverse()
 	m.visto = dado
-	m.x = -30
+	m.x = a

@@ -78,7 +78,7 @@ func trazar() -> void:
 	_paso([Vector2(41, 48), Vector2(41, 36)], 2.0)
 	elipse(14, 86, 8.5, 6.5, VERDE)
 	_paso([Vector2(56, 78), Vector2(56, 87)], 2.4)
-	elipse(56, 90, 10.5, 7, VERDE)
+	elipse(56, 90, 9.6, 7, VERDE)
 	elipse(56, 90, 5, 3.2, SENDA)
 	camino([Vector2(29, 78), Vector2(28.6, 85), Vector2(18, 85)], 4.0, {"s": 0, "t": Terreno.BOSQUE})
 	rect(92, 63, 101, 71, {"h": 3.6, "s": 0, "t": Terreno.ROCA, "p": Terreno.Pared.NATURAL})
@@ -97,8 +97,8 @@ func trazar() -> void:
 	# --- rincón de la orilla este, río arriba: solo se llega por el agua
 	rect(73, 15, 80, 20, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
 	# --- la orilla baja, frente al rincón de las piedras
-	rect(73, 31, 78, 34, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
-	rect(73, 34, 79, 39, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
+	rect(73, 31, 77, 34, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
+	rect(73, 34, 77, 39, {"h": 0.0, "s": 0, "t": Terreno.HIERBA})
 
 
 func tinte_en(x: float, z: float) -> Color:
@@ -369,7 +369,7 @@ func _secretos() -> void:
 	# árboles que no son árboles: ni se mueven con el viento ni dan sombra
 	var falso := monton("arbol", 6.2, 0.0, false, Color(0.97, 0.78, 1.28))
 	for p: Vector2 in [Vector2(21.4, 84), Vector2(23.4, 86), Vector2(25.6, 84.2), Vector2(22.6, 82.8), Vector2(25.0, 86.4), Vector2(27.2, 85.6), Vector2(27, 83), Vector2(28.4, 81.8), Vector2(29.8, 82.6), Vector2(27.4, 81.4), Vector2(30.0, 84.4), Vector2(28.8, 86.6), Vector2(20, 86.2), Vector2(20.2, 83.6)]:
-		falso.poner(punto(p.x, p.y), azar.randf_range(0.9, 1.1))
+		falso.poner(punto(p.x, p.y), azar.randf_range(0.9, 1.1) * (0.6 if p.y < 83.0 else 1.0)) # los de delante, bajos: que no tapen el camino
 	_falso = falso
 	cosa(Cosas.Cofre.nuevo("arboleda", {"cristal": 3, "corazon": 1}, ["Dentro hay tres cristales, un corazón de cristal que late... y una carta.",
 		"«Si lees esto, ya has visto que los árboles mienten. La gente también. Y tú, cuando te miras al espejo.»", "Te sientes más entero."]), 12, 86, "cofre arboleda")
@@ -391,8 +391,8 @@ func _secretos() -> void:
 ## Árboles sueltos junto a los caminos: estos sí se pueden talar. Y un mineral que cuesta.
 func _recursos() -> void:
 	var n := 0
-	for p: Vector2 in [Vector2(8, 52.6), Vector2(14.4, 47.6), Vector2(35, 51.6), Vector2(58, 50.8), Vector2(21.6, 61.6), Vector2(38, 75.4),
-			Vector2(46, 80.6), Vector2(39.4, 69.6), Vector2(92.6, 82), Vector2(78, 82), Vector2(102, 48.4), Vector2(116.6, 50), Vector2(124, 33), Vector2(21.4, 31)]:
+	for p: Vector2 in [Vector2(9.8, 46.9), Vector2(14.4, 47.6), Vector2(34.6, 46.3), Vector2(58, 45.4), Vector2(21.6, 61.6), Vector2(38, 75.4),
+			Vector2(47, 75.3), Vector2(39.4, 69.6), Vector2(90.6, 73), Vector2(82.8, 84), Vector2(102.4, 42.4), Vector2(116.6, 50), Vector2(124, 33), Vector2(21.4, 31)]:
 		n += 1
 		cosa(Recurso.nuevo("madera", 0.85 + 0.05 * (n % 5)), p.x, p.y, "árbol %d" % n)
 	cosa(Recurso.nuevo("plata"), 111, 17.6, "plata mina")

@@ -204,7 +204,7 @@ func despedir() -> void:
 # ---- Alrededor ------------------------------------------------------------------------------------------
 
 func _oeste() -> void:
-	pasarela(Vector2(43, 44.6), Vector2(31.6, 27.4), 2.4)
+	pasarela(Vector2(42.2, 47.4), Vector2(31.6, 27.4), 2.4)
 	_farol(29.6, 25.4)
 	_seco(17.4, 19.4)
 	for p: Vector2 in [Vector2(20.4, 25.6), Vector2(29.4, 18.4)]:

@@ -80,7 +80,7 @@ func poblar() -> void:
 func _vagonetas() -> void:
 	piezas.via(45, 28.0, 59)
 	piezas.vagoneta(45, 38.6, 0.0, 1)
-	piezas.vagoneta(48.3, 54.6, 0.7, 0, 1.25)
+	piezas.vagoneta(48.2, 52.4, 0.7, 0, 1.25)
 	piezas.vagoneta(54.6, 41.4, 1.35, 1, 0.0)
 	piezas.candil(45, 49.8)
 	piezas.candil(42.6, 33.2, 3.2, false)
@@ -97,7 +97,7 @@ func _vagonetas() -> void:
 	antorcha(53, 34.8)
 	cosa(Cosas.Hoguera.nueva("mina", "Las brasas aún calientan. Si caes, despertarás aquí."), 39.5, 42, "hoguera mina")
 	cosa(Cosas.Letrero.nuevo("Grabado en la roca", ["«Lo que tú haces, él lo hace. Donde tú pisas, él pisa al otro lado del espejo.»"], ""), 41, 34.8, "grabado 1")
-	for p: Vector2 in [Vector2(50.6, 38), Vector2(51.6, 39), Vector2(38.2, 46), Vector2(48.6, 53)]:
+	for p: Vector2 in [Vector2(50.6, 38), Vector2(51.6, 39), Vector2(38.2, 46), Vector2(49.2, 54.4)]:
 		poner("entorno/barril", p.x, p.y)
 	poner("entorno/caja", 52.6, 46.4, 0.3, {"guarda_corazon": true})
 	poner("entorno/caja", 51.4, 46.8, 0.1)

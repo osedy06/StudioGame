@@ -155,6 +155,8 @@ func _oeste() -> void:
 	antorcha(-12.4, -5.2)
 	antorcha(-25.6, -5.2)
 	figura("objetos/estandarte", 2.4, -19, -5.5)
+	for z: float in [-5.4, -2.6]: # pretil roto: desde la cámara no se nota que ahí hay un salto
+		bloque(-8.3, 7.2, z, Vector3(0.5, 0.6, 1.2), "muro", "losa", 0.2)
 	cosa(Cosas.Cofre.nuevo("tribuna", {"cristal": 2, "esencia": 2}, ["Dos cristales y dos almas, dentro de una caja de música que ya no suena."]), -19, -3.6, "cofre tribuna")
 	figura("objetos/columna", 3.4, -15, 2.6, 0.5)
 	figura("objetos/columna", 3.4, -19.2, 2.6, 0.5)
