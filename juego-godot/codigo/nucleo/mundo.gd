@@ -20,6 +20,7 @@ static var actual: Mundo
 var vida := 0
 var cerrados: Array = []         ## zarzas de esta vida
 var orden_reina: Array = []
+var sitio_llamas: Array = []     ## qué dibujo hay en cada pebetero de su sala
 var pista_reina := {}            ## por vecino
 var campanas_buenas: Array = []
 var pista_campana := {}
@@ -41,6 +42,14 @@ func _preparar(n: int) -> void:
 	_r.seed = n * 7919 + 101
 	_reina()
 	_campanas()
+	var aparte := RandomNumberGenerator.new() # con su propio azar, para no cambiar lo demás
+	aparte.seed = n * 6151 + 29
+	sitio_llamas = LLAMAS.duplicate()
+	for i in range(3, 0, -1):
+		var j := aparte.randi_range(0, i)
+		var x: String = sitio_llamas[i]
+		sitio_llamas[i] = sitio_llamas[j]
+		sitio_llamas[j] = x
 	cerrados = ["G3", "G5"] if n == 0 else []
 	while cerrados.is_empty():
 		var c := _barajar(PASOS.keys()).slice(0, 2)

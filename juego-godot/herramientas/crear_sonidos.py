@@ -115,3 +115,30 @@ guardar('escucha_ruge', tono(118, 62, 1.3, 'sawtooth', .36), tono(233, 128, 1.1,
 guardar('escucha_hambre', tono(70, 104, .9, 'sawtooth', .4), tono(73, 110, .9, 'sawtooth', .35), ruido(200, .9, .4, 2, 520), pico=.7)
 guardar('escucha_dolor', tono(640, 980, .28, 'sawtooth', .28), tono(980, 420, .5, 'sawtooth', .3, .24), tono(1010, 440, .5, 'square', .12, .24), ruido(1500, .6, .4, 1.5, 500), pico=.75)
 guardar('escucha_fin', tono(210, 48, 1.9, 'sawtooth', .34), tono(203, 44, 2., 'sawtooth', .3), ruido(700, 1.5, .35, 1.2, 120), *[np.concatenate([np.zeros(int(1.2 * F)), c]) for c in tintineo(.9, 8, -.4)], pico=.8)
+
+# La Reina Sin Vida: voz de mujer lejana, cristal y viento.
+def voz(notas, dur, vol=.3, vibra=5.5, hondo=.012, aire=.12):
+    """Un «aaah» sostenido: varias voces casi iguales que pasan por dos resonancias. notas = [(segundo, Hz)...]"""
+    n = int(dur * F); t = np.arange(n) / F; f = np.exp(np.interp(t, [a for a, _ in notas], np.log([b for _, b in notas]))); s = np.zeros(n)
+    for d in (.994, 1., 1.007): s += 2 * (np.cumsum(f * d * (1 + hondo * np.sin(2 * np.pi * vibra * t + d * 40))) / F % 1) - 1
+    s += rng.uniform(-1, 1, n) * aire * 3; r = np.zeros(n)
+    for c_, q, g in ((820, 7, 1.), (1250, 9, .6), (2900, 9, .25)):
+        w = 2 * np.pi * c_ / F; a = np.sin(w) / (2 * q); r += g * lfilter([a / (1 + a), 0, -a / (1 + a)], [1, -2 * np.cos(w) / (1 + a), (1 - a) / (1 + a)], s)
+    return r * np.minimum(1, t / (dur * .15)) * np.minimum(1, (dur - t) / (dur * .4)) * vol
+
+
+guardar('reina_canta', voz([(0, 220), (.7, 262), (1.2, 247), (1.8, 196), (2.6, 220)], 2.6, .4, 5, .01), pico=.3)
+guardar('reina_va', ruido(2400, .4, .5, 1.5, 500), voz([(0, 520), (.4, 300)], .4, .25), pico=.45)
+guardar('reina_viene', ruido(500, .35, .5, 1.5, 2600), *[tono(f, f * 1.02, .4, 'sine', .15, .05 * i) for i, f in enumerate((1244, 1480, 1865))], pico=.5)
+guardar('reina_ya', tono(2489, 2489, .08, 'triangle', .4), tono(3729, 3729, .16, 'sine', .28, .04), pico=.5)
+guardar('reina_llama_manos', voz([(0, 150), (.8, 104)], .9, .5, 7, .02), *[ruido(rng.uniform(250, 700), .06, .6, 2, 160, espera=.06 * i) for i in range(12)], pico=.6)
+guardar('reina_mano', ruido(420, .16, .8, 1, 130), tono(150, 60, .16, 'triangle', .5), *[ruido(1500, .03, .4, 3, 700, espera=.02 * i) for i in range(4)], pico=.6)
+guardar('reina_aire', ruido(300, 1., .05, 2, 2600) * np.linspace(.2, 6, int(1. * F)), voz([(0, 330), (1., 520)], 1., .12), pico=.5)
+guardar('reina_lamento', voz([(0, 460), (.12, 880), (.7, 830), (1.3, 440)], 1.4, .6, 8, .03, .3), voz([(0, 470), (.12, 932), (.7, 870), (1.3, 420)], 1.4, .4, 9, .03, .3), pico=.85)
+guardar('reina_rie', *[np.concatenate([np.zeros(int(.17 * i * F)), voz([(0, 560 - 38 * i), (.15, 400 - 28 * i)], .16, .5, 9, .02, .3)]) for i in range(7)], pico=.7)
+guardar('reina_dolor', voz([(0, 700), (.1, 990), (.6, 420)], .7, .5, 11, .05, .3), pico=.65)
+guardar('reina_fin', voz([(0, 392), (.8, 440), (1.6, 330), (3.2, 262)], 3.4, .5, 5, .01), voz([(0, 294), (1.6, 262), (3.2, 196)], 3.4, .3, 5, .01), pico=.6)
+guardar('llama_golpe', ruido(1800, .22, .5, .8, 600), ruido(300, .12, .5, 1, 120), pico=.5)
+guardar('llama_apaga', ruido(5200, .9, .5, .7, 1400), tono(330, 120, .5, 'sine', .3), pico=.6)
+guardar('llama_prende', ruido(300, .5, .7, .8, 1600), tono(90, 180, .4, 'sawtooth', .2), pico=.7)
+guardar('alma_muere', tono(1244, 1865, .22, 'sine', .3), tono(1865, 2489, .3, 'sine', .2, .06), ruido(2600, .2, .2), pico=.42)

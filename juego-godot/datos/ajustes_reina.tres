@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="AjustesReina" format=3]
+
+[ext_resource type="Script" path="res://codigo/jefes/ajustes_reina.gd" id="1"]
+
+[resource]
+script = ExtResource("1")

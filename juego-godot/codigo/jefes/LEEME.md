@@ -7,3 +7,5 @@
   `velocidad` evita que los pies patinen, `donde("mano_d")` da el sitio de un hueso y `oye` (radianes) hacia dónde atiende.
   En `cuerpo_escucha.gd`, `PEGA` dice el segundo en que cada ataque da, e `izquierda` cambia de mano el zarpazo.
 - Revisarlo: `pruebas/posturas_jefe.tscn` (posturas), `pruebas/clip_jefe.tscn` (tomas en la plaza) y `pruebas/comprobar_jefe.gd` (huesos, sin pantalla).
+- La Reina (`reina.gd`, números en `datos/ajustes_reina.tres`): se pone con `criatura(Reina, 0, -19)` y ella misma crea sus cuatro pebeteros (`pebetero.gd`) alrededor. Al vencerla emite `derrotada`, habla y se deshace en humo.
+  El haz violeta de su sala la camufla: hay que quitarlo de donde pelea. Pruebas: `pruebas/pelea_reina.tscn` (los modos se explican en su primera línea). Aviso: ese archivo y `reina.gd` cuentan cómo se la vence.

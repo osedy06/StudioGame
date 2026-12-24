@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 global uniform float giro_camara;
+uniform float frio = 0.0;   // 1: fuego fatuo, azul
 varying float semilla;
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
@@ -17,4 +18,5 @@ void fragment() {
 	float d = 1.0 - abs(p.x - 0.5) * 2.4 - p.y * 1.05 + w * 0.75 - 0.42;
 	if (d < 0.08) discard;
 	ALBEDO = d > 0.62 ? vec3(1.7, 1.45, 0.7) : d > 0.38 ? vec3(1.6, 0.6, 0.08) : d > 0.2 ? vec3(1.15, 0.2, 0.02) : vec3(0.4, 0.04, 0.03);
+	ALBEDO = mix(ALBEDO, ALBEDO.bgr, frio);
 }
