@@ -111,6 +111,7 @@ func poblar() -> void:
 	_mina()
 	_secretos()
 	_criaturas()
+	_recursos()
 	for g: String in Mundo.actual.cerrados:
 		var q: Array = ZARZAS[g]
 		var z := Zarza.new()
@@ -319,6 +320,16 @@ func _secretos() -> void:
 	cosa(Cosas.Cofre.nuevo("piedras", {"corazon": 1}, ["Un corazón de cristal, frío como el río.", "Te sientes más entero."]), 58, 35, "cofre río")
 	cosa(Cosas.Veta.nueva("cristal"), 62, 36.6)
 	cosa(Cosas.Veta.nueva("cristal"), 98, 27, "cristal cornisa")
+
+
+## Árboles sueltos junto a los caminos: estos sí se pueden talar. Y un mineral que cuesta.
+func _recursos() -> void:
+	var n := 0
+	for p: Vector2 in [Vector2(8, 52.6), Vector2(14.4, 47.6), Vector2(35, 51.6), Vector2(58, 50.8), Vector2(21.6, 61.6), Vector2(38, 75.4),
+			Vector2(46, 80.6), Vector2(39.4, 69.6), Vector2(92.6, 82), Vector2(78, 82), Vector2(102, 48.4), Vector2(116.6, 50), Vector2(124, 33), Vector2(21.4, 31)]:
+		n += 1
+		cosa(Recurso.nuevo("madera", 0.85 + 0.05 * (n % 5)), p.x, p.y, "árbol %d" % n)
+	cosa(Recurso.nuevo("plata"), 111, 17.6, "plata mina")
 
 
 func _criaturas() -> void:

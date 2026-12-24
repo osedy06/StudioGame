@@ -27,8 +27,12 @@ static func hablar(id: String, v: Vecino) -> void:
 				paginas.append("Y gracias por lo de la plaza. Aún encuentro piedras en la sopa.")
 		"bruno":
 			paginas = ["Tú otra vez... ¿o es la primera? Juraría que ayer forjé algo para ti." if otra else "Si me traes hierro y cristal, te templo esa espada. Tal como está, corta el aire y poco más."]
+			if Recursos.nivel("pico") == 0:
+				paginas.append("En la forja, al lado del yunque, tengo un pico viejo muerto de risa. Si lo quieres, es tuyo.")
+			elif not Recursos.almacen_abierto():
+				paginas.append("La casa de pizarra, la del camino del estanque, lleva años vacía. Unos maderos y volvería a servir para guardar trastos.")
 			paginas.append(m.pista_reina.bruno)
-			al_acabar = forja
+			al_acabar = Taller.abrir
 		"tobias":
 			paginas = ["Barro y barro, y la plaza nunca está igual que ayer." if otra else "Llevo setenta años barriendo esta plaza. La historia de la Reina me la sé de memoria.", m.pista_reina.tobias]
 			if noche:
@@ -68,19 +72,3 @@ static func hablar(id: String, v: Vecino) -> void:
 			if Partida.bandera("reina_cripta"):
 				paginas = ["Esta noche no ha cantado nadie. He dormido de un tirón por primera vez.", "No me digas qué has hecho ahí abajo. Dime solo que descansa."]
 	Juego.conversar(v.nombre, paginas, v.retrato(), al_acabar)
-
-
-static func forja() -> void:
-	var t := Partida.materiales
-	var hecha: bool = Partida.espada == "templada"
-	Juego.elegir("La forja de Bruno", [
-		{"texto": "Templar la espada (4 de hierro y 2 de cristal)", "puede": not hecha and t.hierro >= 4 and t.cristal >= 2,
-			"pega": "Ya llevas la mejor que sé hacer." if hecha else "Tienes %d de hierro y %d de cristal." % [t.hierro, t.cristal], "hace": func() -> void:
-				t.hierro -= 4
-				t.cristal -= 2
-				Partida.espada = "templada"
-				Partida.guardar()
-				Sonido.tocar("bloqueo")
-				Sonido.tocar("aprender")
-				Juego.conversar("Bruno", ["Templada con cristal. Ahora sí corta. No me la traigas mellada."])},
-		{"texto": "Nada, gracias", "puede": true, "pega": "", "hace": Callable()}])

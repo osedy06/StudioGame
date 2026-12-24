@@ -187,7 +187,7 @@ func _poner_controles() -> void:
 		t += "   R: farol"
 	if not t.ends_with("\n"):
 		t += "\n"
-	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa"
+	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir%s · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa" % (", talar y picar (mantener)" if Recursos.nivel("hacha") + Recursos.nivel("pico") > 0 else "")
 
 
 func alternar_pausa() -> void:

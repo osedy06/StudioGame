@@ -25,7 +25,7 @@ func _ready() -> void:
 	f.alto = 0.55
 	add_child(f)
 	var l := OmniLight3D.new()
-	l.light_color = Color(0.5, 0.8, 1.0) if clase != "hierro" else Color(1, 0.8, 0.6)
+	l.light_color = Color(0.5, 0.8, 1.0) if not clase in ["hierro", "madera"] else Color(1, 0.8, 0.6)
 	l.light_energy = 0.8
 	l.omni_range = 2.6
 	l.position.y = 0.4
@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(h):
 		return
 	var d := h.global_position + Vector3.UP * 0.6 - global_position
-	if _t > 0.55 and d.length() < 3.6:
+	if _t > 0.55 and d.length() < 3.6 and Recursos.hueco(clase) > 0:
 		global_position += d.normalized() * minf(d.length(), (4.0 + _t * 5.0) * delta)
 		if d.length() < 0.6:
 			Cosas.dar(clase, 1, global_position)

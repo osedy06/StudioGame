@@ -10,6 +10,7 @@ signal caer(entrada: StringName)                              ## el suelo no era
 signal campana_sonada(clase: String, donde: Vector3)          ## para quien escuche
 signal descansado(donde: Node3D)
 signal eleccion(titulo: String, opciones: Array)
+signal almacen_abierto
 signal pelea_empezada
 signal pelea_terminada(victoria: bool)
 

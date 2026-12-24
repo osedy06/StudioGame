@@ -24,6 +24,7 @@ var derribado := 0.0            ## segundos en el suelo tras un golpe fuerte
 var esquivando := 0.0
 var aturdido := 0.0
 var invulnerable := 0.0
+var faena: Faena                ## talar y picar
 var _golpe := {}                ## vacío si no está atacando
 var _combo := 0
 var _encadena := 0.0
@@ -48,6 +49,9 @@ var _pedia_bloqueo := false
 
 func _ready() -> void:
 	Juego.heroe = self
+	faena = Faena.new()
+	faena.heroe = self
+	add_child(faena)
 	collision_layer = Capas.HEROE
 	collision_mask = Capas.SUELO | Capas.SOLIDO | Capas.ROMPIBLE | Capas.LIMITE | Capas.OBJETOS
 	floor_snap_length = 0.45
@@ -146,7 +150,8 @@ func _physics_process(delta: float) -> void:
 	if not vivo:
 		mueve = Vector2.ZERO
 	var quiere := Basis(Vector3.UP, Juego.giro) * Vector3(mueve.x, 0, mueve.y)
-	var ocupado := esquivando > 0.0 or aturdido > 0.0 or derribado > 0.0 or not vivo
+	faena.avanzar(delta, mueve.length() > 0.2 or orden.golpe or orden.esquiva or orden.bloquea)
+	var ocupado := faena.activa() or esquivando > 0.0 or aturdido > 0.0 or derribado > 0.0 or not vivo
 	_quiere_esquiva = 0.18 if orden.esquiva else _quiere_esquiva - delta
 	_quiere_golpe = 0.2 if orden.golpe else _quiere_golpe - delta
 	var cubre: bool = orden.bloquea and not ocupado and _golpe.is_empty() and guardia > 0.0 and Partida.sabe(&"bloquear")
@@ -189,6 +194,8 @@ func _physics_process(delta: float) -> void:
 			var d := Juego.criatura.global_position - global_position
 			hacia = atan2(d.x, d.z)
 		rumbo = lerp_angle(rumbo, hacia, 1.0 - exp(-ajustes.giro * delta))
+	if faena.activa():
+		plano = faena.paso()
 	if aturdido > 0.0:
 		plano = _empujon * aturdido * 3.0
 	elif derribado > 0.0:
