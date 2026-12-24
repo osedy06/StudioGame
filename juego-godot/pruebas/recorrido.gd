@@ -24,6 +24,7 @@ func _ready() -> void:
 	if not "cerrado" in a: # con las verjas ya levantadas
 		for v: String in ["cripta", "osario"]:
 			Partida.marcar("verja_" + v)
+		Partida.marcar("farol")
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
 	e._poner_zona(StringName(a[0]))

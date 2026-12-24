@@ -128,6 +128,34 @@ func _bestia_del_claro() -> void:
 	_ver("vencida, ya no vuelve", not get_tree().get_nodes_in_group(&"criaturas").any(func(n: Node) -> bool: return n is Escucha))
 
 
+## La sala del Espejo: con farol se abre, la verja cae al entrar y se levanta al acabar.
+func _caballero() -> void:
+	var v: Pasos.Verja = Juego.zona._verja_espejo
+	_ver("con farol, la sala del Espejo se abre", v._s.collision_layer == 0)
+	Juego.zona._caballero = Juego.zona.criatura(Caballero, 78, -4)   # la prueba había quitado a las criaturas
+	var c: Caballero = Juego.zona._caballero
+	c.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("caballero_mina"))
+	await _segundos(0.3)
+	_poner(78, 5)
+	await _segundos(0.4)
+	_ver("en la puerta aún duerme", not c.despierta())
+	_poner(78, 1.5)
+	await _segundos(0.8)
+	_ver("al entrar despierta y cae la verja", c.despierta() and v._s.collision_layer != 0)
+	for i in 3:
+		Juego.heroe.curar(99)
+		c._caer_en(c.grietas[i])
+		await _segundos(0.5)
+	for i in 120: # se despide
+		await _segundos(0.1)
+		if _e.hud.paneles.ocupado():
+			break
+	_ver("el Caballero se despide", _e.hud.paneles.ocupado())
+	await _cerrar_charla()
+	await _segundos(0.3)
+	_ver("al vencerlo se abre, queda apuntado y el juego sigue", v._s.collision_layer == 0 and Partida.bandera("caballero_mina") and Juego.modo == Juego.Modo.JUGANDO)
+
+
 ## La sala de la Reina: se entra, la verja cae al despertar ella y se levanta al acabar.
 func _reina() -> void:
 	var r: Reina = get_tree().get_nodes_in_group(&"criaturas").filter(func(n: Node) -> bool: return n is Reina)[0]
@@ -226,6 +254,7 @@ func _bajo_tierra() -> void:
 	_poner(57, 17.5)
 	await _segundos(1.8)
 	_ver("quien pisa donde no hay suelo cae a la sima", Juego.heroe.global_position.distance_to(Juego.zona.entradas[&"sima"].origin) < 1.5 and Juego.modo == Juego.Modo.JUGANDO)
+	_ver("sin farol, la sala del Espejo está cerrada", Juego.zona._verja_espejo._s.collision_layer != 0)
 	_buscar("farol").usar()
 	await _cerrar_charla()
 	await _segundos(0.6)
@@ -233,6 +262,7 @@ func _bajo_tierra() -> void:
 	await _segundos(0.5)
 	_ver("el farol se enciende", Farol.fuerza > 0.9 and Farol.alumbra(Juego.zona.punto(57, 17.5)) > 0.5)
 	await _foto("suelos_con_farol")
+	await _caballero()
 	_buscar("Subir por la escalera").usar()
 	await _segundos(1.4)
 	_ver("con farol se sale por el pozo", _e.zona_actual == &"robleda")
