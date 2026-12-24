@@ -134,6 +134,6 @@ func _physics_process(delta: float) -> void:
 		return
 	var en_piedra := _piedras.any(func(p: Piedra) -> bool:
 		var q := (to_local(Juego.heroe.global_position) - p.position).abs()
-		return q.x < 0.8 and q.z < 0.8)
+		return q.x < 1.1 and q.z < 1.1) # de pie a su lado, el cuerpo no deja acercarse tanto
 	if en_piedra or (not c in celdas() and not Enigmas.anda_piedras(_d, celdas()).has(c)):
 		Juego.heroe.colocar(Transform3D(Basis(), to_global(lugar(Enigmas.puerta_piedras(_d))) + Vector3.UP * 0.1))
