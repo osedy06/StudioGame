@@ -169,6 +169,7 @@ func rampa(x: float, z: float, ancho: float, alto: float, largo: float, giro := 
 	r.ancho = ancho
 	r.alto = alto
 	r.largo = largo
+	r.cueva = self is ZonaCueva
 	anadir(r, x, z, 0.0, giro)
 
 
