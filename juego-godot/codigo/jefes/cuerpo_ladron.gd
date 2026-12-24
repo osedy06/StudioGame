@@ -6,11 +6,12 @@ extends CuerpoJefe
 const OJOS := BOCA                ## x: cuánto se abre la mandíbula · y: cuánto alumbran los ojos
 const ARMAS := OREJA_D            ## x: cuánto asoman las armas (0, escondidas · 1, fuera)
 const TELA := OREJA_I             ## x: cuánto se abre la falda · y: hacia atrás · z: fuerza de las ondas
-const DURA := {"aviso_tajos": 0.8, "tajos": 1.25, "aviso_giro": 0.95, "giro": 1.5, "aviso_robo": 0.75, "robo": 0.9, "risa": 1.8, "herido": 0.5, "derrota": 3.2}
+const DURA := {"aviso_tajos": 0.8, "tajos": 1.25, "aviso_giro": 0.95, "giro": 1.5, "aviso_robo": 0.75, "robo": 0.9, "atrapa": 0.6, "risa": 1.8, "herido": 0.5, "derrota": 3.2}
 ## Segundos exactos en que cada ataque pega.
 const PEGA := {"tajos": [0.12, 0.36, 0.60, 0.84], "giro": [0.25, 0.55, 0.85], "robo": [0.16]}
 
 var izquierda := false            ## el robo se hace con las manos del otro lado
+var ocupadas := [false, false, false, false] ## manos que llevan algo robado: no sacan arma
 var _antes := Vector3.INF
 var _arrastre := Vector3.ZERO
 var _piel: ShaderMaterial
@@ -29,7 +30,7 @@ func duracion(nombre: String) -> float:
 
 func _rapidez() -> float:
 	match movimiento:
-		"tajos", "robo", "giro": return 34.0
+		"tajos", "robo", "giro", "atrapa": return 34.0
 		"herido": return 26.0
 		"andar", "correr", "derrota": return 18.0
 		"reposo": return 6.0
@@ -85,10 +86,11 @@ func _postura() -> PackedVector3Array:
 		"giro": p = _giro()
 		"aviso_robo": p = _acecha()
 		"robo": p = _robo()
+		"atrapa": p = _atrapa()
 		"herido": p = _herido()
 		"derrota": p = _derrota()
 		_: p = base()
-	return espejo(p) if izquierda and movimiento in ["aviso_robo", "robo"] else p
+	return espejo(p) if izquierda and movimiento in ["aviso_robo", "robo", "atrapa"] else p
 
 
 func espejo(p: PackedVector3Array) -> PackedVector3Array:
@@ -209,6 +211,13 @@ func _robo() -> PackedVector3Array:
 	return claves([[0.0, _acecha()], [0.16, coge, 1], [0.30, con(coge, {DEDOS: Vector3(0.9, 0, 0), DEDOS2: Vector3(0.9, 0, 0)})], [0.55, guarda], [0.9, base()]], t)
 
 
+## Coge al vuelo lo que le lanzan, con dos dedos y sin despeinarse.
+func _atrapa() -> PackedVector3Array:
+	var coge := con(base(), {CADERA: Vector3(0, -0.06, -0.06), CADERA_R: Vector3(-0.04, -0.2, 0), PECHO_R: Vector3(-0.08, -0.25, 0), CABEZA_R: Vector3(-0.05, 0.2, 0.28), OJOS: Vector3(0.10, 1.8, 0),
+		MANO_D: Vector3(0.20, 0.95, 0.62), MANO_D_R: Vector3(-1.2, 0, 0), DEDOS: Vector3(0.7, 0.1, 0), PIE_D: Vector3(-0.05, 0, 0.15), PIE_I: Vector3(0.05, 0, -0.2)})
+	return claves([[0.0, coge], [0.4, coge], [0.6, base()]], t)
+
+
 func _herido() -> PackedVector3Array:
 	var a := con(base(), {CADERA: Vector3(-0.05, -0.16, -0.20), CADERA_R: Vector3(-0.12, 0.2, 0), VIENTRE_R: Vector3(-0.14, 0.1, 0.06), PECHO_R: Vector3(-0.16, 0.3, 0.10), CABEZA_R: Vector3(-0.15, 0.3, 0.3), OJOS: Vector3(0.3, 0.5, 0),
 		MANO_D: Vector3(-0.30, 0.60, 0.25), MANO_I: Vector3(0.20, 0.75, 0.30), MANO2_D: Vector3(-0.25, 0.40, 0.20), MANO2_I: Vector3(0.15, 0.50, 0.35), DEDOS: Vector3(-0.5, -0.5, 0), DEDOS2: Vector3(-0.5, -0.5, 0), PIE_D: Vector3(-0.05, 0, -0.35), PIE_I: Vector3(0.05, 0, 0.05), TELA: Vector3(0, -0.2, 1.6)})
@@ -242,8 +251,8 @@ func _abre(hacia: Vector3) -> Basis:
 func _colgar(delta: float) -> void:
 	super(delta)
 	var k := clampf(pose[ARMAS].x, 0.001, 1.0)
-	for h: String in ["arma_d", "arma_i", "arma2_d", "arma2_i"]:
-		_poner(h, Basis.from_scale(Vector3.ONE * k))
+	for i in 4:
+		_poner(["arma_d", "arma_i", "arma2_d", "arma2_i"][i], Basis.from_scale(Vector3.ONE * (0.001 if ocupadas[i] else k)))
 	var aqui := global_position if is_inside_tree() else Vector3.ZERO
 	if _antes == Vector3.INF or aqui.distance_to(_antes) > 1.5 or delta <= 0.0:
 		_antes = aqui
@@ -268,3 +277,10 @@ func _colgar(delta: float) -> void:
 		var largo := _arrastre + Vector3(0, 0, -f.y)
 		_poner("falda1_" + l, Basis.IDENTITY.slerp(recta, 0.5) * _abre(fuera * (f.x * 0.7 + empuja + sin(w + q) * 0.02 * f.z) + Vector3(0, 0, sigue) + largo * 0.5))
 		_poner("falda2_" + l, _abre(fuera * (f.x * 0.4 - empuja * 0.55 + sin(w + q - 1.0) * 0.05 * f.z) + Vector3(fuera.z, 0, -fuera.x) * sin(w * 0.8 + q) * 0.03 * f.z - Vector3(0, 0, sigue * 0.55) + largo * 0.7))
+
+
+## Dónde va una espada en esa mano: la hoja, hacia delante del puño.
+func mano_como_marco(cual: int) -> Transform3D:
+	var l: String = ["_d", "_i", "2_d", "2_i"][cual]
+	var b := (global_basis * _g[_id["mano" + l]].basis).orthonormalized()
+	return Transform3D(b, donde("arma" + l))

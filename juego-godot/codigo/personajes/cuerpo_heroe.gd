@@ -86,6 +86,71 @@ func foto() -> Mesh:
 	return malla.bake_mesh_from_current_skeleton_pose()
 
 
+static var _partidas: Array[Mesh] = []  ## el cuerpo sin espada, y la espada sola
+
+
+## Separa la espada del cuerpo. En reposo cuelga de la mano derecha: hoja hacia abajo, a 78 cm del centro.
+func _partir() -> void:
+	if not _partidas.is_empty():
+		return
+	var a: Array = (malla.mesh as ArrayMesh).surface_get_arrays(0)
+	var r: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	var suya := func(i: int) -> bool:
+		var x := r[i * 3] + 0.785
+		var y := r[i * 3 + 1]
+		return absf(x) < 0.05 and absf(r[i * 3 + 2]) < 0.2 and (y < 1.362 or y > 1.485) and y > 0.4
+	var cuerpo_i := PackedInt32Array()
+	var espada_i := PackedInt32Array()
+	var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i in range(0, t.size(), 3):
+		if suya.call(t[i]) and suya.call(t[i + 1]) and suya.call(t[i + 2]):
+			espada_i.append_array([t[i], t[i + 1], t[i + 2]])
+		else:
+			cuerpo_i.append_array([t[i], t[i + 1], t[i + 2]])
+	var formato := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var sin_ella := a.duplicate()
+	sin_ella[Mesh.ARRAY_INDEX] = cuerpo_i
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sin_ella, [], {}, formato)
+	m.custom_aabb = malla.mesh.custom_aabb
+	var sola := a.duplicate()
+	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	for i in p.size(): # el puño en el origen y la hoja hacia +z
+		p[i] = Vector3(p[i].x + 0.785, p[i].z, 1.42 - p[i].y)
+		n[i] = Vector3(n[i].x, n[i].z, -n[i].y)
+	sola[Mesh.ARRAY_VERTEX] = p
+	sola[Mesh.ARRAY_NORMAL] = n
+	sola[Mesh.ARRAY_BONES] = null
+	sola[Mesh.ARRAY_WEIGHTS] = null
+	sola[Mesh.ARRAY_INDEX] = espada_i
+	var e := ArrayMesh.new()
+	e.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sola, [], {}, formato)
+	_partidas = [m, e]
+
+
+var _entera: Mesh                  ## la malla de siempre, con su espada
+
+
+func sin_espada(falta: bool) -> void:
+	_partir()
+	if not _entera:
+		_entera = malla.mesh
+	malla.mesh = _partidas[0] if falta else _entera
+
+
+func espada_suelta() -> Mesh:
+	_partir()
+	return _partidas[1]
+
+
+func sin_sombra(falta: bool) -> void:
+	var s := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if falta else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	malla.cast_shadow = s
+	if capa:
+		capa.cast_shadow = s
+
+
 func punta_espada() -> Vector3:
 	var m := _esqueleto.get_bone_global_pose(5)
 	return global_transform * (m * Vector3(0, -0.8, 0))
