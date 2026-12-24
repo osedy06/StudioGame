@@ -70,6 +70,15 @@ func estampas(alto_total: float) -> VBoxContainer:
 		foto.mouse_filter = MOUSE_FILTER_IGNORE
 		foto.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 6)
 		b.add_child(foto)
+		var letrero := Label.new()
+		letrero.text = NOMBRES.get(z, z)
+		letrero.clip_text = true
+		letrero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		letrero.add_theme_font_size_override("font_size", 18)
+		letrero.add_theme_color_override("font_outline_color", TINTA)
+		letrero.add_theme_constant_override("outline_size", 8)
+		letrero.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE, PRESET_MODE_MINSIZE, 8)
+		b.add_child(letrero)
 		v.add_child(b)
 		_estampas[z] = b
 	_marcar()
