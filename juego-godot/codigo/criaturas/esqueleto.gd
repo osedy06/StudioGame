@@ -50,7 +50,7 @@ func _piensa(delta: float, d: float) -> void:
 	match estado:
 		&"quieto":
 			_ancho.y = 1.0 + sin(_reloj * 2.0) * 0.015
-			if d < 6.5:
+			if d < nota(6.5):
 				rumbo = quiere
 				Sonido.tocar("bloqueo", 0.35)
 				ir(&"anda")

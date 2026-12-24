@@ -43,7 +43,7 @@ func _piensa(delta: float, d: float) -> void:
 		&"quieto":
 			_volar(casa + Vector3(sin(_reloj + _fase), 0, cos(_reloj * 1.3 + _fase)) * 2.0, 2.4, delta)
 			aire = lerpf(aire, 2.0, 1.0 - exp(-3.0 * delta))
-			if d < 7.0:
+			if d < nota(7.0):
 				ir(&"ronda")
 		&"ronda":
 			var h := Juego.heroe.global_position

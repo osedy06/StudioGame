@@ -17,6 +17,7 @@ var control := {}               ## las pruebas automáticas mandan aquí; vacío
 
 var corriendo := false
 var bloqueando := false
+var sigilo := false             ## agachado y despacio: se le oye y se le nota menos
 var guardia := 1.0              ## aguante del bloqueo; a cero, se abre
 var intento := 0.0              ## quiere cubrirse pero le han quitado el gesto: levanta la espada y no aguanta
 var parando := 0.0              ## acaba de parar un golpe con la espada
@@ -46,6 +47,8 @@ var _y_visible := 0.0
 var _inicio: Transform3D
 var _t := 0.0
 var _bloquea_desde := 0.0
+var _tocada := &""              ## última dirección pulsada, y cuándo
+var _tocada_en := 0.0
 var _peleando := 0.0            ## segundos que faltan para enfundar la espada
 var _pedia_bloqueo := false
 
@@ -163,6 +166,9 @@ func combo() -> int:
 
 ## El pie toca el suelo.
 func pisa(donde: Vector3) -> void:
+	if sigilo:
+		Sonido.tocar("paso", 0.06)
+		return
 	Sonido.tocar("paso", 0.5 if corriendo else 0.3)
 	Efectos.polvo(donde, 2 if corriendo else 1, 0.15, 0.3 if corriendo else 0.2, 0.6)
 
@@ -182,10 +188,24 @@ func _leer() -> Dictionary:
 		control.esquiva = false
 		return c.merged({"corre": true, "bloquea": false})
 	if Juego.modo != Juego.Modo.JUGANDO:
+		_tocada = &""
 		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "corre": false, "bloquea": false}
 	return {"mueve": Input.get_vector("izquierda", "derecha", "arriba", "abajo"),
-		"golpe": Input.is_action_just_pressed("atacar"), "esquiva": Input.is_action_just_pressed("esquivar"),
-		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear")}
+		"golpe": Input.is_action_just_pressed("atacar"), "esquiva": Input.is_action_just_pressed("esquivar") or _doble_toque(),
+		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear"),
+		"sigilo": Input.is_action_pressed("sigilo")}
+
+
+## Pulsar dos veces seguidas la misma dirección es un dash hacia ella. La palanca del mando no cuenta: para eso tiene la A.
+func _doble_toque() -> bool:
+	for d: StringName in [&"izquierda", &"derecha", &"arriba", &"abajo"]:
+		if Input.is_action_just_pressed(d) and Input.get_action_strength(d) > 0.95:
+			var doble := d == _tocada and _t - _tocada_en < ajustes.doble_toque
+			_tocada = &"" if doble else d
+			_tocada_en = _t
+			if doble:
+				return true
+	return false
 
 
 func _physics_process(delta: float) -> void:
@@ -216,14 +236,15 @@ func _physics_process(delta: float) -> void:
 	bloqueando = cubre
 	_llevar_espada(delta)
 	guardia = minf(1.0, guardia + delta * ajustes.guardia_vuelve) if not bloqueando else guardia
-	corriendo = orden.corre and not bloqueando
+	sigilo = orden.get("sigilo", false) and not bloqueando and not ocupado and _golpe.is_empty()
+	corriendo = orden.corre and not bloqueando and not sigilo
 	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0:
 		_esquivar(quiere)
 	elif _quiere_golpe > 0.0 and not ocupado and (_golpe.is_empty() or _golpe.t > ajustes.golpe_tiempo * 0.8):
 		_quiere_golpe = 0.0
 		_atacar(atan2(quiere.x, quiere.z) if quiere.length() > 0.1 else rumbo)
 
-	var plano := quiere * (ajustes.velocidad_correr if corriendo else ajustes.velocidad_bloqueo if bloqueando else ajustes.velocidad)
+	var plano := quiere * (ajustes.velocidad_correr if corriendo else ajustes.velocidad_bloqueo if bloqueando else ajustes.velocidad_sigilo if sigilo else ajustes.velocidad)
 	_moviendo = quiere.length() > 0.1 and not ocupado and _golpe.is_empty()
 	if esquivando > 0.0:
 		esquivando -= delta
@@ -428,7 +449,7 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 	var dano := (0.5 if desarmado else 1.6 if grande else 1.0) * (1.6 if Partida.espada == "templada" else 1.0)
 	match c.recibir_espada(dano, global_position):
 		&"bloqueo":
-			Sonido.tocar("bloqueo")
+			Sonido.tocar("parada", 0.9, 0.04)
 			Efectos.chispas(donde, 34, Color(0.5, 0.75, 1), 11.0, -n)
 			Efectos.destello(donde, Color(0.6, 0.8, 1), 5.0, 0.25)
 			Juego.congelar(0.07)
@@ -461,7 +482,7 @@ func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
 	parando = 0.24 if guardia > 0.0 else 0.0
 	Efectos.chispas(donde, 40 if a_tiempo else 22, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 9.0, d)
 	Efectos.destello(donde, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 5.0, 0.25)
-	Sonido.tocar("bloqueo", 1.2)
+	Sonido.tocar("parada", 1.2, 0.04)
 	Juego.congelar(0.08)
 	Juego.sacudir(0.3)
 	if guardia <= 0.0: # se le abre la guardia

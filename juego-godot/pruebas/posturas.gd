@@ -4,7 +4,7 @@ extends Node3D
 
 const TODAS := ["frente", "lado", "espalda", "tres", "andar", "correr", "levanta1", "levanta2", "bloqueo", "dash", "dolor", "tendido"]
 ## Con "espada" como segundo argumento: enfundada, sacándola y cubriéndose, sin escudo y con él.
-const ESPADA := ["frente", "lado", "espalda", "tres", "andar", "correr", "saca", "bloqueo", "escudo", "escudo_frente", "escudo_anda", "escudo_quieto"]
+const ESPADA := ["frente", "lado", "espalda", "tres", "andar", "correr", "saca", "bloqueo", "escudo", "escudo_frente", "escudo_anda", "sigilo"]
 
 
 ## Con "correr" o "andar" como segundo argumento, enseña el paso entero por delante y de lado.
@@ -88,6 +88,11 @@ func _ready() -> void:
 				c._gesto = 0.45
 				c._hacia = false
 				p = c._al_cinto(p, 0.0)
+			"sigilo":
+				h.sigilo = true
+				for paso in 30:
+					c.animar(0.05, h)
+				p = c.pose
 			"levanta1": p = c._levantarse(0.3)
 			"levanta2": p = c._levantarse(0.6)
 			"golpe0": p = c._ataque(0, 0.4)

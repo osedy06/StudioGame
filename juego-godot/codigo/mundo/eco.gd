@@ -88,4 +88,4 @@ func _process(delta: float) -> void:
 		Efectos.chispas(h.global_position + Vector3.UP, 50, Color(0.5, 0.8, 1.0), 6.0)
 		Efectos.destello(h.global_position + Vector3.UP * 1.5, Color(0.5, 0.75, 1), 6.0, 0.8)
 		Juego.sacudir(0.2)
-		Juego.conversar("", ["La sombra se queda quieta, te mira y se mete dentro de ti.", "Tus piernas recuerdan algo que nunca has hecho. (Dash: Shift o K, o A en el mando.)"], null, Callable(), false)
+		Juego.conversar("", ["La sombra se queda quieta, te mira y se mete dentro de ti.", "Tus piernas recuerdan algo que nunca has hecho. (Dash: dos toques seguidos hacia donde quieras ir, o K; en el mando, A.)"], null, Callable(), false)

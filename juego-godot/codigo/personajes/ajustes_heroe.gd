@@ -5,6 +5,8 @@ extends Resource
 @export var corazones := 6
 @export var velocidad := 3.0
 @export var velocidad_correr := 5.6
+@export var velocidad_sigilo := 1.6
+@export var sigilo_nota := 0.5      ## en sigilo las criaturas lo notan a esta parte de la distancia normal
 @export var giro := 16.0             ## lo rápido que se da la vuelta
 @export var escalon := 0.5          ## altura máxima que sube andando
 @export var gravedad := 26.0
@@ -13,6 +15,7 @@ extends Resource
 @export var esquiva_tiempo := 0.3
 @export var esquiva_invulnerable := 0.27
 @export var esquiva_espera := 0.5
+@export var doble_toque := 0.28     ## segundos entre dos toques de la misma dirección para que sea un dash
 @export_group("Paso ligero")
 @export var ligero_tiempo := 3.0     ## segundos que aguanta corriendo sobre el agua
 @export var ligero_vuelve := 0.8     ## segundos en suelo firme para recuperarlo entero

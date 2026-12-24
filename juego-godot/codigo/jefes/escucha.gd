@@ -157,7 +157,7 @@ func _oir_al_heroe() -> void:
 	var alcance := A.oye_respirar
 	if h.esquivando > 0.0:
 		alcance = A.oye_dash
-	elif v > 0.6 and h.andando():
+	elif v > 0.6 and h.andando() and not h.sigilo: # en sigilo, como si estuviera quieto
 		alcance = A.oye_carrera if h.corriendo else A.oye_paso * (0.6 if h.bloqueando else 1.0)
 	oir(h.global_position, alcance)
 

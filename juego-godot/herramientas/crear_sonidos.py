@@ -83,6 +83,8 @@ guardar('hablar', tono(330, 390, .07, 'triangle', .3), tono(440, 400, .07, 'tria
 guardar('aviso_zarpa', ronco(300, 1500, .38, .3, 4200, 1.6, .02), silbido(900, 3400, .4, .5, 4., .85), pico=.55, fuerza=.5)
 gastar(.4)
 guardar('aviso_pisoton', ronco(620, 620, .14, .5, 2600, 1.6, .006), ronco(620, 620, .14, .5, 2600, 1.6, .006, .2), ronco(70, 190, .6, .32, 1200), pico=.62, fuerza=.5)
+# Parar un golpe: acero contra acero. Un toque seco y un tañido limpio, sin ruido que lo ensucie.
+guardar('parada', *[tono(f, f * .998, d, 'sine', v) for f, d, v in ((1244, .5, .3), (2093, .6, .34), (3317, .45, .24), (4699, .3, .16), (6271, .18, .1))], tono(420, 180, .07, 'sine', .4), silbido(3000, 6500, .02, .5, 1.5, .1), pico=.6, fuerza=.35)
 crujidos = [ruido(rng.uniform(250, 900), .07, .7, 2, 180, espera=.045 * i) for i in range(14)]
 guardar('aviso_piedra', *crujidos, tono(95, 330, .75, 'triangle', .6), *[tono(980, 1100, .1, 'triangle', .35, .2 * i) for i in range(4)], pico=.68)
 guardar('aviso_ya', tono(1760, 1760, .09, 'triangle', .4), tono(2637, 2637, .16, 'sine', .3, .05), pico=.5)

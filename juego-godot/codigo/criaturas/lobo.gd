@@ -74,7 +74,7 @@ func _piensa(delta: float, d: float) -> void:
 		&"quieto", &"vaga":
 			vagar(1.3, 5.0, delta)
 			_ladeo = sin(paso_a * 9.0) * 0.03
-			if fanfarron and d < 6.5:
+			if fanfarron and d < nota(6.5):
 				Sonido.tocar("rugido", 0.8)
 				Juego.sacudir(0.2)
 				ir(&"aviso")
