@@ -80,7 +80,7 @@ func _solo_con_mando() -> void:
 	Juego.conversar("Prueba", ["Una página.", "Otra."], null, func() -> void:
 		Juego.elegir("¿Qué haces?", [{"texto": "Uno", "puede": true, "pega": "", "hace": func() -> void: elegido.append(1)}, {"texto": "Dos", "puede": true, "pega": "", "hace": func() -> void: elegido.append(2)}]), false)
 	await get_tree().create_timer(0.6).timeout
-	_ver("mando: la charla nombra A (%s)" % hud.paneles._sigue.text, hud.paneles._sigue.text.begins_with(Controles.nombre_de("b:0") + " · Seguir"))
+	_ver("mando: la charla nombra A (%s)" % hud.paneles._dialogo._sigue.text, hud.paneles._dialogo._sigue.text.begins_with(Controles.nombre_de("b:0") + " · Seguir"))
 	await _fotografiar("mando_charla")
 	await _pulsa("b:0")
 	await get_tree().create_timer(0.4).timeout

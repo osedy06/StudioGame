@@ -1,5 +1,6 @@
 extends Node
 ## Imágenes de la tarjeta de diálogo con quien se pida. Uso: xvfb-run -a godot --path . res://pruebas/ver_dialogos.tscn -- <carpeta> [id...]
+## Con un guion delante (-marta) se ve lo que dice al pasar, sin abrir la tarjeta.
 
 const ZONA := {"nico": &"bosque", "emi": &"bosque", "ines": &"cementerio", "ubalda": &"pantano", "vera": &"pantano", "cosme": &"pantano", "fermin": &"pantano"}
 
@@ -14,7 +15,8 @@ func _ready() -> void:
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
 	get_viewport().disable_3d = true
-	for id: String in a.slice(1):
+	for que: String in a.slice(1):
+		var id := que.trim_prefix("-")
 		await _pasos(3)
 		e._poner_zona(ZONA.get(id, &"robleda"))
 		Juego.modo = Juego.Modo.JUGANDO
@@ -26,15 +28,20 @@ func _ready() -> void:
 		e.camara._distancia = 9.0
 		e.hud.get_node("Portada").visible = false
 		await _pasos(20)
-		v.hablar()
-		e.hud.paneles._letras = 9999.0
+		if que.begins_with("-"):
+			e.camara._distancia = 6.0
+			v._calla = 0.0
+		else:
+			v.hablar()
+			e.hud.paneles._letras = 9999.0
 		await _pasos(12)
 		get_viewport().disable_3d = false
 		await _pasos(3)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(a[0].path_join("dialogo-%s.png" % id))
 		get_viewport().disable_3d = true
-		e.hud.paneles._cerrar()
+		if e.hud.paneles.ocupado():
+			e.hud.paneles._cerrar()
 	get_tree().quit()
 
 
