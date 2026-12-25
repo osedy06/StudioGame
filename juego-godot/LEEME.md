@@ -1,6 +1,6 @@
 # Nada es lo que parece, en Godot 2.5D
 
-Versión 0.27.0: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espejo, un jardín de setos, unas salas bajo tierra y el Pantano de Juncal, unidos y abiertos para explorar, con partida guardada. Los tres jefes ya están en su sitio: en el claro de las campanas, en la cripta y en la mina. Y al sur del bosque espera alguien más.
+Versión 0.28.0: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espejo, un jardín de setos, unas salas bajo tierra y el Pantano de Juncal, unidos y abiertos para explorar, con partida guardada. Los tres jefes ya están en su sitio: en el claro de las campanas, en la cripta y en la mina. Y al sur del bosque espera alguien más.
 
 ## Cómo abrirlo
 

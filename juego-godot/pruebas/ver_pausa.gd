@@ -139,7 +139,7 @@ func _cuaderno() -> void:
 	await _fotografiar("cuaderno_portada")
 	await _pulsa("b:0")
 	_ver("cuaderno: A lo abre por donde está", c.zona == "robleda" and c.pagina == 0)
-	_ver("cuaderno: solo lo ya pisado tiene pestaña", c.zonas == ["robleda", "mina"])
+	_ver("cuaderno: solo lo ya pisado tiene pestaña, y las lápidas de antes van al cementerio", c.zonas == ["robleda", "mina", "cementerio"])
 	await get_tree().create_timer(0.3).timeout
 	await _fotografiar("cuaderno_hojas")
 	var hojas: int = c._hojas.robleda.size()
