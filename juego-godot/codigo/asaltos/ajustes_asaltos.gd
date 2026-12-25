@@ -10,8 +10,10 @@ extends Resource
 @export var entre := Vector2(660, 1080)
 ## Si toca y el héroe está en otra zona, probabilidad de que ataquen igualmente. Si no, esperan a que vuelva.
 @export_range(0, 1) var sin_heroe := 0.4
-## Los que pueden acompañar como mucho al mini jefe. El primer ataque de todos viene solo.
+## Los que pueden acompañar como mucho al mini jefe. Los dos primeros ataques vienen solos.
 @export var escolta_tope := 3
+## Qué parte de su vida normal traen: son un estorbo, no otra pelea.
+@export_range(0.2, 1) var escolta_vida := 0.6
 @export_group("La casa")
 ## Lo que aguanta la casa si nadie distrae al monstruo.
 @export var aguanta := 80.0

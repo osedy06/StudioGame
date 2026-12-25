@@ -379,7 +379,7 @@ func rect_huerta(x: float, z: float) -> void:
 func _defensa() -> void:
 	var c := Senales.CampanaAlarma.SITIO
 	anadir(Senales.CampanaAlarma.new(), c.x, c.y)
-	for p: Vector2 in [Vector2(-34.6, -9.8), Vector2(-26.4, -8.6), Vector2(23.6, -7.6), Vector2(-29.6, 7.4), Vector2(27.6, 27.4), Vector2(36.8, 23.4)]:
+	for p: Vector2 in [Vector2(-34.6, -9.8), Vector2(-26.4, -8.6), Vector2(23.6, -7.6), Vector2(-29.6, 7.4), Vector2(27.6, 27.4), Vector2(36.8, 23.4), Vector2(9.4, 14.0)]:
 		poner("entorno/farol", p.x, p.y)
 	for s: Dictionary in Asaltos.SITIOS.values():
 		cosa(Obra.nueva(s.casa), s.en.x, s.en.y)

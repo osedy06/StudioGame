@@ -222,13 +222,13 @@ func empezar(tipo := "", sitio := "") -> void:
 		_aparecer(c.activo, true)
 
 
-## El primer ataque viene solo; después traen compañía, más según los jefes vencidos, y nunca dos iguales.
+## Los dos primeros ataques vienen solos; después traen compañía, más según los jefes vencidos, y nunca dos iguales.
 func _quien_acompana(tipo: String) -> Array:
 	var h: Dictionary = al_dia().historia
 	var vividos := 0
 	for caso: String in ["salvada", "tarde", "huiste", "ignorada", "ausente"]:
 		vividos += int(h.get(caso, 0))
-	var cuantos := 0 if vividos == 0 else mini(1 + Peligro.nivel(), ajustes.escolta_tope)
+	var cuantos := 0 if vividos < 2 else mini(1 + Peligro.nivel(), ajustes.escolta_tope)
 	var clases := ESCOLTA.keys().filter(func(k: String) -> bool: return ESCOLTA[k] != tipo)
 	var van := []
 	while van.size() < cuantos:
@@ -250,6 +250,8 @@ func _acompanar(a: Dictionary, en: Vector2, pared: Vector2) -> void:
 				p = q
 				break
 		var b: Criatura = Juego.zona.criatura(load(CLASES[que]), p.x, p.y)
+		b.vida_maxima *= ajustes.escolta_vida
+		b.vida = b.vida_maxima
 		Capas.separar_vivo(b)
 		b.derrotada.connect(func(_b: Criatura) -> void: a.escolta.erase(que))
 		escolta.append(b)
