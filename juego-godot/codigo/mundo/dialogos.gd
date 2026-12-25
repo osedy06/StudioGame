@@ -9,6 +9,9 @@ const MOTIVOS := [
 
 
 static func hablar(id: String, v: Vecino) -> void:
+	if Favores.pide(id):
+		Favores.pedir(id, v)
+		return
 	var yo := Partida.nombre if Partida.nombre != "" else "viajer{o|a}"
 	var otra := Partida.vida > 0
 	var m := Mundo.actual

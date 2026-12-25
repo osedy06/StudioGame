@@ -174,7 +174,7 @@ func _cambia_zona(c: Dictionary, _salto: bool) -> void:
 
 func _quiza_empieza(c: Dictionary) -> void:
 	var h := Juego.heroe
-	if not h.vivo or Juego.en_pelea() or Patio.ocupado:
+	if not h.vivo or Juego.en_pelea() or Patio.ocupado or Favores.ocupado():
 		return
 	if _en_robleda():
 		if _en_zona < 15.0 or not h.is_on_floor():

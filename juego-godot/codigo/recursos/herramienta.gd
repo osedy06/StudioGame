@@ -16,6 +16,16 @@ static func malla(que: String, nivel: int) -> ArrayMesh:
 		return _hechas[clave]
 	var m := Malla.new()
 	var metal: Color = METAL[nivel]
+	if que in ["escoba", "martillo"]: # las que prestan los vecinos
+		if que == "escoba":
+			_tubo(m, [0.42, 0.05, -0.40, -0.80], [0.017, 0.017, 0.017, 0.018], MADERA)
+			_tubo(m, [-0.76, -0.82, -0.96, -1.10], [0.030, 0.058, 0.085, 0.105], Color(0.74, 0.58, 0.28))
+			_tubo(m, [-0.80, -0.84], [0.064, 0.072], CUERO)
+		else:
+			_tubo(m, [0.12, 0.05, -0.20, -0.44], [0.020, 0.017, 0.016, 0.019], MADERA)
+			_bloque(m, [[-0.13, -0.40, 0.05], [0.13, -0.40, 0.05], [0.13, -0.51, 0.05], [-0.13, -0.51, 0.05]], metal)
+		_hechas[clave] = m.terminar(_material())
+		return _hechas[clave]
 	_tubo(m, [0.17, 0.05, -0.30, -0.66], [0.022, 0.017, 0.016, 0.020], MADERA)
 	if nivel > 1:
 		_tubo(m, [0.175, 0.13], [0.026, 0.026], metal * 0.7)

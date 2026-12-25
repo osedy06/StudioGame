@@ -17,9 +17,17 @@ const PICO := [
 	[0.70, Vector3(0.26, -0.18, 0.82), Vector3(0.0, -0.02, 1.0), 0.05, 0.34, -0.19],
 	[1.0, Vector3(0.12, 0.05, 0.55), Vector3(-0.10, 0.80, 0.45), -0.05, 0.05, -0.05]]
 
+## La escoba va de lado a lado, a ras de suelo. El martillo usa la postura del pico.
+const ESCOBA := [
+	[0.0, Vector3(-0.05, -0.28, 0.50), Vector3(-0.50, -0.80, 0.40), -0.25, 0.18, -0.05],
+	[0.34, Vector3(-0.10, -0.28, 0.45), Vector3(-0.72, -0.72, 0.25), -0.42, 0.18, -0.05],
+	[0.60, Vector3(0.14, -0.28, 0.55), Vector3(0.55, -0.78, 0.45), 0.30, 0.22, -0.08],
+	[0.74, Vector3(0.14, -0.26, 0.55), Vector3(0.52, -0.74, 0.50), 0.28, 0.20, -0.08],
+	[1.0, Vector3(-0.05, -0.28, 0.50), Vector3(-0.50, -0.80, 0.40), -0.25, 0.18, -0.05]]
+
 var heroe: Heroe
 var sigue := false                    ## las pruebas lo ponen para no soltar la tecla
-var _recurso: Recurso
+var _recurso: Node3D                 ## un Recurso, o cualquier cosa con golpear() y entero()
 var _que := ""
 var _t := -1.0
 var _pegado := false
@@ -42,7 +50,7 @@ func activa() -> bool:
 	return _t >= 0.0
 
 
-func empezar(r: Recurso, que: String) -> void:
+func empezar(r: Node3D, que: String) -> void:
 	if activa():
 		_otra = true
 		return
@@ -105,7 +113,7 @@ func paso() -> Vector3:
 
 
 func postura(p: PackedVector3Array) -> PackedVector3Array:
-	var claves: Array = HACHA if _que == "hacha" else PICO
+	var claves: Array = HACHA if _que == "hacha" else ESCOBA if _que == "escoba" else PICO
 	var i := 0
 	while i < claves.size() - 2 and _t > claves[i + 1][0]:
 		i += 1
@@ -144,7 +152,7 @@ func _process(_delta: float) -> void:
 func _sacar() -> void:
 	_en_mano = 0.7
 	heroe.cuerpo.trabajando = true
-	_mesh.mesh = Herramienta.malla(_que, Recursos.nivel(_que))
+	_mesh.mesh = Herramienta.malla(_que, Recursos.nivel(_que) if _que in Recursos.HERRAMIENTAS else 2)
 	_mesh.visible = true
 
 

@@ -41,6 +41,7 @@ func _ready() -> void:
 	Juego.tragado.connect(_al_agua)
 	add_child(Farol.new())
 	add_child(Asaltos.new())
+	add_child(Favores.new())
 	Juego.descansado.connect(_descansar)
 	Juego.pelea_terminada.connect(_fin_de_pelea)
 	Partida.habilidad_aprendida.connect(func(_id: StringName) -> void: Sonido.tocar("aprender"))
