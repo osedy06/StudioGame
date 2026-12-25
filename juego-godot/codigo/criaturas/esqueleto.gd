@@ -1,19 +1,28 @@
 class_name Esqueleto
 extends Bicho
-## Escudo siempre por delante, y se gira despacio. Tras su tajo jadea un momento, sin guardia.
-## Si la espada choca mucho con su escudo, contesta con él.
+## Escudo siempre por delante, y se gira despacio. Encadena tajos avanzando y solo al acabar jadea, sin guardia.
+## Cubrirse no lo cansa: pararle un tajo justo a tiempo, sí. Si la espada choca mucho con su escudo, contesta con él.
+
+const TAJOS := 2                   ## los que encadena antes de cansarse
+const JADEO := 1.0                ## segundos sin guardia al cansarse
+const JADEO_MAESTRO := 0.85
+const JADEO_PARADO := 1.25        ## si le pararon el tajo justo a tiempo
+const EMBESTIDA := 1.2            ## lo que avanza al contestar con el escudo
+const PASO := 2.6                 ## lo rápido que avanza entre tajo y tajo
 
 var rumbo := 0.0
 var maestro := false               ## el de la torre: más duro, enseña algo a quien lo observa
 var _choques := 0
 var _amago := false
-var _dobla := false                ## encadena otro tajo sin jadear: vuelve a alzar la espada
+var _van := 0                      ## tajos que lleva seguidos
+var _tope := TAJOS                 ## los que dará esta vez; con jefes vencidos, a veces uno más
+var _descanso := JADEO
 
 
 func _preparar() -> void:
 	nombre = "Esqueleto"
 	voz = "esqueleto"
-	vida_maxima = 13.0 if maestro else 6.0
+	vida_maxima = 13.0 if maestro else 8.0
 	pega = 2 if maestro else 1
 	vida = vida_maxima
 	radio = 0.55
@@ -41,7 +50,7 @@ func guardia(desde: Vector3) -> StringName:
 		_choques += 1
 		if _choques >= 2 and estado == &"anda":
 			_choques = 0
-			ir(&"empuja")
+			_devolver()
 		return &"bloqueo"
 	return &"golpe"
 
@@ -49,8 +58,15 @@ func guardia(desde: Vector3) -> StringName:
 func leido() -> StringName:
 	var d := hacia_heroe()
 	rumbo = atan2(d.x, d.z)
-	ir(&"empuja")
+	_devolver()
 	return &"bloqueo"
+
+
+## Contesta con el escudo y sigue con la espada.
+func _devolver() -> void:
+	_van = 0
+	_tope = TAJOS
+	ir(&"empuja")
 
 
 func _piensa(delta: float, d: float) -> void:
@@ -74,13 +90,18 @@ func _piensa(delta: float, d: float) -> void:
 				andar(f.rotated(Vector3.UP, 1.5), 1.3, delta)
 			elif t > 0.35:
 				_amago = Juego.azar.randf() < 0.3
-				_dobla = nivel > 0 and Juego.azar.randf() < 0.2 + 0.12 * nivel
+				_van = 0
+				_tope = TAJOS + int(nivel > 0 and Juego.azar.randf() < 0.2 + 0.12 * nivel)
 				suena("alza")
 				ir(&"aviso")
 		&"aviso":
 			var k := minf(1.0, t / 0.6)
 			_corre.x = -mira * 0.2 * k + (sin(t * 80.0) * 0.03 if k > 0.7 else 0.0)
 			_ladeo = -mira * 0.16 * k
+			if _van > 0: # entre tajo y tajo no se queda quieto: recular no basta
+				rumbo = rotate_toward(rumbo, quiere, 2.3 * delta)
+				if d > 1.4:
+					mover(Vector3(sin(rumbo), 0, cos(rumbo)) * PASO * delta)
 			if t > (0.42 if _amago else 0.62):
 				if _amago: # hace el gesto, no corta, y corta cuando ya te has movido
 					_amago = false
@@ -92,24 +113,24 @@ func _piensa(delta: float, d: float) -> void:
 			_ancho = Vector2(1 + 0.1 * k, 1 - 0.1 * k)
 			_corre.x = -mira * 0.15 * k
 			if t > 0.38:
+				if d > 1.2: # el rebote aparta al héroe: sin avanzar primero, el tajo no llega
+					mover(Vector3(sin(rumbo), 0, cos(rumbo)) * minf(EMBESTIDA, d - 1.2))
 				_tajo(rumbo)
-				mover(Vector3(sin(rumbo), 0, cos(rumbo)) * 0.7)
 		&"tajo":
 			var k := maxf(0.0, 1.0 - t / 0.3)
 			_corre.x = mira * 0.35 * k
 			_ladeo = mira * 0.22 * k
 			if t > 0.3:
-				if _dobla:
-					_dobla = false
+				if _van < _tope:
 					suena("alza", 1.2)
 					ir(&"aviso")
 					t = 0.2
 				else:
-					ir(&"jadea")
+					_cansarse(JADEO_MAESTRO if maestro else JADEO)
 		&"jadea":
 			_ancho.y = 0.92 + sin(t * 14.0) * 0.04
 			_ladeo = mira * 0.14
-			if t > (1.0 if maestro else 1.25):
+			if t > _descanso:
 				rumbo = quiere
 				_choques = 0
 				ir(&"anda")
@@ -117,7 +138,14 @@ func _piensa(delta: float, d: float) -> void:
 		mirar(Vector3(sin(rumbo), 0, cos(rumbo)))
 
 
+func _cansarse(segundos: float) -> void:
+	_descanso = segundos
+	_van = _tope
+	ir(&"jadea")
+
+
 func _tajo(quiere: float) -> void:
+	_van += 1
 	rumbo = rotate_toward(rumbo, quiere, 0.7)
 	mirar(Vector3(sin(rumbo), 0, cos(rumbo)))
 	suena("tajo", 1.2)
@@ -137,8 +165,8 @@ func _otro_ataca() -> bool:
 
 func rechazada() -> void:
 	super()
-	_dobla = false
-	ir(&"jadea")
+	if Juego.heroe.contra > 0.0: # solo lo descoloca que se lo paren justo a tiempo
+		_cansarse(JADEO_PARADO)
 
 
 func soltar() -> void:

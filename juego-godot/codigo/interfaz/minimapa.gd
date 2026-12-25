@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t -= delta
-	if _zona != Juego.zona:
+	if _zona != Juego.zona or not Partida.mapas.has(String(Juego.zona.id)): # al empezar otra partida, los mapas se vacían
 		_cambiar()
 	elif _t <= 0.0:
 		_t = 0.4
