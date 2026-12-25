@@ -1,6 +1,6 @@
 extends Node
 ## Guarda imágenes de cómo se nota un ataque desde cualquier punto del mundo. Uso (con ventana, no --headless):
-## godot --path . res://pruebas/ver_asalto.tscn -- <zona> <x> <z> <hora> <salida sin .jpg> <segundos,segundos> <va|rota|quedo> <sitio>
+## godot --path . res://pruebas/ver_asalto.tscn -- <zona> <x> <z> <hora> <salida sin .jpg> <segundos,segundos> <va|rota|quedo|dano que ya lleva, de 0 a 1> <sitio> [monstruo]
 ## "va": empieza el ataque. "rota": la casa cae enseguida. "quedo": ya no hay monstruo, solo la casa dañada.
 
 func _ready() -> void:
@@ -30,10 +30,14 @@ func _ready() -> void:
 		Partida.poner_estado_edificio(casa, Edificio.Estado.DANADO)
 		s._humear(casa)
 	else:
-		s.empezar("madre", a[7])
+		s.empezar(a[8] if a.size() > 8 else "madre", a[7])
 		if a[6] == "rota":
 			Asaltos.al_dia().activo.dano = 0.999
 			s.bicho.ir(&"asedia")
+		elif a[6].is_valid_float():
+			Asaltos.al_dia().activo.dano = float(a[6])
+			s.bicho.alerta = 0.0
+			s.barra.empezar(s.bicho, float(a[6]), false)
 	var n := 0
 	for t: String in a[5].split(","):
 		var hasta := int(float(t) * 120)

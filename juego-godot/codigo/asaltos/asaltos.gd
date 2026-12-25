@@ -19,6 +19,7 @@ const TOQUES := [0.0, 14.0, 42.0, 90.0, 150.0]
 static var ajustes: AjustesAsaltos = load("res://datos/ajustes_asaltos.tres")
 
 var bicho: MiniJefe
+var barra := BarraCasa.new()
 var _zona: Zona
 var _en_zona := 0.0
 var _antes := -1.0
@@ -103,6 +104,15 @@ static func _premiar(id: String, v: Vecino) -> void:
 		for i in cuantos - caben: # lo que no cabe en la bolsa se queda en el suelo
 			Botin.soltar(clase, donde)
 	Partida.guardar()
+
+
+# La barra va con lo demás de la pantalla; sin interfaz (en alguna prueba) no se ve.
+func _ready() -> void:
+	var hud: Variant = get_parent().get(&"hud")
+	if hud:
+		hud.juego.add_child(barra)
+	else:
+		add_child(barra)
 
 
 # ---- El reloj de los ataques --------------------------------------------------------------------------------
@@ -208,6 +218,7 @@ func _aparecer(a: Dictionary, llega: bool) -> void:
 	bicho.ahuyentada.connect(_ganar)
 	bicho.farol_roto.connect(func(f: Figura) -> void: _rotos[f] = 25.0)
 	_humear(s.casa, bicho)
+	barra.empezar(bicho, a.dano, _reforzada(s.casa))
 	Juego.pelea_empezada.emit()   # los vecinos se esconden
 
 
@@ -229,11 +240,15 @@ func _seguir(c: Dictionary, delta: float) -> void:
 		if a.rota > ajustes.se_queda and not bicho.despierta():
 			_perder(c)
 	elif bicho.estado == &"asedia":
-		var fuerte := Partida.estado_edificio(SITIOS[a.sitio].casa, Edificio.Estado.ENTERO) == Edificio.Estado.REFORZADO
-		a.dano += delta / (ajustes.aguanta * (ajustes.reforzada if fuerte else 1.0))
+		a.dano += delta / (ajustes.aguanta * (ajustes.reforzada if _reforzada(SITIOS[a.sitio].casa) else 1.0))
+		barra.poner(a.dano, bicho.acaba_de_golpear() or a.dano >= 1.0)
 		if a.dano >= 1.0:
 			a.rota = 0.0
 			_romper_casa(c, a)
+
+
+func _reforzada(casa: StringName) -> bool:
+	return Partida.estado_edificio(casa, Edificio.Estado.ENTERO) == Edificio.Estado.REFORZADO
 
 
 func _romper_casa(c: Dictionary, a: Dictionary) -> void:
