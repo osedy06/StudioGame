@@ -206,7 +206,7 @@ func _antesala() -> void:
 		figura("objetos/estatua", 2.6, x, 9.4, 0.5)
 	cosa(Cosas.Letrero.nuevo("Pie de la estatua", ["«Su armadura no se rompe. El suelo, sí.»",
 		"Al fondo de la sala ya no hay nadie." if vencido else "Al fondo de la sala hay alguien de pie. Cuando levantas la mano, la levanta."], ""), 75.4, 10.4, "puerta del Espejo")
-	cosa(Cosas.Letrero.nuevo("Pie de la otra estatua", ["«Lo que tú alumbras, él también lo ve.»"], ""), 80.6, 10.4, "segunda estatua")
+	cosa(Cosas.Letrero.nuevo("Pie de la otra estatua", ["«Lo que tú alumbras, él también lo ve.»", "«Y cuando el espejo se apague, devuélvele lo suyo.»"], ""), 80.6, 10.4, "segunda estatua")
 	for x: float in [67.4, 88.6]:
 		antorcha(x, -10.8)
 		antorcha(x, 2.6)

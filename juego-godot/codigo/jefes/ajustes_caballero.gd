@@ -17,6 +17,15 @@ extends Resource
 @export var grieta_aguanta := 0.7        ## lo que tarda en ceder bajo él
 @export var grieta_heroe := 0.55         ## cruje antes de ceder bajo el héroe
 @export var en_el_suelo := 1.9
+@export_group("Duelo del final")
+@export var ultima_golpes := 3           ## contragolpes que aguanta cuando el suelo ya no lo detiene
+@export var ultima_paso := 2.8
+@export var ultima_pausa_min := 0.45
+@export var ultima_pausa_max := 1.25
+@export var ultima_aviso_min := 0.62     ## cada tajo tarda distinto en salir: hay que mirar la espada, no contar
+@export var ultima_aviso_max := 1.05
+@export var ultima_engano := 0.35
+@export var ultima_abierto := 0.95       ## lo que queda vendido si le paran un golpe justo a tiempo
 @export_group("Ritmo")
 @export var serie := 2                   ## ataques casi seguidos al levantarse; uno más por cada caída
 @export var pausa_min := 2.4
