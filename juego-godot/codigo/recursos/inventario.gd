@@ -6,6 +6,7 @@ const ICONOS := "res://arte/interfaz/inventario/%s.png"
 const OBJETOS := "res://arte/objetos/%s.png"
 
 const MATERIAL := {
+	"moneda": "Lleva una campana acuñada. En las posadas y en los puestos la aceptan sin mirarla.",
 	"madera": "Leña recién cortada. Huele a resina.",
 	"hierro": "Mineral en bruto. Bruno sabe qué hacer con él.",
 	"cristal": "Frío y afilado. Si lo miras mucho rato, parece que alguien mira desde dentro.",
@@ -13,6 +14,7 @@ const MATERIAL := {
 	"esencia": "Lo que queda de algo que ya no está. Está tibia.",
 	"llave": "Una llave vieja y pesada. Alguna cerradura la echa de menos.",
 }
+const COMIDA := {"pan": "Duro por fuera. Por dentro, también. Pero llena.", "castanas": "Queman los dedos y calientan lo demás.", "empanada": "Receta de Marta. No dice de qué es."}
 const PICAR := {"hacha": "Talar junto a un árbol: %s. Mantener para seguir.", "pico": "Picar junto a una piedra con mineral: %s. Mantener para seguir."}
 
 
@@ -99,8 +101,23 @@ static func _bolsa() -> Array:
 		var n := int(Partida.materiales[m])
 		if n > 0:
 			var llena := Recursos.hueco(m) == 0
-			c.append(_cosa(m, OBJETOS % m, _mayuscula(Recursos.NOMBRES[m]), MATERIAL[m], "No te cabe más." if llena else "", n, llena))
+			c.append(_cosa(m, OBJETOS % m, _mayuscula("monedas" if m == "moneda" else Recursos.NOMBRES[m]), MATERIAL[m], "No te cabe más." if llena else "", n, llena))
+	for que: String in Recursos.COMIDAS:
+		var n := Recursos.raciones(que)
+		if n > 0:
+			var cura := int(Recursos.ajustes.comida[que].cura)
+			var q := _cosa(que, ICONOS % que, Recursos.COMIDAS[que], COMIDA[que], "Pulsa para comer. Recupera %s." % corazones(cura), n)
+			q.usar = _comer.bind(que)
+			c.append(q)
 	return c
+
+
+static func corazones(n: int) -> String:
+	return "%d corazón" % n if n == 1 else "%d corazones" % n
+
+
+static func _comer(que: String) -> void:
+	Sonido.tocar("aprender" if Recursos.comer(que) else "bloqueo", 0.6)
 
 
 # ---- Lo nuevo -----------------------------------------------------------------------------------------------

@@ -24,6 +24,8 @@ var _nueva := Button.new()
 var _velo := ColorRect.new()
 var _ayuda := Label.new()         ## qué se pulsa en los menús, abajo
 var _seguro := false
+var _monedas := HBoxContainer.new()
+var _cuantas := Label.new()
 var _aguante := ColorRect.new()
 var _aguante_lleno := ColorRect.new()
 
@@ -98,6 +100,7 @@ func _ready() -> void:
 	_aguante_lleno.position = Vector2(3, 3)
 	_aguante.add_child(_aguante_lleno)
 	juego.add_child(_aguante)
+	_hacer_monedas()
 	_modo(Juego.modo)
 
 
@@ -133,6 +136,29 @@ func corazones(quedan: int, maximo: int) -> void:
 		fila.add_child(t)
 	for i in fila.get_child_count():
 		fila.get_child(i).texture = _lleno if i < quedan else _vacio
+
+
+## Las monedas que lleva, arriba a la derecha. Salen con la primera.
+func _hacer_monedas() -> void:
+	_monedas.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_monedas.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_monedas.offset_right = -34
+	_monedas.offset_top = 24
+	_monedas.add_theme_constant_override("separation", 10)
+	var t := TextureRect.new()
+	t.texture = load("res://arte/objetos/moneda.png")
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_monedas.add_child(t)
+	_cuantas.add_theme_font_size_override("font_size", 34)
+	_monedas.add_child(_cuantas)
+	juego.add_child(_monedas)
+
+
+func _ver_monedas() -> void:
+	var n := int(Partida.materiales.moneda)
+	_monedas.visible = Juego.en_mundo and (n > 0 or not Inventario.es_nuevo("moneda"))
+	_cuantas.text = str(n)
 
 
 ## El aguante sale bajo los corazones solo mientras no está entero. En rojo, agotado: no se puede cubrir.
@@ -178,6 +204,7 @@ func _process(delta: float) -> void:
 	if Juego.modo == Juego.Modo.JUGANDO:
 		_aviso_t -= real
 	_ver_aguante()
+	_ver_monedas()
 	mensaje.visible = _aviso_t > 0.0 and Juego.modo == Juego.Modo.JUGANDO
 	_hablar_cerca()
 	_ayuda.visible = _menu() != null

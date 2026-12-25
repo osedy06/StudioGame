@@ -114,7 +114,7 @@ class Hoguera extends Interactivo:
 		Juego.conversar("", [texto], null, Callable(), false)
 
 
-## Cama de una posada. Se paga con leña; quien no lleva puede echarse en el banco, que cura a medias.
+## Cama de una posada. Se paga con monedas; quien no lleva puede echarse en el banco, que cura a medias.
 class Cama extends Interactivo:
 	var id := ""
 	var a_medias := false
@@ -314,4 +314,4 @@ static func dar(clase: String, cuantos: int, donde: Vector3) -> void:
 	_dado = {"clase": clase, "cuantos": cuantos + (_dado.cuantos if seguido else 0), "cuando": Partida.tiempo}
 	# mientras no se haya visto en el inventario, se dice dónde queda
 	var primera := Inventario.es_nuevo(clase)
-	Juego.decir("+%d %s%s" % [_dado.cuantos, Recursos.NOMBRES[clase], "  (en el inventario: I)" if primera else ""], 3.0 if primera else 1.8)
+	Juego.decir("+%s%s" % [Recursos.cuanto(clase, _dado.cuantos) if clase == "moneda" else "%d %s" % [_dado.cuantos, Recursos.NOMBRES[clase]], "  (en el inventario: I)" if primera else ""], 3.0 if primera else 1.8)

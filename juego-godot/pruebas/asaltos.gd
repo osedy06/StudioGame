@@ -112,6 +112,15 @@ func _defender() -> void:
 
 
 func _hablan() -> void:
+	var cuantos := await _hablan_aqui()
+	await _ir(&"cementerio", Vector2(-10, 33))   # Inés está allí, y también se ha enterado
+	cuantos += await _hablan_aqui()
+	_ver("premian los que te aprecian (%d) y los demás no (%d)" % [cuantos.x, cuantos.y], cuantos == Vector2i(4, 3))
+	await _ir(&"robleda", Vector2(0, 26))
+
+
+## Cuántos vecinos de esta zona premian y cuántos hablan con frialdad.
+func _hablan_aqui() -> Vector2i:
 	var premiados := 0
 	var frios := 0
 	for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
@@ -138,7 +147,7 @@ func _hablan() -> void:
 		await _cerrar()
 		if Partida.materiales != antes:
 			_ver("%s solo premia una vez" % v.id, false)
-	_ver("premian los que te aprecian (%d) y los demás no (%d)" % [premiados, frios], premiados == 4 and frios == 3)
+	return Vector2i(premiados, frios)
 
 
 func _se_rompe() -> void:

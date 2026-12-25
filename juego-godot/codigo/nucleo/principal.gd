@@ -172,7 +172,7 @@ func hueco_cerca(p: Vector3) -> Vector3:
 			if anillo == 0:
 				return p
 			var suelo := Juego.suelo_en(q.x, q.z, p.y + 1.2)
-			if absf(suelo - p.y) < 0.6 and suelo > Juego.zona.y_agua:
+			if absf(suelo - p.y) < 0.6 and suelo > Juego.zona.y_agua and suelo > Juego.zona.suelo(q.x, q.z) - 0.3: # y no por debajo de una terraza
 				return Vector3(q.x, suelo + 0.1, q.z)
 	return p
 

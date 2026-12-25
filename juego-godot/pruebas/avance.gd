@@ -55,7 +55,7 @@ func _ready() -> void:
 		_ver("%s llega a 100" % z, Avance.ciento(Avance.de(z)) == 100)
 	_ver("solo sube y acaba en 100", sube and Avance.ciento(Avance.total()) == 100)
 	Partida.banderas.erase("cofre_tumba")
-	_ver("si falta algo, no pone 100", Avance.ciento(Avance.total()) == 99 and Avance.ciento(Avance.de("robleda")) < 100)
+	_ver("si falta algo, no pone 100", Avance.ciento(Avance.total()) == 99 and Avance.ciento(Avance.de("cementerio")) < 100)
 	var sueltas := []
 	for z: String in Avance.HECHOS:
 		for q: Array in Avance.HECHOS[z]:

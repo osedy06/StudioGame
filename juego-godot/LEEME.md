@@ -1,6 +1,6 @@
 # Nada es lo que parece, en Godot 2.5D
 
-Versión 0.24.0: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espejo, un jardín de setos, unas salas bajo tierra y el Pantano de Juncal, unidos y abiertos para explorar, con partida guardada. Los tres jefes ya están en su sitio: en el claro de las campanas, en la cripta y en la mina. Y al sur del bosque espera alguien más.
+Versión 0.25.0: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espejo, un jardín de setos, unas salas bajo tierra y el Pantano de Juncal, unidos y abiertos para explorar, con partida guardada. Los tres jefes ya están en su sitio: en el claro de las campanas, en la cripta y en la mina. Y al sur del bosque espera alguien más.
 
 ## Cómo abrirlo
 
@@ -86,6 +86,7 @@ godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recursos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/pantano.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/susurros.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/posadas.tscn
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/monedas.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recorrido.tscn -- pantano 0 dash ligero
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/asaltos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn -- aprende 10 1

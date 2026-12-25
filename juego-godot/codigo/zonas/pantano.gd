@@ -174,6 +174,7 @@ func _juncal() -> void:
 	poner("entorno/barril", 72.6, 50.4)
 	poner("entorno/caja", 73.6, 51, 0.4, {"guarda_corazon": true})
 	poner("entorno/puesto", 72, 55.4)
+	cosa(Puesto.nuevo("Un puesto sin nadie", ["pan"], "El pan está puesto en fila, muy recto. No hay nadie. Hay un cuenco para las monedas."), 72, 56.3, "puesto de Juncal")
 	var c := Campana.new()
 	c.clase = "bronce"
 	anadir(c, 60, 48)
