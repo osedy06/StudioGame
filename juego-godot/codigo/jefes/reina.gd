@@ -196,6 +196,7 @@ func _rendirse() -> void:
 	Sonido.tocar("reina_fin")
 	for i in 5:
 		Botin.soltar("cristal" if i < 2 else "esencia", global_position)
+	Botin.monedas(Recursos.ajustes.monedas_jefe, global_position)
 	derrotada.emit(self)
 	Juego.terminar(true)
 

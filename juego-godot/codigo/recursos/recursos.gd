@@ -4,8 +4,11 @@ class_name Recursos
 
 ## En el orden en que se enseñan.
 const MATERIALES := ["madera", "hierro", "cristal", "plata"]
-const NOMBRES := {"madera": "madera", "hierro": "hierro", "cristal": "cristal", "plata": "plata", "esencia": "esencia de alma", "llave": "llave"}
-const COLORES := {"madera": Color(0.95, 0.72, 0.42), "hierro": Color(0.9, 0.85, 0.8), "cristal": Color(0.6, 0.9, 1.0), "plata": Color(0.85, 0.92, 1.0)}
+## Lo que se puede dejar en el almacén.
+const GUARDABLES := ["madera", "hierro", "cristal", "plata", "moneda"]
+const NOMBRES := {"moneda": "moneda", "madera": "madera", "hierro": "hierro", "cristal": "cristal", "plata": "plata", "esencia": "esencia de alma", "llave": "llave"}
+const COLORES := {"madera": Color(0.95, 0.72, 0.42), "hierro": Color(0.9, 0.85, 0.8), "cristal": Color(0.6, 0.9, 1.0), "plata": Color(0.85, 0.92, 1.0), "moneda": Color(1.0, 0.82, 0.35)}
+const COMIDAS := {"pan": "Pan de ayer", "castanas": "Castañas asadas", "empanada": "Empanada"}
 const HERRAMIENTAS := {"hacha": ["", "hacha vieja", "hacha de hierro", "hacha de plata"], "pico": ["", "pico viejo", "pico de hierro", "pico de plata"]}
 const ALMACEN := &"almacen"
 
@@ -91,6 +94,11 @@ static func cabe_almacen() -> int:
 	return ajustes.cabe_reforzado if Partida.estado_edificio(ALMACEN, Edificio.Estado.EN_RUINAS) == Edificio.Estado.REFORZADO else ajustes.cabe_almacen
 
 
+## Las monedas ocupan poco: de esas caben todas.
+static func cabe(material: String) -> int:
+	return 99999 if material == "moneda" else cabe_almacen()
+
+
 ## Lo que se tiene entre la bolsa y el almacén.
 static func tengo(material: String) -> int:
 	return int(Partida.materiales[material]) + int(Partida.almacen.get(material, 0))
@@ -101,7 +109,7 @@ static func mover(material: String, cuanto: int) -> int:
 	var dentro := int(Partida.almacen.get(material, 0))
 	var n := 0
 	if cuanto > 0:
-		n = mini(cuanto, mini(int(Partida.materiales[material]), maxi(0, cabe_almacen() - dentro)))
+		n = mini(cuanto, mini(int(Partida.materiales[material]), maxi(0, cabe(material) - dentro)))
 	else:
 		n = -mini(-cuanto, mini(dentro, hueco(material)))
 	Partida.materiales[material] -= n
@@ -138,11 +146,16 @@ static func pagar(precio: Dictionary) -> bool:
 	return true
 
 
+## "4 de hierro", "1 moneda", "6 monedas"
+static func cuanto(clase: String, n: int) -> String:
+	return ("%d moneda" if n == 1 else "%d monedas") % n if clase == "moneda" else "%d de %s" % [n, NOMBRES[clase]]
+
+
 ## "4 de hierro y 2 de cristal"
 static func lista(precio: Dictionary) -> String:
 	var t: PackedStringArray = []
 	for m: String in precio:
-		t.append("%d de %s" % [precio[m], NOMBRES[m]])
+		t.append(cuanto(m, precio[m]))
 	return t[0] if t.size() == 1 else ", ".join(t.slice(0, -1)) + " y " + t[-1] if t.size() > 1 else ""
 
 
@@ -152,6 +165,32 @@ static func lo_que_tengo(precio: Dictionary) -> String:
 	for m: String in precio:
 		d[m] = tengo(m)
 	return "Tienes " + lista(d) + "."
+
+
+# ---- Monedas y comida --------------------------------------------------------------------------------------------
+
+## Las monedas que suelta una criatura según la vida que tenía.
+static func monedas_de(vida: float) -> int:
+	return mini(ajustes.monedas_tope, ceili(vida * ajustes.monedas_por_vida)) if vida >= 1.0 else 0
+
+
+static func raciones(que: String) -> int:
+	return int(Partida.comida.get(que, 0))
+
+
+static func comprar(que: String) -> bool:
+	if raciones(que) >= ajustes.comida_cabe or not pagar({"moneda": int(ajustes.comida[que].precio)}):
+		return false
+	Partida.comida[que] = raciones(que) + 1
+	return true
+
+
+## Come una ración. Con todos los corazones no se gasta.
+static func comer(que: String) -> bool:
+	if raciones(que) == 0 or not Juego.heroe.curar(int(ajustes.comida[que].cura)):
+		return false
+	Partida.comida[que] = raciones(que) - 1
+	return true
 
 
 # ---- Renacer -----------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 extends Node
 ## Imágenes de talar, picar, el almacén y el taller. Uso (con pantalla):
 ## godot --path . res://pruebas/ver_recursos.tscn -- <carpeta> [toma ...]
-## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo, caida
+## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo, caida, puesto, comida, monedas
 
 var _e: Node
 var _carpeta := ""
@@ -230,3 +230,33 @@ func _toma_caida() -> void:
 	Juego.terminar(false)
 	await get_tree().create_timer(3.0).timeout
 	await _foto("caida")
+
+
+func _toma_puesto() -> void:
+	Partida.materiales.moneda = 14
+	await _poner(25.3, 12.6)
+	await _pasos(40)
+	for i: Interactivo in get_tree().get_nodes_in_group(&"interactivos"):
+		if i is Puesto and i.quien:
+			i._vender("castanas")
+	await _foto("puesto")
+	_e.hud.paneles._cerrar()
+
+
+func _toma_comida() -> void:
+	Partida.materiales.merge({"madera": 12, "hierro": 7, "cristal": 3, "plata": 2, "esencia": 4, "llave": 1, "moneda": 23}, true)
+	Partida.comida = {"pan": 2, "castanas": 1, "empanada": 5}
+	Partida.trajes = Trajes.TODOS.keys()
+	Partida.habilidades = ["bloquear", "dash"]
+	Juego.heroe.corazones = 2
+	_e.hud.paneles.abrir_inventario("castanas")
+	await _foto("comida")
+	_e.hud.paneles._cerrar()
+
+
+func _toma_monedas() -> void:
+	Partida.materiales.moneda = 23
+	await _poner(33.0, 6.0)
+	Botin.monedas(6, Juego.zona.punto(36.6, 7.6))
+	await _pasos(70)
+	await _foto("monedas")

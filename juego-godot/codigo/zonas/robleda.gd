@@ -314,6 +314,7 @@ func _este() -> void:
 	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Este: Bosque de las Campanas. Mina del Espejo."]), 50.5, 9.4, "poste este")
 	poner("entorno/puesto", 24.5, 10.4)
 	poner("entorno/puesto", 32, 10.6)
+	cosa(Puesto.nuevo("El puesto de Marta", ["pan", "empanada"], "Nadie atiende. Hay un plato con monedas y un letrero: «Paga y coge. Marta cuenta»."), 32, 11.5, "puesto de Marta")
 	poner("entorno/caja", 26.8, 10.6, 0.3)
 	poner("entorno/barril", 34.4, 10.4)
 	poner("entorno/barril", 35.2, 10.9)
@@ -348,6 +349,9 @@ func _almacen(x: float, z: float) -> void:
 func _encargos(rosa: Vecino) -> void:
 	var b := TratoLadron.Balanza.new()
 	b.rosa = rosa
+	var p := Puesto.nuevo("El puesto de Rosa", ["pan", "castanas"], "Rosa cuenta las monedas dos veces.")
+	p.quien = rosa
+	cosa(p, 25.3, 11.4, "puesto de Rosa")
 	cosa(b, 24.1, 10.9, "balanza", 0.8)
 	cosa(TratoLadron.Cascabel.new(), -36.5, 35.9, "cascabel")
 
@@ -402,6 +406,7 @@ func pelea_ganada() -> void:
 		Botin.soltar("cristal", _bestia.global_position + Vector3.UP)
 	for i in 3:
 		Botin.soltar("esencia", _bestia.global_position + Vector3.UP)
+	Botin.monedas(Recursos.ajustes.monedas_jefe, _bestia.global_position + Vector3.UP)
 	_calma_t = 6.0
 
 

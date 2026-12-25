@@ -237,8 +237,69 @@ def traje(nombre, tela, ribete, cuello=None, hombreras=False):
     l.guardar('traje_' + nombre)
 
 
+def pan():
+    l = Lienzo(); c, m, o = (238, 184, 108), (206, 138, 66), (142, 82, 38)
+    l.bola(0, 3, 19, 12.5, o)
+    l.bola(0, 1.4, 18.4, 11.4, m)
+    l.bola(-3, -1.6, 14, 7.4, c)
+    for x in (-10, -2, 6):
+        l.cara([(x - 1.4, 5), (x + 3.4, -8), (x + 6, -7.4), (x + 1.4, 6)], (250, 220, 160))
+        l.raya([(x + 1.6, 6), (x + 6.2, -7.4)], o, .9)
+    l.guardar('pan', 0, .05)
+
+
+def castanas():
+    # cucurucho de papel con castañas asadas
+    l = Lienzo()
+    for x, y in ((-9, -8), (0, -11), (9, -8), (-4, -4), (5, -4)):
+        l.bola(x, y, 6.2, 5.6, (74, 36, 24))
+        l.bola(x - .6, y - .8, 5, 4.2, (130, 66, 36))
+        l.bola(x - 2, y - 2.4, 1.7, 1.3, (214, 146, 92))
+        l.bola(x + .4, y + 3.4, 3, 1.4, (222, 180, 128))
+    l.cara([(-15, -2), (15, -2), (1.5, 20), (-1.5, 20)], (214, 196, 158))
+    l.cara([(-15, -2), (-2, -2), (-.6, 20), (-1.5, 20)], (244, 232, 202))
+    l.cara([(6, -2), (15, -2), (1.5, 20), (.8, 20)], (168, 146, 110))
+    l.guardar('castanas')
+
+
+def empanada():
+    l = Lienzo(); c, m, o = (246, 196, 112), (216, 146, 66), (150, 86, 38)
+    arco = [(19 * np.cos(a), 10 - 21 * np.sin(a)) for a in np.linspace(0, np.pi, 26)]
+    l.cara(arco, o)
+    l.cara([(x * .93, 9 + (y - 9) * .92) for x, y in arco], m)
+    l.cara([(x * .72 - 2, 5 + (y - 5) * .7) for x, y in arco], c)
+    for a in np.linspace(.12, np.pi - .12, 11):      # repulgue
+        x, y = 17.6 * np.cos(a), 9 - 19 * np.sin(a)
+        l.bola(x, y, 2.5, 2.5, o)
+        l.bola(x - .4, y - .5, 1.9, 1.9, c)
+    l.cara([(-19, 9), (19, 9), (17, 13.5), (-17, 13.5)], o)
+    for x in (-5, 1, 7):
+        l.raya([(x - 1.5, 1), (x + 1.5, -5)], o, 1.3)
+    l.guardar('empanada', 0, .04)
+
+
+def moneda():
+    """Con una campana acuñada. Es una cosa del mundo: lleva relieve y va con los objetos."""
+    from crear_recursos import OBJ, abombado
+    l = Lienzo(); c, m, o, b = ORO
+    l.bola(1.2, 0, 17, 18, o)
+    l.bola(-.8, 0, 16.4, 17.6, c)
+    l.bola(-.4, .5, 13.4, 14.6, m)
+    l.bola(-1, 0, 12.8, 14, (226, 168, 66))
+    campana = [(-1, -10), (2.6, -7), (4, 0), (7.6, 5.4), (-9.6, 5.4), (-6, 0), (-4.6, -7)]
+    l.cara([(x + .8, y + .8) for x, y in campana], o)
+    l.cara(campana, b)
+    l.bola(-1, 7.6, 2.2, 2.0, b)
+    l.raya([(-12, -9), (-6, -14)], (255, 250, 220), 1.6)
+    l.guardar('moneda')
+    f = os.path.join(SALIDA, 'moneda.png')
+    im = Image.open(f); im = im.crop(im.getbbox()); os.remove(f)
+    im.save(os.path.join(OBJ, 'moneda.png')); abombado(im).save(os.path.join(OBJ, 'moneda_relieve.png'))
+
+
 if __name__ == '__main__':
     os.makedirs(SALIDA, exist_ok=True)
+    pan(); castanas(); empanada(); moneda()
     espada('espada_vieja', HIERRO, VIEJO, grano=.05)
     espada('espada_templada', PLATA, ORO, (70, 190, 255))
     for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):

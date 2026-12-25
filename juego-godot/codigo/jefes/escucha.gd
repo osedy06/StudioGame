@@ -288,6 +288,7 @@ func _herir(dano: float) -> void:
 		Sonido.tocar("escucha_fin")
 		for que: String in ["cristal", "cristal", "cristal", "cristal", "hierro", "hierro", "esencia", "esencia", "esencia", "esencia", "esencia", "esencia"]:
 			Botin.soltar(que, global_position)
+		Botin.monedas(Recursos.ajustes.monedas_jefe, global_position)
 		derrotada.emit(self)
 		Juego.terminar(true)
 

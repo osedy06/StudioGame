@@ -350,6 +350,7 @@ func morir() -> void:
 	Efectos.polvo(global_position, 9, 0.6, 0.6)
 	derrotada.emit(self)
 	soltar()
+	Botin.monedas(Recursos.monedas_de(vida_maxima), global_position)
 
 
 func soltar() -> void:

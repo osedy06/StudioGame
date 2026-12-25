@@ -9,13 +9,13 @@ var _todo := Button.new()
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
 	add_child(_fila("", "En la bolsa", "Guardado", Color(1, 0.83, 0.42)))
-	for m: String in Recursos.MATERIALES:
+	for m: String in Recursos.GUARDABLES:
 		var f := _fila(m, "", "", Color(1, 0.95, 0.85))
 		add_child(f)
 	_todo.text = "Guardar todo lo que llevo"
 	_todo.pressed.connect(func() -> void:
 		var n := 0
-		for m: String in Recursos.MATERIALES:
+		for m: String in Recursos.GUARDABLES:
 			n += Recursos.mover(m, 9999)
 		Sonido.tocar("madera" if n > 0 else "bloqueo", 0.5)
 		refrescar())
@@ -36,7 +36,7 @@ func _fila(m: String, bolsa: String, dentro: String, color: Color) -> HBoxContai
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	h.add_child(icono)
-	var nombre := _texto(m.capitalize(), 190, color, HORIZONTAL_ALIGNMENT_LEFT)
+	var nombre := _texto("Monedas" if m == "moneda" else m.capitalize(), 190, color, HORIZONTAL_ALIGNMENT_LEFT)
 	h.add_child(nombre)
 	var izq := _texto(bolsa, 200, color)
 	h.add_child(izq)
@@ -75,4 +75,4 @@ func refrescar() -> void:
 		var lleva := int(Partida.materiales[m])
 		var hay := int(Partida.almacen.get(m, 0))
 		_filas[m][0].text = "%d%s" % [lleva, "  (llena)" if Recursos.hueco(m) == 0 else ""]
-		_filas[m][1].text = "%d%s" % [hay, "  (lleno)" if hay >= Recursos.cabe_almacen() else ""]
+		_filas[m][1].text = "%d%s" % [hay, "  (lleno)" if hay >= Recursos.cabe(m) else ""]

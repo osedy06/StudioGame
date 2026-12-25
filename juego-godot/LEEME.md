@@ -86,6 +86,7 @@ godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recursos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/pantano.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/susurros.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/posadas.tscn
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/monedas.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recorrido.tscn -- pantano 0 dash ligero
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/asaltos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn -- aprende 10 1
