@@ -14,6 +14,7 @@ func _ready() -> void:
 	Juego.azar.seed = 7
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
+	Partida.marcar("susurro_cripta") # el susurro de la entrada para el juego con su charla
 	e._poner_zona(&"cripta")
 	for c in get_tree().get_nodes_in_group(&"criaturas"):
 		c.queue_free()

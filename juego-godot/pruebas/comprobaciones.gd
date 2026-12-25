@@ -302,7 +302,7 @@ func _trucos() -> void:
 		b._p = Vector3(3.0, 0, 7.0)
 		b.rumbo = -PI / 2
 		b._ir(E.PIEDRA_AVISO)
-		for i in 300:
+		for i in 480: # la bestia a veces retiene la piedra: hay que darle tiempo a caer
 			await get_tree().physics_frame
 			b._piensa = 99.0
 			if not quieto and (b._marca or b.estado != E.PIEDRA_AVISO):
