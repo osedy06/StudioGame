@@ -164,7 +164,7 @@ func _caracter() -> void:
 	Partida.vida += 1
 	Asaltos.al_dia()
 	Partida.ciudad.terco = ""
-	Partida.ciudad.aprecio.marta = 0
+	Asaltos.al_dia().hecho = {"marta": 0}
 	var visto := {}
 	var repes := 0
 	for i in 40: # con más, las parejas de HOY se acaban y empiezan otra vez
@@ -175,11 +175,11 @@ func _caracter() -> void:
 			print("   repetida en la %d: %s" % [i, t])
 		visto[t] = true
 	_ver("cuarenta charlas con Marta, ninguna igual (%d repetidas)" % repes, repes == 0)
-	Partida.ciudad.aprecio.marta = -3
+	Asaltos.al_dia().hecho = {"marta": -3}
 	Partida.tiempo += 300.0
 	_ver("si le caes mal, te recibe seca", Caracter.SALUDA.marta.frio.has(_habla("marta")[0]))
 	_ver("y no va a buscarte", not Memoria.quiere_hablar("marta") or Asaltos.al_dia().dicen.has("marta"))
-	Partida.ciudad.aprecio.marta = 3
+	Asaltos.al_dia().hecho = {"marta": 3}
 	Partida.tiempo += 300.0
 	_ver("si le caes bien, te cuenta lo que no cuenta a otros", Array(_habla("marta")).any(func(t: String) -> bool: return Caracter.CUENTA.marta.confia.has(t)))
 	Asaltos.apuntar("salvada")

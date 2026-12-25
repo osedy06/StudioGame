@@ -19,6 +19,8 @@ const FORJA := Vector2(30, 2.2)            ## la casa de la herrería; por dentr
 const PATIO := Vector2(-14.4, 29)      ## el patio de práctica, en las ruinas cuando ya no duerme nadie
 ## Por dónde anda cada vecino; en cada vida les toca un sitio, menos a Bruno, que está siempre en su yunque.
 const CASAS := [Vector2(-6.2, -5.6), Vector2(4.6, -5.2), Vector2(-12.2, 9.4), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(17, 20.4)]
+## Quien tiene casa aquí: cómo se le llama y cuánto mide.
+const GENTE := {"marta": ["Marta", 1.72], "bruno": ["Bruno", 1.9], "tobias": ["Tobías", 1.78], "lia": ["Lía", 1.25], "rosa": ["Rosa", 1.68], "tomas": ["Tomás", 1.85], "ines": ["Inés", 1.68]}
 ## Lo que en aquella escena era de la plaza y no de las ruinas: dónde va ahora y con qué giro.
 const DE_LA_PLAZA := {
 	"Taberna": [Vector3(-7.6, 0, -9.3), 0.0], "Cabana": [Vector3(8.6, 0, -9.3), 0.0], "CasaAbandonada": [Vector3(-15.2, 0, 12.2), PI / 2],
@@ -310,7 +312,9 @@ func _este() -> void:
 	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Este: Bosque de las Campanas. Mina del Espejo."]), 50.5, 9.4, "poste este")
 	poner("entorno/puesto", 24.5, 10.4)
 	poner("entorno/puesto", 32, 10.6)
-	cosa(Puesto.nuevo("El puesto de Marta", ["pan", "empanada"], "Nadie atiende. Hay un plato con monedas y un letrero: «Paga y coge. Marta cuenta»."), 32, 11.5, "puesto de Marta")
+	var de_marta := Puesto.nuevo("El puesto de Marta", ["pan", "empanada"], "Nadie atiende. Hay un plato con monedas y un letrero: «Paga y coge. Marta cuenta».")
+	de_marta.de = "marta"
+	cosa(de_marta, 32, 11.5, "puesto de Marta")
 	poner("entorno/caja", 26.8, 10.6, 0.3)
 	poner("entorno/barril", 34.4, 10.4)
 	poner("entorno/barril", 35.2, 10.9)
@@ -334,7 +338,7 @@ func _este() -> void:
 
 ## La casa de Bruno: se entra por la puerta del ala, bajo el letrero del yunque.
 func _herreria(x: float, z: float) -> void:
-	var casa: Edificio = poner("entorno/casa_abandonada", x, z, 0.0, {"id": &"", "estado": Edificio.Estado.ENTERO, "chimenea": true,
+	var casa: Edificio = poner("entorno/casa_abandonada", x, z, 0.0, {"id": &"herreria", "estado": Edificio.Estado.ENTERO, "chimenea": true,
 		"frente": load("res://arte/casas/taberna_frente.png"), "ala": load("res://arte/casas/taberna_ala.png")})
 	var pie := casa.position + Edificio.PUERTA
 	cosa(Pasos.Bajada.nueva("Entrar en la herrería", &"herreria", &"inicio"), pie.x, pie.z, "herrería")
@@ -359,6 +363,7 @@ func _encargos(rosa: Vecino) -> void:
 	b.rosa = rosa
 	var p := Puesto.nuevo("El puesto de Rosa", ["pan", "castanas"], "Rosa cuenta las monedas dos veces.")
 	p.quien = rosa
+	p.de = "rosa"
 	cosa(p, 25.3, 11.4, "puesto de Rosa")
 	cosa(b, 24.1, 10.9, "balanza", 0.8)
 
@@ -374,10 +379,38 @@ func rect_huerta(x: float, z: float) -> void:
 func _defensa() -> void:
 	var c := Senales.CampanaAlarma.SITIO
 	anadir(Senales.CampanaAlarma.new(), c.x, c.y)
-	for p: Vector2 in [Vector2(-34.6, -9.8), Vector2(-26.4, -8.6), Vector2(23.6, -7.6), Vector2(-29.6, 7.4), Vector2(27.6, 27.4), Vector2(36.8, 23.4)]:
+	for p: Vector2 in [Vector2(-34.6, -9.8), Vector2(-26.4, -8.6), Vector2(23.6, -7.6), Vector2(-29.6, 7.4), Vector2(27.6, 27.4), Vector2(36.8, 23.4), Vector2(9.4, 14.0)]:
 		poner("entorno/farol", p.x, p.y)
 	for s: Dictionary in Asaltos.SITIOS.values():
 		cosa(Obra.nueva(s.casa), s.en.x, s.en.y)
+	for e: Edificio in find_children("*", "Edificio", true, false):
+		for s: Dictionary in Asaltos.SITIOS.values():
+			if s.casa == e.id and s.vive != "":
+				var p := PuertaVecino.nueva(s.vive, GENTE[s.vive][0], not s.vive in ["marta", "bruno"]) # en esas dos se entra
+				p.rotation.y = e.rotation.y
+				p.position = e.transform * PuertaVecino.SITIO
+				add_child(p)
+
+
+## Atacan una casa: su dueño sale a tocar la campanilla y el guarda, la campana grande.
+func pedir_ayuda(dueno: String, casa: StringName) -> void:
+	var hay := {}
+	for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
+		hay[v.id] = v
+	if hay.has("tomas") and dueno != "tomas":
+		var c := Senales.CampanaAlarma.SITIO + Vector2(1.3, 0.9)
+		hay.tomas.pedir_ayuda(hay.tomas.position, punto(c.x, c.y))
+	if dueno == "":
+		return
+	for e: Edificio in find_children("*", "Edificio", true, false):
+		if e.id != casa:
+			continue
+		var puerta := e.transform * PuertaVecino.SITIO
+		if not hay.has(dueno): # Bruno está dentro de la herrería e Inés, en el cementerio
+			hay[dueno] = vecino(dueno, GENTE[dueno][0], dueno, GENTE[dueno][1], Vector2(puerta.x, puerta.z), 0.0)
+			hay[dueno].prestado = true
+			hay[dueno].visible = false
+		hay[dueno].pedir_ayuda(puerta, e.transform * PuertaVecino.TIRA)
 
 
 # ---- Gente --------------------------------------------------------------------------------------------------

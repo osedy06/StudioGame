@@ -117,8 +117,7 @@ static func _en_esta(cosas: Array) -> int:
 ## Cómo le caes: "frio", "calido" o "rato" (ni una cosa ni la otra). En Robleda cuenta lo que hiciste por el pueblo; fuera, el tiempo que has pasado con él.
 static func trato(id: String) -> String:
 	if Asaltos.VECINOS.has(id):
-		var a := Asaltos.aprecio(id)
-		return "frio" if a <= -2 else "calido" if a >= 2 else "rato"
+		return {"enfadado": "frio", "frio": "frio", "amigo": "calido"}.get(Trato.de(id), "rato")
 	return "calido" if de(id).veces >= 6 else "rato"
 
 

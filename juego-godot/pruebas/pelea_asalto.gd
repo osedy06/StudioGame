@@ -2,6 +2,7 @@ extends Node
 ## Jugadores automáticos contra los mini jefes que atacan Robleda. Aviso: aquí se ve cómo se los vence. Uso:
 ## godot --headless --fixed-fps 60 --path . res://pruebas/pelea_asalto.tscn -- <madre|manada|apagaluces> <machaca|sabe> <peleas> <semilla> [sitio]
 ## "machaca" va a por lo que tiene más cerca y pega. "sabe" conoce el truco y se aparta de los ataques, con reflejos humanos.
+## Con VIVIDOS=1 no es el primer ataque y vienen acompañantes.
 ## Con FOTOS=<carpeta> (y sin --headless) guarda una imagen de cada momento.
 
 var _tipo := ""
@@ -37,12 +38,16 @@ func _ready() -> void:
 		var asaltos: Asaltos = e.find_children("*", "Asaltos", true, false)[0]
 		var sitio: String = a[4] if a.size() > 4 else Asaltos.SITIOS.keys()[s % 4]
 		var en: Vector2 = Asaltos.SITIOS[sitio].en
-		e._colocar(Transform3D(Basis(), Juego.zona.punto(en.x + 1.0, en.y + 3.5) + Vector3.UP * 0.1))
+		var fuera: Vector2 = (en - Asaltos.SITIOS[sitio].pared).normalized()
+		var pie := en + fuera * 3.5 - fuera.orthogonal()   # delante de la fachada, mire a donde mire
+		e._colocar(Transform3D(Basis(), Juego.zona.punto(pie.x, pie.y) + Vector3.UP * 0.1))
 		e._entrar()
 		if _fotos:
 			e.hud.get_node("Portada").visible = false
 		Juego.azar.seed = s * 7919
 		await _tick(10)
+		if OS.get_environment("VIVIDOS"): # ya ha habido ataques antes: este trae compañía
+			Asaltos.al_dia().historia = {"salvada": int(OS.get_environment("VIVIDOS"))}
 		asaltos.empezar(_tipo, sitio)
 		var b := asaltos.bicho
 		var t := 0.0

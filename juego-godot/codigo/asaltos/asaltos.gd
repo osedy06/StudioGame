@@ -7,12 +7,20 @@ extends Node
 
 const VECINOS := ["marta", "bruno", "tobias", "lia", "rosa", "tomas", "ines"]
 const MONSTRUOS := {"madre": "res://codigo/asaltos/madre.gd", "manada": "res://codigo/asaltos/manada.gd", "apagaluces": "res://codigo/asaltos/apagaluces.gd"}
-## Dónde atacan: casa, sitio desde el que la golpean y pared que golpean.
+## Los que pueden acompañar al mini jefe, y con cuál no van: con esos taparían la pista de su truco.
+const ESCOLTA := {"esqueleto": "", "tocon": "", "babosa": "madre", "murcielago": "apagaluces", "lobo": "manada"}
+const CLASES := {"esqueleto": "res://codigo/criaturas/esqueleto.gd", "tocon": "res://codigo/criaturas/tocon.gd", "babosa": "res://codigo/criaturas/babosa.gd",
+	"murcielago": "res://codigo/criaturas/murcielago.gd", "lobo": "res://codigo/criaturas/lobo.gd"}
+## Dónde atacan: casa, quien vive en ella, sitio desde el que la golpean y pared que golpean.
 const SITIOS := {
-	"norte": {"casa": &"casa_norte_2", "en": Vector2(21.0, -10.4), "pared": Vector2(21.0, -13)},
-	"noroeste": {"casa": &"casa_norte_1", "en": Vector2(-29.0, -11.4), "pared": Vector2(-29.0, -14)},
-	"oeste": {"casa": &"casa_oeste_2", "en": Vector2(-27.0, 4.2), "pared": Vector2(-27.0, 1.5)},
-	"este": {"casa": &"casa_este_1", "en": Vector2(33.0, 24.6), "pared": Vector2(33.0, 22.0)}}
+	"taberna": {"casa": &"taberna", "vive": "marta", "en": Vector2(-5.6, -6.7), "pared": Vector2(-5.6, -9.3)},
+	"plaza": {"casa": &"cabana", "vive": "tobias", "en": Vector2(10.6, -6.7), "pared": Vector2(10.6, -9.3)},
+	"sureste": {"casa": &"casa_plaza_sur", "vive": "rosa", "en": Vector2(11.4, 15.6), "pared": Vector2(14.0, 15.6)},
+	"forja": {"casa": &"herreria", "vive": "bruno", "en": Vector2(32.0, 4.8), "pared": Vector2(32.0, 2.2)},
+	"norte": {"casa": &"casa_norte_2", "vive": "", "en": Vector2(21.0, -10.4), "pared": Vector2(21.0, -13)},
+	"noroeste": {"casa": &"casa_norte_1", "vive": "ines", "en": Vector2(-29.0, -11.4), "pared": Vector2(-29.0, -14)},
+	"oeste": {"casa": &"casa_oeste_2", "vive": "lia", "en": Vector2(-27.0, 4.2), "pared": Vector2(-27.0, 1.5)},
+	"este": {"casa": &"casa_este_1", "vive": "tomas", "en": Vector2(33.0, 24.6), "pared": Vector2(33.0, 22.0)}}
 ## Segundos desde que empieza en que se repiten las señales. Pocas: nada de ruido constante.
 const TOQUES := [0.0, 14.0, 42.0, 90.0, 150.0]
 
@@ -20,6 +28,7 @@ static var ajustes: AjustesAsaltos = load("res://datos/ajustes_asaltos.tres")
 
 var bicho: MiniJefe
 var barra := BarraCasa.new()
+var escolta: Array[Criatura] = []
 var _zona: Zona
 var _en_zona := 0.0
 var _antes := -1.0
@@ -47,7 +56,7 @@ static func al_dia() -> Dictionary:
 	for i in gente.size():
 		aprecio[gente[i]] = [1, 1, 0, 0, -1, -1, -3][i]
 	Partida.ciudad = {"vida": Partida.vida, "aprecio": aprecio, "terco": gente[-1], "proximo": Partida.tiempo + ajustes.primero,
-		"ultimo": c.get("ultimo", ""), "espera": false, "activo": {}, "danos": {}, "dicen": {},
+		"ultimo": c.get("ultimo", ""), "hecho": {}, "espera": false, "activo": {}, "danos": {}, "dicen": {},
 		"historia": c.get("historia", {})}   # lo que el pueblo ha vivido contigo no se borra al cambiar de vida
 	return Partida.ciudad
 
@@ -59,6 +68,7 @@ static func aprecio(vecino: String) -> int:
 ## Cambia lo que un vecino piensa del héroe. Sirve para cualquier cosa que haga en el juego, no solo los ataques.
 static func caer_mejor(vecino: String, cuanto: int) -> void:
 	var c := al_dia()
+	Trato.apuntar(vecino, cuanto)
 	if c.aprecio.has(vecino):
 		c.aprecio[vecino] = clampi(int(c.aprecio[vecino]) + cuanto, -3, -1 if c.terco == vecino else 3)
 
@@ -77,8 +87,9 @@ static func al_hablar(id: String, v: Vecino, paginas: PackedStringArray, al_acab
 	var d: Dictionary = c.dicen[id]
 	c.dicen.erase(id)
 	var quiere := aprecio(id)
-	var premia: bool = (d.caso == "salvada" and quiere >= ajustes.premia) or (d.caso == "tarde" and quiere >= ajustes.premia_tarde)
-	var todas := Voces.tras_ataque(id, d.caso, d.tipo, quiere, premia)
+	var suya: bool = d.get("suya", false)   # era su casa: eso pesa más que la simpatía
+	var premia: bool = (suya and d.caso == "salvada") or (d.caso == "salvada" and quiere >= ajustes.premia) or (d.caso == "tarde" and quiere >= ajustes.premia_tarde)
+	var todas := Voces.tras_ataque(id, d.caso, d.tipo, quiere, premia, suya)
 	todas.append_array(paginas)
 	if not premia:
 		return {"paginas": todas, "al_acabar": al_acabar}
@@ -147,6 +158,7 @@ func _cambia_zona(c: Dictionary, _salto: bool) -> void:
 	_en_zona = 0.0
 	_rotos.clear()
 	bicho = null
+	escolta.clear()
 	if _en_robleda():
 		for casa: String in c.danos:
 			_humear(StringName(casa))
@@ -197,13 +209,62 @@ func empezar(tipo := "", sitio := "") -> void:
 			var lejos := cuales.filter(func(s: String) -> bool: return p.distance_to(SITIOS[s].en) > 18.0)
 			if not lejos.is_empty():
 				cuales = lejos
+		if cuales.size() > 1:
+			cuales.erase(c.get("ultimo_sitio", ""))
 		sitio = cuales[Juego.azar.randi_range(0, cuales.size() - 1)]
 	c.ultimo = tipo
+	c.ultimo_sitio = sitio
 	c.espera = false
 	c.dicen = {}
-	c.activo = {"tipo": tipo, "sitio": sitio, "dano": 0.0, "desde": Partida.tiempo, "hasta": Partida.tiempo + ajustes.aguanta_lejos, "toques": 0}
+	c.activo = {"tipo": tipo, "sitio": sitio, "dano": 0.0, "desde": Partida.tiempo, "hasta": Partida.tiempo + ajustes.aguanta_lejos, "toques": 0,
+		"escolta": _quien_acompana(tipo)}
 	if aqui:
 		_aparecer(c.activo, true)
+
+
+## Los dos primeros ataques vienen solos; después traen compañía, más según los jefes vencidos, y nunca dos iguales.
+func _quien_acompana(tipo: String) -> Array:
+	var h: Dictionary = al_dia().historia
+	var vividos := 0
+	for caso: String in ["salvada", "tarde", "huiste", "ignorada", "ausente"]:
+		vividos += int(h.get(caso, 0))
+	var cuantos := 0 if vividos < 2 else mini(1 + Peligro.nivel(), ajustes.escolta_tope)
+	var clases := ESCOLTA.keys().filter(func(k: String) -> bool: return ESCOLTA[k] != tipo)
+	var van := []
+	while van.size() < cuantos:
+		van.append(clases.pop_at(Juego.azar.randi_range(0, clases.size() - 1)))
+	return van
+
+
+## Los acompañantes esperan junto a la casa, a los lados del que la golpea.
+func _acompanar(a: Dictionary, en: Vector2, pared: Vector2) -> void:
+	escolta.clear()
+	var fuera := (en - pared).normalized()
+	var lado := fuera.orthogonal()
+	var i := 0
+	for que: String in a.get("escolta", []):
+		var p := en
+		for k in 12: # el primer hueco donde se pueda estar de pie
+			var q := en + lado * (3.4 + 0.6 * (k / 2)) * (1.0 if (i + k) % 2 == 0 else -1.0) + fuera * (1.6 + i * 0.9)
+			if Juego.zona.libre(q.x, q.y) and absf(Juego.zona.suelo(q.x, q.y) - Juego.zona.suelo(en.x, en.y)) < 0.3:
+				p = q
+				break
+		var b: Criatura = Juego.zona.criatura(load(CLASES[que]), p.x, p.y)
+		b.vida_maxima *= ajustes.escolta_vida
+		b.vida = b.vida_maxima
+		Capas.separar_vivo(b)
+		b.derrotada.connect(func(_b: Criatura) -> void: a.escolta.erase(que))
+		escolta.append(b)
+		i += 1
+
+
+## Sin el que los trajo, los demás se deshacen en humo.
+func _retirar() -> void:
+	for b in escolta:
+		if is_instance_valid(b) and b.viva():
+			Efectos.polvo(b.global_position + Vector3.UP * 0.9, 14, 0.9, 0.8, 1.4, Color(0.55, 0.55, 0.68))
+			b.queue_free()
+	escolta.clear()
 
 
 func _aparecer(a: Dictionary, llega: bool) -> void:
@@ -217,9 +278,11 @@ func _aparecer(a: Dictionary, llega: bool) -> void:
 	bicho.derrotada.connect(func(_b: Criatura) -> void: _ganar())
 	bicho.ahuyentada.connect(_ganar)
 	bicho.farol_roto.connect(func(f: Figura) -> void: _rotos[f] = 25.0)
+	_acompanar(a, s.en, s.pared)
 	_humear(s.casa, bicho)
 	barra.empezar(bicho, a.dano, _reforzada(s.casa))
-	Juego.pelea_empezada.emit()   # los vecinos se esconden
+	Juego.pelea_empezada.emit()   # los vecinos se esconden, menos los que tocan las campanas
+	(Juego.zona as Robleda).pedir_ayuda(s.vive, s.casa)
 
 
 func _seguir(c: Dictionary, delta: float) -> void:
@@ -260,7 +323,7 @@ func _romper_casa(c: Dictionary, a: Dictionary) -> void:
 		var donde: Vector3 = Juego.zona.punto(p.x, p.y) + Vector3.UP * 1.6
 		Sonido.tocar("derrumbe", clampf(1.4 - donde.distance_to(Juego.heroe.global_position) / 40.0, 0.2, 1.0))
 		Efectos.polvo(donde, 26, 1.6, 0.9)
-		Efectos.tablas(Juego.zona, donde, 9, load("res://materiales/tabla.tres"), Vector3(0, 2, 4))
+		Efectos.tablas(Juego.zona, donde, 9, load("res://materiales/tabla.tres"), Vector3(0, 2, 0) + Vector3(SITIOS[a.sitio].en.x - p.x, 0, SITIOS[a.sitio].en.y - p.y).normalized() * 4.0)
 		_humear(casa)
 
 
@@ -270,7 +333,9 @@ func _ganar() -> void:
 		return
 	var tarde: bool = c.activo.has("rota")
 	for v: String in VECINOS:
-		if not tarde or aprecio(v) >= 0:
+		if v == _dueno(c):
+			caer_mejor(v, ajustes.casa_salvada if not tarde else 0)
+		elif not tarde or aprecio(v) >= 0:
 			caer_mejor(v, 1)
 	_acabar(c, "tarde" if tarde else "salvada")
 	Sonido.tocar("victoria", 0.7)
@@ -284,15 +349,20 @@ func _perder(c: Dictionary) -> void:
 	var caso := "huiste" if a.has("visto") else "ignorada" if a.has("oido") else "ausente"
 	if caso != "ausente":
 		for v: String in VECINOS:
-			caer_mejor(v, -1)
+			caer_mejor(v, ajustes.casa_perdida if v == _dueno(c) else -1)
 	if is_instance_valid(bicho) and bicho.viva():
 		bicho.ir(&"marcha")
 	_acabar(c, caso)
 
 
+func _dueno(c: Dictionary) -> String:
+	return SITIOS[c.activo.sitio].vive
+
+
 func _acabar(c: Dictionary, caso: String) -> void:
+	_retirar()
 	for v: String in VECINOS:
-		c.dicen[v] = {"caso": caso, "tipo": c.activo.tipo}
+		c.dicen[v] = {"caso": caso, "tipo": c.activo.tipo, "suya": v == _dueno(c)}
 	apuntar(caso)
 	c.activo = {}
 	c.proximo = Partida.tiempo + Juego.uno_de(ajustes.entre.x, ajustes.entre.y)

@@ -11,8 +11,8 @@ static func avisar(sitio: Vector2) -> bool:
 	var z := Juego.zona as ZonaMapa
 	var h := Juego.heroe.global_position
 	if z is Robleda:
-		_sonar("rebato", z.punto(CampanaAlarma.SITIO.x, CampanaAlarma.SITIO.y) + Vector3.UP * 2.0, 0.0)
-		z.get_tree().call_group(&"campana_alarma", &"tocar")
+		_sonar("rebato", z.punto(sitio.x, sitio.y) + Vector3.UP * 2.0, 0.0)   # llama desde la casa atacada
+		z.get_tree().call_group(&"vecinos", &"repicar")   # cada campana la mueve quien está a su lado
 		z.add_child(Bengala.new(z.punto(sitio.x, sitio.y) + Vector3(2.5, 3, -6), 15.0, 1.0, 0.32))
 		return true
 	if z is Posada: # dentro de casa se oye la campana, y nada más
@@ -222,7 +222,7 @@ class CampanaAlarma extends Node3D:
 	var _t := 99.0
 
 	func _ready() -> void:
-		add_to_group(&"campana_alarma")
+		add_to_group(&"campanillas")
 		add_child(CuerpoCampana.armazon(0.8, 2.75))
 		_f.position = Vector3(0, 2.55, 0)
 		add_child(_f)
@@ -238,8 +238,9 @@ class CampanaAlarma extends Node3D:
 			s.add_child(c)
 		add_child(s)
 
-	func tocar() -> void:
-		_t = 0.0
+	func repicar_si(quien: Vector3) -> void:
+		if quien.distance_to(global_position) < 2.4:
+			_t = 0.0
 
 	func _process(delta: float) -> void:
 		_t += delta

@@ -64,16 +64,16 @@ static func precio_mejora(que: String) -> Dictionary:
 	return lista[nivel(que)] if nivel(que) < lista.size() else {}
 
 
-static func mejorar(que: String) -> bool:
-	var p := precio_mejora(que)
-	if p.is_empty() or not pagar(p):
+static func mejorar(que: String, precio := {}) -> bool:
+	var p := precio if precio else precio_mejora(que)
+	if precio_mejora(que).is_empty() or not pagar(p):
 		return false
 	Partida.herramientas[que] = {"nivel": nivel(que) + 1, "uso": 0.0}
 	return true
 
 
-static func reparar(que: String) -> bool:
-	if nivel(que) == 0 or not pagar(ajustes.reparar[nivel(que)]):
+static func reparar(que: String, precio := {}) -> bool:
+	if nivel(que) == 0 or not pagar(precio if precio else ajustes.reparar[nivel(que)]):
 		return false
 	Partida.herramientas[que].uso = 0.0
 	return true
@@ -178,8 +178,9 @@ static func raciones(que: String) -> int:
 	return int(Partida.comida.get(que, 0))
 
 
-static func comprar(que: String) -> bool:
-	if raciones(que) >= ajustes.comida_cabe or not pagar({"moneda": int(ajustes.comida[que].precio)}):
+## Quien vende puede cobrar otra cosa que el precio de siempre.
+static func comprar(que: String, precio := {}) -> bool:
+	if raciones(que) >= ajustes.comida_cabe or not pagar(precio if precio else {"moneda": int(ajustes.comida[que].precio)}):
 		return false
 	Partida.comida[que] = raciones(que) + 1
 	return true

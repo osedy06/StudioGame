@@ -5,6 +5,7 @@ extends Posada
 
 func _init() -> void:
 	super()
+	casera = ""
 	id = &"posada_juncal"
 	nombre = "La posada de Juncal"
 	fuera = &"pantano"
