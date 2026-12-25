@@ -151,9 +151,11 @@ func rehacer() -> void:
 	var R := -D / 2
 	# el vuelo del ala acaba donde se junta con el tejado grande: si siguiera, atravesaría el hastial de detrás
 	var baja := Vector2(ax - x0 + O, hw - we + O * kl).length() / tile_tejado.y
-	var corte := baja * (ax - x0) / (ax - x0 + O)
-	_faldon(a, Vector3(x0, we, R), Vector3(x0, we, F), Vector3(ax, hw, F), Vector3(ax, hw, R), 0, corte)
-	_faldon(a, Vector3(x0 - O, we - O * kl, zb), Vector3(x0 - O, we - O * kl, F), Vector3(x0, we, F), Vector3(x0, we, zb), corte, baja)
+	var xs := x0 + 0.1                            # por dentro de la pared, para que el canto no asome en ella
+	var ys := we + 0.1 * kl
+	var corte := baja * (ax - xs) / (ax - x0 + O)
+	_faldon(a, Vector3(xs, ys, R), Vector3(xs, ys, F), Vector3(ax, hw, F), Vector3(ax, hw, R), 0, corte)
+	_faldon(a, Vector3(x0 - O, we - O * kl, zb), Vector3(x0 - O, we - O * kl, F), Vector3(xs, ys, F), Vector3(xs, ys, zb), corte, baja)
 	_faldon(a, Vector3(O, we - O * kr, F), Vector3(O, we - O * kr, R), Vector3(ax, hw, R), Vector3(ax, hw, F))
 	a.terminar(_material(tejado, false), m)
 	if chimenea:
