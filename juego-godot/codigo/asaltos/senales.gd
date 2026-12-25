@@ -15,6 +15,9 @@ static func avisar(sitio: Vector2) -> bool:
 		z.get_tree().call_group(&"campana_alarma", &"tocar")
 		z.add_child(Bengala.new(z.punto(sitio.x, sitio.y) + Vector3(2.5, 3, -6), 15.0, 1.0, 0.32))
 		return true
+	if z is Posada: # dentro de casa se oye la campana, y nada más
+		_sonar("rebato_lejos", h + Vector3(0, 4, 20), -3.0)
+		return true
 	if z is ZonaCueva:
 		_sonar("eco_sordo", h + Vector3(0, 12, 0), -2.0)
 		Juego.sacudir(0.3)

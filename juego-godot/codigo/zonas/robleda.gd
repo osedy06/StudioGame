@@ -137,7 +137,7 @@ func _plaza() -> void:
 		add_child(_bestia)
 		_bestia.collision_mask |= Capas.ARENA
 		_cercar()
-	cosa(Cosas.Hoguera.nueva("posada", "Te sientas junto al fuego de El Jarro Torcido y descansas. Si caes, despertarás aquí.", false), -2.6, -9.9, "posada")
+	Posada.puerta(self, -6.9, -9.3, &"posada", "El Jarro Torcido.", -2.4)
 	cosa(Pasos.Bajada.nueva("Asomarse al pozo", &"cripta", &"pozo", Farol.encendido, "Inscripción del pozo", ["«Quien apague las luces en el orden en que la traicionaron, la dejará descansar.»", "Del fondo sube un aire frío. Sin luz no ves nada ahí abajo."]), 8.2, -6.2, "pozo")
 	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Sur: el cementerio y la cripta de la Reina.", "Este: el Bosque de las Campanas."]), 3.4, 13.6, "poste sur")
 

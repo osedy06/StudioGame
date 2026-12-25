@@ -84,21 +84,17 @@ class Cofre extends Interactivo:
 class Hoguera extends Interactivo:
 	var id := "hoguera"
 	var texto := "Las brasas calientan. Si caes, despertarás aquí."
-	var con_fuego := true
 	var _t := 0.0
 	var _luz: OmniLight3D
 
-	static func nueva(quien: String, frase: String, fuego := true) -> Hoguera:
+	static func nueva(quien: String, frase: String) -> Hoguera:
 		var h := Hoguera.new()
 		h.id = quien
 		h.texto = frase
-		h.con_fuego = fuego
 		return h
 
 	func _ready() -> void:
 		accion = "Descansar"
-		if not con_fuego:
-			return
 		dibujar("objetos/hoguera", 0.95, 0.55, 1.6)
 		_luz = OmniLight3D.new()
 		_luz.light_color = Color(1, 0.62, 0.3)
@@ -117,6 +113,68 @@ class Hoguera extends Interactivo:
 	func usar() -> void:
 		Juego.descansado.emit(self)
 		Juego.conversar("", [texto], null, Callable(), false)
+
+
+## Cama de una posada. Se paga con leña; quien no lleva puede echarse en el banco, que cura a medias.
+class Cama extends Interactivo:
+	var id := ""
+	var a_medias := false
+	var al_dormir := ""
+	var al_echarte := ""
+	var manta := Color.WHITE
+
+	static func nueva(quien: String, bien: String, regular: String, color: Color) -> Cama:
+		var c := Cama.new()
+		c.id = quien
+		c.al_dormir = bien
+		c.al_echarte = regular
+		c.manta = color
+		return c
+
+	func _ready() -> void:
+		accion = "Descansar"
+		_caja(Vector3(-0.7, 0, -1.1), Vector3(0.7, 0.42, 1.1), load("res://materiales/tabla.tres"))
+		_caja(Vector3(-0.7, 0, -1.2), Vector3(0.7, 1.05, -1.08), load("res://materiales/tabla.tres"))
+		_caja(Vector3(-0.62, 0.42, -1.05), Vector3(0.62, 0.56, 1.02), _tela(Color(0.86, 0.8, 0.68)))
+		_caja(Vector3(-0.42, 0.56, -1.0), Vector3(0.42, 0.7, -0.56), _tela(Color(0.95, 0.92, 0.84)))
+		_caja(Vector3(-0.67, 0.36, -0.42), Vector3(0.67, 0.62, 1.06), _tela(manta))
+		var s := StaticBody3D.new()
+		s.collision_layer = Capas.SOLIDO
+		s.collision_mask = 0
+		var f := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = Vector3(1.4, 1.2, 2.3)
+		f.shape = b
+		f.position.y = 0.6
+		s.add_child(f)
+		add_child(s)
+
+	func _tela(color: Color) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = 1.0
+		return m
+
+	func _caja(p0: Vector3, p1: Vector3, material: Material) -> void:
+		var m := Malla.new()
+		m.caja(p0, p1, Vector2(1.5, 0.27))
+		var mi := MeshInstance3D.new()
+		mi.mesh = m.terminar(material)
+		add_child(mi)
+
+	func usar() -> void:
+		var precio := Recursos.ajustes.posada
+		Juego.elegir("Descansar", [
+			{"texto": "En una cama, por %s" % Recursos.lista(precio), "puede": Recursos.alcanza(precio), "pega": Recursos.lo_que_tengo(precio), "hace": _dormir.bind(false)},
+			{"texto": "En el banco, gratis (cura hasta la mitad)", "puede": true, "pega": "", "hace": _dormir.bind(true)},
+			{"texto": "Ahora no", "puede": true, "pega": "", "hace": Callable()}])
+
+	func _dormir(gratis: bool) -> void:
+		if not gratis and not Recursos.pagar(Recursos.ajustes.posada):
+			return
+		a_medias = gratis
+		Juego.descansado.emit(self)
+		Juego.conversar("", [al_echarte if gratis else al_dormir], null, Callable(), false)
 
 
 ## Piedra con mineral: se pica con el pico. Todo lo que hace está en codigo/recursos/recurso.gd.
