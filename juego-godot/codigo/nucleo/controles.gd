@@ -5,6 +5,8 @@ extends Node
 signal cambiados
 
 const AJUSTES := "user://controles.cfg"
+const ACEPTAR := "b:0"
+const VOLVER := "b:1"
 const ESC := "k:4194305"
 ## En el orden en que salen en el panel. La habilidad, si la hay, es lo que hay que tener para que se nombre.
 const ACCIONES := [[&"arriba", "Moverse arriba"], [&"abajo", "Moverse abajo"], [&"izquierda", "Moverse a la izquierda"], [&"derecha", "Moverse a la derecha"],
@@ -45,6 +47,10 @@ func _ready() -> void:
 		InputMap.add_action(a, 0.3)
 		for c: String in NUEVAS[a]:
 			InputMap.action_add_event(a, _evento(c))
+	# Godot trae las flechas de los menús en el mando, pero no aceptar ni volver. Estos dos no se cambian: así nunca se queda uno sin menú.
+	InputMap.action_add_event(&"ui_accept", _evento(ACEPTAR))
+	InputMap.action_add_event(&"ui_cancel", _evento(VOLVER))
+	con_mando = not Input.get_connected_joypads().is_empty()
 	for a: Array in ACCIONES:
 		_fabrica[a[0]] = _todos(a[0])
 	leer()
@@ -125,6 +131,15 @@ func nombre(accion: StringName, mando := con_mando, junta := " / ") -> String:
 ## Para los textos: "J o Clic izquierdo; en el mando, X".
 func texto(accion: StringName) -> String:
 	return "%s; en el mando, %s" % [nombre(accion, false, " o "), nombre(accion, true, " o ")]
+
+
+## Lo que se pulsa en un menú con lo que se esté usando ahora.
+func aceptar() -> String:
+	return nombre_de(ACEPTAR) if con_mando else "Intro"
+
+
+func volver() -> String:
+	return nombre_de(VOLVER) if con_mando else "Esc"
 
 
 func nombre_de(c: String) -> String:

@@ -22,6 +22,7 @@ var paneles := Paneles.new()
 var ajustes := PanelAjustes.new()
 var _nueva := Button.new()
 var _velo := ColorRect.new()
+var _ayuda := Label.new()         ## qué se pulsa en los menús, abajo
 var _seguro := false
 
 
@@ -79,6 +80,16 @@ func _ready() -> void:
 	_velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_velo.modulate.a = 0.0
 	add_child(_velo)
+	_ayuda.theme = $Portada.theme
+	_ayuda.add_theme_font_size_override("font_size", 22)
+	_ayuda.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
+	_ayuda.add_theme_constant_override("outline_size", 8)
+	_ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_ayuda.offset_top = -38
+	_ayuda.offset_bottom = -6
+	_ayuda.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ayuda)
 	move_child($Version, -1)
 	_modo(Juego.modo)
 
@@ -145,6 +156,34 @@ func _process(delta: float) -> void:
 		_aviso_t -= real
 	mensaje.visible = _aviso_t > 0.0 and Juego.modo == Juego.Modo.JUGANDO
 	_hablar_cerca()
+	_ayuda.visible = _menu() != null
+	if _ayuda.visible:
+		_ayuda.text = "%s · Aceptar" % Controles.aceptar() + ("" if _menu() in [portada, final] else "     %s · Volver" % Controles.volver())
+	if creditos.visible:
+		$Creditos/Caja/Rollo.scroll_vertical += int(Input.get_axis("ui_up", "ui_down") * 900.0 * real)
+
+
+## El menú que hay delante, si hay alguno. Los diálogos llevan su propio aviso.
+func _menu() -> Control:
+	if paneles.ocupado():
+		return null if paneles.en_dialogo() else paneles
+	for m: Control in [ajustes, creditos, pausa, final, portada]:
+		if m.visible:
+			return m
+	return null
+
+
+## Con el mando hace falta tener un botón elegido: si no hay ninguno, el primero del menú.
+func _input(e: InputEvent) -> void:
+	if get_viewport().gui_get_focus_owner() or not _menu() or not (e is InputEventJoypadButton or e is InputEventJoypadMotion or e is InputEventKey):
+		return
+	for a: String in ["ui_accept", "ui_up", "ui_down", "ui_left", "ui_right"]:
+		if e.is_action_pressed(a):
+			for b: Button in _menu().find_children("*", "Button", true, false):
+				if b.is_visible_in_tree() and not b.disabled:
+					b.grab_focus()
+					get_viewport().set_input_as_handled()
+					return
 
 
 ## Lo más cercano que se puede usar: un vecino, un cartel, un cofre...
@@ -183,7 +222,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			paneles.abrir_inventario()
 		elif e.is_action_pressed("pluma"):
 			paneles.clavar_pluma()
-	if e.is_action_pressed("pausa"):
+	if e.is_action_pressed("pausa") or (e.is_action_pressed("ui_cancel") and (creditos.visible or pausa.visible)):
 		if creditos.visible:
 			_cerrar_creditos()
 		else:
