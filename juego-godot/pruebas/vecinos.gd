@@ -1,5 +1,5 @@
 extends Node3D
-## Los siete vecinos en fila, de frente, de lado, de espaldas o andando. Uso: xvfb-run -a godot --path . res://pruebas/vecinos.tscn -- <imagen.png> [giro] [velocidad]
+## Los siete vecinos en fila, de frente, de lado, de espaldas o andando. Uso: xvfb-run -a godot --path . res://pruebas/vecinos.tscn -- <imagen.png> [giro] [velocidad] [caras]
 
 
 func _ready() -> void:
@@ -35,6 +35,12 @@ func _ready() -> void:
 	cam.fov = 30
 	add_child(cam)
 	cam.look_at_from_position(Vector3(0, 4.2, 15.5), Vector3(0, 0.95, 0))
+	if a.size() > 3: # las cabezas de cerca, en dos filas
+		for n in cuerpos.size():
+			cuerpos[n].position = Vector3((n % 7 - 3) * 0.62, -cuerpos[n]._j[2].y + (0.0 if n < 7 else -0.62), 0.0 if n < 7 else 0.5)
+		suelo.visible = false
+		cam.fov = 20
+		cam.look_at_from_position(Vector3(0, 0.3, 7.6), Vector3(0, -0.22, 0))
 	for n in 60:
 		for c: CuerpoVecino in cuerpos:
 			c.seguir(1.0 / 60.0)

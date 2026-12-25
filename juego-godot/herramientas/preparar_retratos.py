@@ -1,4 +1,4 @@
-"""Hace los retratos de las conversaciones a partir de las láminas de cuatro vistas de Edu.
+"""Hace los retratos de las conversaciones, y las caras que llevan los modelos 3D, a partir de las láminas de cuatro vistas de Edu.
 Uso: python3 herramientas/preparar_retratos.py <carpeta de láminas> [carpeta de retratos nuevos]
 Quien no tiene lámina propia sale de la de otro, con su pelo y su ropa. Si en la segunda carpeta hay un
 retrato-<nombre>.png (fondo liso, busto), se usa ese y no hace falta tocar nada más."""
@@ -11,11 +11,18 @@ ANCHO, ALTO = 184, 214            # se enseña al doble
 VISTAS = {
     'herrero': ('vecino-herrero', 1097, 66), 'tabernera': ('vecino-tabernera', 1022, 48), 'tabernera_f': ('vecino-tabernera', 200, 48),
     'pescador': ('vecino-pescador', 1082, 62), 'pescador_f': ('vecino-pescador', 196, 62), 'joven': ('vecino-joven', 1035, 42),
+    'herrero_f': ('vecino-herrero', 210, 64), 'joven_f': ('vecino-joven', 208, 42),
     'nina': ('vecino-nina', 1095, 98), 'nina_f': ('vecino-nina', 216, 92), 'anciano': ('vecino-anciano', 1088, 50), 'anciano_f': ('vecino-anciano', 201, 52),
     'capa': ('vecino-encapuchado', 1100, 46), 'ladron': ('ladron', 1035, 94), 'reina': ('reina', 1140, 44), 'caballero': ('caballero-espejo', 1080, 50)}
 
 
 ALFA = {}
+CON_ROPA = {}
+
+
+# de frente: ojo izquierdo, ojo derecho, altura de los ojos y altura de la boca, en la lámina
+OJOS = {'herrero_f': (199, 222, 130, 158), 'tabernera_f': (186, 214, 117, 145), 'pescador_f': (197, 222, 131, 160), 'joven_f': (196, 223, 117, 146), 'nina_f': (198, 236, 185, 215), 'anciano_f': (185, 216, 127, 161)}
+CARA = (72, 80)                   # puntos; en el modelo, 19,2 x 21,3 cm
 
 
 def rampa(*h): return np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in h], float)
@@ -154,7 +161,29 @@ def hacer(L):
     todos['vera'] = (de_nina(v('nina'), rampa('0b151b', '1b303c', '34525f', '587c8a'), rampa('17151d', '383444', '605a70', '8d869c'), rampa('26282a', '55585a', '868a86', 'b0b4ac'), FRIA), 'nina', True)
     todos['fermin'] = (de_anciano(v('anciano_f'), rampa('2a140c', '6a3822', 'a0603e', 'cc9068'), rampa('12180e', '2f3e24', '536a3e', '7d9660')), 'anciano_f', True)
     todos['tomas'] = (de_joven(v('joven'), rampa('1c080a', '4a171c', '7c2a30', 'aa4a4a'), rampa('16191e', '3c434c', '68727e', '98a3ae')), 'joven_casco', True)
+    CON_ROPA.update(todos)
     return {n: np.dstack([a, ALFA[q]])[:, ::-1 if gira else 1] for n, (a, q, gira) in todos.items()}
+
+
+def caras(L):
+    """La cara de frente, recortada en óvalo y con los ojos y la boca donde los tiene el modelo."""
+    v = lambda n: recorte(L, n)
+    nada = rampa('2b2a2c', 'e4e0d8')
+    de = {'bruno': ('herrero_f', v('herrero_f')), 'marta': ('tabernera_f', v('tabernera_f')), 'nico': ('pescador_f', v('pescador_f')), 'emi': ('joven_f', v('joven_f')), 'lia': ('nina_f', v('nina_f')), 'tobias': ('anciano_f', v('anciano_f'))}
+    de['tomas'] = de['emi']; de['fermin'] = de['tobias']
+    todos = CON_ROPA
+    for n, q in (('rosa', 'tabernera_f'), ('ubalda', 'tabernera_f'), ('cosme', 'pescador_f')): de[n] = (q, todos[n][0])
+    de['ines'] = ('tabernera_f', de_tabernera(v('tabernera_f'), rampa('2a0f08', '6a2812', 'a3481f', 'cf7038'), nada, nada, None, True))
+    de['vera'] = ('nina_f', de_nina(v('nina_f'), nada, rampa('17151d', '383444', '605a70', '8d869c'), nada, FRIA))
+    w, h = CARA; y, x = np.mgrid[:h, :w]; r = (np.abs((x - w / 2 + .5) / (w * .43)) ** 3 + np.abs((y - h * .52) / (h * .49)) ** 3) ** (1 / 3)
+    ovalo = np.clip((1 - r) / .16, 0, 1) * 255
+    for n, (q, a) in de.items():
+        f, cx, cy = VISTAS[q]; i, d, oy, by = OJOS[q]
+        k = (by - oy) / 29.0; ex = (d - i) / (32.0 if q == 'nina_f' else 27.6)       # puntos de lámina por punto de cara
+        x0 = (i + d) / 2 - (cx - ANCHO // 2) - ex * w / 2; y0 = oy - cy - k * 26
+        im = Image.fromarray(a.clip(0, 255).astype(np.uint8)).transform((w, h), Image.AFFINE, (ex, 0, x0, 0, k, y0), Image.BICUBIC)
+        os.makedirs(os.path.join(RAIZ, 'arte', 'caras'), exist_ok=True)
+        Image.fromarray(np.dstack([np.asarray(im), ovalo]).astype(np.uint8)).save(os.path.join(RAIZ, 'arte', 'caras', n + '.png'))
 
 
 if __name__ == '__main__':
@@ -165,4 +194,5 @@ if __name__ == '__main__':
             im = Image.open(suyo).convert('RGB'); w, h = im.size; k = min(w / ANCHO, h / ALTO); x = (w - ANCHO * k) / 2
             a = sin_fondo(np.asarray(im.crop((int(x), int(h - ALTO * k), int(x + ANCHO * k), h)).resize((ANCHO, ALTO), Image.LANCZOS)).astype(float))
         Image.fromarray(np.ascontiguousarray(a.clip(0, 255).astype(np.uint8))).save(os.path.join(RAIZ, 'arte', 'retratos', n + '.png'))
+    caras(sys.argv[1])
     print(len(todos), 'retratos')

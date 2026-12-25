@@ -20,6 +20,11 @@ const MANERAS := {
 	"capa": {"d": Vector3(-0.22, -0.90, 0.10), "i": Vector3(0.22, -0.90, 0.10), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.06, "lleva": 0.0},
 }
 
+## Medidas del modelo (modelar_vecinos.py) para poner la cara dibujada en su sitio: alto, cuello y tamaño de la cabeza.
+const CABEZAS := {"bruno": [1.90, 1.52, 0.98], "marta": [1.70, 1.52, 1.04], "nico": [1.78, 1.52, 0.98], "emi": [1.72, 1.52, 1.02], "lia": [1.27, 1.355, 1.30],
+	"tobias": [1.74, 1.52, 1.0], "rosa": [1.64, 1.52, 1.04], "ines": [1.62, 1.52, 1.05], "tomas": [1.86, 1.52, 1.02], "ubalda": [1.76, 1.52, 1.04],
+	"cosme": [1.80, 1.52, 0.98], "vera": [1.30, 1.355, 1.30], "fermin": [1.70, 1.52, 1.0]}
+
 var velocidad := 0.0         ## a cuánto anda; con cero, se queda en su sitio
 var mira := 0.0              ## giro de la cabeza hacia quien se acerca
 var _m := {}
@@ -36,6 +41,12 @@ static func nuevo(quien: String) -> CuerpoVecino:
 	c.malla.mesh = load(base + ".res")
 	c.malla.skin = load(base + "_piel.res")
 	c.malla.material_override = load(base + ".tres")
+	var cara := "res://arte/caras/%s.png" % quien
+	if CABEZAS.has(quien) and ResourceLoader.exists(cara):
+		var h: Array = CABEZAS[quien]
+		var k: float = h[0] / 1.85
+		c.malla.material_override.set_shader_parameter(&"cara", load(cara))
+		c.malla.material_override.set_shader_parameter(&"cara_sitio", Vector3(h[1] * k, h[2] * k, 1.0))
 	c.malla.extra_cull_margin = 0.5
 	c.malla.layers = Capas.DIBUJO_VIVO
 	c.add_child(c.malla)

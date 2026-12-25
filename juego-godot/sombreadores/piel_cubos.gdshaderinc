@@ -6,6 +6,17 @@ uniform float golpe = 0.0;
 uniform vec3 aura = vec3(0.0);
 uniform float ardor = 0.0; // la furia: la piel se enciende por dentro, más en las grietas
 varying vec3 reposo;
+#ifdef CARA
+// La cara dibujada, puesta de frente sobre la cabeza. "cara_sitio": altura de la nuca, tamaño de la cabeza y 1 si la hay.
+uniform sampler2D cara : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec3 cara_sitio = vec3(0.0);
+vec3 con_cara(vec3 c, vec3 r) {
+	vec2 h = vec2(r.x, r.y - cara_sitio.x) / cara_sitio.y;       // medida como la cabeza del héroe, desde el cuello
+	vec2 uv = vec2(h.x / 0.216 + 0.5, (0.218 - h.y) / 0.232);
+	vec4 d = texture(cara, uv);
+	return mix(c, d.rgb, d.a * step(0.03 * cara_sitio.y, r.z) * step(abs(uv.x - 0.5), 0.5) * step(abs(uv.y - 0.5), 0.5));
+}
+#endif
 #ifdef ROPA
 uniform vec3 color_tela : source_color = vec3(0.0);    // el lino de la ropa; en negro, se queda como está
 uniform vec3 color_ribete : source_color = vec3(0.0);  // lo rojo: faja, cuello y costuras
@@ -37,6 +48,9 @@ void fragment() {
 	vec3 junta = floor(p + 0.5);
 	vec3 q = junta + clamp((p - junta) / ancho, -0.5, 0.5);
 	vec3 c = textureGrad(color_cubos, q / vec3(textureSize(color_cubos, 0)), dFdx(p) / vec3(textureSize(color_cubos, 0)) * 0.6, dFdy(p) / vec3(textureSize(color_cubos, 0)) * 0.6).rgb;
+#ifdef CARA
+	if (cara_sitio.z > 0.5) c = con_cara(c, reposo);
+#endif
 #ifdef ROPA
 	c = tenir(c, reposo);
 #endif
