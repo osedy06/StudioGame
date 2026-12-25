@@ -35,6 +35,10 @@ func _ready() -> void:
 	for z: String in Avance.HECHOS:
 		for q: Array in Avance.HECHOS[z]:
 			for b: String in q.slice(1):
+				if b.begins_with("acertijo_"): # la marca la decide Enigmas.bandera
+					if not b in (["jardin"] + Enigmas.NOMBRES).map(Enigmas.bandera):
+						sueltas.append(b)
+					continue
 				if b.begins_with("cofre_"):
 					contados[b.trim_prefix("cofre_")] = z
 	_ver("todos los cofres cuentan, cada uno en su región: %s" % [cofres.keys().filter(func(c: String) -> bool: return contados.get(c, "") != cofres[c])], cofres.keys().all(func(c: String) -> bool: return contados.get(c, "") == cofres[c]))
@@ -60,7 +64,11 @@ func _ready() -> void:
 	for z: String in Avance.HECHOS:
 		for q: Array in Avance.HECHOS[z]:
 			for b: String in q.slice(1):
-				var trozo := b.trim_prefix("sabe:").trim_prefix("cofre_").trim_prefix("hallazgo_").trim_prefix("susurro_").trim_prefix("acertijo_")
+				if b.begins_with("acertijo_"): # la marca la decide Enigmas.bandera
+					if not b in (["jardin"] + Enigmas.NOMBRES).map(Enigmas.bandera):
+						sueltas.append(b)
+					continue
+				var trozo := b.trim_prefix("sabe:").trim_prefix("cofre_").trim_prefix("hallazgo_").trim_prefix("susurro_")
 				if not codigo.contains('"%s"' % trozo):
 					sueltas.append(b)
 	_ver("todo lo que cuenta existe en el juego: %s" % [sueltas], sueltas.is_empty())

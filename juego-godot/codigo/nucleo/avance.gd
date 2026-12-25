@@ -11,7 +11,7 @@ const HECHOS := {
 	"cripta": [[1, "cofre_osario"], [1, "cofre_capilla"], [1, "cofre_tribuna"], [3, "reina_cripta"], [1, "susurro_cripta"]],
 	"mina": [[1, "cofre_lago"], [1, "cofre_sima"], [1, "cofre_cristales"], [1, "cofre_espejo"], [2, "cofre_vertigo2"], [2, "farol"], [3, "caballero_mina"], [1, "susurro_mina"]],
 	"jardin": [[2, "acertijo_jardin"], [1, "cofre_setos"], [1, "cofre_jardin"]],
-	"salas": [[2, "acertijo_piedras"], [2, "acertijo_voces"], [2, "acertijo_losas"], [2, "acertijo_luz"], [1, "cofre_salas"]],
+	"salas": [[2, "acertijo_piedras_2"], [2, "acertijo_voces"], [2, "acertijo_losas"], [2, "acertijo_luz_2"], [1, "cofre_salas"]],
 	"pantano": [[1, "cofre_mogote"], [1, "cofre_islote"], [1, "cofre_torre"], [1, "hallazgo_ojo"], [1, "zapato_devuelto"], [2, "estacas"],
 		[2, "juncal_en_paz", "juncal_callado"], [1, "susurro_pantano"]],
 	"hondo": [[1, "cofre_hondo"], [2, "sabe:ligero"], [2, "juncal_visto"]]}
