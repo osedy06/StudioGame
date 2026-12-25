@@ -9,6 +9,7 @@ const AL_PASAR := {
 	"bardo": ["¡Un aplauso para quien entra!", "¿Qué rima con Robleda? Aparte de «se queda»."],
 	"forastero": ["Esa hoja no la ha hecho nadie que duerma bien.", "¿Eso es una espada o un recuerdo?"],
 	"mensajero": ["¿Tú te llamas como alguien de esta lista?", "Tres pueblos, dos botas. Haz la cuenta."],
+	"enviado": ["Le estaba mirando los zapatos. Dicen mucho.", "Un pueblo pequeño. Todo se ve. Casi todo."],
 	"mercader": ["Mira con los ojos. Compra con la nariz.", "Todo es auténtico. Casi todo."]}
 
 const PLANTAS := {
@@ -54,6 +55,8 @@ static func preparar(id: String) -> void:
 			e.trae = trae.slice(0, 3)
 			e.falso = Guardia._una(e.trae)
 			e.vendido = []
+		"enviado":
+			Gobierno.llegar()
 		"mensajero":
 			e.carta = Guardia._una(CARTAS.keys())
 			e.nueva = Guardia._una(NUEVAS)
@@ -74,6 +77,7 @@ static func hablar(id: String, v: Viajero) -> void:
 		"forastero": _forastero(e, v, primera)
 		"mensajero": _mensajero(e, v)
 		"mercader": _mercader(e, v, primera)
+		"enviado": Gobierno.hablar(v)
 
 
 static func _di(v: Viajero, paginas: Array, luego := Callable()) -> void:

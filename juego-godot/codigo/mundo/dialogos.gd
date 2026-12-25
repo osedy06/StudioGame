@@ -15,6 +15,12 @@ static func hablar(id: String, v: Vecino) -> void:
 	if Favores.ocupado() and Favores.actual.vecino == v and Favores.PIDEN[id].has("mientras"):
 		v._decir_al_aire(Favores.PIDEN[id].mientras)
 		return
+	if Gobierno.manda(id):
+		Gobierno.cumplir(id, v)
+		return
+	if id == "capa" and Encapuchado.tiene() and Farol.alumbra(v.global_position) <= 0.3:
+		Encapuchado.hablar(v)
+		return
 	var yo := Partida.nombre if Partida.nombre != "" else "viajer{o|a}"
 	var otra := Partida.vida > 0
 	var m := Mundo.actual

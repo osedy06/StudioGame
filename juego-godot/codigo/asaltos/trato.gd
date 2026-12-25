@@ -26,7 +26,7 @@ static func de(vecino: String) -> String:
 
 ## El precio que le pone ese vecino. Nunca sale gratis ni baja por enfado.
 static func precio(vecino: String, base: Dictionary) -> Dictionary:
-	var k: float = Asaltos.ajustes.precios[de(vecino)]
+	var k: float = Asaltos.ajustes.precios[de(vecino)] * Gobierno.tasa()
 	var p := {}
 	for m: String in base:
 		p[m] = maxi(1, ceili(base[m] * k) if k > 1.0 else roundi(base[m] * k))

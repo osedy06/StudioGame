@@ -55,6 +55,7 @@ En **Configuración > Juego** hay un **modo paseo** (la bestia solo te sigue) pa
 - `codigo/zonas`: Robleda, el bosque, el pantano y las demás, hechas con guion (alturas, caminos, cosas). **Ojo: ahí se leen los secretos.**
 - `codigo/mundo`: terreno, horizonte, cofres, premios de los jefes (`trofeos.gd`), campanas, forja, diálogos.
 - `codigo/asaltos`: ataques a Robleda, mini jefes, señales en cada mapa y premios de los vecinos. **Ojo: ahí se lee cómo se los vence.**
+- `codigo/favores`: lo que piden los vecinos. `codigo/viajeros`: quién está de paso, los recados del encapuchado y quien gobierna Robleda. **Ojo: ahí se lee cómo acaba cada cosa.** Pruebas: `favores.tscn` y `viajeros.tscn`.
 - `codigo/recursos`: árboles y minerales, herramientas, taller de Bruno y almacén.
 - `codigo/entorno`: muros que se rompen, escombros, casas, barriles.
 - `codigo/personajes` y `codigo/criaturas`: héroe, vecinos y criaturas.

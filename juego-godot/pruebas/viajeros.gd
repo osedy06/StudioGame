@@ -4,7 +4,7 @@ extends "res://pruebas/favores.gd"
 ## Con SOLO=romeria,mercader se prueban solo esos. Con FOTOS=<carpeta> (y sin --headless) guarda imágenes.
 
 func _partes() -> Array:
-	return ["llegadas", "caminos", "herborista", "romeria", "rastreadora", "bardo", "forastero", "mensajero", "mercader"]
+	return ["llegadas", "caminos", "herborista", "romeria", "rastreadora", "bardo", "forastero", "mensajero", "mercader", "encapuchado", "gobierno"]
 
 
 func _v() -> Viajeros:
@@ -43,14 +43,15 @@ func _llegadas() -> void:
 	_ver("al principio no hay nadie de paso", Viajeros.todo().estan.is_empty())
 	var tope := 0
 	var vistos := {}
-	for i in 30:
+	for i in 40:
 		Partida.tiempo += 100.0
 		await _pasos(40)
 		tope = maxi(tope, _v()._de_paso())
 		for id: String in Viajeros.todo().estan:
 			vistos[id] = true
-	_ver("nunca más de dos a la vez (%d) y acaban pasando todos (%d)" % [tope, vistos.size()], tope == 2 and vistos.size() == 7)
+	_ver("nunca más de dos a la vez (%d) y acaban pasando todos (%d)" % [tope, vistos.size()], tope == 2 and vistos.size() == 8 and vistos.keys()[-1] == "enviado")
 	Viajeros.todo().estan = {}
+	Asaltos.al_dia().erase("gobierno")
 	await _ir(&"robleda", Vector2(56, 7.4))
 	Viajeros.todo().proximo = Partida.tiempo + 99999.0
 	await _pasos(40)
@@ -269,3 +270,161 @@ func _mercader() -> void:
 	await _contestar(0)
 	_ver("lo bueno es bueno y lo falso no", int(Partida.materiales.plata) == 2 and int(Partida.materiales.cristal) == 0 and int(Partida.materiales.moneda) == 100 - 18 - 16)
 	_ver("y cada cosa se vende una vez", e.vendido.size() == 2)
+
+
+func _encapuchado() -> void:
+	Partida.hora = 0.4
+	Viajeros.todo().estan = {}
+	Viajeros.todo().proximo = INF
+	Asaltos.al_dia().proximo = Partida.tiempo + 99999.0
+	Favores._todo().proximo = INF
+	await _ir(&"robleda", Vector2(-41.5, 11.2))
+	_vecino("capa").hablar()
+	await _contestar(0)
+	_ver("sin conocer al Ladrón no pide nada", not Partida.bandera("capa_llama_1"))
+	Partida.marcar("ladron_visto")
+	await _ir(&"robleda", Vector2(-41.5, 11.2))
+	await _pasos(120 * 7)
+	_ver("te llama", Partida.bandera("capa_llama_1"))
+	_vecino("capa").hablar()
+	await _pulsa(_tiene("No"))
+	await _contestar(0)
+	_ver("decir que no lo deja igual", not Partida.bandera("capa_pide_1") and Encapuchado.tiene())
+	_vecino("capa").hablar()
+	await _pulsa(_tiene("¿Por qué?"))
+	await _pulsa(_tiene("Sí"))
+	_ver("un recado cada vez", Partida.bandera("capa_pide_1") and not Partida.bandera("capa_pide_2"))
+	var llegan := 0
+	for b in Encapuchado.BANCOS:
+		var dentro := Vector2(0, 4.5) + (b - Vector2(0, 4.5)) * 0.8
+		Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(dentro.x, dentro.y) + Vector3.UP * 0.1))
+		await _pasos(10)
+		llegan += int(_cerca("Dejar el guante") != null)
+	_ver("sirve cualquier banco (%d)" % llegan, llegan == 4)
+	_cerca("Dejar el guante").usar()
+	await _contestar(0)
+	_ver("y con uno basta", Partida.bandera("capa_hecho_1") and _cerca("Dejar el guante") == null)
+	_vecino("capa").hablar()
+	await _pulsa(_tiene("Sí"))
+	await _ir(&"cementerio", Encapuchado.TUMBA + Vector2(0, 1.0))
+	await _pasos(40)
+	_cerca("Encender la vela").usar()
+	await _contestar(0)
+	_ver("de día la vela no vale", not Partida.bandera("capa_hecho_2"))
+	Partida.hora = 0.7
+	await _pasos(10)
+	_cerca("Encender la vela").usar()
+	await _contestar(0)
+	await _foto("vela")
+	_ver("de noche sí", Partida.bandera("capa_hecho_2"))
+	Partida.hora = 0.4
+	await _ir(&"robleda", Vector2(-41.5, 11.2))
+	await _pasos(40)
+	_vecino("capa").hablar()
+	await _pulsa(_tiene("Sí"))
+	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(46, -3.9) + Vector3.UP * 0.1))
+	await _pasos(120 * 5)
+	_ver("en el mirador hay que esperar", not Partida.bandera("capa_hecho_3"))
+	_ver("y alguien saluda", await _hasta(func() -> bool: return Partida.bandera("capa_hecho_3"), 10.0))
+	await _pasos(60)
+	await _foto("saluda")
+	await _pasos(120 * 4)
+	_ver("y ya no está", get_tree().get_nodes_in_group(&"vecinos").filter(func(v: Vecino) -> bool: return v.modelo == "capa").size() == 1)
+	_vecino("capa").hablar()
+	await _contestar(0)
+	_ver("da el cordón y no pide más", Partida.bandera("cordon") and not Encapuchado.tiene())
+	await _ir(&"bosque", Vector2(56, 93))
+	var antes := Partida.corazones_extra
+	TratoLadron.hablar(_e.find_children("*", "Ladron", true, false)[0])
+	await _contestar(0)
+	_ver("al Ladrón le vale", Partida.bandera("ladron_amigo") and not Partida.bandera("cordon") and Partida.corazones_extra == antes + 1)
+
+
+func _enviado(bueno: bool) -> Viajero:
+	Asaltos.al_dia().erase("gobierno")
+	var v := await _solo_a("enviado")
+	Gobierno.de().bueno = bueno
+	v.hablar()
+	await _contestar(0)
+	return v
+
+
+func _gobierno() -> void:
+	for bueno: bool in [true, false]:
+		Partida.hora = 0.4
+		var v := await _enviado(bueno)
+		var g := Gobierno.de()
+		print("  -- %s, obedeciendo" % ("de fiar" if bueno else "no de fiar"))
+		if bueno:
+			await _foto("enviado")
+		for id: String in Gobierno.ORDEN:
+			g.proxima = 0.0
+			Partida.hora = 0.4
+			Asaltos.al_dia().hecho = {}
+			Viajeros.todo().recados = {}
+			v.hablar()
+			await _pulsa(_tiene("Está bien"))
+			if g.orden != id:
+				_ver("orden " + id, false)
+				continue
+			var o: Dictionary = Gobierno.ORDENES[id]
+			var antes := int(Partida.materiales.moneda)
+			if o.has("paga"):
+				Partida.materiales.merge(o.paga, true)
+				v.hablar()
+				await _pulsa(_tiene(o.si))
+			elif id == "faroles":
+				Partida.hora = 0.7
+				await _pasos(5)
+				for a in get_tree().get_nodes_in_group(&"interactivos"):
+					if a is Gobierno.Apagar and g.hecho == "":
+						var dentro := Vector2(0, 4.5) + (Vector2(a.position.x, a.position.z) - Vector2(0, 4.5)) * 0.9
+						Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(dentro.x, dentro.y) + Vector3.UP * 0.1))
+						await _pasos(5)
+						_cerca("Apagar el farol").usar()
+				if bueno:
+					await _foto("faroles")
+				_ver("los cuatro faroles se apagan", g.hecho == "si")
+				v.hablar()
+			else:
+				if id == "bruno":
+					await _ir(&"herreria", Vector2(0, 1.6))
+				_vecino(id).hablar()
+				await _pulsa(_tiene(o.get("da", "Cobrarle")))
+				await _contestar(0)
+				if id == "bruno":
+					await _ir(&"robleda", Viajeros.SITIOS.enviado.por[-1] + Vector2(0, 1.4))
+					await _pasos(40)
+					v = _v().cuerpos.enviado
+				v.hablar()
+			await _contestar(0)
+			var gana := int(Partida.materiales.moneda) - antes
+			_ver("orden %s: cumplida, %d monedas, Rosa %d, Tomás %d, Bruno %d" % [id, gana, Trato.hecho("rosa"), Trato.hecho("tomas"), Trato.hecho("bruno")],
+				g.orden == "" and gana == (0 if bueno else Gobierno.PAGA_COBRO.get(id, 0)))
+		_ver("ya no manda más", int(g.van) == 6)
+		_ver("casas %.1f, precios %.2f" % [Gobierno.resiste(), Gobierno.tasa()], is_equal_approx(Gobierno.resiste(), 1.4 if bueno else 1.0) and is_equal_approx(Gobierno.tasa(), 1.0 if bueno else 1.25))
+		var papeles := get_tree().get_nodes_in_group(&"interactivos").filter(func(n: Node) -> bool: return n is Gobierno.Indicio)
+		_ver("hay tres indicios", papeles.size() == 3)
+		for p in papeles:
+			_ver("   se llega a %s" % p.name, _vecino("marta").cabe(p.position + Vector3(0, 0, 0.9), p.position) and Juego.zona.libre(p.position.x, p.position.z))
+			if p.n == 0 and bueno:
+				Juego.heroe.colocar(Transform3D(Basis(), p.position + Vector3(0.9, 0.1, 0.9)))
+				await _foto("indicio")
+			p.usar()
+			await _contestar(0)
+		Asaltos.al_dia().hecho = {}
+		v.hablar()
+		await _pulsa(_tiene("Contarlo"))
+		await _contestar(0)
+		_ver("acusarlo: %s, Lía %d" % [g.fin, Trato.hecho("lia")], g.fin == ("dolido" if bueno else "echado") and Trato.hecho("lia") == (-1 if bueno else 1) and not Viajeros.esta("enviado"))
+		_ver("y ya no gobierna", Gobierno.resiste() == 1.0 and Gobierno.tasa() == 1.0 and not Gobierno.toca())
+		v = await _enviado(bueno)
+		g = Gobierno.de()
+		Viajeros.todo().recados = {}
+		g.van = 2
+		g.proxima = 0.0
+		v.hablar()
+		await _pulsa(_tiene("No voy"))
+		await _contestar(0)
+		_ver("negarse a cobrar a Rosa: Rosa %d, Lía %d" % [Trato.hecho("rosa"), Trato.hecho("lia")], Trato.hecho("rosa") == 2 and Trato.hecho("lia") == 1 and g.orden == "")
+	Asaltos.al_dia().erase("gobierno")

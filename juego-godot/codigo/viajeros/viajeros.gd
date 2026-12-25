@@ -5,8 +5,8 @@ extends Node
 ## Los tiempos son segundos de juego.
 
 const PRIMERO := 150.0        ## desde que empieza la partida
-const ENTRE := 260.0          ## entre una llegada y la siguiente
-const ESTANCIA := 720.0       ## lo que se queda cada uno
+const ENTRE := 200.0          ## entre una llegada y la siguiente
+const ESTANCIA := 520.0       ## lo que se queda cada uno
 const A_LA_VEZ := 2
 const AVISO := 80.0           ## con cuánto tiempo ve venir un ataque la rastreadora
 
@@ -18,7 +18,8 @@ const SITIOS := {
 	"bardo": {"por": [Vector2(62, 6), Vector2(7.6, 6), Vector2(3.6, 2), Vector2(0, -5.6), Vector2(-9.3, -6.0)], "paseo": 0.0, "en": &"posada", "alli": Vector2(0.8, -2.9)},
 	"forastero": {"por": [Vector2(62, 6), Vector2(35.0, 6.6)], "paseo": 0.0},
 	"mensajero": {"por": [Vector2(62, 6), Vector2(7.6, 6), Vector2(3.2, 7.2), Vector2(2.2, 11.2), Vector2(-2.4, 10.8)], "paseo": 0.8},
-	"mercader": {"por": [Vector2(62, 6), Vector2(28.4, 6.6), Vector2(28.4, 12.4)], "paseo": 0.0}}
+	"mercader": {"por": [Vector2(62, 6), Vector2(28.4, 6.6), Vector2(28.4, 12.4)], "paseo": 0.0},
+	"enviado": {"por": [Vector2(62, 6), Vector2(7.6, 6), Vector2(3.6, 2), Vector2(0.6, -5.8)], "paseo": 0.0}}   # el que gobierna: gobierno.gd
 
 static var _yo: Viajeros
 var cuerpos := {}             ## los que se ven en esta zona: id -> Viajero
@@ -81,7 +82,7 @@ func _process(delta: float) -> void:
 			if Partida.tiempo >= float(t.estan[id].hasta) and not Romeria.con(id):
 				se_va(id)
 		if Partida.tiempo >= float(t.proximo) and not Favores.ocupado() and _de_paso() < A_LA_VEZ:
-			llega(_siguiente())
+			llega(Gobierno.QUIEN if Gobierno.toca() else _siguiente())
 	if esta("rastreadora"):
 		_rastrear()
 
@@ -97,7 +98,7 @@ func _de_paso() -> int:
 func _siguiente() -> String:
 	var t := todo()
 	if t.cola.is_empty():
-		t.cola = SITIOS.keys().filter(func(id: String) -> bool: return not esta(id))
+		t.cola = SITIOS.keys().filter(func(id: String) -> bool: return id != Gobierno.QUIEN and not esta(id))
 		Guardia._barajar(t.cola)
 	return t.cola.pop_front()
 
@@ -108,6 +109,7 @@ func llega(id: String) -> void:
 	t.estan[id] = {"hasta": Partida.tiempo + ESTANCIA}
 	t.veces[id] = int(t.veces.get(id, 0)) + 1
 	t.proximo = Partida.tiempo + ENTRE
+	Partida.marcar("vino_" + id)
 	Papeles.preparar(id)
 	_poner(id, true)
 
@@ -135,6 +137,8 @@ func _cambia_zona() -> void:
 		_poner(id, false)
 	Papeles.poner_plantas()
 	Romeria.al_entrar()
+	Encapuchado.al_entrar()
+	Gobierno.al_entrar()
 
 
 func _poner(id: String, andando: bool) -> void:

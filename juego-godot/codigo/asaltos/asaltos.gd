@@ -318,7 +318,7 @@ func _seguir(c: Dictionary, delta: float) -> void:
 		if a.rota > ajustes.se_queda and not bicho.despierta():
 			_perder(c)
 	elif bicho.estado == &"asedia":
-		a.dano += delta / (ajustes.aguanta * (ajustes.reforzada if _reforzada(SITIOS[a.sitio].casa) else 1.0))
+		a.dano += delta / (ajustes.aguanta * (ajustes.reforzada if _reforzada(SITIOS[a.sitio].casa) else 1.0) * Gobierno.resiste())
 		barra.poner(a.dano, bicho.acaba_de_golpear() or a.dano >= 1.0)
 		if a.dano >= 1.0:
 			a.rota = 0.0
