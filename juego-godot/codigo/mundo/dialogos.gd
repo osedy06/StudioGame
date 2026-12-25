@@ -9,7 +9,7 @@ const MOTIVOS := [
 
 
 static func hablar(id: String, v: Vecino) -> void:
-	var yo := Partida.nombre if Partida.nombre != "" else "viajero"
+	var yo := Partida.nombre if Partida.nombre != "" else "viajer{o|a}"
 	var otra := Partida.vida > 0
 	var m := Mundo.actual
 	var noche := Ambiente.es_de_noche()
@@ -38,7 +38,7 @@ static func hablar(id: String, v: Vecino) -> void:
 					paginas.append("¿Y esa plata? Espera... La letra de la tapa. Así escribía mi maestro.")
 					Partida.marcar("bruno_maestro")
 			elif not Partida.bandera("reto_visto"):
-				paginas.append("Mi maestro bajó a la mina y no subió. Veinte años hace. Hay quien dice que, si te quedas callado, aún se le oye picar.")
+				paginas.append("Mi maestro bajó a la mina y no subió. Veinte años hace. Hay quien dice que, si te quedas callad{o|a}, aún se le oye picar.")
 			clave = m.pista_reina.bruno
 			paginas.append(clave)
 			al_acabar = Taller.abrir
@@ -83,11 +83,11 @@ static func hablar(id: String, v: Vecino) -> void:
 							Cosas.dar("llave", 1, v.global_position)
 		"ubalda":
 			if not Partida.bandera("juncal_visto"):
-				paginas = ["Bienvenido a Juncal, %s. Aquí no falta de nada. Aquí nunca ha faltado de nada." % yo,
+				paginas = ["Bienvenid{o|a} a Juncal, %s. Aquí no falta de nada. Aquí nunca ha faltado de nada." % yo,
 					"Si vas al barrizal del oeste, un consejo de Regidora: no te pares. Corre, corre todo lo que puedas.",
 					"La capital nos manda recado cada invierno. Este año se retrasa. Siempre se retrasa."]
 			elif Partida.bandera("juncal_callado"):
-				paginas = ["No sé qué viste ahí abajo, ni te lo voy a preguntar. Sé que has vuelto callado.", "Cuando necesites a Juncal, toca esa campana. Iremos. No tenemos otro sitio adonde ir."]
+				paginas = ["No sé qué viste ahí abajo, ni te lo voy a preguntar. Sé que has vuelto callad{o|a}.", "Cuando necesites a Juncal, toca esa campana. Iremos. No tenemos otro sitio adonde ir."]
 			else:
 				paginas = ["Traes barro de muy hondo en las botas, %s." % yo, "Dime qué has visto. No me mires así. Dímelo."]
 				al_acabar = _verdad_de_juncal

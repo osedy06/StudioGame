@@ -42,7 +42,7 @@ static func _di(paginas: PackedStringArray, luego := Callable()) -> void:
 
 
 static func hablar(l: Ladron) -> void:
-	var yo := Partida.nombre if Partida.nombre != "" else "viajero"
+	var yo := Partida.nombre if Partida.nombre != "" else "viajer{o|a}"
 	if Partida.bandera("ladron_amigo"):
 		if not Partida.habilidades.has("remate"): # amigos desde antes de que lo enseñara
 			_truco()
@@ -150,7 +150,7 @@ static func _corazon(l: Ladron) -> void:
 	Juego.heroe.corazones_cambiados.emit(Juego.heroe.corazones)
 	Sonido.tocar("cofre")
 	Efectos.chispas(l.global_position + Vector3.UP * 1.2, 30, Color(1, 0.4, 0.4), 5.0)
-	Juego.conversar("", ["Un corazón de cristal que late como el tuyo. Te sientes más entero."], null, _truco, false)
+	Juego.conversar("", ["Un corazón de cristal que late como el tuyo. Te sientes más enter{o|a}."], null, _truco, false)
 
 
 ## Quien se lo gana de palabra aprende lo mismo que quien le vence.
@@ -195,7 +195,7 @@ static func _pregunta_dos(l: Ladron) -> void:
 
 
 static func _pregunta_tres(l: Ladron) -> void:
-	_di(["Eso es. Viste una capucha y pusiste el resto tú solo. No te preocupes. Les pasa a todos.",
+	_di(["Eso es. Viste una capucha y pusiste el resto tú sol{o|a}. No te preocupes. Les pasa a todos.",
 		"Cada vez que alguien cae, este mundo se baraja otra vez. Y siempre sobra algo: una cuchara, un juguete, un nombre.",
 		"Este caballito de madera era de Lía. Pregúntale. Te jurará que nunca tuvo ninguno.",
 		"Última. ¿Por qué lo llevo yo?"], _elige.bind("¿Por qué lo lleva él?", [

@@ -22,6 +22,7 @@ var corazones_extra := 0
 var espada := "vieja"
 var trajes := ["viaje"]       ## la ropa que tiene; en trajes.gd está lo que hace cada una
 var traje := "viaje"          ## la que lleva puesta
+var aspecto := {}            ## cuerpo y colores elegidos; en aspecto.gd está lo que hay. Lo que falte, como siempre
 var materiales := MATERIALES.duplicate()
 var herramientas := HERRAMIENTAS.duplicate(true)  ## nivel (0 = no la tiene) y lo que se ha usado desde que está afilada
 var almacen := {}             ## material -> cuánto hay guardado en la casa de Robleda
@@ -99,9 +100,10 @@ func hay() -> bool:
 	return nombre != ""
 
 
-func nueva(como: String, por_que: int) -> void:
+func nueva(como: String, por_que: int, con := {}) -> void:
 	nombre = como
 	motivo = por_que
+	aspecto = con.duplicate()
 	vida = 0
 	hora = 0.47
 	habilidades = []
@@ -128,7 +130,7 @@ func nueva(como: String, por_que: int) -> void:
 	inventario_visto = ["espada_vieja"]
 
 
-const CAMPOS := ["nombre", "motivo", "vida", "hora", "habilidades", "corazones_extra", "espada", "trajes", "traje", "materiales", "banderas",
+const CAMPOS := ["nombre", "motivo", "vida", "hora", "habilidades", "corazones_extra", "espada", "trajes", "traje", "aspecto", "materiales", "banderas",
 	"herramientas", "almacen", "agotados", "tiempo", "edificios", "descanso", "lugar", "mapas", "plumas", "notas", "ciudad", "vecinos", "comida", "inventario_visto"]
 
 

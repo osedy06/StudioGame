@@ -95,4 +95,4 @@ func _juncal_de_abajo() -> void:
 		"En el suelo hay una bolsa con monedas de la capital. Nadie la llegó a abrir."] if not Partida.bandera("juncal_en_paz") else ["Ya no queda nadie. Solo el hueco que dejaron en el barro."], "")
 	l.al_leer = func() -> void: Partida.marcar("juncal_visto")
 	cosa(l, 24, 14.6, "los de abajo")
-	cosa(Cosas.Cofre.nuevo("hondo", {"corazon": 1}, ["Un corazón de cristal, en las manos de una muñeca de trapo.", "Te sientes más entero."]), 17.4, 17.4, "cofre hondo")
+	cosa(Cosas.Cofre.nuevo("hondo", {"corazon": 1}, ["Un corazón de cristal, en las manos de una muñeca de trapo.", "Te sientes más enter{o|a}."]), 17.4, 17.4, "cofre hondo")

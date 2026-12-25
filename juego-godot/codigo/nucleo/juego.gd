@@ -96,11 +96,13 @@ func sacudir(fuerza: float) -> void:
 
 
 func decir(texto: String, segundos := 4.0) -> void:
-	aviso.emit(texto, segundos)
+	aviso.emit(Aspecto.concordar(texto), segundos)
 
 
 ## Abre una conversación o un texto por páginas. Lo leído se apunta en el cuaderno si se da "apunta".
 func conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D = null, al_acabar := Callable(), apunta := true) -> void:
+	for i in paginas.size():
+		paginas[i] = Aspecto.concordar(paginas[i])
 	if apunta:
 		for p in paginas:
 			Partida.apuntar(quien, p)

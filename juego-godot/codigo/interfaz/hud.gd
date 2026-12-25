@@ -4,7 +4,7 @@ extends CanvasLayer
 signal empezar
 signal repetir
 signal salir
-signal comenzar(nombre: String, motivo: int)
+signal comenzar(nombre: String, motivo: int, aspecto: Dictionary)
 
 var _aviso_t := 0.0
 var _lleno: Texture2D = preload("res://arte/interfaz/corazon.png")
@@ -72,7 +72,7 @@ func _ready() -> void:
 	entrada.text = "Configuración"
 	$Portada/Caja/Empezar.add_sibling(entrada)
 	entrada.pressed.connect(_ver_ajustes)
-	paneles.comenzar.connect(func(n: String, m: int) -> void: comenzar.emit(n, m))
+	paneles.comenzar.connect(func(n: String, m: int, a: Dictionary) -> void: comenzar.emit(n, m, a))
 	_nueva.text = "Nueva partida"
 	_nueva.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_nueva.pressed.connect(_pedir_nueva)
