@@ -149,8 +149,12 @@ func _meter_cuerpo() -> void:
 	_cuerpo.malla.material_override.next_pass = _cuerpo.malla.material_override.next_pass.duplicate()
 	_cuerpo.malla.material_override.next_pass.next_pass = null # sin la silueta azul: aquí no hay muros
 	_cuerpo.malla.material_override.set_shader_parameter(&"color_ribete", Color.BLACK)
+	for m: ShaderMaterial in [_cuerpo.malla.material_override, _cuerpo.malla.material_override.next_pass]:
+		m.set_shader_parameter(&"capucha", false)
+		m.set_shader_parameter(&"sin_hombrera", false)
 	_cuerpo.capa.material_override = _cuerpo.capa.material_override.duplicate()
 	_cuerpo.capa.material_override.set_shader_parameter(&"color_tela", Color.BLACK)
+	_cuerpo.capa.material_override.set_shader_parameter(&"jirones", 0.0)
 	_cuerpo.reproducir("quieto")
 
 

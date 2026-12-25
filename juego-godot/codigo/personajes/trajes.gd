@@ -7,10 +7,11 @@ const TODOS := {
 	"viaje": {"nombre": "Ropa de viaje", "texto": "La que traías al llegar. Ya te conoce."},
 	"montero": {"nombre": "Jubón de montero", "texto": "Lana verde y cuello de piel. Con él las piernas pesan menos.",
 		"tela": Color(0.27, 0.42, 0.20), "ribete": Color(0.80, 0.52, 0.16), "capa": Color(0.36, 0.25, 0.14), "paso": 1.1, "cosido": 1.2},
-	"luto": {"nombre": "Ropa de luto", "texto": "Negra, de una boda que no fue. Cuesta fijarse en quien la lleva.",
-		"tela": Color(0.24, 0.20, 0.33), "ribete": Color(0.55, 0.34, 0.78), "capa": Color(0.17, 0.13, 0.27), "nota": 0.7, "cosido": 0.5},
+	"luto": {"nombre": "Ropa de luto", "texto": "Negra y en jirones, de una boda que no fue. Cuesta fijarse en quien la lleva.",
+		"tela": Color(0.20, 0.17, 0.19), "ribete": Color(0.46, 0.28, 0.68), "capa": Color(0.27, 0.225, 0.235), "forro": Color(0.36, 0.18, 0.56),
+		"jirones": 0.30, "vuelo": [1.06, 1.12, 0.92], "sin": ["capucha", "sin_hombrera"], "nota": 0.7, "cosido": 0.5},
 	"guarda": {"nombre": "Uniforme de guarda", "texto": "Azul, con hombreras de hierro. Hecho para no moverse del sitio.",
-		"tela": Color(0.20, 0.33, 0.55), "ribete": Color(0.92, 0.74, 0.30), "capa": Color(0.14, 0.22, 0.46), "guardia": 0.7, "cosido": 0.5},
+		"tela": Color(0.17, 0.32, 0.60), "ribete": Color(0.86, 0.66, 0.24), "sin": ["capa", "sin_hombrera"], "guardia": 0.7, "cosido": 0.5},
 }
 ## Cofres que guardan un traje. Quien los abrió antes de que hubiera trajes también lo recibe.
 const COFRES := {"cofre_pena_oeste": "montero", "cofre_capilla": "luto", "cofre_torre": "guarda"}
@@ -65,16 +66,30 @@ static func vestir(c: CuerpoHeroe) -> Node3D:
 		c.malla.material_override.set_shader_parameter(&"color_tela", t.tela)
 	c.malla.material_override.set_shader_parameter(&"color_ribete", t.get("ribete", Color.BLACK))
 	c.capa.material_override.set_shader_parameter(&"color_tela", t.get("capa", Color.BLACK))
+	c.capa.material_override.set_shader_parameter(&"color_forro", t.get("forro", Color.BLACK))
+	c.capa.material_override.set_shader_parameter(&"jirones", t.get("jirones", 0.0))
+	var vuelo: Array = t.get("vuelo", [0.68, 0.98, 0.66]) # largo a cada lado y ancho por abajo
+	c.capa.largo = vuelo[0]
+	c.capa.largo_izquierdo = vuelo[1]
+	c.capa.ancho_abajo = vuelo[2]
+	var sin: Array = t.get("sin", [])
+	c.con_capa = not sin.has("capa")
+	c.capa.visible = c.con_capa
+	for m: ShaderMaterial in [c.malla.material_override, c.malla.material_override.next_pass]:
+		m.set_shader_parameter(&"capucha", sin.has("capucha"))
+		m.set_shader_parameter(&"sin_hombrera", sin.has("sin_hombrera"))
 	var todo := Node3D.new()
 	c._esqueleto.add_child(todo)
 	match Partida.traje:
 		"montero":
 			_coser(c, todo, 1, Herramienta.cuello(Color(0.50, 0.36, 0.22), 0.135, 0.062, true), Vector3(0, 1.462, -0.012))
 		"luto":
-			_coser(c, todo, 1, Herramienta.cuello(Color(0.20, 0.15, 0.30), 0.120, 0.052, false), Vector3(0, 1.470, -0.005))
+			_coser(c, todo, 1, Herramienta.manto(), Vector3.ZERO)
+			_coser(c, todo, 2, Herramienta.capucha(), Vector3.ZERO)
+			_coser(c, todo, 2, Herramienta.ojos_de_capucha(), Vector3.ZERO)
 		"guarda":
 			for lado: float in [-1.0, 1.0]:
-				_coser(c, todo, 3 if lado < 0.0 else 6, Herramienta.hombrera(), Vector3(lado * 0.235, 1.445, 0.0), lado)
+				_coser(c, todo, 3 if lado < 0.0 else 6, Herramienta.hombrera(), Vector3(lado * 0.225, 1.425, 0.0), lado)
 	return todo
 
 

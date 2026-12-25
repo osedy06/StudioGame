@@ -149,6 +149,7 @@ var _funda: Node3D
 var _guardada: MeshInstance3D
 var _gesto := -1.0                 ## 0 a 1 mientras la mano va a la funda y vuelve
 var _templada: MeshInstance3D      ## la espada de Bruno, en la mano; la vieja va en la malla del cuerpo
+var con_capa := true               ## hay ropa que no la lleva
 var _prendas: Node3D               ## lo que cada traje lleva cosido encima
 var _visto := ""                   ## la espada y la ropa que ya están dibujadas
 var _hacia := false                ## el gesto es de guardarla

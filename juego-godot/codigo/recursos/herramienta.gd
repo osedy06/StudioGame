@@ -166,23 +166,90 @@ static func cuello(color: Color, radio: float, grueso: float, de_piel: bool) -> 
 	return _hechas[clave]
 
 
-## Hombrera de tres láminas de hierro con el borde dorado. Cae hacia +x.
+## Hombrera de la lámina de Edu: casquete de acero y tres láminas con el canto dorado. Cae hacia +x, a lo largo del brazo.
 static func hombrera() -> ArrayMesh:
 	if _hechas.has("hombrera"):
 		return _hechas["hombrera"]
 	var m := Malla.new()
+	var acero := Color(0.45, 0.49, 0.56)
+	var oro := Color(0.80, 0.58, 0.20)
+	# de dónde a dónde, radio en cada punta y color
+	var tramos := [[-0.110, -0.095, 0.020, 0.062, acero * 1.12], [-0.095, -0.055, 0.062, 0.104, acero * 1.08], [-0.055, 0.0, 0.104, 0.124, acero], [0.0, 0.052, 0.124, 0.130, acero * 0.94], [0.052, 0.066, 0.132, 0.134, oro]]
 	for k in 3:
-		var x0 := -0.075 + k * 0.062
-		for t: Array in [[x0, x0 + 0.066, METAL[2] * (0.72 - k * 0.07)], [x0 + 0.066, x0 + 0.080, Color(0.62, 0.42, 0.13)]]:
-			for i in 8:
-				var a := lerpf(-1.75, 1.75, i / 8.0)
-				var b := lerpf(-1.75, 1.75, (i + 1) / 8.0)
-				var r: float = 0.118 - k * 0.006
-				var r1: float = r + 0.010
-				_cuadro(m, Vector3(t[0], cos(a) * r, sin(a) * r), Vector3(t[1], cos(a) * r1, sin(a) * r1), Vector3(t[1], cos(b) * r1, sin(b) * r1), Vector3(t[0], cos(b) * r, sin(b) * r),
-					Vector3(0, cos((a + b) / 2), sin((a + b) / 2)), t[2] * (0.9 + 0.2 * (i % 2)))
+		var x := 0.062 + k * 0.042
+		tramos.append([x, x + 0.036, 0.112 - k * 0.006, 0.122 - k * 0.006, acero * (0.90 - k * 0.07)])
+		tramos.append([x + 0.036, x + 0.047, 0.124 - k * 0.006, 0.125 - k * 0.006, oro])
+	for t: Array in tramos:
+		for i in 12:
+			var a := lerpf(-1.8, 1.8, i / 12.0)
+			var b := lerpf(-1.8, 1.8, (i + 1) / 12.0)
+			_cuadro(m, Vector3(t[0], cos(a) * t[2], sin(a) * t[2]), Vector3(t[1], cos(a) * t[3], sin(a) * t[3]), Vector3(t[1], cos(b) * t[3], sin(b) * t[3]), Vector3(t[0], cos(b) * t[2], sin(b) * t[2]),
+				Vector3(0, cos((a + b) / 2), sin((a + b) / 2)), t[4] * (0.94 + 0.12 * ((i * 5) % 3) / 2.0))
 	_hechas["hombrera"] = m.terminar(_material())
 	return _hechas["hombrera"]
+
+
+## La capucha de los harapos: levantada, picuda y con la cara a oscuras. En las medidas del cuerpo en reposo.
+static func capucha() -> ArrayMesh:
+	if _hechas.has("capucha"):
+		return _hechas["capucha"]
+	var m := Malla.new()
+	# altura, radio, centro en z y medio ancho de la boca
+	var aros := [[1.43, 0.175, -0.01, 0.0], [1.49, 0.160, 0.0, 0.0], [1.525, 0.158, 0.005, 0.060], [1.58, 0.162, 0.01, 0.092], [1.65, 0.166, 0.01, 0.098], [1.72, 0.162, 0.005, 0.082],
+		[1.785, 0.146, 0.0, 0.045], [1.83, 0.124, -0.01, 0.0], [1.885, 0.084, -0.03, 0.0], [1.925, 0.042, -0.065, 0.0], [1.93, 0.004, -0.115, 0.0]]
+	var n := 32
+	var boca := func(i: int, j: int) -> bool:
+		var a := absf(wrapf(i * TAU / n, -PI, PI))
+		return a < PI / 2 and sin(a) * aros[j][1] < aros[j][3]
+	var p := func(i: int, j: int) -> Vector3:
+		var a := i * TAU / n
+		var q: Array = aros[j]
+		var z: float = cos(a) * q[1] * (1.12 if cos(a) > 0.0 else 1.0) + q[2]
+		return Vector3(sin(a) * q[1], q[0], 0.075 if boca.call(i, j) else z)
+	for j in aros.size() - 1:
+		for i in n:
+			var dentro: bool = boca.call(i, j) or boca.call(i + 1, j) or boca.call(i, j + 1) or boca.call(i + 1, j + 1)
+			var color := Color(0.012, 0.008, 0.016) if dentro else Color(0.235, 0.19, 0.19) * (0.78 + 0.34 * ((i * 5 + j * 3) % 4) / 3.0)
+			m.cara(p.call(i, j), p.call(i + 1, j), p.call(i + 1, j + 1), p.call(i, j + 1), 0, 1, 1, 0, color)
+	_hechas["capucha"] = m.terminar(_material())
+	return _hechas["capucha"]
+
+
+## Lo único que se ve dentro de la capucha.
+static func ojos_de_capucha() -> ArrayMesh:
+	if _hechas.has("ojos"):
+		return _hechas["ojos"]
+	var m := Malla.new()
+	for l: float in [-1.0, 1.0]:
+		var c := func(x: float, y: float) -> Vector3: return Vector3(l * x, y, 0.090)
+		_cuadro(m, c.call(0.022, 1.640), c.call(0.045, 1.638), c.call(0.068, 1.664), c.call(0.040, 1.658), Vector3.BACK, Color(0.75, 0.38, 1.0))
+	var luz := StandardMaterial3D.new()
+	luz.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	luz.albedo_color = Color(0.72, 0.34, 1.0)
+	luz.emission_enabled = true
+	luz.emission = Color(0.62, 0.22, 1.0)
+	luz.emission_energy_multiplier = 1.6
+	luz.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_hechas["ojos"] = m.terminar(luz)
+	return _hechas["ojos"]
+
+
+## Paño sobre los hombros, con el borde a tiras. En las medidas del cuerpo en reposo.
+static func manto() -> ArrayMesh:
+	if _hechas.has("manto"):
+		return _hechas["manto"]
+	var m := Malla.new()
+	var aros := [[1.215, 0.300, 0.190], [1.33, 0.292, 0.178], [1.41, 0.262, 0.158], [1.465, 0.190, 0.135], [1.50, 0.120, 0.115]]
+	var n := 36
+	var p := func(i: int, j: int) -> Vector3:
+		var a := i * TAU / n
+		var tira: float = 0.0 if j > 0 else [0.0, 0.055, 0.02, 0.085][posmod(i, 4)]
+		return Vector3(sin(a) * aros[j][1], aros[j][0] + tira + 0.02 * sin(a * 3.0) * float(j < 3), cos(a) * aros[j][2] - 0.01)
+	for j in aros.size() - 1:
+		for i in n:
+			m.cara(p.call(i, j), p.call(i + 1, j), p.call(i + 1, j + 1), p.call(i, j + 1), 0, 1, 1, 0, Color(0.215, 0.175, 0.18) * (0.75 + 0.36 * ((i * 3 + j * 5) % 4) / 3.0))
+	_hechas["manto"] = m.terminar(_material())
+	return _hechas["manto"]
 
 
 static func _tubo(m: Malla, alturas: Array, radios: Array, color: Color) -> void:
