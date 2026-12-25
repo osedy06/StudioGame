@@ -42,7 +42,8 @@ func _descubrirse() -> void:
 	radio = 1.0
 	alto_brazos = 3.4
 	peso_camara = 0.45
-	vida_maxima = 11.0
+	vida_maxima = 16.0
+	pega = 3
 	vida = vida_maxima
 	voz = "palida"
 	suena("nace", 1.2)

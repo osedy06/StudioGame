@@ -284,7 +284,7 @@ func abrir_cuaderno() -> void:
 
 # ---- Inventario ------------------------------------------------------------------------------------------------
 
-func abrir_inventario() -> void:
+func abrir_inventario(en := "") -> void:
 	var c := _caja(Vector2(1560, 0))
 	c[1].add_child(_letrero("Inventario", 38, Color(1, 0.83, 0.42), true))
 	var todo := PanelInventario.new()
@@ -293,6 +293,10 @@ func abrir_inventario() -> void:
 	_abrir(c[0])
 	_inventario = true
 	todo.enfocar()
+	todo.cambiado.connect(func(id: String) -> void: abrir_inventario.call_deferred(id))
+	var b := todo.find_child(en, true, false) as Button if en != "" else null
+	if b:
+		b.grab_focus()
 	Inventario.marcar_visto()
 	Sonido.tocar("pagina")
 

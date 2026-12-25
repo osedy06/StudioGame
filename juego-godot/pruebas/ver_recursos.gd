@@ -181,6 +181,28 @@ func _toma_inventario() -> void:
 	_e.hud.paneles._cerrar()
 
 
+## La ropa en el inventario, y el golpe cargado y el aguante en la partida.
+func _toma_ropa() -> void:
+	Partida.espada = "templada"
+	Partida.trajes = ["viaje", "montero", "luto", "guarda"]
+	Partida.traje = "guarda"
+	Partida.habilidades = ["bloquear"]
+	await _poner(42.4, 25.4)
+	_e.hud.paneles.abrir_inventario("traje_montero")
+	await _foto("ropa_inventario")
+	_e.hud.paneles._cerrar()
+	var h := Juego.heroe
+	h.rumbo = 0.7
+	h.guardia = 0.55
+	h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "carga": true}
+	await _pasos(int(Engine.physics_ticks_per_second * 0.9))
+	await _foto("ropa_carga")
+	h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false}
+	await _pasos(int(Engine.physics_ticks_per_second * 0.14))
+	await _foto("ropa_golpe")
+	h.control = {}
+
+
 func _toma_inventario_vacio() -> void:
 	Partida.nueva("Prueba", 3)
 	await _poner(42.4, 25.4)

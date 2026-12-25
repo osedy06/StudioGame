@@ -31,7 +31,7 @@ class Letrero extends Interactivo:
 class Cofre extends Interactivo:
 	var id := ""
 	var cerrado_con_llave := false
-	var premio := {}                    ## hierro, cristal, esencia, llave, corazon
+	var premio := {}                    ## hierro, cristal, esencia, llave, corazon, traje
 	var paginas: PackedStringArray = []
 	var _f: Figura
 
@@ -63,7 +63,9 @@ class Cofre extends Interactivo:
 				return
 			Partida.materiales.llave -= 1
 		for k: String in premio:
-			if k == "corazon":
+			if k == "traje":
+				Trajes.dar(premio[k])
+			elif k == "corazon":
 				Partida.corazones_extra += 1
 				Juego.heroe.curar(99)
 				Juego.heroe.corazones_cambiados.emit(Juego.heroe.corazones)

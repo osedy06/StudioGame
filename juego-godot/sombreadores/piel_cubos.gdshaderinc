@@ -6,6 +6,18 @@ uniform float golpe = 0.0;
 uniform vec3 aura = vec3(0.0);
 uniform float ardor = 0.0; // la furia: la piel se enciende por dentro, más en las grietas
 varying vec3 reposo;
+#ifdef ROPA
+uniform vec3 color_tela : source_color = vec3(0.0);    // el lino de la ropa; en negro, se queda como está
+uniform vec3 color_ribete : source_color = vec3(0.0);  // lo rojo: faja, cuello y costuras
+vec3 tenir(vec3 c, vec3 r) {
+	if (color_tela.r + color_tela.g + color_tela.b < 0.001 || r.y > 1.50 || r.y < 0.55 || abs(r.x) > 0.36) return c;
+	float alto = max(c.r, max(c.g, c.b));
+	float sat = (alto - min(c.r, min(c.g, c.b))) / max(alto, 0.001);
+	if (c.r > c.g * 4.0) return color_ribete * clamp(c.r / 0.42, 0.3, 1.25);
+	if (alto > 0.12 && c.r > c.b * 1.2 && sat < 0.62 && c.g > c.r * 0.6) return color_tela * clamp(c.g / 0.55, 0.25, 1.3);
+	return c;
+}
+#endif
 #ifdef HUMO
 uniform float humo = 0.0;   // 0, entera · 1, desvanecida: se va deshaciendo en cubitos
 #include "humo.gdshaderinc"
@@ -25,6 +37,9 @@ void fragment() {
 	vec3 junta = floor(p + 0.5);
 	vec3 q = junta + clamp((p - junta) / ancho, -0.5, 0.5);
 	vec3 c = textureGrad(color_cubos, q / vec3(textureSize(color_cubos, 0)), dFdx(p) / vec3(textureSize(color_cubos, 0)) * 0.6, dFdy(p) / vec3(textureSize(color_cubos, 0)) * 0.6).rgb;
+#ifdef ROPA
+	c = tenir(c, reposo);
+#endif
 	ALBEDO = mix(c, vec3(1.0, 0.12, 0.06), clamp(golpe, 0.0, 0.8));
 	ROUGHNESS = 1.0;
 	float borde = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 2.0);

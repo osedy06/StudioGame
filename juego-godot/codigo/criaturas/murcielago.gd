@@ -10,8 +10,8 @@ var _fase := 0.0
 func _preparar() -> void:
 	nombre = "Murciélago"
 	voz = "murci"
-	vida_maxima = 1.0
-	vida = 1.0
+	vida_maxima = 1.6
+	vida = vida_maxima
 	radio = 0.5
 	alto_brazos = 2.6
 	encarnar("murcielago", 1.1)

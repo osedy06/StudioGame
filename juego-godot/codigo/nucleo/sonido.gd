@@ -8,7 +8,7 @@ const NORMAL := 0.7                ## donde empiezan las barras: por encima suen
 const JUNTOS := 45                 ## milisegundos: el mismo sonido repetido antes de esto solo suma volumen, no se oye mejor
 
 ## Los que tienen varias versiones: se elige una al azar, nunca la misma dos veces seguidas.
-const VARIAS := {"espada": 3, "golpe": 3, "golpe_duro": 3, "paso_tierra": 4, "paso_hierba": 4, "paso_piedra": 4, "paso_barro": 4}
+const VARIAS := {"espada": 3, "espada_templada": 3, "golpe": 3, "golpe_duro": 3, "paso_tierra": 4, "paso_hierba": 4, "paso_piedra": 4, "paso_barro": 4}
 
 var silencio := false
 var _voces: Array[AudioStreamPlayer] = []

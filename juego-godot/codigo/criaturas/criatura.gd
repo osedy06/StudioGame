@@ -45,6 +45,26 @@ func dura() -> bool:
 	return false
 
 
+## ¿Se vuelve el héroe hacia ella al cubrirse? Las que se esconden dicen que no: eso las delataría.
+func encarar() -> bool:
+	return despierta()
+
+
+## ¿Está lanzando un golpe ahora mismo?
+func atacando() -> bool:
+	return false
+
+
+## Le han parado el golpe justo a tiempo: queda abierta esos segundos. Falso si a ella no le afecta.
+func descolocar(_segundos: float) -> bool:
+	return false
+
+
+## Corazones que quita un ataque fuerte de jefe. A quien aún lleva pocos no se lo pone imposible.
+func dano_fuerte() -> int:
+	return 2 if Juego.heroe.maximo() >= 9 else 1
+
+
 func viva() -> bool:
 	return vida > 0.0
 

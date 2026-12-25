@@ -6,7 +6,8 @@ extends Bicho
 
 func _preparar() -> void:
 	nombre = "Estatua"
-	vida_maxima = 4.0
+	vida_maxima = 6.0
+	pega = 3
 	vida = vida_maxima
 	radio = 0.55
 	vestir("objetos/estatua", 2.5)
@@ -18,6 +19,11 @@ func dura() -> bool:
 
 func despierta() -> bool:
 	return viva() and estado in [&"acecha", &"alza", &"abierta"]
+
+
+## Si el héroe se volviera solo hacia ella, no podría acercarse nunca.
+func encarar() -> bool:
+	return estado in [&"alza", &"abierta"]
 
 
 func _la_miran() -> bool:

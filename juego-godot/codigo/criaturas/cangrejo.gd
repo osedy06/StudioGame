@@ -18,7 +18,8 @@ var _brillo := 0.0
 func _preparar() -> void:
 	nombre = "Cangrejo de cristal"
 	voz = "cangrejo"
-	vida_maxima = 7.0
+	vida_maxima = 9.0
+	pega = 2
 	vida = vida_maxima
 	radio = 0.8
 	correa = 13.0

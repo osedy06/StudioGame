@@ -29,7 +29,20 @@ extends Resource
 @export var guardia_por_golpe := 0.4 ## parte de la guardia que gasta cada golpe normal; los fuertes, toda
 @export var guardia_vuelve := 0.45   ## cuánta recupera por segundo
 @export var guardia_escudo := 0.5     ## con el escudo cada golpe gasta esta parte de lo normal
-@export var bloqueo_perfecto := 0.16 ## segundos tras cubrirse en que parar no cuesta nada
+@export var bloqueo_perfecto := 0.2 ## segundos tras cubrirse en que parar no cuesta nada y deja contragolpear
+@export var guardia_por_segundo := 0.24 ## lo que cansa tener la guardia alta
+@export var guardia_alzar := 0.1     ## lo que cuesta levantarla: pulsar sin parar no sirve
+@export var guardia_perfecta := 0.3  ## lo que devuelve parar justo a tiempo
+@export var guardia_minima := 0.4    ## agotado, no vuelve a cubrirse hasta recuperar esto
+@export var encara_a := 12.0         ## al cubrirse se vuelve hacia quien le ataca, si está a menos de esto
+@export_group("Contragolpe")
+@export var contra_tiempo := 0.75    ## segundos para devolver el golpe tras parar justo a tiempo
+@export var contra_dano := 1.6
+@export_group("Golpe cargado")
+@export var carga_tiempo := 0.65     ## segundos con el ataque pulsado hasta que está listo
+@export var carga_dano := 3.0
+@export var carga_guardia := 0.35    ## aguante que gasta soltarlo
+@export var carga_aturde := 0.7      ## a quien se cubría, le abre la guardia este tiempo
 @export_group("Espada")
 @export var golpe_tiempo := 0.3
 @export var golpe_momento := 0.1    ## cuándo hace daño dentro del gesto

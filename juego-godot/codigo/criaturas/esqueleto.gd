@@ -12,7 +12,8 @@ var _amago := false
 func _preparar() -> void:
 	nombre = "Esqueleto"
 	voz = "esqueleto"
-	vida_maxima = 9.0 if maestro else 4.0
+	vida_maxima = 13.0 if maestro else 6.0
+	pega = 2 if maestro else 1
 	vida = vida_maxima
 	radio = 0.55
 	encarnar("esqueleto", 1.17 if maestro else 1.0)

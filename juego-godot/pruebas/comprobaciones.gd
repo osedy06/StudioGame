@@ -122,6 +122,7 @@ func _funda_y_escudo() -> void:
 		h.invulnerable = 0.0
 		await _pasos(40) # que no cuente como parada a tiempo, que es gratis
 		_comprobar("el escudo %s" % ("se ve en el brazo" if lo_tiene else "no se ve antes de conseguirlo"), c.escudo.visible == lo_tiene)
+		h.guardia = 1.0 # tenerla alta también cansa: aquí solo cuenta el golpe
 		h.recibir_golpe(h.global_position + h.adelante() * 2.0)
 		gasta.append(1.0 - h.guardia)
 		h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false}

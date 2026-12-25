@@ -5,6 +5,11 @@ extends Criatura
 
 const REPITE := 0.95               ## dos golpes más seguidos que esto y ya te ha leído
 
+## Estados en que está lanzando un golpe.
+const ATAQUES := [&"aviso", &"carga", &"alza", &"tajo", &"pinza", &"pica", &"salta", &"abraza", &"sale", &"apunta", &"empuja", &"gira", &"cruza"]
+
+var pega := 1                     ## corazones que quita cada golpe suyo
+var _vendida := 0.0               ## segundos que sigue abierta tras fallar contra la guardia
 var voz := ""                     ## con qué nombre empiezan sus sonidos: voz_dolor, voz_muere...
 var estado := &"quieto"
 var t := 0.0
@@ -153,7 +158,20 @@ func _physics_process(delta: float) -> void:
 		_empuje *= exp(-9.0 * delta)
 	if despierta() and (global_position - casa).length() > correa and d > 7.0 or (despierta() and (not h.vivo or d > 20.0)):
 		calmarse()
+	if _vendida > 0.0:
+		_vendida -= delta
+		_ladeo = sin(_vendida * 40.0) * 0.05
+		return
 	_piensa(delta, d)
+
+
+func atacando() -> bool:
+	return estado in ATAQUES and _vendida <= 0.0
+
+
+func descolocar(segundos: float) -> bool:
+	_vendida = segundos
+	return true
 
 
 func _piensa(_delta: float, _d: float) -> void:
@@ -183,7 +201,7 @@ func lejos() -> float:
 
 ## A qué distancia nota al héroe: en sigilo hay que acercarse más.
 func nota(metros: float) -> float:
-	return metros * (Juego.heroe.ajustes.sigilo_nota if Juego.heroe.sigilo else 1.0)
+	return metros * Trajes.nota() * (Juego.heroe.ajustes.sigilo_nota if Juego.heroe.sigilo else 1.0)
 
 
 func hacia_heroe() -> Vector3:
@@ -253,7 +271,7 @@ func tocar_heroe(alcance: float, fuerza := 1.0) -> StringName:
 	var d := Juego.heroe.global_position - global_position
 	if Vector2(d.x, d.z).length() > alcance or absf(d.y - aire) > 1.4:
 		return &"nada"
-	var r := Juego.heroe.recibir_golpe(global_position, fuerza)
+	var r := Juego.heroe.recibir_golpe(global_position, fuerza, pega)
 	if r == &"bloqueo":
 		rechazada()
 	return r
@@ -283,6 +301,10 @@ func leido() -> StringName:
 
 
 func recibir_espada(dano: float, desde: Vector3) -> StringName:
+	if _vendida > 0.0: # descolocada, no hay guardia que valga
+		_vendida = minf(_vendida, 0.25)
+		herir(dano, desde)
+		return &"golpe"
 	var g := guardia(desde)
 	if g != &"golpe":
 		return g

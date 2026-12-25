@@ -24,6 +24,8 @@ var _nueva := Button.new()
 var _velo := ColorRect.new()
 var _ayuda := Label.new()         ## qué se pulsa en los menús, abajo
 var _seguro := false
+var _aguante := ColorRect.new()
+var _aguante_lleno := ColorRect.new()
 
 
 func _ready() -> void:
@@ -91,6 +93,11 @@ func _ready() -> void:
 	_ayuda.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ayuda)
 	move_child($Version, -1)
+	_aguante.color = Color(0.05, 0.03, 0.06, 0.8)
+	_aguante.size = Vector2(224, 14)
+	_aguante_lleno.position = Vector2(3, 3)
+	_aguante.add_child(_aguante_lleno)
+	juego.add_child(_aguante)
 	_modo(Juego.modo)
 
 
@@ -128,6 +135,17 @@ func corazones(quedan: int, maximo: int) -> void:
 		fila.get_child(i).texture = _lleno if i < quedan else _vacio
 
 
+## El aguante sale bajo los corazones solo mientras no está entero. En rojo, agotado: no se puede cubrir.
+func _ver_aguante() -> void:
+	var h := Juego.heroe
+	_aguante.visible = is_instance_valid(h) and h.vivo and h.guardia < 0.995
+	if _aguante.visible:
+		var fila: Control = $Juego/Corazones
+		_aguante.position = fila.position + Vector2(4, fila.size.y + 10)
+		_aguante_lleno.size = Vector2(218 * h.guardia, 8)
+		_aguante_lleno.color = Color(0.85, 0.22, 0.18) if h.agotado else Color(0.55, 0.85, 0.45)
+
+
 func herida() -> void:
 	$Juego/Dano.modulate.a = 1.0
 
@@ -154,6 +172,7 @@ func _process(delta: float) -> void:
 			$Final/Caja/Otra.grab_focus()
 	if Juego.modo == Juego.Modo.JUGANDO:
 		_aviso_t -= real
+	_ver_aguante()
 	mensaje.visible = _aviso_t > 0.0 and Juego.modo == Juego.Modo.JUGANDO
 	_hablar_cerca()
 	_ayuda.visible = _menu() != null

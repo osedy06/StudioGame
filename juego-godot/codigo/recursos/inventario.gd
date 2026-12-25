@@ -36,7 +36,7 @@ static func _mayuscula(t: String) -> String:
 static func _equipo() -> Array:
 	var c := []
 	if Partida.espada == "templada":
-		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: %s." % Controles.texto(&"atacar")))
+		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: %s. Mantener y soltar cuando la hoja se encienda: golpe cargado." % Controles.texto(&"atacar")))
 	else:
 		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: %s." % Controles.texto(&"atacar")))
 	if Partida.tiene_escudo() and Partida.sabe(&"bloquear"): # si se lo han robado, no lo lleva
@@ -58,13 +58,26 @@ static func _equipo() -> Array:
 		c.append(_cosa("balanza", ICONOS % "balanza", "Balanza de Rosa", "No es tuya."))
 	if Partida.bandera("cascabel"):
 		c.append(_cosa("cascabel", ICONOS % "cascabel", "Cascabel", "Pequeño, de los que se cosen a la ropa de un niño."))
-	return c
+	return c + _ropa()
 
 
 ## La letra cambia en cada vida, como todo lo demás.
 static func _carta() -> String:
 	var o: Array = Mundo.actual.orden_reina.map(func(l: String) -> String: return Reina.NOMBRES[l])
 	return "«Primero me dejó %s. Después, %s. Cuando ya no esperaba nada, %s. Y al final, %s.» No tiene firma." % o
+
+
+## Mientras solo tenga la suya no hay nada que elegir, y no sale.
+static func _ropa() -> Array:
+	var c := []
+	if Partida.trajes.size() > 1:
+		for id: String in Partida.trajes:
+			var t: Dictionary = Trajes.TODOS[id]
+			var q := _cosa("traje_" + id, ICONOS % ("traje_" + id), t.nombre, t.texto, "La llevas puesta." if Partida.traje == id else "Pulsa para ponértela.")
+			q.puesta = Partida.traje == id
+			q.usar = Trajes.poner.bind(id)
+			c.append(q)
+	return c
 
 
 static func _aprendido() -> Array:

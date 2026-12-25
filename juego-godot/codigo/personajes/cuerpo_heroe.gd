@@ -148,12 +148,16 @@ var _entera: Mesh                  ## la malla de siempre, con su espada en la m
 var _funda: Node3D
 var _guardada: MeshInstance3D
 var _gesto := -1.0                 ## 0 a 1 mientras la mano va a la funda y vuelve
+var _templada: MeshInstance3D      ## la espada de Bruno, en la mano; la vieja va en la malla del cuerpo
+var _prendas: Node3D               ## lo que cada traje lleva cosido encima
+var _visto := ""                   ## la espada y la ropa que ya están dibujadas
 var _hacia := false                ## el gesto es de guardarla
 
 
 ## Le pone la funda y el escudo. Solo los lleva el héroe: los ecos y los vecinos usan el mismo cuerpo sin ella.
 func equipar() -> void:
 	_entera = malla.mesh
+	_partir()
 	var cadera := BoneAttachment3D.new()
 	_esqueleto.add_child(cadera)
 	cadera.bone_idx = 0
@@ -172,7 +176,31 @@ func equipar() -> void:
 	escudo.mesh = Herramienta.escudo()
 	escudo.visible = false
 	add_child(escudo)
+	var mano := BoneAttachment3D.new()
+	_esqueleto.add_child(mano)
+	mano.bone_idx = 5
+	_templada = MeshInstance3D.new()
+	_templada.mesh = Herramienta.espada_templada()
+	_templada.position = Vector3(-0.065, 0, 0)
+	_templada.basis = Basis(Vector3.RIGHT, PI / 2) # la malla apunta a +z y en la mano la hoja va hacia -y
+	mano.add_child(_templada)
 	enfundar(true, true)
+	aspecto()
+
+
+## Pone al día la espada y la ropa si han cambiado.
+func aspecto() -> void:
+	var ahora: String = Partida.espada + Partida.traje
+	if ahora == _visto:
+		return
+	_visto = ahora
+	var templada: bool = Partida.espada == "templada"
+	_guardada.mesh = espada_suelta()
+	_guardada.material_override = null if templada else malla.material_override
+	_poner_espada()
+	if _prendas:
+		_prendas.queue_free()
+	_prendas = Trajes.vestir(self)
 
 
 func enfundar(si: bool, ya := false) -> void:
@@ -189,7 +217,10 @@ func enfundar(si: bool, ya := false) -> void:
 func _poner_espada() -> void:
 	if not _funda:
 		return
-	malla.mesh = _partidas[0] if _falta or enfundada or trabajando else _entera
+	var en_mano := not (_falta or enfundada or trabajando)
+	var templada: bool = Partida.espada == "templada"
+	_templada.visible = en_mano and templada
+	malla.mesh = _entera if en_mano and not templada else _partidas[0]
 	_guardada.visible = not _falta and (enfundada or trabajando)
 
 
@@ -216,6 +247,8 @@ func sin_espada(falta: bool) -> void:
 
 
 func espada_suelta() -> Mesh:
+	if Partida.espada == "templada":
+		return Herramienta.espada_templada()
 	_partir()
 	return _partidas[1]
 
@@ -495,6 +528,11 @@ func animar(delta: float, h: Heroe) -> void:
 	elif h.golpe_k() >= 0.0:
 		quiere = _ataque(h.combo(), h.golpe_k())
 		rapidez = 42.0
+	elif h.carga > 0.0: # la espada sube y espera arriba
+		quiere = _ataque(2, 0.0)
+		quiere[MANO_D] += Vector3(0, 0, sin(_t * 45.0) * 0.015 * h.carga)
+		quiere[CADERA] += Vector3(0, -0.10 * h.carga, 0)
+		rapidez = 14.0
 	elif h.faena.activa():
 		quiere = h.faena.postura(_quieto())
 		rapidez = 30.0

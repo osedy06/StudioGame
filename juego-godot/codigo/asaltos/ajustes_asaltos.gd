@@ -29,10 +29,10 @@ extends Resource
 @export var premia := 1
 @export var premia_tarde := 2
 @export_group("Mini jefes")
-@export var vida_manada := 18.0
+@export var vida_manada := 20.0
 ## Lo que recupera cuando el héroe golpea a uno que no es.
 @export var cura_manada := 1.2
-@export var vida_apagaluces := 14.0
+@export var vida_apagaluces := 16.0
 ## Daño que aguanta la babosa antes de partirse.
 @export var aguante_madre := 4.5
 @export_group("Premios")

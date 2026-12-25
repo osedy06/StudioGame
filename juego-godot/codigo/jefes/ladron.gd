@@ -55,7 +55,8 @@ class Robado extends Node3D:
 		if que == "espada":
 			var m := MeshInstance3D.new()
 			m.mesh = Juego.heroe.cuerpo.espada_suelta()
-			m.material_override = Juego.heroe.cuerpo.malla.material_override
+			if Partida.espada != "templada": # la de Bruno trae sus colores
+				m.material_override = Juego.heroe.cuerpo.malla.material_override
 			add_child(m)
 			return
 		var f := Figura.new()

@@ -29,6 +29,7 @@ func _ready() -> void:
 	_tipo = a[0]
 	Partida.ruta = "user://partida_caballero_%s.json" % OS.get_process_id()
 	Partida.nueva("Prueba", 0)
+	Partida.corazones_extra = int(OS.get_environment("EXTRA")) # EXTRA=3: con más corazones, sus golpes fuertes quitan dos
 	Partida.marcar("farol")
 	Partida.marcar("farol_encendido")
 	Sonido.silencio = true

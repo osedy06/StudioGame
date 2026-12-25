@@ -21,7 +21,8 @@ func _preparar() -> void:
 	voz = "lobo"
 	radio = 0.7
 	alto_brazos = 2.4
-	vida_maxima = 2.0 if fanfarron else 7.0
+	vida_maxima = 2.0 if fanfarron else 9.0
+	pega = 1 if fanfarron else 2
 	vida = vida_maxima
 	encarnar("lobo")
 	_parecer(not fanfarron, TAMANO if fanfarron else 0.95)
