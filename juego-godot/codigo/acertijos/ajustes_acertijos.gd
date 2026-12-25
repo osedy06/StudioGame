@@ -15,8 +15,11 @@ extends Resource
 @export var margen_losa := 0.28          ## metros que se puede asomar el pie a una losa falsa sin caer
 
 @export_group("Luz")
-@export var espejos := 8
-@export var giros_minimos := 3           ## espejos que hay que girar, como poco
+@export var espejos := 9
+@export var cadena_de_espejos := 3       ## de cuántos es cada cadena: girar uno gira también el siguiente
+@export var cristales_de_luz := 4
+@export var rebotes_minimos := 7
+@export var giros_minimos := 5           ## espejos que hay que girar, como poco
 
 @export_group("Piedras")
 @export var empuje_tarda := 0.34

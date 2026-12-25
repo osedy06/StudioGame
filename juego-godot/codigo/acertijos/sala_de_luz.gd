@@ -1,6 +1,7 @@
 class_name SalaDeLuz
 extends Node3D
-## Un rayo entra por la pared del norte y hay que llevarlo, girando espejos, por los tres cristales a la vez.
+## Un rayo entra por la pared del norte y hay que llevarlo, girando espejos, por todos los cristales a la vez.
+## Una acanaladura de cobre en el suelo une los espejos: al girar uno gira también aquel hacia el que se estrecha.
 ## Uno de los espejos no es un espejo: la luz lo atraviesa. El nodo va en el centro de la primera celda (noroeste).
 
 const LADO := 2.0
@@ -16,6 +17,7 @@ var _mat: StandardMaterial3D
 class Espejo extends Interactivo:
 	signal girado
 	var como := 0
+	var arrastra: Espejo             ## el que gira con él, si hay
 	var _hoja := Node3D.new()
 	var _t: Tween
 
@@ -50,13 +52,18 @@ class Espejo extends Interactivo:
 		return super(quien) and not Enigmas.resuelto("luz")
 
 	func usar() -> void:
-		como = 1 - como
 		Sonido.tocar("piedra", 0.8)
+		girar()
+		if arrastra:
+			arrastra.girar()
+		girado.emit()
+
+	func girar() -> void:
+		como = 1 - como
 		if _t:
 			_t.kill()
 		_t = create_tween()
 		_t.tween_property(_hoja, "rotation:y", _angulo(), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		girado.emit()
 
 
 func _ready() -> void:
@@ -73,6 +80,9 @@ func _ready() -> void:
 		e.girado.connect(_mirar)
 		add_child(e)
 		_espejos[c] = e
+	for c: Vector2i in _d.arrastra:
+		_espejos[c].arrastra = _espejos[_d.arrastra[c]]
+		_canal(lugar(c), lugar(_d.arrastra[c]))
 	for c: Vector2i in _d.cristales:
 		var f := Figura.new()
 		f.dibujo = load("res://arte/objetos/cristal.png")
@@ -89,6 +99,29 @@ func _ready() -> void:
 	ojo.position = lugar(Vector2i(_d.entra, -1)) + Vector3(0, ALTO, 0.06)
 	add_child(ojo)
 	_mirar()
+
+
+## La acanaladura de cobre: ancha en el espejo que manda y en punta en el que obedece.
+func _canal(a: Vector3, b: Vector3) -> void:
+	var v := (b - a).normalized()
+	var lado := Vector3(-v.z, 0, v.x)
+	var m := Malla.new()
+	const TROZOS := 6
+	for i in TROZOS:
+		var p := a.lerp(b, float(i) / TROZOS) + v * 0.04
+		var q := a.lerp(b, float(i + 1) / TROZOS) - v * 0.04
+		var gp := lerpf(0.26, 0.05, float(i) / TROZOS)
+		var gq := lerpf(0.26, 0.05, float(i + 1) / TROZOS)
+		m.cara(p - lado * gp, p + lado * gp, q + lado * gq, q - lado * gq)
+	var mi := MeshInstance3D.new()
+	var cobre := StandardMaterial3D.new()
+	cobre.albedo_color = Color(0.86, 0.5, 0.26)
+	cobre.roughness = 0.6
+	cobre.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.mesh = m.terminar(cobre)
+	mi.position.y = 0.03
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func lugar(c: Vector2i) -> Vector3:

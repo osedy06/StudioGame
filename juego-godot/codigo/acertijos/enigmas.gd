@@ -28,7 +28,12 @@ static func barajar(a: Array, r: RandomNumberGenerator) -> Array:
 
 
 static func resuelto(que: String) -> bool:
-	return Partida.bandera("acertijo_" + que)
+	return Partida.bandera(bandera(que))
+
+
+## La luz y las piedras se hicieron más difíciles después de la 0.25: quien ya resolvió las de antes tiene estas por resolver.
+static func bandera(que: String) -> String:
+	return "acertijo_" + que + ("_2" if que in ["luz", "piedras"] else "")
 
 
 # ---- Laberinto de setos ------------------------------------------------------------------------------
@@ -182,7 +187,10 @@ static func losas(vida: int) -> Dictionary:
 const LUZ := Vector2i(7, 5)
 
 
-## {entra: columna, espejos: {celda: 0 "\" | 1 "/"}, mentiroso: celda, cristales: [celdas], solucion: {celda: 0|1}, giros: int}
+## Los espejos van en cadenas: al girar uno gira también el siguiente de la suya. Así no vale seguir el rayo y arreglarlos
+## de uno en uno: hay que saber cómo tienen que quedar todos y pensar cuáles se tocan.
+## {entra: columna, espejos: {celda: 0 "\\" | 1 "/"}, arrastra: {celda: celda}, mentiroso: celda, cristales: [celdas],
+## solucion: {celda: 0|1}, toca: [celdas que hay que girar], giros: int}
 static func luz(vida: int) -> Dictionary:
 	var aj := AjustesAcertijos.leer()
 	var r := _azar(vida, "luz")
@@ -192,56 +200,82 @@ static func luz(vida: int) -> Dictionary:
 			todas.append(Vector2i(x, y))
 	while true:
 		var entra := r.randi_range(1, LUZ.x - 2)
-		var sitio := barajar(todas, r)
+		var sitio := barajar(todas, r).slice(0, aj.espejos)
 		var esp := {}
-		for i in aj.espejos:
-			esp[sitio[i]] = r.randi_range(0, 1)
+		for c: Vector2i in sitio:
+			esp[c] = r.randi_range(0, 1)
 		var mentiroso: Vector2i = sitio[0]
 		var rayo := trazar_luz(entra, esp, mentiroso)
-		if not mentiroso in rayo.pasa or rayo.rebotes < 5:
+		if not mentiroso in rayo.pasa or rayo.rebotes < aj.rebotes_minimos:
 			continue
-		var vacias: Array = rayo.pasa.filter(func(c: Vector2i) -> bool: return not esp.has(c))
 		var unicas := []
-		for c: Vector2i in vacias:
-			if not c in unicas:
+		for c: Vector2i in rayo.pasa:
+			if not esp.has(c) and not c in unicas:
 				unicas.append(c)
-		if unicas.size() < 6:
+		if unicas.size() < aj.cristales_de_luz * 2:
 			continue
-		var cris := [unicas[unicas.size() / 3], unicas[unicas.size() * 2 / 3], unicas[-1]]
-		# todas las combinaciones: cuántas valen y cuál es la más lejana a cualquiera de ellas
-		var claves := esp.keys()
+		var cris := []
+		for i in aj.cristales_de_luz:
+			cris.append(unicas[(i + 1) * unicas.size() / aj.cristales_de_luz - 1])
+		# cadenas: cada espejo arrastra al más cercano de los que quedan
+		var orden := [sitio[r.randi_range(0, sitio.size() - 1)]]
+		var quedan := sitio.filter(func(c: Vector2i) -> bool: return c != orden[0])
+		while not quedan.is_empty():
+			var de: Vector2i = orden[-1]
+			quedan.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return [(a - de).length_squared(), a] < [(b - de).length_squared(), b])
+			orden.append(quedan.pop_front())
+		var arrastra := {}
+		for i in orden.size() - 1:
+			if i % aj.cadena_de_espejos != aj.cadena_de_espejos - 1:
+				arrastra[orden[i]] = orden[i + 1]
+		# todas las formas de dejarlos: cuántas valen
 		var buenas := []
-		for n in 1 << claves.size():
-			if n & 1: # el mentiroso (el primero) da igual cómo esté
+		var m := orden.find(mentiroso)
+		for n in 1 << orden.size():
+			if n >> m & 1: # el mentiroso da igual cómo esté
 				continue
 			var prueba := {}
-			for i in claves.size():
-				prueba[claves[i]] = (n >> i) & 1
+			for i in orden.size():
+				prueba[orden[i]] = (n >> i) & 1
 			var t := trazar_luz(entra, prueba, mentiroso)
 			if cris.all(func(c: Vector2i) -> bool: return c in t.pasa):
 				buenas.append(n)
-		if buenas.size() > 6:
+				buenas.append(n | 1 << m)
+				if buenas.size() > 4:
+					break
+		if buenas.size() > 4:
 			continue
 		for intento in 40:
-			var n := r.randi_range(0, (1 << claves.size()) - 1) & ~1
-			var cerca := 99
+			var n := r.randi_range(0, (1 << orden.size()) - 1)
+			var toca := []
 			var cual := 0
 			for b: int in buenas:
-				var d := 0
-				for i in range(1, claves.size()):
-					d += ((b ^ n) >> i) & 1
-				if d < cerca:
-					cerca = d
+				var estos := _que_tocar(orden, arrastra, b ^ n)
+				if toca.is_empty() or estos.size() < toca.size():
+					toca = estos
 					cual = b
-			if cerca < aj.giros_minimos:
-				continue
 			var ini := {}
 			var sol := {}
-			for i in claves.size():
-				ini[claves[i]] = (n >> i) & 1
-				sol[claves[i]] = (cual >> i) & 1
-			return {"entra": entra, "espejos": ini, "mentiroso": mentiroso, "cristales": cris, "solucion": sol, "giros": cerca}
+			for i in orden.size():
+				ini[orden[i]] = (n >> i) & 1
+				sol[orden[i]] = (cual >> i) & 1
+			var ya := trazar_luz(entra, ini, mentiroso)
+			if toca.size() < aj.giros_minimos or cris.filter(func(c: Vector2i) -> bool: return c in ya.pasa).size() > 1:
+				continue
+			return {"entra": entra, "espejos": ini, "arrastra": arrastra, "mentiroso": mentiroso, "cristales": cris, "solucion": sol, "toca": toca, "giros": toca.size()}
 	return {}
+
+
+## Qué espejos hay que girar para que cambien justo los de `cambian` (un bit por espejo, en el orden de las cadenas).
+static func _que_tocar(orden: Array, arrastra: Dictionary, cambian: int) -> Array:
+	var toca := []
+	var viene := 0
+	for i in orden.size():
+		var si := ((cambian >> i) & 1) ^ viene
+		if si:
+			toca.append(orden[i])
+		viene = si if arrastra.has(orden[i]) else 0
+	return toca
 
 
 ## Por qué celdas pasa la luz, que entra por el norte. puntos: esquinas del rayo; el último ya está fuera de la cuadrícula.
@@ -267,12 +301,12 @@ static func trazar_luz(entra: int, esp: Dictionary, mentiroso: Vector2i) -> Dict
 # ---- Piedras que se empujan ------------------------------------------------------------------------------------
 
 ## "#" columna, "P" piedra, "o" hueco del suelo. Se entra por arriba a la derecha. Buscados por ordenador probando todas
-## las jugadas: todos tienen solución y ninguno sale en menos de 13 empujones.
-const PIEDRAS := ["o..P.../.....P./..#P.##/....#../..o..o#", ".....#./#..PP../.P...../...##o./#...o.o", "o...#../.#...P./o.#P#.o/....P../..##...",
-	"....#o./..P.Po./.P##.../..##.../#..o...", "o...P../..o..#./o#..P../.#...P./......#", "o.P..../.....o./#P#..#./..#P.o./......#",
-	".#..#../....P.P/.##...o/...#P#./oo.....", ".#..#../....P../o...#.#/o.#P..#/..P...o", ".....o./#PP..../...o.o./.....P./..###.#",
-	"oo...../#....P./..#.#../..P..../.##.P.o", "...##o./.P..#../.P...../....#o./...oP..", ".#.#.../...P..o/.P..P../...###o/......o",
-	"......./.o...../o.##.P./#.P..P./..o...#", ".o..P../.P...P./...#.../...##../oo..#.#"]
+## las jugadas: todos tienen solución y ninguno sale en menos de 24 empujones.
+const PIEDRAS := ["o....../....#P#/o#..P../.#.P.../o..#..#", ".##..../..##.o./.P.#o../..P..../.o.P...", "...#.../.o....#/o.#..P#/...#P../.oP....",
+	"#.#..../....PP./...#.P#/.#.o.../o.o.#..", "..P..o./o.P..../##.P#.o/.....#./.....#.", "....#../..#.PP#/....P../o..##../o...o.#",
+	"o...#../.....P#/..#.P../o.#..P./.o#....", ".#o..#./oo...../...##P./..P..P./.##...#", "o....P./#P...../...#.#./..P#..o/...#.#o",
+	".###.../.P.P.P./ooo.#../#....../.......", "#.o..../.P..#o./.P###.#/....P.o/...#...", "...o.o./..###../.P...../.PP#.o./....#..",
+	"......./..o#PP#/.....P./..#.##./.....oo", "o.#..#./o....../..#..P#/...#PP./.....o."]
 
 
 static func piedras(vida: int) -> Dictionary:

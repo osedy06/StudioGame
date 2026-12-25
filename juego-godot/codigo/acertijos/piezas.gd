@@ -47,7 +47,7 @@ static func foco(color: Color, fuerza: float, alcance: float) -> OmniLight3D:
 static func resolver(que: String) -> void:
 	if Enigmas.resuelto(que):
 		return
-	Partida.marcar("acertijo_" + que)
+	Partida.marcar(Enigmas.bandera(que))
 	Sonido.tocar("aprender")
 	Juego.sacudir(0.25)
 

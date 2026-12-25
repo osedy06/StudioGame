@@ -43,7 +43,7 @@ func _preparar(a: PackedStringArray) -> void:
 			Partida.marcar("verja_" + v)
 		Partida.marcar("farol")
 		for v: String in ["jardin"] + Enigmas.NOMBRES:
-			Partida.marcar("acertijo_" + v)
+			Partida.marcar(Enigmas.bandera(v))
 	var e: Node = load("res://escenas/principal.tscn").instantiate()
 	add_child(e)
 	if _ligero:
