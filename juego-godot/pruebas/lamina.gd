@@ -19,7 +19,7 @@ func _ready() -> void:
 	add_child(amb)
 	var alto := float(a[2])
 	get_window().mode = Window.MODE_WINDOWED
-	get_window().size = Vector2i(1600, 500)
+	get_window().size = Vector2i(1600, 500) * int(OS.get_environment("GRANDE") if OS.has_environment("GRANDE") else "1")
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL

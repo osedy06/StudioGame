@@ -1,6 +1,6 @@
 extends Node
 ## Imágenes de la tarjeta de diálogo con quien se pida. Uso: xvfb-run -a godot --path . res://pruebas/ver_dialogos.tscn -- <carpeta> [id...]
-## Con un guion delante (-marta) se ve lo que dice al pasar, sin abrir la tarjeta.
+## Con un guion delante (-marta) se ve lo que dice al pasar, sin abrir la tarjeta; con un más (+ines), de cerca y andando alrededor.
 
 const ZONA := {"nico": &"bosque", "emi": &"bosque", "ines": &"cementerio", "ubalda": &"pantano", "vera": &"pantano", "cosme": &"pantano", "fermin": &"pantano"}
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(e)
 	get_viewport().disable_3d = true
 	for que: String in a.slice(1):
-		var id := que.trim_prefix("-")
+		var id := que.trim_prefix("-").trim_prefix("+")
 		await _pasos(3)
 		e._poner_zona(ZONA.get(id, &"robleda"))
 		Juego.modo = Juego.Modo.JUGANDO
@@ -28,6 +28,9 @@ func _ready() -> void:
 		e.camara._distancia = 9.0
 		e.hud.get_node("Portada").visible = false
 		await _pasos(20)
+		if que.begins_with("+"):
+			await _de_cerca(e, v, a[0])
+			continue
 		if que.begins_with("-"):
 			e.camara._distancia = 6.0
 			v._calla = 0.0
@@ -43,6 +46,28 @@ func _ready() -> void:
 		if e.hud.paneles.ocupado():
 			e.hud.paneles._cerrar()
 	get_tree().quit()
+
+
+func _de_cerca(e: Node, v: Vecino, carpeta: String) -> void:
+	e.hud.visible = false
+	e._colocar(Transform3D(Basis(), v.global_position + Vector3(6, 0.1, 0)))
+	var cam := Camera3D.new()
+	cam.fov = 34
+	add_child(cam)
+	cam.make_current()
+	var c: CuerpoVecino = v.find_children("*", "CuerpoVecino", true, false)[0]
+	v.set_physics_process(false)
+	v.set_process(false)
+	c.velocidad = 0.0
+	get_viewport().disable_3d = false
+	for i in 72:
+		var g := TAU * i / 72.0
+		c.velocidad = 1.2 if i >= 24 else 0.0
+		cam.global_position = c.global_position + Vector3(sin(g) * 2.9, 1.25, cos(g) * 2.9)
+		cam.look_at(c.global_position + Vector3(0, 0.84, 0))
+		await _pasos(2)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(carpeta.path_join("%s-%02d.jpg" % [v.id, i]), 0.95)
 
 
 func _pasos(n: int) -> void:

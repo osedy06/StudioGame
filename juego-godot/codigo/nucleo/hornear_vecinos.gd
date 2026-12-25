@@ -25,12 +25,26 @@ func _hornear(nombre: String) -> void:
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = p
 	a[Mesh.ARRAY_NORMAL] = n
-	a[Mesh.ARRAY_CUSTOM0] = reposo # la posición sin doblar: de ahí sale el color
+	var formato := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if q.has("uv"): # esculpido sobre su lámina (esculpir_vecino.py): nueve números por punto
+		var s0 := PackedFloat32Array()
+		var s1 := PackedFloat32Array()
+		var linea := PackedVector2Array()
+		for i in range(0, q.uv.size(), 9):
+			s0.append_array(q.uv.slice(i, i + 4))
+			s1.append_array(q.uv.slice(i + 4, i + 8))
+			linea.append(Vector2(q.uv[i + 8], 0))
+		a[Mesh.ARRAY_CUSTOM0] = s0
+		a[Mesh.ARRAY_CUSTOM1] = s1
+		a[Mesh.ARRAY_TEX_UV2] = linea
+		formato = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+	else:
+		a[Mesh.ARRAY_CUSTOM0] = reposo # la posición sin doblar: de ahí sale el color
 	a[Mesh.ARRAY_BONES] = PackedInt32Array(q.h)
 	a[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array(q.w)
 	a[Mesh.ARRAY_INDEX] = PackedInt32Array(q.i)
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, formato)
 	m.custom_aabb = AABB(Vector3(-1.6, -0.8, -1.6), Vector3(3.2, 3.6, 3.2))
 	ResourceSaver.save(m, sale + ".res", ResourceSaver.FLAG_COMPRESS)
 	var piel := Skin.new()
@@ -39,6 +53,15 @@ func _hornear(nombre: String) -> void:
 		piel.add_bind(i, Transform3D(Basis.IDENTITY, -Vector3(j[0], j[1], j[2])))
 		piel.set_bind_name(i, q.huesos[i][0])
 	ResourceSaver.save(piel, sale + "_piel.res")
+	if q.has("uv"):
+		var tinta := ShaderMaterial.new()
+		tinta.shader = load("res://sombreadores/vecino_lamina.gdshader")
+		tinta.set_shader_parameter(&"lamina", load("res://arte/vecinos/%s_lamina.png" % nombre))
+		tinta.next_pass = ShaderMaterial.new()
+		tinta.next_pass.shader = load("res://sombreadores/vecino_contorno.gdshader")
+		ResourceSaver.save(tinta, sale + ".tres")
+		print("%s: %d puntos, con su lámina" % [nombre, p.size()])
+		return
 	var datos := FileAccess.get_file_as_bytes(raiz + ".bin")
 	var t := Vector3i(q.tam[0], q.tam[1], q.tam[2])
 	var capas: Array[Image] = []
