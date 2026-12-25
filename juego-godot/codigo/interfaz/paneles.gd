@@ -306,6 +306,7 @@ func abrir_inventario(en := "") -> void:
 func abrir_almacen() -> void:
 	var c := _caja(Vector2(1240, 0))
 	c[1].add_child(_letrero("Almacén", 38, Color(1, 0.83, 0.42), true))
+	c[1].add_child(_letrero("Lo guardado aquí no se pierde al caer. Lo de la bolsa, sí.", 24, Color(1, 0.95, 0.85), true))
 	var filas := PanelAlmacen.new()
 	c[1].add_child(filas)
 	c[1].add_child(_boton("Cerrar", func() -> void:

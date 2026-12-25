@@ -206,6 +206,12 @@ func _descansar(donde: Node3D) -> void:
 func _fin_de_pelea(victoria: bool) -> void:
 	if victoria:
 		Juego.zona.pelea_ganada()
+	elif Juego.en_mundo:
+		# en el momento de caer, y guardado: cerrar el juego en esta pantalla no devuelve nada
+		var perdido := Recursos.perder_bolsa()
+		if not perdido.is_empty():
+			hud.contar_perdida(perdido)
+			Partida.guardar()
 
 
 func repetir() -> void:

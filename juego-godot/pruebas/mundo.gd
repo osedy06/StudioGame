@@ -95,7 +95,7 @@ func _ready() -> void:
 	await _foto("caida")
 	_e.hud.repetir.emit()
 	await _segundos(2.5)
-	_ver("despierta en otra vida con lo aprendido", Partida.vida == vida + 1 and Partida.sabe(&"bloquear") and Partida.materiales.hierro == 7 and Juego.modo == Juego.Modo.JUGANDO and Juego.heroe.vivo)
+	_ver("despierta en otra vida con lo aprendido y sin los materiales", Partida.vida == vida + 1 and Partida.sabe(&"bloquear") and Partida.materiales.hierro == 0 and Juego.modo == Juego.Modo.JUGANDO and Juego.heroe.vivo)
 	await _foto("otra_vida")
 	printerr("MUNDO: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)

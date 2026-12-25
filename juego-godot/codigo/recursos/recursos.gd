@@ -109,6 +109,16 @@ static func mover(material: String, cuanto: int) -> int:
 	return n
 
 
+## Al morir, los materiales de la bolsa se pierden; lo del almacén está a salvo. Devuelve lo que se ha perdido.
+static func perder_bolsa() -> Dictionary:
+	var perdido := {}
+	for m: String in ajustes.se_pierde:
+		if int(Partida.materiales[m]) > 0:
+			perdido[m] = int(Partida.materiales[m])
+			Partida.materiales[m] = 0
+	return perdido
+
+
 static func alcanza(precio: Dictionary) -> bool:
 	for m: String in precio:
 		if tengo(m) < precio[m]:
