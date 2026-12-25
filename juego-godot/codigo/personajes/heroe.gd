@@ -318,7 +318,7 @@ func _physics_process(delta: float) -> void:
 		plano = _empujon * aturdido * 3.0
 	elif derribado > 0.0:
 		plano = Vector3.ZERO
-	plano *= frena if esquivando <= 0.0 else 1.0
+	plano *= frena
 	frena = 1.0
 	_mover(plano, delta)
 
