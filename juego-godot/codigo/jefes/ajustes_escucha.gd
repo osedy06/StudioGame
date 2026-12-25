@@ -37,6 +37,17 @@ extends Resource
 @export var descanso := 0.75
 @export var prisa_hambre := 1.25
 @export var calma := 0.92                ## va así de rápida mientras el héroe no sabe hacer el dash; con la furia se le pasa
+@export_group("Saltos")
+@export var prob_salto := 0.4           ## lejos, cae de un salto sobre el ruido en vez de cargar
+@export var prob_roca := 0.6            ## y de esos, los que da pasando antes por una roca
+@export var salto_aviso := 0.62
+@export var salto_tiempo := 0.72
+@export var salto_alto := 2.6
+@export var salto_largo := 9.5           ## lo más lejos que llega de una vez
+@export var salto_radio := 1.6           ## lo que aplasta al caer
+@export var salto_onda := 7.5            ## la onda que levanta al caer al suelo: se pasa saltando o desde lo alto de una roca
+@export var encima_min := 0.7            ## lo que escucha subida a una roca antes de saltar otra vez
+@export var encima_max := 1.3
 @export_group("Furia")
 @export var furia_maxima := 4.0
 @export var furia_campana := 0.5         ## lo que la enfurece cada campana que oye

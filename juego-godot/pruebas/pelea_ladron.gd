@@ -1,6 +1,7 @@
 extends Node
 ## Jugadores automáticos contra el Ladrón, en su claro del bosque. Aviso: aquí se ve cómo se lo vence. Uso:
 ## godot --headless --fixed-fps 60 --path juego-godot res://pruebas/pelea_ladron.tscn -- <machaca|aprende|pasea|quieto> <peleas> <semilla> [dash] [bloquear]
+## Con DUELO=1, el duelo limpio en vez de la pelea: "aprende" se aparta del salto y pega cuando se le clavan las armas.
 ## "machaca" solo pega. "aprende" esquiva los tajos, se deja robar y pega cuando tiene las manos llenas, con reflejos humanos.
 ## "esquiva" lo evita todo y pega cuando puede, sin entender nada. "quieto" no se mueve.
 ## Con la variable FOTOS=<carpeta> (y sin --headless) guarda una imagen de cada momento de la pelea.
@@ -53,13 +54,15 @@ func _ready() -> void:
 		Juego.heroe.reponer()
 		Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(56, 93.0) + Vector3.UP * 0.1))
 		await _tick(3)
+		if OS.get_environment("DUELO"):
+			_e.retar()
 		_t = 0.0
 		var danos := {}
 		var errores := 0
 		var antes: int = Juego.heroe.corazones
 		var previo := -1
 		var usos := {}
-		while _t < 150.0 and Juego.heroe.vivo and _e.viva():
+		while _t < 150.0 and Juego.heroe.vivo and _e.viva() and (not OS.get_environment("DUELO") or _e.duelo):
 			_jugar()
 			await get_tree().physics_frame
 			_t += 1.0 / Engine.physics_ticks_per_second
@@ -74,7 +77,7 @@ func _ready() -> void:
 				danos[nombre] = danos.get(nombre, 0) + 1
 			antes = Juego.heroe.corazones
 			var u: Vector3 = _e.global_position - CENTRO
-			if not _e.global_position.is_finite() or absf(u.x) > 9.6 or absf(u.z) > 6.4 or absf(u.y - suelo) > 0.6:
+			if not _e.global_position.is_finite() or absf(u.x) > 9.6 or absf(u.z) > 6.4 or u.y < suelo - 0.6 or u.y > suelo + (3.0 if _e.duelo else 0.6):
 				errores += 1
 		Juego.heroe.control = {}
 		if not _e.viva() or not Juego.heroe.vivo:
@@ -99,7 +102,7 @@ func _ready() -> void:
 ## Una imagen por estado, en su momento más claro.
 func _foto() -> void:
 	var e: String = Ladron.Estado.keys()[_e.estado]
-	var k: float = {"RONDA": 0.3, "ATRAPA": 0.2, "ROBO_AVISO": 0.7, "ROBO": 0.2, "RISA": 0.3, "TAJOS": 0.5, "GIRO": 0.4, "HUYE": 0.35, "GUARDA": 0.45, "CAE": 1.0, "DERROTADO": 2.0}.get(e, 0.3)
+	var k: float = {"RONDA": 0.3, "ATRAPA": 0.2, "ROBO_AVISO": 0.7, "ROBO": 0.2, "RISA": 0.3, "TAJOS": 0.5, "GIRO": 0.4, "HUYE": 0.35, "GUARDA": 0.45, "CAE": 1.0, "REMATE": 0.22, "CLAVADO": 0.4, "DERROTADO": 2.0}.get(e, 0.3)
 	if _hechas.has(e) or _e.t < k or (_solo and not e.begins_with(_solo)):
 		return
 	_hechas[e] = true
@@ -148,6 +151,16 @@ func _jugar() -> void:
 			ir.call(n)
 		if lejos < 2.0 and _azar.randf() < v:
 			c.golpe = true
+	if _e.duelo and _e.estado == E.CLAVADO and _tipo != "machaca":
+		if _reacciona < 0.0:
+			pega.call(0.2)
+		return
+	if _e.duelo and _e.estado == E.REMATE and _plan and _reacciona < 0.0 and _tipo != "machaca":
+		var f := (h.global_position - _e._salto_a) * Vector3(1, 0, 1)
+		if f.length() < 2.4:
+			ir.call(f.normalized() if f.length() > 0.2 else Vector3(n.z, 0, -n.x) * _lado)
+			c.esquiva = Partida.sabe(&"dash") and h._espera_esquiva <= 0.0
+		return
 	if _tipo == "machaca" or _e.estado == E.QUIETO:
 		pega.call(0.09)
 		return

@@ -6,8 +6,12 @@ extends Criatura
 ## Si le pegan, atrapa la espada al vuelo y se la queda. Mientras tenga una mano libre, ningún golpe le entra.
 ## Lo que roba lo usa: con la espada pega, con el escudo se cubre y con el dash se escapa.
 ## Pero no sabe soltar nada: con las cuatro manos llenas no puede atrapar golpes, y huye. Hay que dejarse robar.
+##
+## Hablando, reta a un duelo limpio: ahí no roba. Para todo con sus cuatro armas y encadena tres tajos, un salto y un remate,
+## el mismo que enseña al perder. Al caer se le clavan las armas en el suelo: ese es el momento. Pararle un golpe justo a
+## tiempo también lo abre. En el duelo nadie muere: con el último corazón se acaba.
 
-enum Estado { QUIETO, ASOMA, RONDA, ATRAPA, ROBO_AVISO, FINTA, ROBO, RISA, TAJOS_AVISO, TAJOS, GIRO_AVISO, GIRO, HUYE, QUIEBRO, GUARDA, CAE, DERROTADO, SE_VA }
+enum Estado { QUIETO, ASOMA, RONDA, ATRAPA, ROBO_AVISO, FINTA, ROBO, RISA, TAJOS_AVISO, TAJOS, GIRO_AVISO, GIRO, HUYE, QUIEBRO, GUARDA, CAE, DERROTADO, SE_VA, REMATE, CLAVADO }
 
 const MANOS := ["_d", "_i", "2_d", "2_i"]
 
@@ -19,6 +23,7 @@ var rumbo := 0.0
 var cuerpo: CuerpoLadron
 var caidas := 0
 var golpes := 0
+var duelo := false
 var manos: Array = [null, null, null, null] ## lo que lleva en cada mano (un Robado) o nada
 var saco: Array[Robado] = []
 
@@ -36,6 +41,12 @@ var _lejos_t := 0.0
 var _v := Vector3.ZERO
 var _encadena := 0
 var _asomado := false
+var _salto_de := Vector3.ZERO
+var _salto_a := Vector3.ZERO
+var _suelta := 1.0                 ## lo que tarda en volver a estar en guardia
+var _corazones := 0                ## los del héroe al empezar el duelo: al acabar los recupera
+
+static var _retado: Ladron
 
 
 ## Una cosa del héroe en manos ajenas. Al soltarla vuelve volando a su dueño.
@@ -151,6 +162,9 @@ func reponer() -> void:
 	vida = vida_maxima
 	caidas = 0
 	golpes = 0
+	duelo = false
+	if _retado == self:
+		_retado = null
 	_lejos_t = 0.0
 	_ir(Estado.QUIETO)
 	vida_cambiada.emit(1.0)
@@ -172,12 +186,61 @@ func despertar() -> void:
 	if not estado in [Estado.QUIETO, Estado.ASOMA] or not viva():
 		return
 	_asomado = true
-	Partida.marcar("ladron_pego")
+	if not duelo:
+		Partida.marcar("ladron_pego")
 	_pausa = 0.9
 	_ir(Estado.RONDA)
 	despertada.emit()
 	if not Juego.paseo:
 		Juego.pelea_empezada.emit()
+
+
+## Duelo limpio, aceptado hablando.
+func retar() -> void:
+	if not viva() or despierta():
+		return
+	duelo = true
+	_retado = self
+	_corazones = Juego.heroe.corazones
+	despertar()
+
+
+## El golpe que tiraría al héroe en el duelo solo lo acaba.
+static func perdona() -> bool:
+	if not is_instance_valid(_retado) or not _retado.duelo or not _retado.despierta():
+		return false
+	_retado._basta.call_deferred()
+	return true
+
+
+func _basta() -> void:
+	if not duelo:
+		return
+	reponer()
+	_devolver_corazones()
+	Juego.pelea_terminada.emit(false)
+	TratoLadron.perdido()
+
+
+func _devolver_corazones() -> void:
+	var h := Juego.heroe
+	h.corazones = mini(maxi(h.corazones, _corazones), h.maximo())
+	h.corazones_cambiados.emit(h.corazones)
+
+
+## Pararle un golpe justo a tiempo lo deja abierto, solo en el duelo. El golpe cargado no.
+func descolocar(_segundos: float) -> bool:
+	if not duelo or Juego.heroe.contra <= 0.0 or not estado in [Estado.TAJOS, Estado.GIRO]:
+		return false
+	_abrirse.call_deferred(ajustes.abierto)
+	return true
+
+
+func _abrirse(cuanto: float) -> void:
+	_v = Vector3.ZERO
+	_suelta = cuanto
+	_ir(Estado.CLAVADO)
+	cuerpo.reproducir("herido")
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -270,6 +333,8 @@ func recibir_espada(_dano: float, desde: Vector3) -> StringName:
 	var sorpresa := not despierta()
 	if sorpresa:
 		despertar()
+	if duelo:
+		return _tocado()
 	if libres() > 0 and estado != Estado.QUIEBRO:
 		_v = Vector3.ZERO
 		rumbo = atan2(desde.x - global_position.x, desde.z - global_position.z)
@@ -302,6 +367,24 @@ func recibir_espada(_dano: float, desde: Vector3) -> StringName:
 		cuerpo.reproducir("herido")
 		_quiebro = maxf(_quiebro, 0.9)
 		_v = Vector3.ZERO
+	return &"golpe"
+
+
+## En el duelo: lo para todo con cuatro armas, menos mientras las tiene clavadas.
+func _tocado() -> StringName:
+	if estado == Estado.REMATE:
+		return &"nada"
+	if estado != Estado.CLAVADO:
+		if estado == Estado.RONDA: # y contesta
+			_armar_tajos()
+			_aviso = ajustes.tajos_aviso * 0.7
+		return &"bloqueo"
+	golpes += 1
+	Sonido.tocar("ladron_duele")
+	if golpes >= ajustes.golpes:
+		_caer()
+	else:
+		vida_cambiada.emit(maxf(0.0, (vida - float(golpes) / ajustes.golpes) / vida_maxima))
 	return &"golpe"
 
 
@@ -356,12 +439,24 @@ func _ir(nuevo: Estado) -> void:
 		Estado.GUARDA: cuerpo.reproducir("aviso_tajos")
 		Estado.CAE, Estado.DERROTADO: cuerpo.reproducir("derrota")
 		Estado.SE_VA: cuerpo.reproducir("risa")
+		Estado.REMATE: cuerpo.reproducir("remate")
+		Estado.CLAVADO: cuerpo.reproducir("clavado")
 
 
 func _atacar() -> void:
 	_v = Vector3.ZERO
 	var lejos := _a(Juego.heroe.global_position).length()
 	var x := Juego.azar.randf()
+	if duelo:
+		if lejos > 3.4 and x < ajustes.prob_salta:
+			_rematar()
+		elif x > 0.85 and lejos < 3.6:
+			_aviso = ajustes.giro_aviso
+			Sonido.tocar("ladron_saca")
+			_ir(Estado.GIRO_AVISO)
+		else:
+			_armar_tajos()
+		return
 	if lejos < 3.6 and x < 0.42:
 		_armar_tajos()
 	elif lejos < 3.6 and x < 0.62 and libres() >= 2:
@@ -376,6 +471,36 @@ func _armar_tajos() -> void:
 	_aviso = ajustes.tajos_aviso
 	Sonido.tocar("ladron_saca")
 	_ir(Estado.TAJOS_AVISO)
+
+
+## Salta hacia donde está el héroe ahora mismo y cae con las cuatro armas.
+func _rematar() -> void:
+	var d := _a(Juego.heroe.global_position)
+	if d.length() > 0.2:
+		rumbo = atan2(d.x, d.z)
+	_salto_de = global_position
+	_salto_a = _dentro(global_position + d.limit_length(ajustes.remate_largo))
+	_salto_a.y = Juego.suelo_en(_salto_a.x, _salto_a.z, _y + 1.5)
+	Sonido.tocar("ladron_ya", 0.9, 0.0)
+	Sonido.tocar("esquiva", 0.8)
+	Efectos.polvo(global_position, 8, 0.8, 0.6)
+	Efectos.aviso_circulo(_salto_a, ajustes.remate_radio, ajustes.remate_tiempo)
+	_ir(Estado.REMATE)
+
+
+func _aterrizar() -> void:
+	global_position = _salto_a
+	Sonido.tocar("impacto", 0.9)
+	Sonido.tocar("ladron_tajo", 1.2)
+	Juego.sacudir(0.45)
+	Efectos.anillo(_salto_a + Vector3.UP * 0.05, Color(1.6, 1.15, 0.5), ajustes.remate_radio)
+	Efectos.polvo(_salto_a, 14, 1.2, 0.7)
+	Efectos.grava(_salto_a, 12, 5.0)
+	_suelta = ajustes.clavado / _prisa()
+	_ir(Estado.CLAVADO)
+	var h := Juego.heroe
+	if _a(h.global_position).length() < ajustes.remate_radio and absf(h.global_position.y - _salto_a.y) < 1.2:
+		h.recibir_golpe(global_position, 1.5, dano_fuerte())
 
 
 func _armar_robo(aviso: float) -> void:
@@ -443,7 +568,8 @@ func _physics_process(delta: float) -> void:
 			for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
 				v.reponer()
 			return
-	global_position.y = lerpf(global_position.y, Juego.suelo_en(global_position.x, global_position.z, _y + 1.5), 0.3)
+	if estado != Estado.REMATE:
+		global_position.y = lerpf(global_position.y, Juego.suelo_en(global_position.x, global_position.z, _y + 1.5), 0.3)
 	rotation.y = rumbo
 
 
@@ -595,6 +721,14 @@ func _pensar(delta: float) -> void:
 				_marca = true
 				Sonido.tocar("victoria")
 				TratoLadron.vencido(self)
+		Estado.REMATE:
+			var u := minf(1.0, t / A.remate_tiempo)
+			global_position = _salto_de.lerp(_salto_a, u) + Vector3.UP * 4.0 * A.remate_alto * u * (1.0 - u)
+			if u >= 1.0:
+				_aterrizar()
+		Estado.CLAVADO:
+			if t > _suelta:
+				_seguir_ronda()
 		Estado.SE_VA:
 			if t > 0.9:
 				Efectos.polvo(global_position + Vector3.UP, 40, 1.2, 1.0, 1.4, Color(0.25, 0.22, 0.2))
@@ -646,6 +780,13 @@ func _tajos(d: Vector3, delta: float) -> void:
 			Efectos.tajo(global_position + _adelante() * 0.3 + Vector3.UP * (1.3 if m < 2 else 0.95), rumbo, {"radio": ajustes.tajo_alcance, "ancho": 0.6, "desde": s * 1.3, "hasta": -s * 1.1, "inclina": 0.1, "ladea": s * 0.3, "dura": 0.2})
 			if d.length() < ajustes.tajo_alcance and absf(h.global_position.y - global_position.y) < 1.5 and absf(angle_difference(rumbo, atan2(d.x, d.z))) < 1.0:
 				h.recibir_golpe(global_position, 1.0)
+	if duelo and _hecho == 3 and t > CuerpoLadron.PEGA.tajos[2] + 0.14: # uno, dos, tres... y salta
+		if caidas > 0 and Juego.azar.randf() < ajustes.duelo_finta:
+			_aviso = ajustes.giro_aviso * 0.6
+			_ir(Estado.GIRO_AVISO)
+		else:
+			_rematar()
+		return
 	if t > 1.35:
 		_seguir_ronda()
 

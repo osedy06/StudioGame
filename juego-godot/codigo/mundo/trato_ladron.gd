@@ -6,7 +6,7 @@ class_name TratoLadron
 ##   Si te arrepientes y la dejas en su sitio, a él también le hace gracia: nadie lo había hecho.
 ## - Buscarle un cascabel: está donde está escrito el nombre del jugador, la lápida del cementerio.
 ## - Convencerlo: tres preguntas que no se aciertan adivinando, sino fijándose.
-## - Pegarle: ver codigo/jefes/ladron.gd.
+## - Aceptarle un duelo limpio, o pegarle sin más: ver codigo/jefes/ladron.gd.
 ##
 ## Banderas: ladron_visto, ladron_pego, ladron_pide, balanza (cogida), balanza_vuelta, balanza_dada, cascabel, ladron_amigo, ladron_socio, ladron_vencido.
 
@@ -74,8 +74,22 @@ static func menu(l: Ladron) -> void:
 		{"texto": "¿Qué trato?", "puede": true, "pega": "", "hace": _tratos.bind(l)},
 		{"texto": "No tienes por qué robar", "puede": _enfadado != Partida.vida, "pega": "Se ha dado la vuelta. Hoy ya no escucha.", "hace": _pregunta_una.bind(l)},
 		{"texto": "Suelta todo lo que llevas", "puede": true, "pega": "", "hace": func() -> void:
-			_di(["¿Soltar? Esa palabra no la conozco.", "Si quieres quitarme algo, tendrás que venir a por ello. Y te aviso: con las manos se me da mejor que con las palabras."])},
+			_di(["¿Soltar? Esa palabra no la conozco.", "Pero me gusta cómo la dices. Mira, te reto yo. Un duelo limpio: sin robar. Palabra de honor. La tengo casi nueva.",
+				"Si me tumbas, te enseño mi mejor golpe. Si te tumbo yo, me río un rato y tan amigos."], _reto.bind(l))},
 		{"texto": "Me voy", "puede": true, "pega": "", "hace": Callable()}])
+
+
+static func _reto(l: Ladron) -> void:
+	Juego.elegir("¿Aceptas el duelo?", [
+		{"texto": "Acepto", "puede": true, "pega": "", "hace": func() -> void:
+			_di(["Cuatro contra dos. Fíjate bien en cómo pego, que luego viene el examen."], l.retar)},
+		{"texto": "Hoy no", "puede": true, "pega": "", "hace": func() -> void:
+			_di(["Listo. Los listos duran más y se divierten menos."])}])
+
+
+## El héroe se quedó sin fuerzas en el duelo. Nadie muere por esto.
+static func perdido() -> void:
+	_di(["¡Basta, basta! Que te rompes, y luego dirán que he sido yo.", "Lo de saltar no te lo esperabas, ¿eh? Vuelve cuando quieras. Yo no me canso de ganar."])
 
 
 static func _tratos(l: Ladron) -> void:
@@ -233,10 +247,15 @@ static func _trueque(de: String, n: int, a: String, cuantos: int) -> void:
 # ---- Si has querido pelear -----------------------------------------------------------------------------------------
 
 static func vencido(l: Ladron) -> void:
-	Juego.conversar(l.nombre, ["Ya... ya está. Todo tuyo. Cuéntalo si quieres, no falta nada.",
+	var limpio: PackedStringArray = ["¡Vale, vale! Limpio. Limpísimo. Qué vergüenza.", "Cuatro manos, y me tumbas con dos. Ya te dije que yo no peleaba.",
+		"Un trato es un trato. Uno, dos, tres. Todos esperan el cuarto en el suelo. Pues no: salta.",
+		"Y quédate el saco, que pesa. Lo que hay dentro no es mío. Tampoco tuyo. Alguien lo echará de menos... o no, y eso es peor."]
+	if l.duelo:
+		l._devolver_corazones()
+	Juego.conversar(l.nombre, limpio if l.duelo else PackedStringArray(["Ya... ya está. Todo tuyo. Cuéntalo si quieres, no falta nada.",
 		"Nadie me había dejado robarle tanto. Casi me haces feliz.",
 		"Te dije que yo no peleaba. ¿Lo ves? Se me da fatal.",
-		"Quédate el saco. Lo que hay dentro no es mío. Tampoco tuyo. Alguien lo echará de menos... o no, y eso es peor."], _cara(), func() -> void:
+		"Quédate el saco. Lo que hay dentro no es mío. Tampoco tuyo. Alguien lo echará de menos... o no, y eso es peor."]), _cara(), func() -> void:
 			Partida.marcar("ladron_vencido")
 			Partida.marcar("ladron_visto")
 			for i in 7:

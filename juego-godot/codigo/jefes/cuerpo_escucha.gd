@@ -1,9 +1,9 @@
 class_name CuerpoEscucha
 extends CuerpoJefe
 ## El cuerpo de El Que Escucha: encorvado, sin ojos, siempre con las orejas en marcha. Camina a dos patas y carga a cuatro.
-## Movimientos: dormido, reposo, escuchar, andar, aviso_zarpazo, zarpazo, aviso_golpe, golpe, aviso_carga, carga, rugido, choque, aturdido, herido, derrota.
+## Movimientos: dormido, reposo, escuchar, andar, aviso_zarpazo, zarpazo, aviso_golpe, golpe, aviso_carga, carga, rugido, aviso_salto, salto, choque, aturdido, herido, derrota.
 
-const DURA := {"aviso_zarpazo": 0.75, "zarpazo": 0.75, "aviso_golpe": 0.95, "golpe": 1.0, "aviso_carga": 1.0, "rugido": 1.7, "herido": 0.5, "choque": 0.6, "derrota": 2.6}
+const DURA := {"aviso_zarpazo": 0.75, "zarpazo": 0.75, "aviso_golpe": 0.95, "golpe": 1.0, "aviso_carga": 1.0, "rugido": 1.7, "aviso_salto": 0.8, "salto": 0.9, "herido": 0.5, "choque": 0.6, "derrota": 2.6}
 ## Segundo exacto en que cada ataque pega.
 const PEGA := {"zarpazo": 0.16, "golpe": 0.17}
 
@@ -19,7 +19,7 @@ func duracion(nombre: String) -> float:
 
 func _rapidez() -> float:
 	match movimiento:
-		"zarpazo", "golpe", "carga", "choque": return 40.0
+		"zarpazo", "golpe", "carga", "choque", "salto": return 40.0
 		"herido": return 30.0
 		"andar", "derrota": return 18.0
 		"dormido": return 3.0
@@ -94,6 +94,8 @@ func _postura() -> PackedVector3Array:
 		"golpe": p = _golpe()
 		"aviso_carga": p = _aviso_carga()
 		"carga": p = _carga()
+		"aviso_salto": p = _aviso_salto()
+		"salto": p = _salto()
 		"rugido": p = _rugido()
 		"choque": p = _choque()
 		"aturdido": p = _aturdido()
@@ -108,7 +110,7 @@ func _postura() -> PackedVector3Array:
 
 ## Las orejas nunca paran: cada una busca por su lado y da pequeños tirones.
 func _orejas(p: PackedVector3Array) -> void:
-	if movimiento in ["dormido", "derrota", "aviso_carga", "carga", "herido", "aturdido"]:
+	if movimiento in ["dormido", "derrota", "aviso_carga", "carga", "aviso_salto", "salto", "herido", "aturdido"]:
 		return
 	var n := floorf(_reloj * 1.3)
 	var a := sin(n * 12.9898) * 43758.5
@@ -216,6 +218,22 @@ func _golpe() -> PackedVector3Array:
 		BOCA: Vector3(0.25, 0, 0), APOYA: Vector3(1, 1, 0), MANO_D: Vector3(0.42, 0.42, 1.05), MANO_I: Vector3(-0.42, 0.42, 1.05), DEDOS: Vector3(0.9, 0.9, 0),
 		PIE_D: Vector3(-0.16, 0, -0.18), PIE_I: Vector3(0.16, 0, 0.10), PUNTAS: Vector3(0.3, 0, 0)})
 	return claves([[0.0, _en_alto()], [0.17, abajo, 1], [0.5, abajo], [1.0, base()]], t)
+
+
+## Se agazapa del todo, con las manos en el suelo entre los pies.
+func _aviso_salto() -> PackedVector3Array:
+	var p := con(_a_cuatro(), {CADERA: Vector3(0, -0.72, -0.22), CADERA_R: Vector3(0.55, 0, 0), MANO_D: Vector3(-0.10, 0.34, 0.62), MANO_I: Vector3(0.10, 0.34, 0.62),
+		PIE_D: Vector3(-0.14, 0, -0.18), PIE_I: Vector3(0.14, 0, -0.18), PUNTAS: Vector3(0.4, 0.4, 0)})
+	p[CADERA] += Vector3(sin(t * 40.0) * 0.012, -0.06 * smoothstep(0.3, 0.6, t), 0)
+	return p
+
+
+## Sube encogido y cae con los brazos en alto.
+func _salto() -> PackedVector3Array:
+	var sube := con(_a_cuatro(), {CADERA: Vector3(0, 0.0, 0), CADERA_R: Vector3(0.35, 0, 0), APOYA: Vector3.ZERO, MANO_D: Vector3(-0.25, 0.5, -0.45), MANO_I: Vector3(0.25, 0.5, -0.45),
+		PIE_D: Vector3(-0.08, 0.10, -0.55), PIE_I: Vector3(0.08, 0.18, -0.35), PUNTAS: Vector3(1.0, 1.0, 0)})
+	var baja := con(_en_alto(), {PIE_D: Vector3(-0.12, 0.45, 0.10), PIE_I: Vector3(0.12, 0.35, 0.22)})
+	return claves([[0.0, sube], [0.22, sube], [0.45, baja, 1], [0.9, baja]], t)
 
 
 const GALOPE := 3.4

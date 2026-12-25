@@ -1,12 +1,12 @@
 class_name CuerpoLadron
 extends CuerpoJefe
 ## El cuerpo del Ladrón: cuatro brazos que nunca se están quietos, sacos que bailan y una sonrisa bajo la capucha.
-## Aún no tiene papel en el juego. Movimientos: reposo, andar, correr, risa, aviso_tajos, tajos, aviso_giro, giro, aviso_robo, robo, herido, derrota.
+## Movimientos: reposo, andar, correr, risa, aviso_tajos, tajos, aviso_giro, giro, aviso_robo, robo, remate, clavado, herido, derrota.
 
 const OJOS := BOCA                ## x: cuánto se abre la mandíbula · y: cuánto alumbran los ojos
 const ARMAS := OREJA_D            ## x: cuánto asoman las armas (0, escondidas · 1, fuera)
 const TELA := OREJA_I             ## x: cuánto se abre la falda · y: hacia atrás · z: fuerza de las ondas
-const DURA := {"aviso_tajos": 0.8, "tajos": 1.25, "aviso_giro": 0.95, "giro": 1.5, "aviso_robo": 0.75, "robo": 0.9, "atrapa": 0.6, "risa": 1.8, "herido": 0.5, "derrota": 3.2}
+const DURA := {"aviso_tajos": 0.8, "tajos": 1.25, "aviso_giro": 0.95, "giro": 1.5, "aviso_robo": 0.75, "robo": 0.9, "remate": 0.62, "clavado": 1.3, "atrapa": 0.6, "risa": 1.8, "herido": 0.5, "derrota": 3.2}
 ## Segundos exactos en que cada ataque pega.
 const PEGA := {"tajos": [0.12, 0.36, 0.60, 0.84], "giro": [0.25, 0.55, 0.85], "robo": [0.16]}
 
@@ -30,7 +30,7 @@ func duracion(nombre: String) -> float:
 
 func _rapidez() -> float:
 	match movimiento:
-		"tajos", "robo", "giro", "atrapa": return 34.0
+		"tajos", "robo", "giro", "atrapa", "remate": return 34.0
 		"herido": return 26.0
 		"andar", "correr", "derrota": return 18.0
 		"reposo": return 6.0
@@ -87,6 +87,8 @@ func _postura() -> PackedVector3Array:
 		"aviso_robo": p = _acecha()
 		"robo": p = _robo()
 		"atrapa": p = _atrapa()
+		"remate": p = _remate()
+		"clavado": p = _clavado()
 		"herido": p = _herido()
 		"derrota": p = _derrota()
 		_: p = base()
@@ -195,6 +197,29 @@ func _giro() -> PackedVector3Array:
 	if t >= 1.1 and pose[RAIZ_R].y < -0.1: # tres vueltas son el mismo sitio: sin desenroscarse
 		pose[RAIZ_R].y += TAU * 3.0
 	return p
+
+
+## Una voltereta en el aire, con las cuatro armas abiertas, y baja con todas a la vez.
+func _remate() -> PackedVector3Array:
+	var bola := con(_armado(), {CADERA_R: Vector3(0.35, 0, 0), VIENTRE_R: Vector3(0.25, 0, 0), PECHO_R: Vector3(0.2, 0, 0), PIE_D: Vector3(-0.06, 0.45, 0.10), PIE_I: Vector3(0.06, 0.40, 0.18), TELA: Vector3(0.35, 0.1, 1.6)})
+	var alto := con(_armado(), {VIENTRE_R: Vector3(-0.18, 0, 0), PECHO_R: Vector3(-0.22, 0, 0), MANO_D: Vector3(0.05, 1.45, -0.05), MANO_I: Vector3(-0.05, 1.45, -0.05), MANO2_D: Vector3(-0.15, 1.05, 0.20), MANO2_I: Vector3(0.15, 1.05, 0.20),
+		PIE_D: Vector3(-0.08, 0.30, -0.10), PIE_I: Vector3(0.08, 0.20, 0.15), TELA: Vector3(0.45, 0.1, 1.6)})
+	var p := claves([[0.0, _armado()], [0.12, bola, 1], [0.34, bola], [0.46, alto, 1], [0.62, alto]], t)
+	var gira := TAU * smoothstep(0.06, 0.42, t)
+	var c := Vector3(0, 1.1, 0) # da la vuelta por la cintura, no por los pies
+	p[RAIZ_R] = Vector3(gira, 0, 0)
+	p[RAIZ] = c - Basis(Vector3.RIGHT, gira) * c
+	return p
+
+
+## Con las cuatro armas hincadas en el suelo, tirando de ellas.
+func _clavado() -> PackedVector3Array:
+	if pose[RAIZ_R].x > PI: # la voltereta entera es el mismo sitio: sin deshacerla
+		pose[RAIZ_R].x -= TAU
+	var s := sin(t * 26.0) * 0.03 * smoothstep(0.3, 0.6, t)
+	return con(_armado(), {CADERA: Vector3(0, -0.46 + s, 0.05), CADERA_R: Vector3(0.45, 0, 0), VIENTRE_R: Vector3(0.35, 0, 0), PECHO_R: Vector3(0.32 - s, 0, 0), CUELLO_R: Vector3(-0.35, 0, 0), CABEZA_R: Vector3(-0.35, sin(t * 9.0) * 0.12, 0), OJOS: Vector3(0.2, 1.6, 0),
+		MANO_D: Vector3(0.10, 0.10, 0.72), MANO_I: Vector3(-0.10, 0.10, 0.72), MANO2_D: Vector3(-0.10, 0.02, 0.60), MANO2_I: Vector3(0.10, 0.02, 0.60), MANO_D_R: Vector3(0.7, 0, 0), MANO_I_R: Vector3(0.7, 0, 0), MANO2_D_R: Vector3(0.7, 0, 0), MANO2_I_R: Vector3(0.7, 0, 0),
+		PIE_D: Vector3(-0.14, 0, -0.25), PIE_I: Vector3(0.14, 0, 0.10), PUNTAS: Vector3(0.5, 0, 0)})
 
 
 ## Agachado, con dos manos estiradas hacia tu bolsillo.

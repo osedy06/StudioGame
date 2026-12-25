@@ -87,8 +87,8 @@ func _ready() -> void:
 				errores += 1
 		Juego.heroe.control = {}
 		ganadas += int(not _e.viva())
-		print("%s %d: %s en %d s, corazones %d, caidas %d, errores %d, daños %s, usos %s" % [_tipo, s, "GANA" if not _e.viva() else "pierde" if not Juego.heroe.vivo else "sin final",
-			_t, Juego.heroe.corazones, _e.caidas, errores, JSON.stringify(danos), JSON.stringify(usos)])
+		print("%s %d: %s en %d s, corazones %d, caidas %d, heridas %d, errores %d, daños %s, usos %s" % [_tipo, s, "GANA" if not _e.viva() else "pierde" if not Juego.heroe.vivo else "sin final",
+			_t, Juego.heroe.corazones, _e.caidas, _e.heridas, errores, JSON.stringify(danos), JSON.stringify(usos)])
 		for i in 420 if _fotos else 30:
 			await get_tree().physics_frame
 			if _fotos:
@@ -131,6 +131,37 @@ func _enfrente(p: Vector3) -> Vector3:
 	return Vector3(2.0 * CENTRO.x - p.x if _e.caidas == 1 else p.x, p.y, 2.0 * CENTRO.z - p.z)
 
 
+## El duelo del final: cubrirse justo antes de cada golpe, con algún error de pulso, y devolverlo.
+var _pulso := 0.1
+var _de := -1
+
+
+func _duelo(c: Dictionary, ir: Callable, n: Vector3, lejos: float) -> void:
+	var h := Juego.heroe
+	var E := Caballero.Estado
+	if _e.estado != _de:
+		_de = _e.estado
+		if _e.estado in [E.TAJO_AVISO, E.ESTOCADA_AVISO]:
+			_pulso = 0.1 + _azar.randfn(0.0, 0.07)
+	c.corre = false
+	if h.contra > 0.0 or _e.estado == E.ABIERTO:
+		c.golpe = h.contra > 0.0 and _azar.randf() < 0.3
+		return
+	var falta := INF
+	if _e.estado == E.TAJO_AVISO:
+		falta = _e._aviso / _e._prisa() - _e.t + CuerpoCaballero.PEGA.tajo
+	elif _e.estado == E.TAJO:
+		falta = CuerpoCaballero.PEGA.tajo - _e.t
+	elif _e.estado == E.ESTOCADA_AVISO and _e._marca:
+		falta = _e._aviso / _e._prisa() - _e.t + maxf(0.0, lejos - 1.9) * _e.ajustes.estocada_dura / _e._largo
+	elif _e.estado == E.ESTOCADA and _e.t < 0.3 and not _e._hecho:
+		falta = 0.0
+	if falta < _pulso and falta > -0.15:
+		c.bloquea = true
+	elif lejos > 3.2:
+		ir.call(n)
+
+
 func _jugar() -> void:
 	var h := Juego.heroe
 	var E := Caballero.Estado
@@ -165,7 +196,7 @@ func _jugar() -> void:
 	var fuera := func(v: Vector3) -> bool:
 		var p := h.global_position + v * 2.0 - CENTRO
 		return absf(p.x) > 10.8 or absf(p.z) > 6.8
-	if _plan and _reacciona < 0.0:
+	if _plan and _reacciona < 0.0 and not (_e.ultima and _tipo == "aprende"):
 		var lado := Vector3(n.z, 0, -n.x) * _lado
 		if fuera.call(lado):
 			lado = -lado
@@ -184,6 +215,9 @@ func _jugar() -> void:
 				return
 			ir.call(lado if fuera.call(-n) else (-n + lado * 0.3).normalized())
 			return
+	if _e.ultima and _tipo == "aprende":
+		_duelo(c, ir, n, lejos)
+		return
 	var meta := Vector3.INF
 	if _tipo == "aprende":
 		if not is_instance_valid(_va) or _va.rota:

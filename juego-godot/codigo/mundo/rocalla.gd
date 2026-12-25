@@ -12,6 +12,22 @@ static var _material: ShaderMaterial
 var _sitios := {}
 
 
+## Peñas irregulares alrededor de un bloque, para que no se vea cuadrado. "alto" es lo que sobresale del suelo.
+static func alrededor(b: Bloque, alto_total: float, tono := Color.WHITE, baja := Vector2(0.5, 1.3)) -> Rocalla:
+	var r := Rocalla.new()
+	var p := b.position
+	var az := RandomNumberGenerator.new()
+	az.seed = hash(Vector2(p.x, p.z))
+	for i in 12:
+		var d := Vector2.from_angle(TAU * i / 12)
+		d /= maxf(absf(d.x), absf(d.y))
+		var g := az.randf_range(0.3, 0.45)
+		var alto := alto_total - az.randf_range(baja.x, baja.y)
+		r.poner(SALIENTE, Vector3(p.x + d.x * (b.tamano.x / 2 - 0.16), p.y - alto_total, p.z + d.y * (b.tamano.z / 2 - 0.16)), Vector3(g, alto / 2.05, g), az.randf() * TAU, tono)
+	r.terminar()
+	return r
+
+
 ## Coloca una pieza. "tam" son sus medias medidas; "tono" la oscurece o la tiñe.
 func poner(que: int, p: Vector3, tam: Vector3, giro: float, tono := Color.WHITE, ladea := Vector2.ZERO) -> void:
 	var forma := que * VARIANTES + absi(hash(p.snappedf(0.1))) % VARIANTES

@@ -37,7 +37,7 @@ func _ready() -> void:
 	p._poner_zona(&"bosque")
 	for c in get_tree().get_nodes_in_group(&"criaturas"):
 		c.queue_free()
-	_e = Juego.zona.criatura(Escucha, 50, 12)
+	_e = Juego.zona.criatura(Escucha, 50, 12, {"rocas": Juego.zona._rocas})
 	p.process_mode = PROCESS_MODE_ALWAYS
 	await _tick(5)
 	var ganadas := 0
@@ -72,7 +72,7 @@ func _ready() -> void:
 				danos[nombre] = danos.get(nombre, 0) + 1
 			antes = Juego.heroe.corazones
 			var u: Vector3 = (_e.global_position - Juego.zona.punto(50, 12)) * Vector3(1, 0, 1)
-			if not _e.global_position.is_finite() or Vector2(u.x / 13.0, u.z / 8.6).length() > 1.05 or absf(_e.global_position.y - 4.8) > 0.6:
+			if not _e.global_position.is_finite() or Vector2(u.x / 13.0, u.z / 8.6).length() > 1.05 or _e.global_position.y < 4.2 or _e.global_position.y > 9.4:
 				errores += 1
 		Juego.heroe.control = {}
 		ganadas += int(not _e.viva())
@@ -135,8 +135,15 @@ func _jugar() -> void:
 			c.golpe = true
 		h.control = c
 		return
-	var ataca := _e.estado in [E.ZARPA_AVISO, E.ZARPAZO, E.GOLPE_AVISO, E.GOLPE, E.CARGA_AVISO, E.CARGA, E.RUGE]
-	if ataca and _reacciona < 0.0 and _plan and (lejos < 5.5 or _e.estado in [E.CARGA_AVISO, E.CARGA]):
+	for o in get_tree().get_nodes_in_group(&"temporales"): # la onda, de un salto
+		if o is OndaSuelo and _plan and h.is_on_floor():
+			var falta: float = (o.global_position - h.global_position).length() - (0.5 + o._t * o.velocidad)
+			if falta > 0.3 and falta < 1.6:
+				c.salta = true
+	if h.is_on_floor() and h._moviendo and Vector2(h.velocity.x, h.velocity.z).length() < 1.5: # una roca delante
+		c.salta = true
+	var ataca := _e.estado in [E.ZARPA_AVISO, E.ZARPAZO, E.GOLPE_AVISO, E.GOLPE, E.CARGA_AVISO, E.CARGA, E.RUGE, E.SALTO, E.ENCIMA, E.CAE]
+	if ataca and _reacciona < 0.0 and _plan and (lejos < 5.5 or _e.estado in [E.CARGA_AVISO, E.CARGA] or (_e.estado == E.SALTO and h.global_position.distance_to(_e._salto_a) < 3.0)):
 		var lado := Vector3(n.z, 0, -n.x) * _lado
 		if ((h.global_position + lado * 3.0 - Vector3(50, 0, 12)) * plano).length() > 9.0:
 			lado = -lado

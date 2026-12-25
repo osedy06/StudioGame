@@ -638,6 +638,17 @@ func _caer_rematando() -> void:
 	rematado.emit()
 
 
+## El reflejo da el mismo tajo del revés, un paso más adelante.
+func _golpe_del_espejo(centro: Vector3, op: Dictionary) -> void:
+	var marco := cuerpo.global_transform
+	marco.origin += adelante() * 0.9
+	Efectos.fantasma(cuerpo.foto(), marco)
+	Efectos.tajo(centro + adelante() * 0.5, rumbo, op.merged({"radio": 3.0, "ancho": 1.2, "desde": -op.desde, "hasta": -op.hasta, "ladea": -op.ladea, "dura": 0.36,
+		"colores": [Vector3(1.3, 1.5, 1.7), Vector3(0.5, 0.8, 1.2), Vector3(0.1, 0.2, 0.6)]}, true))
+	Sonido.tocar("caballero_tajo", 0.7)
+	Juego.sacudir(0.3)
+
+
 ## Hiere a todos los que pisan cerca, los tenga delante o no.
 func _temblor(p: Vector3, radio: float, dano: float) -> void:
 	Efectos.anillo(p + Vector3.UP * 0.05, Color(1.6, 1.15, 0.5), radio)
@@ -697,6 +708,8 @@ func _dar_golpe() -> void:
 		Efectos.anillo(global_position + f * 1.2 + Vector3.UP * 0.05)
 		Juego.sacudir(0.35)
 	Efectos.tajo(centro, rumbo, op)
+	if _golpe.get("contra", false) and Partida.sabe(&"espejo"):
+		_golpe_del_espejo(centro, op)
 	Efectos.destello(centro + f, Color(1, 0.78, 0.44) if grande else Color(0.5, 0.75, 1), 2.0 if grande else 1.2)
 	_lanzar_objetos(centro + f * 0.9)
 	if grande: # el tercer golpe arranca ladrillos
@@ -759,7 +772,7 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 	if cargado:
 		dano *= (ajustes.remate_dano if _golpe.get("remate", false) else ajustes.carga_dano) / 1.6
 	if _golpe.get("contra", false):
-		dano *= ajustes.contra_dano
+		dano *= ajustes.contra_dano_espejo if Partida.sabe(&"espejo") else ajustes.contra_dano
 	var r := c.recibir_espada(dano, global_position)
 	if cargado and r == &"bloqueo" and c.descolocar(ajustes.carga_aturde): # le abre la guardia en vez de rebotar
 		r = &"roce"
@@ -847,7 +860,7 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0, dano := 1) -> StringName:
 			Efectos.destello(global_position + Vector3.UP * 1.6, Color(0.5, 0.72, 1), 3.0, 0.4)
 		return &"esquiva"
 	corazones = maxi(0, corazones - dano)
-	if corazones == 0 and Patio.perdona():
+	if corazones == 0 and (Patio.perdona() or Ladron.perdona()):
 		corazones = 1
 	if corazones == 0 and Juego.en_mundo and Trofeos.salva():
 		corazones = 1

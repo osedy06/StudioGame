@@ -67,7 +67,7 @@ func _lecciones() -> Array:
 	var r := [
 		["Tres golpes seguidos", "Encadena tres golpes: %s, %s, %s." % [_b(&"atacar"), _b(&"atacar"), _b(&"atacar")], false,
 			func() -> bool: return not h._golpe.is_empty() and h._golpe.hecho and h._combo == 2 and not h._golpe.cargado],
-		["Contragolpe", "Cúbrete (%s) justo antes de que te dé y ataca enseguida." % _b(&"bloquear"), true,
+		["Contragolpe", "Cúbrete (%s) justo antes de que te dé y ataca enseguida.%s" % [_b(&"bloquear"), " Tu reflejo golpea contigo." if Partida.sabe(&"espejo") else ""], true,
 			func() -> bool: return h._golpe.get("contra", false)]]
 	if Partida.sabe(&"dash"):
 		r.append(["Esquivar con dash", "Haz un dash (%s) en el momento en que te vaya a dar." % _b(&"esquivar"), true, func() -> bool: return h.esquivando > 0.0 and h._perfecta])

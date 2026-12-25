@@ -95,17 +95,7 @@ func _descanso(caja: Rect2, p: Vector3, con_cuerda := true) -> void:
 func _pilar(x: float, y: float, z: float, ancho: float, fondo: float) -> Node3D:
 	var b := _zona.bloque(x, y, z, Vector3(ancho, y + 0.2, fondo), "borde", "losa", 0.22)
 	b.material_lado = _zona.piezas.piedra()
-	var r := Rocalla.new()
-	add_child(r)
-	var az := RandomNumberGenerator.new()
-	az.seed = hash(Vector2(x, z))
-	for i in 12:
-		var d := Vector2.from_angle(TAU * i / 12)
-		d /= maxf(absf(d.x), absf(d.y))
-		var g := az.randf_range(0.3, 0.45)
-		var alto := y - az.randf_range(0.5, 1.3)
-		r.poner(Rocalla.SALIENTE, Vector3(x + d.x * (ancho / 2 - 0.16), 0, z + d.y * (fondo / 2 - 0.16)), Vector3(g, alto / 2.05, g), az.randf() * TAU, Color(0.8, 0.78, 0.86))
-	r.terminar()
+	add_child(Rocalla.alrededor(b, y, Color(0.8, 0.78, 0.86)))
 	return b
 
 

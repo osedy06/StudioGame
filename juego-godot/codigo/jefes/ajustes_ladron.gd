@@ -25,6 +25,15 @@ extends Resource
 @export var tajo_alcance := 2.2
 @export var giro_aviso := 0.95
 @export var giro_alcance := 2.5
+@export_group("Duelo")
+@export var remate_tiempo := 0.62       ## lo que tarda en el aire
+@export var remate_alto := 2.3
+@export var remate_largo := 6.0
+@export var remate_radio := 1.9
+@export var clavado := 1.25             ## tras el remate, lo que tarda en desclavar las armas del suelo
+@export var abierto := 0.9              ## lo que queda vendido si le paran un golpe justo a tiempo
+@export var prob_salta := 0.35          ## de lejos, salta sin más
+@export var duelo_finta := 0.3          ## desde la primera caída, a veces acaba la serie girando en vez de saltar
 @export_group("Manos llenas")
 @export var huye := 4.9                  ## el héroe corre a 5,6
 @export var huida := 9.0                 ## lo que tarda en guardarse algo en el saco y recuperar una mano

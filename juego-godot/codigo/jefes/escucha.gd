@@ -5,10 +5,12 @@ extends Criatura
 ##
 ## Dos de las cuatro campanas le duelen: carga contra ellas, se estrella y queda aturdida; solo entonces se le hiere.
 ## Cada campana que suena y cada caída la ponen más furiosa: más rápida, más terca, menos tiempo en el suelo y peor engañada.
+## En el claro hay rocas de distinta altura: salta de una a otra y cae sobre el último ruido. Al dar en el suelo levanta una
+## onda que se pasa saltando o desde lo alto de una roca. Las rocas también le cortan la carga, salvo si va a por una campana.
 ## Las otras dos le abren el hambre. Cuáles son, lo decide Mundo.actual.campanas_buenas en cada vida.
 
 enum Estado { DORMIDA, DESPIERTA, RONDA, ESCUCHA, ZARPA_AVISO, ZARPAZO, GOLPE_AVISO, GOLPE, CARGA_AVISO, CARGA, FRENA, RUGE,
-	CHOQUE, ATURDIDA, HERIDA, DESCANSA, DERROTADA }
+	CHOQUE, ATURDIDA, HERIDA, DESCANSA, DERROTADA, SALTO_AVISO, SALTO, ENCIMA, CAE }
 
 @export var ajustes: AjustesEscucha = preload("res://datos/ajustes_escucha.tres")
 
@@ -58,6 +60,11 @@ var _cerca_t := 0.0
 var _lejos_t := 0.0
 var _escucho: Heroe
 var _piel: ShaderMaterial
+var rocas: Array[Node3D] = []      ## a las que se sube; las pone la zona
+var _salto_de := Vector3.ZERO
+var _salto_a := Vector3.ZERO
+var _busca_altura := false         ## al levantarse de una caída, se sube a una roca
+var _tras_roca := false            ## subida a una roca, le toca saltar
 var _repite := 0                   ## cargas seguidas que le quedan
 var _brasas: OmniLight3D
 
@@ -104,6 +111,8 @@ func reponer() -> void:
 	enfadada = false
 	furia = furia_inicial
 	_repite = 0
+	_tras_roca = false
+	_busca_altura = false
 	_oido = false
 	_silencio = 0.0
 	_seguidos = 0
@@ -253,7 +262,7 @@ func recibir_espada(dano: float, desde: Vector3) -> StringName:
 		return &"nada"
 	if not abierta():
 		ruido = desde
-		if estado in [Estado.RONDA, Estado.ESCUCHA, Estado.DESCANSA, Estado.HERIDA, Estado.FRENA]:
+		if estado in [Estado.RONDA, Estado.ESCUCHA, Estado.DESCANSA, Estado.HERIDA, Estado.FRENA, Estado.ENCIMA]:
 			# la oye venir: aparta la espada con el brazo y contesta
 			cuerpo.izquierda = Juego.azar.randf() < 0.5
 			_cadena = 0
@@ -322,6 +331,10 @@ func _ir(nuevo: Estado) -> void:
 		Estado.ATURDIDA: cuerpo.reproducir("aturdido")
 		Estado.HERIDA: cuerpo.reproducir("herido")
 		Estado.DERROTADA: cuerpo.reproducir("derrota")
+		Estado.SALTO_AVISO: cuerpo.reproducir("aviso_salto")
+		Estado.SALTO: cuerpo.reproducir("salto")
+		Estado.ENCIMA: cuerpo.reproducir("escuchar")
+		Estado.CAE: cuerpo.reproducir("golpe")
 
 
 ## Se lanza sobre el último ruido.
@@ -348,6 +361,9 @@ func _decidir() -> void:
 		&"carga":
 			_repite = maxi(0, floori(furia - ajustes.furia_encadena) + 1)
 			_preparar_carga(ajustes.carga_aviso)
+		&"salto":
+			var r := _roca_hacia(ruido) if Juego.azar.randf() < ajustes.prob_roca + furia * 0.08 else null
+			_preparar_salto(r.global_position if r else ruido)
 		&"nada": # se acerca en silencio a ver qué era
 			_meta = ruido
 			_ir(Estado.RONDA)
@@ -355,6 +371,10 @@ func _decidir() -> void:
 
 func _elegir(lejos: float) -> StringName:
 	var r := Juego.azar.randf()
+	if ruido.y - _y > 1.0: # suena encima de una roca: ahí solo llega de un salto
+		return &"salto"
+	if lejos > 3.4 and not rocas.is_empty() and Juego.azar.randf() < ajustes.prob_salto:
+		return &"salto"
 	if lejos < 3.4:
 		return &"zarpazo" if r < 0.55 else &"golpe" if r < 0.9 else &"carga"
 	if lejos < 5.5:
@@ -373,6 +393,62 @@ func _preparar_carga(aviso: float) -> void:
 	Sonido.tocar("escucha_carga", 1.2)
 	_frenara = _campana == null and _cadena == 0 and Juego.azar.randf() < ajustes.prob_frena
 	_ir(Estado.CARGA_AVISO)
+
+
+## Se agazapa y salta a un sitio. Lo que haya sonado mientras se agacha aún la hace corregir, salvo si va a una roca.
+func _preparar_salto(p: Vector3) -> void:
+	_aviso = ajustes.salto_aviso
+	_tras_roca = _es_roca(p)
+	_salto_a = p
+	Sonido.tocar("escucha_carga", 0.8)
+	_ir(Estado.SALTO_AVISO)
+
+
+func _es_roca(p: Vector3) -> bool:
+	return rocas.any(func(r: Node3D) -> bool: return r.global_position.distance_to(p) < 0.1)
+
+
+## La roca a su alcance que la deja más cerca de un punto; nunca aquella en la que ya está.
+func _roca_hacia(p: Vector3) -> Node3D:
+	var mejor: Node3D = null
+	var nota := INF
+	for r in rocas:
+		var d := _a(r.global_position).length()
+		var l := ((r.global_position - p) * Vector3(1, 0, 1)).length()
+		if d > 1.6 and d < ajustes.salto_largo and l < nota:
+			nota = l
+			mejor = r
+	return mejor
+
+
+## Dónde cae de verdad: dentro del claro, a su alcance, sin pisar una campana y a la altura del suelo o de la roca.
+func _caida(p: Vector3) -> Vector3:
+	var d := _a(p)
+	var q := _dentro(global_position + d.limit_length(ajustes.salto_largo))
+	for c: Campana in get_tree().get_nodes_in_group(&"campanas"):
+		var l := (q - c.global_position) * Vector3(1, 0, 1)
+		if l.length() < 1.9:
+			q += (l.normalized() if l.length() > 0.1 else Vector3.BACK) * (1.9 - l.length())
+	q.y = Juego.suelo_en(q.x, q.z, _casa.origin.y + 3.0)
+	return q
+
+
+func _aterrizar() -> void:
+	global_position = _salto_a
+	_y = _salto_a.y
+	var arriba := _y > _casa.origin.y + 0.5
+	Sonido.tocar("impacto", 0.7 if arriba else 1.0)
+	Juego.sacudir(0.25 if arriba else 0.55)
+	Efectos.polvo(global_position, 20, 1.6, 0.9)
+	Efectos.grava(global_position, 20, 6.0)
+	Juego.destrozar(global_position + Vector3.UP * 0.8, 1.2, Vector3.UP * 3.0)
+	_morder(global_position, ajustes.salto_radio, 1.5)
+	if arriba:
+		_piensa = Juego.uno_de(ajustes.encima_min, ajustes.encima_max) / _prisa()
+		_ir(Estado.ENCIMA)
+	else:
+		Efectos.onda(global_position, ajustes.salto_onda, 8.0, 0.5)
+		_ir(Estado.CAE)
 
 
 func _descansar(tiempo: float) -> void:
@@ -412,8 +488,8 @@ func _dentro(p: Vector3) -> Vector3:
 	return _casa.origin + d
 
 
-## Avanza pegada al suelo, sin salir del claro. Devuelve falso si algo la frena.
-func _avanzar(paso: Vector3) -> bool:
+## Avanza pegada al suelo, sin salir del claro. Devuelve falso si algo la frena; una roca la frena si es más alta que "trepa".
+func _avanzar(paso: Vector3, trepa := 0.5) -> bool:
 	if paso.length() < 0.0001:
 		return true
 	var antes := global_position
@@ -421,8 +497,8 @@ func _avanzar(paso: Vector3) -> bool:
 	var c := move_and_collide((meta - antes) * Vector3(1, 0, 1))
 	if c:
 		move_and_collide(c.get_remainder().slide((c.get_normal() * Vector3(1, 0, 1)).normalized()))
-	var s := Juego.suelo_en(global_position.x, global_position.z, _y + 1.5)
-	if absf(s - _y) > 0.8: # barranco o agua
+	var s := Juego.suelo_en(global_position.x, global_position.z, _y + 2.5)
+	if s - _y > trepa or s < _casa.origin.y - 0.8: # roca, barranco o agua
 		global_position = antes
 		return false
 	return c == null and _a(antes).length() > paso.length() * 0.6
@@ -454,7 +530,7 @@ func _physics_process(delta: float) -> void:
 	_pendiente_t -= delta
 	if _pendiente and _pendiente_t < 0.0:
 		_pendiente = null
-	if _pendiente and estado in [Estado.RONDA, Estado.ESCUCHA, Estado.ZARPA_AVISO, Estado.GOLPE_AVISO, Estado.CARGA_AVISO, Estado.DESCANSA, Estado.FRENA, Estado.HERIDA] \
+	if _pendiente and estado in [Estado.RONDA, Estado.ESCUCHA, Estado.ZARPA_AVISO, Estado.GOLPE_AVISO, Estado.CARGA_AVISO, Estado.DESCANSA, Estado.FRENA, Estado.HERIDA, Estado.ENCIMA] \
 			and not (estado == Estado.CARGA_AVISO and _campana):
 		_atender_campana()
 	_pensar(delta)
@@ -466,8 +542,9 @@ func _physics_process(delta: float) -> void:
 		if _lejos_t > 3.0:
 			reponer()
 			return
-	var s := Juego.suelo_en(global_position.x, global_position.z, _y + 1.5)
-	_y = lerpf(_y, s, 1.0 - exp(-14.0 * delta))
+	if estado != Estado.SALTO:
+		var s := Juego.suelo_en(global_position.x, global_position.z, _y + 2.5)
+		_y = lerpf(_y, s, 1.0 - exp(-14.0 * delta))
 	global_position.y = _y
 	rotation.y = rumbo
 	cuerpo.oye = lerpf(cuerpo.oye, clampf(angle_difference(rumbo, atan2(_a(ruido).x, _a(ruido).z)), -1.6, 1.6), 1.0 - exp(-9.0 * delta))
@@ -478,7 +555,7 @@ func _apartar() -> void:
 	var h := Juego.heroe
 	var d := (h.global_position - global_position) * Vector3(1, 0, 1)
 	var l := maxf(0.01, d.length())
-	if l < 1.15 and absf(h.global_position.y - _y) < 1.6 and h.esquivando <= 0.0 and estado != Estado.CARGA:
+	if l < 1.15 and absf(h.global_position.y - _y) < 1.6 and h.esquivando <= 0.0 and not estado in [Estado.CARGA, Estado.SALTO]:
 		h.empujar(d / l * (1.15 - l))
 
 
@@ -603,6 +680,11 @@ func _pensar(delta: float) -> void:
 					_rugido_busca = false
 					_busca = 0.6
 			if t > 1.7:
+				var r := _roca_hacia(ruido) if _busca_altura else null
+				_busca_altura = false
+				if r:
+					_preparar_salto(r.global_position)
+					return
 				_piensa = 0.3
 				_ir(Estado.RONDA)
 		Estado.CHOQUE:
@@ -620,6 +702,7 @@ func _pensar(delta: float) -> void:
 				_rugido_busca = furia >= 2.0 # y con el rugido te encuentra
 				_meta = _casa.origin
 				Sonido.tocar("escucha_ruge", 0.8)
+				_busca_altura = true
 				_empujon()
 				_ir(Estado.RUGE)
 		Estado.HERIDA:
@@ -631,6 +714,41 @@ func _pensar(delta: float) -> void:
 				_oido = false
 				_meta = ruido
 				_ir(Estado.RONDA)
+		Estado.SALTO_AVISO:
+			var u := t * k / _aviso
+			if u < 0.7:
+				if not _tras_roca:
+					_salto_a = ruido
+				_girar_a(_salto_a, 6.5, delta)
+			elif not _marca:
+				_marca = true
+				Sonido.tocar("escucha_ya", 0.9, 0.0)
+			if u >= 1.0:
+				_salto_de = global_position
+				_salto_a = _caida(_salto_a)
+				Efectos.aviso_circulo(_salto_a, A.salto_radio, A.salto_tiempo)
+				Efectos.polvo(global_position, 12, 1.2, 0.8)
+				Sonido.tocar("escucha_corre", 0.8)
+				_ir(Estado.SALTO)
+		Estado.SALTO:
+			var u := minf(1.0, t / A.salto_tiempo)
+			var p := _salto_de.lerp(_salto_a, u)
+			_y = p.y + 4.0 * A.salto_alto * u * (1.0 - u)
+			global_position = Vector3(p.x, _y, p.z)
+			if u >= 1.0:
+				_aterrizar()
+		Estado.ENCIMA:
+			_girar_a(ruido, A.giro, delta)
+			if t > _piensa:
+				if _a(ruido).length() < 2.6 and absf(ruido.y - _y) < 1.0:
+					_cadena = 0
+					_preparar_zarpazo(A.zarpazo_aviso)
+				else: # furiosa, a veces pasa por otra roca antes de caer
+					var r := _roca_hacia(ruido) if furia >= 1.5 and Juego.azar.randf() < 0.35 else null
+					_preparar_salto(r.global_position if r else ruido)
+		Estado.CAE:
+			if t > 0.95:
+				_descansar(A.descanso * 1.2 / k)
 		Estado.DERROTADA:
 			if t > 2.0 and not _hecho:
 				_hecho = true
@@ -675,6 +793,11 @@ func _rondar(delta: float, k: float) -> void:
 	cuerpo.velocidad = v
 	if not _avanzar(_adelante() * v * delta):
 		_cerca_t += delta
+		if _cerca_t > 0.3 and d.length() > 2.0 and Juego.suelo_en((global_position + _adelante()).x, (global_position + _adelante()).z, _y + 2.5) - _y > 0.5:
+			_cerca_t = 0.0
+			_preparar_salto(_dentro(_meta)) # una roca: por encima
+			_tras_roca = true # va adonde iba, aunque suene otra cosa
+			return
 		if _cerca_t > 0.5: # algo le corta el paso
 			_cerca_t = 0.0
 			_meta = _casa.origin
@@ -692,7 +815,7 @@ func _cargar(delta: float, k: float) -> void:
 	if _campana:
 		_girar_a(_campana.global_position, 7.0, delta)
 	_recorrido += v * delta
-	var libre := _avanzar(_adelante() * v * delta)
+	var libre := _avanzar(_adelante() * v * delta, 2.0 if _campana else 0.5)
 	if Juego.azar.randf() < delta * 30.0:
 		Efectos.polvo(global_position, 3, 0.9, 0.8)
 	_pasos_t += v * delta
@@ -729,6 +852,9 @@ func _cargar(delta: float, k: float) -> void:
 		if _repite > 0 and not _dio: # furiosa, no se conforma con fallar: se revuelve y carga otra vez
 			_repite -= 1
 			ruido = Juego.heroe.global_position if _silencio < 1.2 else ruido
+			if not rocas.is_empty() and Juego.azar.randf() < ajustes.prob_salto:
+				_preparar_salto(ruido)
+				return
 			_preparar_carga(ajustes.carga_aviso * 0.8)
 			return
 		_descansar(A.descanso * 1.2 / k)

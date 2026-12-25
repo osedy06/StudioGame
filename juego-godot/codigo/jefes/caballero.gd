@@ -7,8 +7,10 @@ extends Criatura
 ## estocada acabe encima. Pero lo que el farol alumbra, él también lo ve, y lo rodea: hay que mirar, recordar y apagarlo.
 ## Al héroe también se lo traga el suelo. Cada caída cambia las reglas del reflejo:
 ## al principio, de frente · después, girado del todo · al final, con retraso.
+## A la tercera caída el espejo se apaga y el suelo deja de ceder. Ya no copia a nadie: pelea. Solo le entra el contragolpe,
+## devuelto justo después de parar a tiempo uno suyo. Vencido, ese golpe es del héroe (habilidad "espejo").
 
-enum Estado { DORMIDO, COPIA, REPLICA, ALZA, ESTOCADA_AVISO, DUDA, ESTOCADA, TAJO_AVISO, TAJO, VUELVE, CAE, LEVANTA, DERROTADO }
+enum Estado { DORMIDO, COPIA, REPLICA, ALZA, ESTOCADA_AVISO, DUDA, ESTOCADA, TAJO_AVISO, TAJO, VUELVE, CAE, LEVANTA, DERROTADO, DUELO, ABIERTO, HERIDO }
 
 const FRIO := [Vector3(1.0, 1.15, 1.25), Vector3(0.35, 0.72, 1.0), Vector3(0.08, 0.2, 0.42)]
 
@@ -20,6 +22,8 @@ var rumbo := 0.0
 var cuerpo: CuerpoCaballero
 var caidas := 0
 var grietas: Array[Grieta] = []
+var ultima := false                 ## ya no copia: el duelo del final
+var heridas := 0                    ## contragolpes que lleva en el duelo
 
 var _casa := Transform3D.IDENTITY
 var _y := 0.0
@@ -49,7 +53,7 @@ var _fuerza_costura := 0.0
 
 func _ready() -> void:
 	nombre = "El Caballero del Espejo"
-	vida_maxima = float(ajustes.caidas)
+	vida_maxima = ajustes.caidas + 1.0
 	vida = vida_maxima
 	radio = 0.75
 	alto_brazos = 3.8
@@ -99,9 +103,12 @@ func reponer() -> void:
 	rumbo = 0.0
 	for g in grietas:
 		g.global_position.y = _y + 0.05
+		g.visible = true
 		g.arreglar()
 	vida = vida_maxima
 	caidas = 0
+	ultima = false
+	heridas = 0
 	_hundido = 0.0
 	_hoyo = false
 	_giro_espejo = 0.0
@@ -137,15 +144,45 @@ func despertar() -> void:
 		Juego.pelea_empezada.emit()
 
 
-## La espada rebota siempre... y él responde.
+## La espada rebota siempre... y él responde. En el duelo, abierto por una parada a tiempo, el contragolpe sí le entra.
 func recibir_espada(_dano: float, _desde: Vector3) -> StringName:
+	if estado in [Estado.HERIDO, Estado.DERROTADO]:
+		return &"nada"
+	if estado == Estado.ABIERTO and Juego.heroe._golpe.get("contra", false):
+		_herir()
+		return &"golpe"
 	despertar()
 	Sonido.tocar("caballero_rebota")
 	_brillo = 1.0
-	if estado in [Estado.COPIA, Estado.REPLICA, Estado.VUELVE]:
+	if estado in [Estado.COPIA, Estado.REPLICA, Estado.VUELVE, Estado.DUELO]:
 		_otra = 0
 		_armar_tajo(ajustes.tajo_respuesta)
 	return &"bloqueo"
+
+
+## Solo en el duelo, y solo parándole el golpe a tiempo: el golpe cargado no lo abre.
+func descolocar(_segundos: float) -> bool:
+	if not ultima or Juego.heroe.contra <= 0.0 or not estado in [Estado.TAJO, Estado.ESTOCADA]:
+		return false
+	_otra = 0
+	_v = Vector3.ZERO
+	_brillo = 1.2
+	_ir.call_deferred(Estado.ABIERTO) # cuando acabe de dar el golpe
+	return true
+
+
+func _herir() -> void:
+	heridas += 1
+	vida = 0.0 if heridas >= ajustes.ultima_golpes else 1.0 - float(heridas) / ajustes.ultima_golpes
+	vida_cambiada.emit(vida / vida_maxima)
+	_brillo = 1.8
+	Sonido.tocar("caballero_cae", 0.8)
+	Efectos.chispas(global_position + Vector3.UP * 1.3, 50, Color(0.6, 0.88, 1), 9.0)
+	Efectos.destello(global_position + Vector3.UP * 1.3, Color(0.6, 0.88, 1), 5.0, 0.35)
+	if vida <= 0.0:
+		_rendirse()
+	else:
+		_ir(Estado.HERIDO)
 
 
 func golpe_de_objeto(_dano: float, desde: Vector3, _pesado := true) -> void:
@@ -223,6 +260,9 @@ func _prisa() -> float:
 
 
 func _ir(nuevo: Estado) -> void:
+	if ultima and nuevo in [Estado.VUELVE, Estado.COPIA]: # ya no tiene a quién copiar
+		nuevo = Estado.DUELO
+		_pausa = Juego.uno_de(ajustes.ultima_pausa_min, ajustes.ultima_pausa_max)
 	estado = nuevo
 	t = 0.0
 	_hecho = false
@@ -238,10 +278,23 @@ func _ir(nuevo: Estado) -> void:
 		Estado.CAE: cuerpo.reproducir("choque")
 		Estado.LEVANTA: cuerpo.reproducir("levanta")
 		Estado.DERROTADO: cuerpo.reproducir("derrota")
+		Estado.DUELO: cuerpo.reproducir("andar")
+		Estado.ABIERTO: cuerpo.reproducir("aturdido")
+		Estado.HERIDO: cuerpo.reproducir("herido")
 
 
 func _atacar() -> void:
 	_v = Vector3.ZERO
+	if ultima:
+		if _a(Juego.heroe.global_position).length() < ajustes.tajo_desde + 0.6 and Juego.azar.randf() < 0.75:
+			_otra = Juego.azar.randi_range(0, 2)
+			cuerpo.izquierda = Juego.azar.randf() < 0.4
+			_armar_tajo(Juego.uno_de(ajustes.ultima_aviso_min, ajustes.ultima_aviso_max))
+		else:
+			_otra = 0
+			_engano = Juego.azar.randf() < ajustes.ultima_engano
+			_armar_estocada(ajustes.estocada_aviso)
+		return
 	if _a(Juego.heroe.global_position).length() < ajustes.tajo_desde and Juego.azar.randf() < 0.7:
 		_otra = Juego.azar.randi_range(0, 1 + int(caidas >= 1))
 		cuerpo.izquierda = Juego.azar.randf() < 0.4
@@ -380,7 +433,8 @@ func _pensar(delta: float) -> void:
 				var d := _a(h.global_position)
 				if not _hecho and absf(h.global_position.y - _y) < 1.5 and d.dot(_adelante()) > -0.4 and d.dot(_adelante()) < 1.9 and absf(d.dot(Vector3(cos(rumbo), 0, -sin(rumbo)))) < 0.75:
 					_hecho = true
-					h.recibir_golpe(global_position - _adelante(), 1.5, dano_fuerte())
+					if h.recibir_golpe(global_position - _adelante() * (0.0 if ultima else 1.0), 1.5, dano_fuerte()) == &"bloqueo" and ultima:
+						_largo = 0.0 # se queda delante, no pasa de largo
 			else:
 				_v = Vector3.ZERO
 				if t > (0.62 if _otra > 0 else 1.0):
@@ -418,7 +472,7 @@ func _pensar(delta: float) -> void:
 			if t > 0.42 and _otra > 0 and h.vivo:
 				_otra -= 1
 				cuerpo.izquierda = not cuerpo.izquierda
-				_armar_tajo(A.tajo_aviso * 0.72)
+				_armar_tajo(A.tajo_aviso * 0.72 if not ultima else Juego.uno_de(A.ultima_aviso_min, A.ultima_aviso_max) * 0.8)
 			elif t > 0.85:
 				_acabar_ataque()
 		Estado.VUELVE:
@@ -430,6 +484,22 @@ func _pensar(delta: float) -> void:
 			if d.length() < 0.5 and t > 0.3:
 				_brillo = 0.8
 				_ir(Estado.COPIA)
+		Estado.DUELO:
+			_girar_a(h.global_position, 7.0, delta)
+			var d := _a(h.global_position)
+			var lado := Vector3(d.z, 0, -d.x).normalized() * (1.0 if int(_reloj / 3.0) % 2 == 0 else -1.0)
+			_mover((d.normalized() * clampf(d.length() - 2.5, -0.6, 1.0) + lado * 0.45).limit_length(1.0) * A.ultima_paso * k, delta)
+			cuerpo.velocidad = _v.length()
+			_pausa -= delta * k
+			if _pausa <= 0.0 and h.vivo and not Juego.paseo:
+				_atacar()
+		Estado.ABIERTO:
+			if t > A.ultima_abierto:
+				_ir(Estado.DUELO)
+		Estado.HERIDO:
+			_mover(-_adelante() * maxf(0.0, 3.0 - t * 8.0), delta)
+			if t > 0.9:
+				_ir(Estado.DUELO)
 		Estado.CAE:
 			_v = Vector3.ZERO
 			if t > 0.6 and cuerpo.movimiento != "aturdido":
@@ -452,7 +522,16 @@ func _pensar(delta: float) -> void:
 			if t > 4.4 and not _marca:
 				_marca = true
 				Sonido.tocar("victoria")
-				Juego.conversar(nombre, ["Mi reflejo... por fin... roto.", "(Dentro de la armadura no hay nadie. Entre los pedazos solo queda la espada, clavada en el suelo.)"], load("res://arte/retratos/caballero.png"))
+				Juego.conversar(nombre, ["Mi reflejo... por fin... roto.", "(Dentro de la armadura no hay nadie. Entre los pedazos solo queda la espada, clavada en el suelo.)"], load("res://arte/retratos/caballero.png"), _heredar)
+
+
+## Su reflejo pasa a quien lo venció.
+func _heredar() -> void:
+	if Partida.habilidades.has("espejo"):
+		return
+	Partida.aprender(&"espejo")
+	Juego.conversar("", ["En la hoja clavada te ves a ti. Cuando apartas la mirada, el de la hoja tarda un poco más.",
+		"(Tu contragolpe ahora es mucho más fuerte: tu reflejo golpea contigo.)"], null, Callable(), false)
 
 
 ## Hasta dónde puede lanzarse sin salirse de la sala.
@@ -471,6 +550,8 @@ func _hasta_la_pared() -> float:
 # ---------------------------------------------------------------------------------------------------------
 
 func _mirar_suelo(delta: float) -> void:
+	if ultima:
+		return
 	var h := Juego.heroe
 	# él cede al copiar sin pensar, o al clavar el pie tras una estocada; cuando vuelve a su sitio mira dónde pisa
 	var pesa := estado in [Estado.COPIA, Estado.REPLICA] or (estado == Estado.ESTOCADA and t > ajustes.estocada_dura)
@@ -505,12 +586,14 @@ func _caer_en(g: Grieta) -> void:
 	Juego.congelar(0.1)
 	Efectos.chispas(global_position + Vector3.UP * 0.8, 40, Color(0.6, 0.88, 1), 9.0)
 	Efectos.destello(global_position + Vector3.UP * 1.2, Color(0.6, 0.88, 1), 5.0, 0.4)
-	if vida <= 0.0:
-		_rendirse()
-		return
 	_hoyo = true
+	if caidas >= ajustes.caidas: # se acabó el espejo
+		ultima = true
+		for q in grietas:
+			q.visible = q == g
 	_ir(Estado.CAE)
-	_reparar()
+	if not ultima:
+		_reparar()
 
 
 ## Siempre tiene que quedar suelo flojo de sobra al fondo.
@@ -546,7 +629,7 @@ func _process(delta: float) -> void:
 	var luz: float = cuerpo.pose[CuerpoCaballero.LUZ].x
 	cuerpo._piel.set_shader_parameter(&"grietas", luz * (1.0 + 0.25 * caidas) + _brillo * minf(luz, 1.0))
 	# el hilo del espejo: quieto al principio, dando vueltas cuando el reflejo se gira, doble cuando va con retraso
-	_fuerza_costura = move_toward(_fuerza_costura, 1.0 if despierta() else 0.0, delta)
+	_fuerza_costura = move_toward(_fuerza_costura, 1.0 if despierta() and not ultima else 0.0, delta)
 	_giro_espejo = _giro_espejo + delta * 0.5 if caidas == 1 else lerp_angle(_giro_espejo, 0.0, 1.0 - exp(-3.0 * delta))
 	_costura.rotation.y = _giro_espejo
 	_costura.visible = _fuerza_costura > 0.0
