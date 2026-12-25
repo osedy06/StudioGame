@@ -190,7 +190,7 @@ func _refuerzos() -> void:
 
 ## Los ataques nuevos salen con jefes vencidos, y nunca antes.
 func _aprenden() -> void:
-	for caso: Array in [[Esqueleto, &"tajo", &"aviso"], [Murcielago, &"pica", &"apunta"], [Cangrejo, &"pinza", &"aviso"], [Babosa, &"", &""], [Lobo, &"", &""]]:
+	for caso: Array in [[Esqueleto, &"", &""], [Murcielago, &"pica", &"apunta"], [Cangrejo, &"pinza", &"aviso"], [Babosa, &"", &""], [Lobo, &"", &""]]:
 		var veces := []
 		for n in [0, 3]:
 			for j: String in Peligro.JEFES:
@@ -206,6 +206,9 @@ func _aprenden() -> void:
 				if caso[0] == Babosa:
 					visto += int(c._plomo and not era)
 					era = c._plomo
+				elif caso[0] == Esqueleto: # el tercer tajo seguido
+					visto += int(c.estado == &"tajo" and c._van == 3 and not era)
+					era = c.estado == &"tajo" and c._van == 3
 				elif caso[0] == Lobo:
 					visto += int(c._seguida == 2 and not era)
 					era = c._seguida == 2
@@ -218,7 +221,10 @@ func _aprenden() -> void:
 
 ## Se acerca, pega cuando puede y se aparta cuando ve venir el golpe. No es listo: sirve para comparar niveles.
 func _peleas() -> void:
+	var solo := OS.get_cmdline_user_args()
 	for clase: GDScript in [Esqueleto, Lobo, Murcielago, Babosa, Cangrejo, Sudario, Tocon]:
+		if solo.size() > 1 and not String(clase.get_global_name()).to_lower() in solo:
+			continue
 		var texto := "%-11s" % clase.get_global_name()
 		var de_antes := 0
 		for n in [0, 3]:
