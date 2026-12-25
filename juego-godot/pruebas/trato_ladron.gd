@@ -83,7 +83,7 @@ func _ready() -> void:
 
 	# --- el cascabel
 	await _empezar(["ladron_visto", "ladron_pide"])
-	_e._poner_zona(&"robleda")
+	_e._poner_zona(&"cementerio")
 	await _pasos(10)
 	var c := _busca(TratoLadron.Cascabel) as TratoLadron.Cascabel
 	_ver("el cascabel está y se puede coger", c.visible and _al_lado(c))
@@ -247,6 +247,7 @@ func _imagenes() -> void:
 	_e.camara.colocar_en_heroe()
 	await _pasos(40)
 	await _foto("4-balanza")
+	_e._poner_zona(&"cementerio")
 	_al_lado(_busca(TratoLadron.Cascabel))
 	Juego.heroe.global_position += Vector3(1.0, 0, -0.6)
 	_e.camara.colocar_en_heroe()

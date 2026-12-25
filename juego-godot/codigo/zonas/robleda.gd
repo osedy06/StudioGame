@@ -19,7 +19,7 @@ const FORJA := Vector2(30, 1)
 const CASAS := [Vector2(-6.2, -5.6), Vector2(26.6, 3.6), Vector2(4.6, -5.2), Vector2(-12.2, 9.4), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(17, 20.4)]
 ## Lo que en aquella escena era de la plaza y no de las ruinas: dónde va ahora y con qué giro.
 const DE_LA_PLAZA := {
-	"Taberna": [Vector3(-7.6, 0, -9.3), 0.0], "Cabana": [Vector3(8.6, 0, -9.3), 0.0], "CasaAbandonada": [Vector3(-15.2, 0, 11.5), PI / 2],
+	"Taberna": [Vector3(-7.6, 0, -9.3), 0.0], "Cabana": [Vector3(8.6, 0, -9.3), 0.0], "CasaAbandonada": [Vector3(-15.2, 0, 12.2), PI / 2],
 	"Pozo": [Vector3(0, 0, 4.5), 0.0], "Humo": [Vector3(-5.7, 8.8, -10.9), 0.0], "Puesto": [Vector3(12.8, 0, 0.6), 0.0],
 	"Barril7": [Vector3(-12.9, 0.02, -7.4), 0.5], "Barril8": [Vector3(-13.6, 0.02, -8.2), 2.6], "Caja4": [Vector3(13.2, 0.02, -7.6), 0.3],
 	"Farol1": [Vector3(-4.2, 0, -7.2), 0.0], "Farol2": [Vector3(4.2, 0, -7.2), 0.0], "Banco": [Vector3(-4.8, 0, -0.3), PI / 4]}
@@ -44,8 +44,11 @@ func trazar() -> void:
 	rect(-16, -15, 14, -3, {"h": 0.0})
 	rect(-12.5, -8, 12.5, -5, {"t": E})
 	rect(-3, -11, 3, -5, {"t": E})
-	elipse(PLAZA.x, PLAZA.y, RADIO + 0.4, RADIO + 0.4, {"t": E})
 	rect(-22, 3, -9, 6, {"t": E})
+	elipse(12.6, 1.8, 3.2, 2.6, {"t": E})   # el puesto
+	camino([Vector2(-14, 12.4), Vector2(-8, 11)], 2.2, {"t": TIERRA})   # a las puertas de los lados
+	camino([Vector2(13, 12.8), Vector2(8, 11)], 2.2, {"t": TIERRA})
+	elipse(PLAZA.x, PLAZA.y, RADIO + 0.4, RADIO + 0.4, {"t": E})
 	# --- subidas a la terraza por los dos lados
 	rect(-21, 0, -18, 3, {"t": E})
 	rect(-21, -11, -18, -3, {"t": TIERRA})
@@ -121,6 +124,7 @@ func poblar() -> void:
 	_este()
 	_defensa()
 	_vecinos()
+	despejado.append(Rect2(-6, 33, 13, 16))   # las copas no tapan el camino del cementerio
 	arbolar()
 	hierbas(0.8, 0.02)
 	entrada(&"inicio", 0, 26)
@@ -176,11 +180,11 @@ func _plaza() -> void:
 	var flores := monton("flores", 0.75, 0.2, false)
 	for h in corro.huecos():
 		(flores if azar.randf() < 0.4 else seto).poner(corro.position + h, azar.randf_range(0.75, 1.0), 0.0, azar.randf() < 0.5)
-	for g: float in [PI / 4, 3 * PI / 4, 5 * PI / 4]: # el cuarto banco es el de la escena
+	for g: float in [PI / 4, 3 * PI / 4, 7 * PI / 4]: # el cuarto banco es el de la escena
 		poner("entorno/banco", PLAZA.x + sin(g) * 6.8, PLAZA.y + cos(g) * 6.8, g + PI)
 	for g: float in [0.36, 1.25, -0.36, -1.25, PI - 0.9, PI + 0.9]:
 		poner("entorno/farol", PLAZA.x + sin(g) * (RADIO - 0.3), PLAZA.y + cos(g) * (RADIO - 0.3))
-	poner("entorno/cabana", 14.0, 12.5, -PI / 2, {"id": &"casa_plaza_sur"})
+	poner("entorno/cabana", 14.0, 13.6, -PI / 2, {"id": &"casa_plaza_sur"})
 	escalera(-19.6, 0.68, 3.0, 2.4, 0.0, 0.46)
 	escalera(17.5, 0.68, 3.0, 2.4, 0.0, 0.46)
 
@@ -290,7 +294,7 @@ func _este() -> void:
 		var alto := 7.6 if z < 5.0 else 3.2
 		bloque(55.5, alto, z, Vector3(3.6, alto, 1.8), "muro", "losa", 0.34)
 		figura("objetos/antorcha", 1.5, 52.9, z + 0.4, 0.2, {"brillo": 1.6})
-		_fuego(52.9, z + 0.5, 1.7)
+		fuego(52.9, z + 0.5, 1.7)
 	muro_rompible(43, -3.4, Vector3i(8, 7, 1), 0.0, 0.0, 31)
 	cosa(Cosas.Cofre.nuevo("tapiado", {"cristal": 1, "hierro": 2}, ["Hierro bueno y un cristal, envueltos en un trapo.", "En el trapo pone: «por si vuelven»."]), 43, -5.6, "cofre tapiado")
 	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Este: Bosque de las Campanas. Mina del Espejo."]), 50.5, 9.4, "poste este")
@@ -354,13 +358,13 @@ func _defensa() -> void:
 
 func _vecinos() -> void:
 	var c := Mundo.actual.casas
-	_vecino("marta", "Marta, la tabernera", "marta", 1.72, CASAS[c.marta], 1.2)
-	_vecino("bruno", "Bruno, el herrero", "bruno", 1.9, CASAS[c.bruno], 0.8)
-	_vecino("tobias", "Tobías, el anciano", "tobias", 1.78, CASAS[c.tobias], 3.0)
-	_vecino("lia", "Lía", "lia", 1.25, CASAS[c.lia], 4.0, true)
-	_vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
-	_encargos(_vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true))
-	_vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false)
+	vecino("marta", "Marta, la tabernera", "marta", 1.72, CASAS[c.marta], 1.2)
+	vecino("bruno", "Bruno, el herrero", "bruno", 1.9, CASAS[c.bruno], 0.8)
+	vecino("tobias", "Tobías, el anciano", "tobias", 1.78, CASAS[c.tobias], 3.0)
+	vecino("lia", "Lía", "lia", 1.25, CASAS[c.lia], 4.0, true)
+	vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
+	_encargos(vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true))
+	vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false)
 
 
 func pelea_ganada() -> void:

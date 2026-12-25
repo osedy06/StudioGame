@@ -22,8 +22,8 @@ const ARRIBA := 7.0                                 ## metros de altura que cabe
 ## El pergamino, en metros (x, z), y dónde cae en él el punto (0, 0) de cada región. Casan con las salidas de codigo/zonas:
 ## Robleda al oeste, el bosque a su derecha, la mina encima y el jardín y el pantano debajo. Una región nueva se añade aquí.
 const MUNDO := Rect2(-170, -330, 1000, 760)
-const ORIGEN := {"robleda": Vector2(0, 0), "cementerio": Vector2(0, 34), "bosque": Vector2(80, -44), "mina": Vector2(152, -124), "jardin": Vector2(72, 77),
-	"pantano": Vector2(142, 84), "cripta": Vector2(-28.5, 30), "salas": Vector2(-104, 24), "hondo": Vector2(66, 96)}
+const ORIGEN := {"robleda": Vector2(0, 0), "cementerio": Vector2(0, 41), "bosque": Vector2(80, -44), "mina": Vector2(152, -124), "jardin": Vector2(72, 77),
+	"pantano": Vector2(142, 84), "cripta": Vector2(-28.5, 37), "salas": Vector2(-104, 31), "hondo": Vector2(66, 96)}
 ## Debajo de otras: se miran levantando lo de arriba.
 const HONDAS := ["cripta", "salas", "hondo"]
 ## Caminos entre regiones: por dónde se sale de una y se entra en la otra.

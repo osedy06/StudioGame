@@ -295,7 +295,7 @@ func criatura(ruta: GDScript, x: float, z: float, cambios := {}) -> Criatura:
 	return c
 
 
-func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> Vecino:
+func vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> Vecino:
 	var v := Vecino.new()
 	v.id = ident
 	v.nombre = como
@@ -306,6 +306,15 @@ func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Ve
 	anadir(v, sitio.x, sitio.y)
 	puntos["vecino " + ident] = v.position
 	return v
+
+
+func fuego(x: float, z: float, y: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1, 0.6, 0.28)
+	l.light_energy = 2.0
+	l.omni_range = 7.0
+	l.light_specular = 0.0
+	anadir(l, x, z, y)
 
 
 # ---- Vegetación -----------------------------------------------------------------------------------------

@@ -271,7 +271,7 @@ func _cerrar_charla() -> void:
 
 ## La cripta, la mina, el farol, los suelos que no están y los pasos que unen todo.
 func _bajo_tierra() -> void:
-	_e.viajar(&"robleda", &"ataud")
+	_e.viajar(&"cementerio", &"ataud")
 	await _segundos(1.4)
 	var verja: Pasos.Verja = get_tree().get_nodes_in_group(&"verjas")[0]
 	_ver("la verja de la cripta empieza cerrada", verja._s.collision_layer != 0)
@@ -284,8 +284,8 @@ func _bajo_tierra() -> void:
 		b.queue_free()
 	_ver("las palancas dejan las dos verjas abiertas", Partida.bandera("verja_cripta") and Partida.bandera("verja_osario"))
 	_poner(0, 24)
-	await _andar_hasta(Vector2(0, 1), &"robleda")
-	_ver("por la verja abierta se sale al cementerio", _e.zona_actual == &"robleda")
+	await _andar_hasta(Vector2(0, 1), &"cementerio")
+	_ver("por la verja abierta se sale al cementerio", _e.zona_actual == &"cementerio")
 	_poner(-28.5, 25.4)
 	await _segundos(0.6)
 	await _andar_hasta(Vector2(0, -1), &"cripta")

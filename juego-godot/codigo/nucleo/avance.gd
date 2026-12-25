@@ -5,7 +5,8 @@ class_name Avance
 ## Lo que se puede conseguir en cada región: [peso, banderas...]. Con varias banderas vale cualquiera de ellas,
 ## porque hay cosas que se resuelven de más de una manera. "sabe:x" es una habilidad.
 const HECHOS := {
-	"robleda": [[1, "cofre_muralla"], [1, "cofre_plaza"], [1, "cofre_tumba"], [1, "cofre_tapiado"], [1, "cofre_estanque"], [3, "bestia_plaza"]],
+	"robleda": [[1, "cofre_muralla"], [1, "cofre_plaza"], [1, "cofre_tapiado"], [1, "cofre_estanque"], [3, "bestia_plaza"]],
+	"cementerio": [[1, "cofre_tumba"], [1, "verja_cripta"]],
 	"bosque": [[1, "cofre_pena_oeste"], [1, "cofre_pena_este"], [1, "cofre_campamento"], [1, "cofre_arboleda"], [1, "cofre_piedras"], [1, "cofre_orilla"],
 		[2, "centinela"], [2, "bestia_claro"], [2, "sabe:dash"], [2, "sabe:doble"], [3, "ladron_amigo", "ladron_socio", "ladron_vencido"], [1, "susurro_bosque"]],
 	"cripta": [[1, "cofre_osario"], [1, "cofre_capilla"], [1, "cofre_tribuna"], [3, "reina_cripta"], [1, "susurro_cripta"]],
@@ -16,7 +17,7 @@ const HECHOS := {
 		[2, "juncal_en_paz", "juncal_callado"], [1, "susurro_pantano"]],
 	"hondo": [[1, "cofre_hondo"], [2, "sabe:ligero"], [2, "juncal_visto"]]}
 ## Casillas del mapa que se llegan a ver andando por toda la región.
-const CASILLAS := {"robleda": 998, "bosque": 1417, "cripta": 389, "mina": 733, "jardin": 333, "salas": 484, "pantano": 1483, "hondo": 296}
+const CASILLAS := {"robleda": 1015, "cementerio": 238, "bosque": 1417, "cripta": 389, "mina": 733, "jardin": 333, "salas": 484, "pantano": 1483, "hondo": 296}
 const BASTA := 0.85           ## con ver esta parte del mapa ya cuenta como andado entero
 const ANDAR := 0.35           ## cuánto pesa lo andado; el resto es lo conseguido
 

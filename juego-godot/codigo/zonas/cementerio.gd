@@ -34,7 +34,8 @@ func trazar() -> void:
 func poblar() -> void:
 	_tumbas()
 	_tapia()
-	_vecino("ines", "Inés", "ines", 1.65, Vector2(-18.4, 29.2), 1.0, true)
+	vecino("ines", "Inés", "ines", 1.65, Vector2(-18.4, 29.2), 1.0, true)
+	despejado.append(Rect2(-6, 10, 13, 26))
 	arbolar()
 	hierbas(0.8, 0.02)
 	entrada(&"inicio", 0, 17, 0)
@@ -79,7 +80,7 @@ func _tumbas() -> void:
 	add_child(fondo)
 	for x: float in [-31.2, -25.8]:
 		figura("objetos/antorcha", 1.5, x, 24.2, 0.2, {"brillo": 1.6}).position.y += 0.3 # sobre el escalón
-		_fuego(x, 24.3, 1.7)
+		fuego(x, 24.3, 1.7)
 	figura("objetos/estatua", 2.6, -33.6, 25.2, 0.5)
 	figura("objetos/estatua", 2.6, -23.4, 25.2, 0.5)
 	if not Partida.bandera("verja_cripta"):
@@ -97,9 +98,9 @@ func _tumbas() -> void:
 	var oculto := Cosas.Cofre.nuevo("tumba", {"cristal": 2, "esencia": 1}, ["Dos cristales y un alma, envueltos en un velo de novia."])
 	oculto.add_child(Mentiras.SoloConFarol.new())
 	cosa(oculto, -32.5, 18.6, "cofre oculto")
-	for p: Vector2 in [Vector2(-32, 29), Vector2(-25, 36), Vector2(-10.4, 30.8), Vector2(2.4, 27)]:
+	for p: Vector2 in [Vector2(-32, 29), Vector2(-25, 36), Vector2(-10, 29.7), Vector2(2.4, 27)]:
 		poner("entorno/farol", p.x, p.y)
-	poner("entorno/banco", -16.4, 28.2)
+	poner("entorno/banco", -23.8, 29.4)
 	cosa(TratoLadron.Cascabel.new(), -36.5, 35.9, "cascabel")
 	# arriba de la colina
 	cosa(Cosas.Veta.nueva("hierro"), -20.5, 19.6, "hierro colina")
@@ -110,15 +111,6 @@ func _tumbas() -> void:
 
 var _noche_pendiente := false
 var _aparicion: Figura
-
-
-func _fuego(x: float, z: float, y: float) -> void:
-	var l := OmniLight3D.new()
-	l.light_color = Color(1, 0.6, 0.28)
-	l.light_energy = 2.0
-	l.omni_range = 7.0
-	l.light_specular = 0.0
-	anadir(l, x, z, y)
 
 
 func _process(delta: float) -> void:
