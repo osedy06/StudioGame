@@ -29,6 +29,7 @@ signal estado_cambiado(estado: Estado)
 @export var chimenea := false
 
 const SALIENTE := 1.3
+const PUERTA := Vector3(-1.95, 0, SALIENTE + 0.6)   ## el pie de la puerta, en el ala
 
 var _malla: MeshInstance3D
 var _noche := 1.0                      ## 1 = ventanas encendidas, 0 = de día

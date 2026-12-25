@@ -82,8 +82,9 @@ func presentar(quien: String, retrato: Texture2D) -> void:
 	etiqueta.position = Vector2(x, CUADRO.position.y + 18)
 	_oficio.position = Vector2(nombre.get_minimum_size().x + 18, 17)
 	texto.position = Vector2(x, CUADRO.position.y + (72 if quien != "" else 36))
-	texto.size = Vector2(CUADRO.end.x - 56 - x, 0)
-	texto.custom_minimum_size.x = texto.size.x
+	# primero el mínimo: con el de un cuadro sin retrato, más ancho, el tamaño no encogía y el texto se salía
+	texto.custom_minimum_size.x = CUADRO.end.x - 56 - x
+	texto.size = Vector2(texto.custom_minimum_size.x, 0)
 	_sigue.size = Vector2(500, 30)
 	_sigue.position = CUADRO.end - Vector2(536, 44)
 	_marco.visible = con_cara

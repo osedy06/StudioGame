@@ -15,7 +15,7 @@ const RADIO := 11.0
 ## Lo que se mueven las ruinas de la bestia respecto a la escena de la que salen.
 const RUINAS := Vector3(-26, 0, 25)
 const ARENA_BESTIA := Rect2(-40.4, 15.8, 28.8, 20.8)
-const FORJA := Vector2(30, 1)
+const FORJA := Vector2(30, 2.2)            ## la casa de la herrería; por dentro es herreria.gd
 ## Por dónde anda cada vecino; en cada vida les toca un sitio, menos a Bruno, que está siempre en su yunque.
 const CASAS := [Vector2(-6.2, -5.6), Vector2(4.6, -5.2), Vector2(-12.2, 9.4), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(17, 20.4)]
 ## Lo que en aquella escena era de la plaza y no de las ruinas: dónde va ahora y con qué giro.
@@ -288,10 +288,7 @@ func _oeste() -> void:
 
 
 func _este() -> void:
-	add_child(Forja.new().en(punto(FORJA.x, FORJA.y)))
-	var humo: Node3D = get_node("Humo").duplicate()
-	humo.position = punto(FORJA.x, FORJA.y) + Vector3(-2.3, 6.0, -2.55)
-	add_child(humo)
+	_herreria(FORJA.x, FORJA.y)
 	_casa("cabana", 31, 22.0, &"casa_este_1")
 	_almacen(43.6, 22.4)
 	# puerta del bosque
@@ -327,13 +324,25 @@ func _este() -> void:
 		cosa(Recurso.nuevo("madera", 0.95), p.x, p.y)
 
 
+## La casa de Bruno: se entra por la puerta del ala, bajo el letrero del yunque.
+func _herreria(x: float, z: float) -> void:
+	var casa: Edificio = poner("entorno/casa_abandonada", x, z, 0.0, {"id": &"", "estado": Edificio.Estado.ENTERO, "chimenea": true,
+		"frente": load("res://arte/casas/taberna_frente.png"), "ala": load("res://arte/casas/taberna_ala.png")})
+	var pie := casa.position + Edificio.PUERTA
+	cosa(Pasos.Bajada.nueva("Entrar en la herrería", &"herreria", &"inicio"), pie.x, pie.z, "herrería")
+	entrada(&"herreria", pie.x, pie.z + 1.0, 0)
+	anadir(CartelForja.new(), x + 2.93, z - 0.3, 2.3)   # en la esquina de la derecha, sin tapar la ventana
+	var humo: Node3D = get_node("Humo").duplicate()
+	humo.position = casa.position + Vector3(2.4, 7.6, -1.5)
+	add_child(humo)
+
+
 ## La casa de almacenamiento: vacía y en ruinas hasta que el jugador la arregla con madera.
 func _almacen(x: float, z: float) -> void:
 	var casa: Edificio = poner("entorno/casa_abandonada", x, z, 0.0, {"id": Recursos.ALMACEN,
 		"frente": load("res://arte/casas/taberna_frente.png"), "ala": load("res://arte/casas/taberna_ala.png")})
 	cosa(Almacen.nuevo(casa), x - 1.95, z + 2.1, "almacén")
 	cosa(HerramientaSuelta.nueva("hacha"), x - 5.6, z + 1.6, "hacha vieja")
-	cosa(HerramientaSuelta.nueva("pico"), FORJA.x + 2.7, FORJA.y + 1.5, "pico viejo")
 
 
 ## Lo que tiene que ver con el encargo del Ladrón. Ver trato_ladron.gd.
@@ -368,12 +377,11 @@ func _defensa() -> void:
 func _vecinos() -> void:
 	var c := Mundo.actual.casas
 	vecino("marta", "Marta, la tabernera", "marta", 1.72, CASAS[c.marta], 1.2)
-	vecino("bruno", "Bruno, el herrero", "bruno", 1.9, FORJA + Forja.PUESTO, 0.0).yunque = punto(FORJA.x, FORJA.y) + Forja.YUNQUE
 	vecino("tobias", "Tobías, el anciano", "tobias", 1.78, CASAS[c.tobias], 3.0)
 	vecino("lia", "Lía", "lia", 1.25, CASAS[c.lia], 4.0, true)
 	vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
 	_encargos(vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true))
-	vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false)
+	vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false).valiente = true
 
 
 func pelea_ganada() -> void:

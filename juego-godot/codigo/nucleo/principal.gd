@@ -6,7 +6,10 @@ const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"cementerio": "res
 	&"cripta": "res://codigo/zonas/cripta.gd", &"mina": "res://codigo/zonas/mina.gd",
 	&"jardin": "res://codigo/zonas/jardin.gd", &"salas": "res://codigo/zonas/salas.gd",
 	&"pantano": "res://codigo/zonas/pantano.gd", &"hondo": "res://codigo/zonas/hondo.gd",
-	&"posada": "res://codigo/zonas/posada.gd", &"posada_juncal": "res://codigo/zonas/posada_juncal.gd"}
+	&"posada": "res://codigo/zonas/posada.gd", &"posada_juncal": "res://codigo/zonas/posada_juncal.gd",
+	&"herreria": "res://codigo/zonas/herreria.gd"}
+## Casas por dentro: ni salen en el mapamundi ni tienen avance propio. herramientas/entregar.sh lleva la misma lista.
+const INTERIORES := [&"posada", &"posada_juncal", &"herreria"]
 
 @export var zona_inicial: PackedScene
 

@@ -1,7 +1,7 @@
 @tool
 class_name Vecino
 extends Figura
-## Un vecino del pueblo. Al acercarse se puede hablar con él; si empieza una pelea, corre a esconderse.
+## Un vecino del pueblo. Al acercarse se puede hablar con él; si empieza una pelea, corre a la casa más cercana o lejos del peligro.
 
 @export var nombre := "Vecino"
 ## Si tiene id, habla con las palabras de dialogos.gd y su conversación se abre en grande.
@@ -13,8 +13,11 @@ extends Figura
 ## De noche se mete en casa.
 @export var duerme := false
 @export_multiline var frases: PackedStringArray = []
-## Hacia dónde huye, respecto a donde está.
+## Hacia dónde huye, respecto a donde está (solo en la sala suelta de la plaza).
 @export var refugio := Vector3(0, 0, -2)
+
+## No huye: se queda en su puesto aunque haya pelea.
+var valiente := false
 
 ## Dónde golpea si es herrero (en el mundo). Sin él, no trabaja.
 var yunque := Vector3.INF
@@ -22,6 +25,8 @@ var yunque := Vector3.INF
 var _siguiente := 0
 var _casa := Vector3.ZERO
 var _huye := false
+var _puerta := false           ## huye hacia la puerta de una casa
+var _corrido := 0.0            ## metros que lleva huyendo
 var _t := 0.0
 var _meta := Vector3.INF
 var _espera := 2.0
@@ -47,7 +52,12 @@ func _ready() -> void:
 		_malla.visible = false
 	add_to_group(&"vecinos")
 	add_to_group(&"reponibles")
-	Juego.pelea_empezada.connect(func() -> void: _huye = true)
+	Juego.pelea_empezada.connect(func() -> void:
+		if not _huye:
+			_huye = true
+			_meta = Vector3.INF
+			_espera = 0.0
+			_corrido = 0.0)
 	if id != "":
 		Memoria.enterarse()
 
@@ -58,7 +68,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	if duerme and not _huye:
 		visible = not Ambiente.es_de_noche()
-	if _huye and visible:
+	if _huye and visible and Juego.zona is ZonaMapa:
+		if not valiente:
+			_huir(delta)
+	elif _huye and visible:
 		position = position.move_toward(_casa + refugio, delta * 4.5)
 		_malla.position.y = absf(sin(_t * 13.0)) * 0.12
 		if position.distance_to(_casa + refugio) < 0.05:
@@ -183,6 +196,59 @@ func _pasear(delta: float) -> bool:
 	return not cerca
 
 
+## Corre a la puerta de una casa, si llega en línea recta, y se mete. Si no, se aleja del héroe a trechos y
+## desaparece cuando ya no se le ve. Si no tiene por dónde ir, se queda encogido donde está.
+func _huir(delta: float) -> void:
+	if _meta == Vector3.INF:
+		_espera -= delta
+		if _espera > 0.0:
+			return
+		_buscar_refugio()
+		if _meta == Vector3.INF:
+			_espera = 1.6
+			if _figura:
+				_figura.asustar()
+			return
+	var antes := position
+	position = position.move_toward(Vector3(_meta.x, position.y, _meta.z), delta * 4.5)
+	_corrido += position.distance_to(antes)
+	if not _figura:
+		_malla.position.y = absf(sin(_t * 13.0)) * 0.12
+	var llega := Vector2(position.x - _meta.x, position.z - _meta.z).length() < 0.05
+	if (llega and _puerta) or (_corrido > 3.0 and not _a_la_vista()):
+		visible = false
+	elif llega:
+		_meta = Vector3.INF
+
+
+func _buscar_refugio() -> void:
+	_puerta = false
+	var mejor := 16.0
+	for e: Edificio in Juego.zona.find_children("*", "Edificio", true, false):
+		var p := e.to_global(Edificio.PUERTA)
+		var d := Vector2(p.x - position.x, p.z - position.z).length()
+		if d < mejor and cabe(position, p):
+			mejor = d
+			_meta = p
+			_puerta = true
+	if _puerta or not is_instance_valid(Juego.heroe):
+		return
+	var miedo := Juego.heroe.global_position
+	mejor = position.distance_to(miedo) + 1.0
+	for i in 16:
+		var a := i * TAU / 16
+		for largo: float in [5.0, 2.5]:
+			var p := position + Vector3(sin(a), 0, cos(a)) * largo
+			if p.distance_to(miedo) > mejor and cabe(position, p):
+				mejor = p.distance_to(miedo)
+				_meta = p
+
+
+func _a_la_vista() -> bool:
+	var c := get_viewport().get_camera_3d()
+	return c != null and (c.is_position_in_frustum(global_position) or c.is_position_in_frustum(global_position + Vector3.UP * alto))
+
+
 ## ¿Puede ir andando de un punto a otro sin atravesar una pared, un mueble o un desnivel?
 func cabe(desde: Vector3, hasta: Vector3) -> bool:
 	var zona := Juego.zona as ZonaMapa
@@ -219,6 +285,8 @@ func hablar() -> void:
 
 func reponer() -> void:
 	_huye = false
+	_puerta = false
+	_meta = Vector3.INF
 	visible = true
 	position = _casa
 	_malla.position.y = 0.0

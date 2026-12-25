@@ -23,7 +23,7 @@ func _ready() -> void:
 	_e.hud.portada.visible = false
 	var salidas := {}
 	for z: StringName in _e.ZONAS:
-		if String(z).begins_with("posada"):
+		if _e.INTERIORES.has(z):
 			continue
 		_e._poner_zona(z)
 		_ver("%s tiene sitio en el mundo" % z, MapaDibujado.ORIGEN.has(String(z)))

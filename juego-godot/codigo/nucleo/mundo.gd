@@ -149,7 +149,7 @@ func _decir_llama(f: Array) -> String:
 		"primera": return "Mi abuela cantaba: «Antes que nadie, %s le dio la espalda»." % a
 		"ultima": return "Dicen que %s fue lo último que le quedó... y lo último que la traicionó." % a
 		"sigue": return "%s nunca hacía nada sola: esperaba a que %s diera el primer paso, y entonces la seguía." % [mayus.call(b), a]
-		"antes": return "De algo estoy seguro: %s la traicionó antes que %s." % [a, b]
+		"antes": return "Una cosa es cierta: %s la traicionó antes que %s." % [a, b]
 		"no_primera": return "%s no fue la primera traición. Tardó en llegar." % mayus.call(a)
 	return "%s no fue la última traición. Hubo quien esperó más." % mayus.call(a)
 

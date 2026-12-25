@@ -95,7 +95,10 @@ func _defender() -> void:
 	_ver("llega lejos del héroe (%d m)" % lejos, lejos > 15.0)
 	_ver("suena la alarma sin tocar las campanas del claro", int(c.activo.toques) == 1 and _campanas == 0 and get_tree().get_nodes_in_group(&"temporales").any(func(n: Node) -> bool: return n is Senales.Bengala))
 	await _pasos(400)
-	_ver("los vecinos se esconden", _vecinos_fuera() == 0)
+	var tomas: Vecino = get_tree().get_nodes_in_group(&"vecinos").filter(func(v: Vecino) -> bool: return v.id == "tomas")[0]
+	_ver("el guarda no abandona su puesto", tomas.visible and tomas.position.distance_to(tomas._casa) < 1.0)
+	_ver("los demás se esconden o no se mueven de su rincón (%d a la vista)" % _vecinos_fuera(), _vecinos_fuera() <= 2)
+	_ver("nadie acaba dentro de una pared", get_tree().get_nodes_in_group(&"vecinos").all(func(v: Vecino) -> bool: return Juego.zona.libre(v.position.x, v.position.z) and v.cabe(v.position, v.position)))
 	_ver("golpea la casa y la va rompiendo", c.activo.dano > 0.02 and _a().bicho.estado == &"asedia")
 	_ver("sin pelear no es una pelea: se puede guardar", not Juego.en_pelea())
 	var antes := {}
@@ -108,12 +111,14 @@ func _defender() -> void:
 	_ver("y se cae mejor a casi todos", Asaltos.VECINOS.all(func(v: String) -> bool: return Asaltos.aprecio(v) == antes[v] + 1 or v == c.terco))
 	_ver("el siguiente tarda", c.proximo > Partida.tiempo + 300.0)
 	await _pasos(700)
-	_ver("los vecinos vuelven a salir", _vecinos_fuera() >= 7)
+	_ver("los vecinos vuelven a salir", _vecinos_fuera() >= 6)
 
 
 func _hablan() -> void:
 	var cuantos := await _hablan_aqui()
 	await _ir(&"cementerio", Vector2(-10, 33))   # Inés está allí, y también se ha enterado
+	cuantos += await _hablan_aqui()
+	await _ir(&"herreria", Vector2(0, 2))        # y Bruno, en su herrería
 	cuantos += await _hablan_aqui()
 	_ver("premian los que te aprecian (%d) y los demás no (%d)" % [cuantos.x, cuantos.y], cuantos == Vector2i(4, 3))
 	await _ir(&"robleda", Vector2(0, 26))

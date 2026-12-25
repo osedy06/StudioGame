@@ -144,6 +144,13 @@ func _textos() -> void:
 	for s: String in largos:
 		print("   no cabe: ", s)
 	_ver("todo cabe en la tarjeta", largos.is_empty())
+	var tj := TarjetaDialogo.new()
+	add_child(tj)
+	tj.presentar("", null) # el cuadro sin cara es más ancho: el siguiente no puede heredar su medida
+	tj.presentar("Marta, la tabernera", load("res://arte/retratos/marta.png"))
+	tj.escribir("palabra ".repeat(40))
+	_ver("tras un letrero, el texto no se sale del cuadro", tj.texto.position.x + tj.texto.size.x <= TarjetaDialogo.CUADRO.end.x - 50)
+	tj.queue_free()
 	var faltan := Charlas.SALUDOS.keys().filter(func(id: String) -> bool: return not (Charlas.FONDO.has(id) and Charlas.PESADO.has(id) and Charlas.AL_PASAR.has(id) and ResourceLoader.exists("res://arte/retratos/%s.png" % id)))
 	_ver("nadie se queda sin palabras ni sin retrato", faltan.is_empty())
 

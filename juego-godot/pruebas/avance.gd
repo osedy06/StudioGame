@@ -20,7 +20,7 @@ func _ready() -> void:
 	for r: String in _guiones("res://codigo"):
 		codigo += FileAccess.get_file_as_string(r)
 	for z: StringName in e.ZONAS:
-		if String(z).begins_with("posada"):
+		if e.INTERIORES.has(z):
 			continue
 		_ver("%s tiene su avance" % z, Avance.HECHOS.has(String(z)))
 		e._poner_zona(z)

@@ -128,6 +128,8 @@ func _lago() -> void:
 	for x: float in [-1.4, 2.8]: # la galería hacia la cripta, apuntalada en la pared del fondo
 		piezas.entibado_de_pared(x, 38.1, 3.2)
 	piezas.candil(0.7, 38.6, 2.9)
+	cosa(Cosas.Letrero.nuevo("Galería de los Entierros", ["Al oeste, bajo el bosque y el pueblo, la cripta. Una hora larga a oscuras.",
+		"Por aquí llevaban los mineros a los suyos, para no cruzar la plaza con ellos a hombros."]), 3.6, 38.8, "letrero galería")
 	piezas.vagoneta(20.6, 33.4, 1.5, 0)
 	piezas.trastos(8.2, 33.4, 13)
 	criatura(Murcielago, 10, 34.4)

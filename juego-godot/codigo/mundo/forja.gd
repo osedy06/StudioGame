@@ -1,7 +1,7 @@
 class_name Forja
 extends StaticBody3D
 ## La herrería de Bruno: solera de piedra, fogón con campana y chimenea, fuelle, yunque en su tocón, pila de templar,
-## piedra de afilar y lo que ha ido forjando. Abierta por delante: el tejado de una sola agua deja ver el interior.
+## piedra de afilar y lo que ha ido forjando. Va dentro de una casa (herreria.gd), que pone paredes y techo.
 ## El punto del nodo es el centro del taller; Bruno trabaja en PUESTO, detrás del yunque.
 
 const PUESTO := Vector2(0.7, -0.68)       ## dónde se pone Bruno, desde el centro
@@ -23,9 +23,7 @@ func _ready() -> void:
 	collision_layer = Capas.SOLIDO
 	collision_mask = 0
 	_obra()
-	_tejado()
 	var o := Carpintero.new()
-	_armazon(o)
 	_fuelle(o)
 	_yunque(o)
 	_pila(o)
@@ -33,7 +31,6 @@ func _ready() -> void:
 	_colgado(o)
 	_armero(o)
 	_suelto(o)
-	_cartel(o)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://sombreadores/mueble.gdshader")
 	_malla(o.terminar(m))
@@ -44,11 +41,8 @@ func _ready() -> void:
 	_luz.position = FUEGO + Vector3(0.2, 0.7, 1.0)
 	add_child(_luz)
 	for c: Array in [[Vector3(-2.3, 1.3, -2.25), Vector3(2.6, 2.6, 1.5)], [Vector3(0.7, 0.6, 0.1), Vector3(1.1, 1.2, 0.5)], [Vector3(2.9, 0.5, -0.95), Vector3(1.5, 1.0, 0.8)],
-			[Vector3(-3.3, 0.6, 0.0), Vector3(0.8, 1.2, 0.9)], [Vector3(0, 1.2, -3.1), Vector3(8.6, 2.4, 0.3)], [Vector3(2.7, 0.6, -2.65), Vector3(2.2, 1.2, 0.6)], [Vector3(-0.35, 0.4, -2.5), Vector3(0.9, 0.8, 0.9)]]:
+			[Vector3(-3.3, 0.6, 0.0), Vector3(0.8, 1.2, 0.9)], [Vector3(2.7, 0.6, -2.65), Vector3(2.2, 1.2, 0.6)], [Vector3(-0.35, 0.4, -2.5), Vector3(0.9, 0.8, 0.9)]]:
 		_choque(c[0], c[1])
-	for x: float in [-4.05, 4.05]:
-		for z: float in [-2.85, 0.95]:
-			_choque(Vector3(x, 1.5, z), Vector3(0.3, 3, 0.3))
 
 
 func _malla(m: Mesh) -> void:
@@ -57,12 +51,11 @@ func _malla(m: Mesh) -> void:
 	add_child(mi)
 
 
-## Lo que es de piedra de sillería: pared, fogón y chimenea.
+## Lo que es de piedra de sillería: fogón, campana y chimenea.
 func _obra() -> void:
 	var tp := Vector2(2.818, 1.523)
 	var tb := Vector2(2.818, 0.4318)
 	var m := Malla.new()
-	m.caja(Vector3(-4.3, 0, -3.25), Vector3(4.3, 2.3, -2.98), tp)
 	m.caja(Vector3(-3.5, 0, -2.98), Vector3(-1.1, 0.95, -1.5), tp)
 	for x: float in [-3.5, -1.42]:
 		m.caja(Vector3(x, 1.07, -2.98), Vector3(x + 0.32, 1.95, -1.6), tp)
@@ -75,53 +68,11 @@ func _obra() -> void:
 	m.cara(b[3] + Vector3(-0.0, 0, 0), a[3], a[0], b[0], 0, 0, 0.5, 0.9)
 	var malla := m.terminar(load("res://materiales/muro.tres"))
 	m = Malla.new()
-	m.caja(Vector3(-4.4, 2.3, -3.33), Vector3(4.4, 2.44, -2.9), tb)
 	m.caja(Vector3(-3.62, 0.95, -2.98), Vector3(-0.98, 1.07, -1.38), tb)
 	m.caja(Vector3(-3.62, 1.95, -2.98), Vector3(-0.98, 2.2, -1.42), tb)
 	m.caja(Vector3(-2.87, 5.7, -3.07), Vector3(-1.73, 5.88, -2.03), tb)
 	m.terminar(load("res://materiales/borde.tres"), malla)
 	_malla(malla)
-
-
-func _tejado() -> void:
-	var t := ShaderMaterial.new()
-	t.shader = load("res://sombreadores/superficie.gdshader")
-	t.set_shader_parameter(&"dibujo", load("res://arte/casas/pizarra.png"))
-	t.set_shader_parameter(&"relieve", load("res://arte/casas/pizarra_relieve.png"))
-	var m := Malla.new()
-	# faldón en dos trozos, que dejan pasar la chimenea, y su cara de abajo
-	var alto := func(z: float) -> float: return lerpf(3.2, 4.4, (-0.95 - z) / 2.6)
-	for f: Array in [[-4.75, 4.75, -0.95, -2.12], [-4.75, -2.75, -2.12, -3.55], [-1.85, 4.75, -2.12, -3.55]]:
-		var y0: float = alto.call(f[2])
-		var y1: float = alto.call(f[3])
-		m.cara(Vector3(f[0], y0, f[2]), Vector3(f[1], y0, f[2]), Vector3(f[1], y1, f[3]), Vector3(f[0], y1, f[3]), f[0] / 1.5, -f[2] / 1.4, f[1] / 1.5, -f[3] / 1.4)
-		m.cara(Vector3(f[1], y0 - 0.1, f[2]), Vector3(f[0], y0 - 0.1, f[2]), Vector3(f[0], y1 - 0.1, f[3]), Vector3(f[1], y1 - 0.1, f[3]), 0, 1, 2, 0)
-	_malla(m.terminar(t))
-
-
-func _armazon(o: Carpintero) -> void:
-	var viejo := Muebles.TABLON
-	for x: float in [-4.05, 4.05]:
-		o.de(viejo, Carpintero.MADERA).viga(Vector3(x, 0.2, 0.95), Vector3(x, 3.0, 0.95), 0.24, 0.24)
-		o.viga(Vector3(x, 0.2, -2.8), Vector3(x, 3.95, -2.8), 0.24, 0.24)
-		o.viga(Vector3(x, 3.02, 1.15), Vector3(x, 3.0, -1.0), 0.16, 0.18)
-		o.viga(Vector3(x, 2.98, -0.98), Vector3(x, 4.08, -3.4), 0.16, 0.16)     # sostiene el faldón
-		o.viga(Vector3(x, 2.2, 0.95), Vector3(x - signf(x) * 0.75, 2.92, 0.95), 0.12, 0.12)
-		o.de(Muebles.PIEDRA, Carpintero.PIEDRA).caja(Vector3(x - 0.2, 0, 0.75), Vector3(x + 0.2, 0.22, 1.15))
-		o.caja(Vector3(x - 0.2, 0, -3.0), Vector3(x + 0.2, 0.22, -2.6))
-	o.de(viejo.lightened(0.05), Carpintero.MADERA).viga(Vector3(-4.35, 3.0, 0.95), Vector3(4.35, 3.0, 0.95), 0.2, 0.22)
-	o.viga(Vector3(-4.7, 3.12, -1.0), Vector3(4.7, 3.12, -1.0), 0.12, 0.14)
-	for x: float in [-0.6, 1.2, 2.8]:
-		o.viga(Vector3(x, 3.08, 1.1), Vector3(x, 3.13, -1.0), 0.1, 0.12)
-	# herraduras y un candil en la viga
-	for x: float in [1.65, 2.0]:
-		_herradura(o, Transform3D(Basis(), Vector3(x, 2.68, 1.07)))
-	o.de(Muebles.HIERRO, Carpintero.METAL).viga(Vector3(-0.35, 2.9, 0.95), Vector3(-0.35, 2.62, 0.95), 0.025, 0.025)
-	o.t = Transform3D(Basis(), Vector3(-0.35, 2.3, 0.95))
-	o.torno([[0.0, 0.0], [0.12, 0.0], [0.12, 0.04], [0.09, 0.05]], 8)
-	o.torno([[0.12, 0.24], [0.04, 0.33], [0.0, 0.34]], 8)
-	o.de(Color("ffcf6e"), Carpintero.CRISTAL).torno([[0.085, 0.05], [0.1, 0.24]], 8)
-	o.t = Transform3D.IDENTITY
 
 
 func _herradura(o: Carpintero, donde: Transform3D) -> void:
@@ -257,21 +208,6 @@ func _suelto(o: Carpintero) -> void:
 		var x := [-0.26, 0.0, 0.26, -0.13, 0.13, 0.0][i] as float
 		var y := [0.09, 0.09, 0.09, 0.19, 0.19, 0.29][i] as float
 		o.de(Color("8d97a8").darkened(0.07 * (i % 3)), Carpintero.METAL).viga(Vector3(x, y, 0), Vector3(x, y + 0.1, 0), 0.22, 0.34, 0.78)
-	o.t = Transform3D.IDENTITY
-
-
-## El letrero: un yunque y un martillo, colgado de su brazo en el poste de la izquierda.
-func _cartel(o: Carpintero) -> void:
-	o.de(Muebles.HIERRO, Carpintero.METAL).viga(Vector3(-4.05, 2.72, 1.0), Vector3(-5.25, 2.72, 1.0), 0.05, 0.05)
-	o.viga(Vector3(-4.1, 2.3, 1.0), Vector3(-4.6, 2.7, 1.0), 0.035, 0.035)
-	for x: float in [-5.1, -4.5]:
-		o.viga(Vector3(x, 2.7, 1.0), Vector3(x, 2.5, 1.0), 0.02, 0.02)
-	o.t = Transform3D(Basis(), Vector3(-4.8, 2.06, 1.0))
-	o.de(Muebles.TABLA, Carpintero.MADERA).recorte(PackedVector2Array([Vector2(-0.46, -0.36), Vector2(-0.3, -0.46), Vector2(0.3, -0.46), Vector2(0.46, -0.36), Vector2(0.46, 0.44), Vector2(-0.46, 0.44)]), -0.035, 0.035)
-	for l: float in [-1.0, 1.0]:
-		o.de(Color("2c2a33"), Carpintero.METAL).recorte(PackedVector2Array([Vector2(-0.18, -0.34), Vector2(0.18, -0.34), Vector2(0.08, -0.22), Vector2(0.1, -0.12), Vector2(0.34, -0.02), Vector2(0.34, 0.04), Vector2(-0.24, 0.04), Vector2(-0.24, -0.08), Vector2(-0.08, -0.14), Vector2(-0.08, -0.22)]), l * 0.045 - 0.01, l * 0.045 + 0.01)
-		o.de(Muebles.ORO, Carpintero.METAL).viga(Vector3(-0.2, 0.12, l * 0.045), Vector3(0.12, 0.3, l * 0.045), 0.05, 0.02)
-		o.viga(Vector3(0.05, 0.37, l * 0.045), Vector3(0.17, 0.17, l * 0.045), 0.13, 0.02)
 	o.t = Transform3D.IDENTITY
 
 

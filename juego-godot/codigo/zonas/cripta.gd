@@ -120,6 +120,8 @@ func _este() -> void:
 	anadir(Pasos.Verja.nueva("osario", 3.2, 3.6), 24.5, 3.0)
 	cosa(Pasos.Palanca.nueva("osario"), 21.6, -3.2, "palanca del osario")
 	antorcha(28.6, -7.4)
+	cosa(Cosas.Letrero.nuevo("Galería de los Entierros", ["Al este, bajo el pueblo y el bosque, la mina. Una hora larga a oscuras.",
+		"Alguien ha grabado debajo una raya por cada minero que hizo el camino a hombros. Son muchas."]), 29.4, -6.6, "letrero galería")
 	figura("objetos/rocas", 1.5, 20.8, -7.2, 0.8)
 	cosa(Cosas.Veta.nueva("cristal"), 22.8, -7.2, "cristal antesala")
 	# la escalera del pozo: justo encima está la plaza de Robleda
