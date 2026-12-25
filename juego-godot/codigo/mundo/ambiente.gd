@@ -17,6 +17,9 @@ const MOMENTOS := [
 	[1.00, Color(1.0, 0.70, 0.55), 0.85, Color(0.66, 0.62, 0.92), 0.60, Color(0.62, 0.34, 0.30), Color(0.14, 0.16, 0.38), 0.6]]
 
 const MINUTOS := 14.0
+const EXPONE := Vector2(0.75, 1.1)      ## de día y de noche
+const SOMBRAS := 1.4                    ## luz de más para lo oscuro, que ACES hunde
+const DENSA := 2.2                      ## cuánta bruma con volumen sale de "niebla"
 
 ## Minutos reales que dura un día entero.
 @export var minutos := MINUTOS
@@ -32,9 +35,12 @@ var noche := 0.0
 var _sol := DirectionalLight3D.new()
 var _relleno := DirectionalLight3D.new()
 var _aire := Environment.new()
+var aire_espejo := Environment.new()    ## el mismo aire, sin efectos caros, para el reflejo del agua
+var _bruma := FogVolume.new()
 var _cielo := ShaderMaterial.new()
 var _bichos := CPUParticles3D.new()
 var _dicho := -1.0
+var _alto_bruma := 0.0
 var _espera := 0.0
 
 
@@ -51,19 +57,35 @@ func _ready() -> void:
 	_aire.sky = s
 	_aire.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_aire.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	_aire.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_aire.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_aire.tonemap_white = 2.0
 	_aire.glow_enabled = true
 	_aire.glow_intensity = 0.55
 	_aire.glow_strength = 0.9
 	_aire.glow_bloom = 0.0
 	_aire.glow_hdr_threshold = 1.0
 	_aire.ssao_enabled = true
-	_aire.ssao_radius = 0.7
-	_aire.ssao_intensity = 1.6
+	_aire.ssao_radius = 1.0
+	_aire.ssao_intensity = 2.0
 	_aire.ssao_light_affect = 0.15
 	_aire.fog_enabled = true
 	_aire.fog_density = niebla
 	_aire.fog_sky_affect = 0.0
+	_aire.volumetric_fog_density = 0.0   # toda la pone la bruma, pegada al suelo
+	_aire.volumetric_fog_length = 45.0
+	_aire.volumetric_fog_ambient_inject = 0.35
+	_aire.volumetric_fog_sky_affect = 0.0
+	aire_espejo.background_mode = Environment.BG_SKY if fijo.is_empty() else Environment.BG_COLOR # bajo tierra no hay estrellas que reflejar
+	aire_espejo.background_color = Color(0.02, 0.03, 0.04)
+	aire_espejo.sky = s
+	aire_espejo.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	aire_espejo.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var b := ShaderMaterial.new()
+	b.shader = load("res://sombreadores/bruma.gdshader")
+	b.set_shader_parameter(&"densidad", niebla * DENSA)
+	_bruma.shape = RenderingServer.FOG_VOLUME_SHAPE_WORLD
+	_bruma.material = b
+	add_child(_bruma)
 	var w := WorldEnvironment.new()
 	w.environment = _aire
 	w.add_to_group(&"ambiente")
@@ -72,7 +94,8 @@ func _ready() -> void:
 	_sol.shadow_blur = 0.7
 	_sol.shadow_bias = 0.05           # con los de fábrica, la sombra se despega de los pies al mirar desde el norte
 	_sol.shadow_normal_bias = 0.8
-	_sol.light_specular = 0.0
+	_sol.light_specular = 0.5
+	_sol.add_to_group(&"sol")
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sol.directional_shadow_max_distance = 52.0
 	_sol.directional_shadow_split_1 = 0.45
@@ -129,6 +152,7 @@ func _process(delta: float) -> void:
 ## Vuelve a encender o apagar todo lo que cambia de noche. La zona lo llama cuando ya está todo puesto.
 func refrescar() -> void:
 	_aplicar(true)
+	Calidad.aplicar()
 
 
 func _aplicar(todo: bool) -> void:
@@ -136,10 +160,16 @@ func _aplicar(todo: bool) -> void:
 	var h := hora()
 	_sol.light_color = m[1]
 	_sol.light_energy = m[2]
-	_aire.ambient_light_color = m[3] * tinte
-	_aire.ambient_light_energy = m[4]
+	noche = m[7]
+	for a: Environment in [_aire, aire_espejo]:
+		a.ambient_light_color = m[3] * tinte
+		a.ambient_light_energy = m[4] * lerpf(1.0, SOMBRAS, noche)
 	_aire.fog_light_energy = lerpf(0.55, 1.0, m[7])
 	_aire.fog_light_color = (m[5] as Color).lerp(m[6], 0.5)
+	_bruma.material.set_shader_parameter(&"color", _aire.fog_light_color.lerp(Color.WHITE, 0.35))
+	if is_instance_valid(Juego.heroe):
+		_alto_bruma = lerpf(_alto_bruma, Juego.heroe.global_position.y, 1.0 if todo else 0.15)
+		_bruma.material.set_shader_parameter(&"suelo", _alto_bruma)
 	_cielo.set_shader_parameter(&"bajo", Vector3(m[5].r, m[5].g, m[5].b))
 	_cielo.set_shader_parameter(&"alto", Vector3(m[6].r, m[6].g, m[6].b))
 	_cielo.set_shader_parameter(&"estrellas", m[7])
@@ -149,7 +179,7 @@ func _aplicar(todo: bool) -> void:
 		t = 1.0 - smoothstep(0.0, 0.09, h)
 	_cielo.set_shader_parameter(&"peso", Vector3(1.0 - n - t, t, n))
 	_cielo.set_shader_parameter(&"es_alba", 0.0 if h > 0.3 and h < 0.75 else 1.0)
-	noche = m[7]
+	_aire.tonemap_exposure = lerpf(EXPONE.x, EXPONE.y, noche) # ACES aclara el día y hunde lo oscuro: se compensa
 	# El sol cruza de lado a lado; la luna repite el viaje. Las sombras nunca caen hacia la cámara.
 	var u := h / 0.6 if h < 0.6 else (h - 0.6) / 0.4
 	_sol.rotation = Vector3(-lerpf(0.62, 0.95, sin(u * PI)), lerpf(0.95, -0.95, u), 0)

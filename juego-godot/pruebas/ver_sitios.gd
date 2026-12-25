@@ -48,7 +48,7 @@ func _ready() -> void:
 		Juego.giro = s[2]
 		await get_tree().create_timer(1.0).timeout
 		get_viewport().disable_3d = false
-		await _pasos(3)
+		await _pasos(6) # el reflejo del agua y la bruma tardan unos cuadros en llegar
 		await RenderingServer.frame_post_draw
 		var foto := get_viewport().get_texture().get_image()
 		get_viewport().disable_3d = true

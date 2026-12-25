@@ -45,6 +45,7 @@ func _ready() -> void:
 	if verdad:
 		_reflejo = Reflejo.nuevo(tex, 1.1, y_agua, 0.75)
 		add_child(_reflejo)
+	Capas.quitar_reflejo(self) # el suyo, si lo tiene, ya va dibujado
 	global_position = camino[0]
 
 

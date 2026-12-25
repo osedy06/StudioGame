@@ -11,6 +11,7 @@ var y_agua := -99.0                ## por debajo de esto, el héroe se ha caído
 var aguas: Array[Dictionary] = []  ## {caja, y} de cada lámina de agua
 var azar := RandomNumberGenerator.new()
 var ambiente: Ambiente
+var _espejo: AguaEspejo
 var puntos := {}                   ## nombre -> punto que las pruebas comprueban que se puede alcanzar
 var miradores: Array[Rect2] = []   ## sitios altos donde la cámara baja y enseña el horizonte
 var fuera := &""                   ## si es el interior de una casa, la zona en la que está
@@ -257,6 +258,10 @@ func agua(caja: Rect2, y: float, corriente := Vector2(0, 0.55), quieta := {}) ->
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.position = Vector3(caja.get_center().x, y, caja.get_center().y)
 	add_child(m)
+	if not _espejo:
+		_espejo = AguaEspejo.nuevo(ambiente.aire_espejo)
+		add_child(_espejo)
+	_espejo.poner(m, mat, 0.6 if quieta.is_empty() else 0.4, quieta.is_empty())
 	aguas.append({"caja": caja, "y": y})
 	y_agua = maxf(y_agua, y - 0.15)
 

@@ -24,8 +24,10 @@ void fragment() {
 	float borde = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 2.0);
 	EMISSION = brillo + aura * (step(0.34, borde) * 0.75 + 0.05) + vec3(1.08, 1.0, 0.9) * destello;
 }
+#include "res://sombreadores/borde_luz.gdshaderinc"
 void light() {
 	float d = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
 	float k = pow(d, 0.6);
 	DIFFUSE_LIGHT += mix(k, floor(k * 5.0 + 0.5) / 5.0, 0.85) * d / max(k, 0.001) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += borde_luz(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI;
 }

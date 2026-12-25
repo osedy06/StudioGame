@@ -5,12 +5,7 @@ global uniform float reloj_viento;
 uniform float burbujas = 1.0;
 uniform bool redondo = false;
 varying vec3 mundo;
-float azar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float nube(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + 1.0), f.x), f.y);
-}
+#include "res://sombreadores/ruido.gdshaderinc"
 void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 g = floor(mundo.xz * 16.0) / 16.0;

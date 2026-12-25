@@ -27,6 +27,7 @@ func _ready() -> void:
 	_cuerpo.malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cuerpo.capa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_poner_orilla(false)
+	Capas.quitar_reflejo(_cuerpo)
 	_cuerpo.reproducir("quieto")
 	var l := OmniLight3D.new()
 	_luz = l

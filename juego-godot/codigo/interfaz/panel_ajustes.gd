@@ -163,6 +163,8 @@ func _juego() -> void:
 
 func _imagen() -> void:
 	_opcion("Efectos de luz", func() -> String: return ["Bajos", "Medios", "Altos"][Calidad.nivel], Calidad.siguiente)
+	_opcion("Niebla con volumen (en Altos)", func() -> String: return _si(Calidad.bruma), Calidad.cambiar_bruma)
+	_opcion("Reflejos en el agua (en Altos)", func() -> String: return _si(Calidad.reflejos), Calidad.cambiar_reflejos)
 	_opcion("Pantalla completa", func() -> String: return _si(Calidad.completa()), Calidad.cambiar_pantalla)
 
 

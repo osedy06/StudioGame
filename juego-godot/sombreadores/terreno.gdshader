@@ -1,6 +1,6 @@
 // Suelo de las zonas grandes. "plano" guarda un tipo por metro: 0 hierba, 1 tierra, 2 empedrado, 3 roca, 4 losa, 5 hierba de bosque, 6 roca maciza a oscuras.
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx;
 #include "res://sombreadores/pixel_nitido.gdshaderinc"
 #include "res://sombreadores/claro.gdshaderinc"
 uniform sampler2D plano : filter_nearest, repeat_disable;
@@ -21,12 +21,7 @@ uniform bool cueva = false;
 uniform float deshace = 0.0;
 varying vec3 mundo;
 
-float azar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float nube(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + 1.0), f.x), f.y);
-}
+#include "res://sombreadores/ruido.gdshaderinc"
 int tipo_en(ivec2 c) {
 	return int(texelFetch(plano, clamp(c, ivec2(0), textureSize(plano, 0) - 1), 0).r * 255.0 + 0.5);
 }
@@ -68,26 +63,27 @@ void fragment() {
 		else if (!verde(c) || !verde(d) || !verde(e) || !verde(f)) sombra = 0.55;
 	}
 	vec2 ue = q / 2.75, uh = q / 5.12, ut = q / 5.12 + 0.37, ur = q / 5.12, ul = q / vec2(2.818, 0.4545);
-	vec3 col, nor = vec3(0.5, 0.5, 1.0);
-	if (t == 2) { col = leer_nitido(empedrado, ue).rgb; nor = texture(empedrado_relieve, ue).rgb; }
-	else if (t == 1) { col = leer_nitido(tierra, ut).rgb; nor = texture(tierra_relieve, ut).rgb; }
-	else if (t == 3) { col = leer_nitido(roca, ur).rgb; nor = texture(roca_relieve, ur).rgb; }
-	else if (t == 6) { col = leer_nitido(roca, ur).rgb * vec3(0.16, 0.15, 0.2); nor = texture(roca_relieve, ur).rgb; }
-	else if (t == 4) { col = leer_nitido(losa, ul).rgb; nor = texture(losa_relieve, ul).rgb; }
+	vec3 col;
+	vec4 nor = vec4(0.5, 0.5, 1.0, 1.0);
+	if (t == 2) { col = leer_nitido(empedrado, ue).rgb; nor = texture(empedrado_relieve, ue); }
+	else if (t == 1) { col = leer_nitido(tierra, ut).rgb; nor = texture(tierra_relieve, ut); }
+	else if (t == 3) { col = leer_nitido(roca, ur).rgb; nor = texture(roca_relieve, ur); }
+	else if (t == 6) { col = leer_nitido(roca, ur).rgb * vec3(0.16, 0.15, 0.2); nor = texture(roca_relieve, ur); }
+	else if (t == 4) { col = leer_nitido(losa, ul).rgb; nor = texture(losa_relieve, ul); }
 	else { // el dibujo se gira y se corre a manchas, para que no se note que se repite
 		float giro = floor(nube(floor(q * 16.0) / 16.0 * 0.45 + 17.0) * 7.0);
 		if (mod(giro, 2.0) > 0.5) uh = uh.yx;
 		uh += vec2(giro * 0.37, giro * 0.61);
 		vec2 p = floor(q * 16.0) / 16.0;
 		if (t == 5 && nube(p * 0.31 + 3.0) * 0.65 + nube(p * 1.7) * 0.35 > 0.42) { // bajo los árboles se junta la hojarasca
-			col = leer_nitido(hojarasca, uh).rgb * sombra; nor = texture(hojarasca_relieve, uh).rgb;
-		} else { col = leer_nitido(hierba, uh).rgb * sombra; nor = texture(hierba_relieve, uh).rgb; if (t == 5) col *= vec3(0.62, 0.80, 0.72); }
+			col = leer_nitido(hojarasca, uh).rgb * sombra; nor = texture(hojarasca_relieve, uh);
+		} else { col = leer_nitido(hierba, uh).rgb * sombra; nor = texture(hierba_relieve, uh); if (t == 5) col *= vec3(0.62, 0.80, 0.72); }
 	}
 	vec2 g = floor(q * 16.0) / 16.0;
 	if (cueva && t == 3) { // la roca viva asoma entre tierra pisada, con charcos y guijarros
 		float a = nube(g * 0.33 + 5.0) * 0.6 + nube(g * 1.3 + 2.0) * 0.28 + nube(g * 4.0) * 0.12;
 		if (a > 0.47) {
-			col = leer_nitido(tierra, ut).rgb * vec3(0.56, 0.52, 0.62); nor = texture(tierra_relieve, ut).rgb;
+			col = leer_nitido(tierra, ut).rgb * vec3(0.56, 0.52, 0.62); nor = texture(tierra_relieve, ut);
 			if (a < 0.485) col *= 0.6;
 			float canto = azar(floor(q * 5.0) + 11.0);
 			vec2 e = fract(q * 5.0) - 0.5 - (vec2(azar(floor(q * 5.0)), azar(floor(q * 5.0) + 7.0)) - 0.5) * 0.5;
@@ -97,14 +93,14 @@ void fragment() {
 		float w = nube(g * 0.27 + 60.0) * 0.72 + nube(g * 1.5 + 13.0) * 0.28;
 		if (w > 0.735) { // charco: oscuro, con el borde claro y un brillo que se mueve despacio
 			col = mix(vec3(0.035, 0.06, 0.12), col * 0.35, 0.3);
-			nor = vec3(0.5, 0.5, 1.0);
+			nor = vec4(0.5, 0.5, 1.0, 0.12);
 			float b = nube(g * vec2(1.6, 4.5) + vec2(floor(TIME * 3.0) * 0.06, 0.0));
 			if (b > 0.74) col += vec3(0.10, 0.17, 0.26);
 		} else if (w > 0.722) col *= 0.45;
 	}
 	float m = floor((nube(g * 0.35) * 0.6 + nube(g * 0.9 + 9.0) * 0.4) * 6.0) / 6.0;
 	ALBEDO = col * mix(vec3(0.74, 0.70, 0.84), vec3(1.12, 1.06, 0.96), m);
-	NORMAL_MAP = nor;
+	NORMAL_MAP = nor.rgb;
 	NORMAL_MAP_DEPTH = 1.5;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = nor.a;
 }

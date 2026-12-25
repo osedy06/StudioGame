@@ -1,7 +1,7 @@
 // Objetos con volumen (puestos, faroles, columnas...). El color va en los vértices y aquí se le pone la veta, a píxeles.
 // COLOR.a dice de qué es: 0 tela, 1 piedra, 2 madera, 3 metal, 4 cristal que alumbra, 5 llama (en quintos).
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx;
 instance uniform float fuerza_luz = 0.0;
 instance uniform float golpe = 0.0;
 varying vec4 canto;                      // metros hasta cada borde de la cara
@@ -42,7 +42,7 @@ void fragment() {
 		tono += d < 0.022 ? -0.34 : (d < 0.05 ? 0.14 : 0.0);
 	}
 	ALBEDO = c * (1.0 + tono * cerca);
-	ROUGHNESS = 1.0;
+	ROUGHNESS = clamp((tipo == 3 ? 0.35 : tipo == 1 ? 0.65 : tipo == 2 ? 0.75 : 1.0) - tono * 0.5, 0.2, 1.0);
 	EMISSION = vec3(1.0, 0.25, 0.15) * golpe;
 	if (tipo == 4) EMISSION += c * (0.15 + fuerza_luz);
 	if (tipo == 5) EMISSION += c * 1.5;

@@ -1,6 +1,6 @@
 // Piedras, estalagmitas y salientes de cueva. El dibujo se pega por fuera según hacia dónde mira cada cara, en metros del mundo.
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx;
 #include "res://sombreadores/pixel_nitido.gdshaderinc"
 #include "res://sombreadores/claro.gdshaderinc"
 uniform sampler2D dibujo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -23,5 +23,5 @@ void fragment() {
 	c *= 0.95 + 0.4 * clamp(mira.y, -0.3, 1.0);
 	c *= mix(0.42, 1.0, smoothstep(0.0, 0.5, alto)); // se oscurece donde toca el suelo
 	ALBEDO = c * tono.rgb * 1.15;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = mix(1.0, 0.45, smoothstep(0.05, 0.35, dot(c, vec3(0.33)))); // lo saliente, más pulido
 }

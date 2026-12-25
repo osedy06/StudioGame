@@ -13,13 +13,24 @@ const ARENA := 256    ## borde invisible que solo frena a un jefe: el héroe ent
 
 ## Capas de dibujo. Lo que se mueve va aparte: el sol le da sombra, pero las hogueras y faroles solo la calculan
 ## con lo quieto, que se dibuja una vez. Sin esto, cada fuego repite el pueblo entero seis veces por cuadro.
+const DIBUJO_QUIETO := 1
 const DIBUJO_VIVO := 2
+const DIBUJO_SIN_REFLEJO := 4  ## el agua y lo que en el pantano miente: el reflejo plano no lo dibuja (reflejo.gd decide)
+
+
+static func quitar_reflejo(n: Node) -> void:
+	if n is GeometryInstance3D:
+		n.layers = DIBUJO_SIN_REFLEJO
+	for h in n.get_children(true):
+		quitar_reflejo(h)
 
 
 static func separar_vivo(n: Node, vivo := false) -> void:
 	vivo = vivo or n is Criatura or n is Heroe or n is Vecino or n is ObjetoLanzable
 	if n is OmniLight3D or n is SpotLight3D:
 		n.shadow_caster_mask = 0xFFFFFFFF & ~DIBUJO_VIVO
+	elif n is CPUParticles3D:
+		n.layers = DIBUJO_SIN_REFLEJO # pegadas a la cámara del reflejo se verían enormes
 	elif vivo and n is GeometryInstance3D:
 		n.layers = DIBUJO_VIVO
 	for h in n.get_children(true):

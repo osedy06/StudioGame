@@ -59,6 +59,7 @@ void fragment() {
 	EMISSION += luz_grietas * g * grietas * 0.9;
 #endif
 }
+#include "res://sombreadores/borde_luz.gdshaderinc"
 void light() {
 	float d = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
 	float k = pow(d, 0.6);
@@ -67,4 +68,5 @@ void light() {
 	DIFFUSE_LIGHT += floor(r * 3.0 + 0.5) / 3.0 * 0.5 * brillo_metal * LIGHT_COLOR / PI;
 #endif
 	DIFFUSE_LIGHT += mix(k, floor(k * 5.0 + 0.5) / 5.0, 0.85) * d / max(k, 0.001) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += borde_luz(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI;
 }

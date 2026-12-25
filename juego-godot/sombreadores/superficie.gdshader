@@ -1,6 +1,6 @@
 // Piedra, madera, tejados y paredes.
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx;
 #include "res://sombreadores/pixel_nitido.gdshaderinc"
 uniform sampler2D dibujo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relieve : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -20,7 +20,8 @@ void fragment() {
 		}
 	}
 	ALBEDO = leer_nitido(dibujo, UV).rgb * tinte * COLOR.rgb;
-	NORMAL_MAP = texture(relieve, UV).rgb;
-	ROUGHNESS = 1.0;
+	vec4 rel = texture(relieve, UV);
+	NORMAL_MAP = rel.rgb;
+	ROUGHNESS = rel.a;                   // crear_rugosidad.py
 	EMISSION = leer_nitido(luz, UV).rgb * fuerza_luz;
 }

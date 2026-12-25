@@ -63,6 +63,7 @@ class Estaca extends Interactivo:
 			var r := Reflejo.nuevo(load("res://arte/objetos/estaca_reflejo.png"), 1.9, _superficie, 0.75)
 			add_child(r)
 			r.seguir(global_position + Vector3(0, 0, 0.26))
+		Capas.quitar_reflejo(self) # todas: si no, el agua dibujaría también las que mienten
 
 	func usar() -> void:
 		Juego.conversar("Estaca " + sitio, [Estacas.decir(signo, cuenta)])
