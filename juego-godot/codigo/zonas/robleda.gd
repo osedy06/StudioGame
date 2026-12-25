@@ -253,7 +253,7 @@ func _norte() -> void:
 	bloque(55.5, 9.5, -25.2, Vector3(3.4, 7.5, 3.4), "muro", "losa", 0.34)
 	escalera(-24.6, -18.5, 2.4, 3.6, 0.0, 0.46)
 	cosa(Cosas.Escala.nueva("muralla", Vector3(29.8, 6.0, -24.5), Vector3(29.8, 2.4, -23.0)), 29.8, -24.5)
-	cosa(Cosas.Cofre.nuevo("muralla", {"corazon": 1}, ["Dentro hay un corazón de cristal que late como el tuyo.", "Te sientes más entero."]), 50, -24.8, "cofre muralla")
+	cosa(Cosas.Cofre.nuevo("muralla", {"corazon": 1}, ["Dentro hay un corazón de cristal que late como el tuyo.", "Te sientes más enter{o|a}."]), 50, -24.8, "cofre muralla")
 	figura("objetos/estandarte", 2.6, -6.5, -23.5)
 	figura("objetos/estandarte", 2.6, 6.5, -23.5)
 	# el derrumbe del camino del norte
@@ -284,7 +284,7 @@ func _oeste() -> void:
 	escalera(-20.16, 4.5, 3.0, 1.2, PI / 2, 0.46)
 	muro_rompible(-39, 6.6, Vector3i(6, 5, 1), 0.2, 0.5, 21)
 	muro_rompible(-43.6, 8.6, Vector3i(5, 6, 1), PI / 2, 0.4, 22)
-	cosa(Cosas.Cofre.nuevo("plaza", {"corazon": 1}, ["Dentro hay un corazón de cristal que late como el tuyo.", "Te sientes más entero."], true), -44.4, 11.6, "cofre viejo")
+	cosa(Cosas.Cofre.nuevo("plaza", {"corazon": 1}, ["Dentro hay un corazón de cristal que late como el tuyo.", "Te sientes más enter{o|a}."], true), -44.4, 11.6, "cofre viejo")
 	poner("entorno/barril", -26.6, 2.4)
 	poner("entorno/caja", -25.6, 2.2)
 	poner("entorno/caja", -33.4, 8.0, 0.4, {"guarda_corazon": true})

@@ -1,10 +1,12 @@
 """Modela al héroe con fórmulas, a partir de la lámina de cuatro vistas de Edu (con la capa en rojo), y guarda malla, huesos y color.
-Uso: python3 juego-godot/herramientas/modelar_heroe.py
-después: godot --headless --path juego-godot -s res://codigo/nucleo/hornear_modelos.gd
+Uso: python3 juego-godot/herramientas/modelar_heroe.py [mujer]
+después: xvfb-run godot --path juego-godot -s res://codigo/nucleo/hornear_heroe.gd [-- mujer]
+Los dos cuerpos comparten huesos, medidas y sitio de la espada: animaciones, trajes y equipo valen para ambos.
 Postura base: brazos en cruz, mira hacia +z, su mano derecha está en -x. Medidas en metros."""
-import json, os
+import json, os, sys
 import numpy as np
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MUJER = 'mujer' in sys.argv; NOMBRE = 'heroina' if MUJER else 'heroe'
 PIX = 1 / 80.0            # tamaño de un pixel del dibujo original sobre el cuerpo
 LO = np.array([-.87, -.02, -.34]); HI = np.array([.87, 1.95, .24])
 rng = np.random.default_rng(5)
@@ -55,25 +57,35 @@ MECHONES = [((-.03, 1.835, .07), (-.085, 1.665, .150), .036), ((-.06, 1.83, .06)
             ((-.05, 1.60, -.08), (-.085, 1.50, -.115), .034), ((.05, 1.60, -.08), (.085, 1.50, -.115), .034)]
 COLETA = [((.0, 1.655, -.13), (.0, 1.64, -.20), .030, .040), ((.0, 1.65, -.19), (.0, 1.50, -.255), .046, .012), ((-.015, 1.645, -.19), (-.055, 1.53, -.235), .036, .006),
           ((.015, 1.645, -.19), (.06, 1.52, -.24), .036, .006), ((.0, 1.65, -.20), (.015, 1.575, -.29), .034, .005), ((.0, 1.665, -.19), (-.05, 1.70, -.27), .028, .004), ((.0, 1.665, -.19), (.055, 1.69, -.26), .028, .004)]
+if MUJER:   # raya al lado, melena que enmarca la cara y coleta alta y larga
+    MECHONES = [((.035, 1.838, .06), (-.075, 1.715, .150), .040), ((.02, 1.835, .06), (-.120, 1.655, .118), .040), ((.045, 1.835, .06), (.095, 1.700, .140), .034), ((.06, 1.83, .05), (.125, 1.640, .110), .036),
+                ((-.105, 1.74, .03), (-.128, 1.475, .062), .038), ((.105, 1.74, .03), (.128, 1.475, .062), .038), ((-.112, 1.72, -.01), (-.138, 1.52, .015), .038), ((.112, 1.72, -.01), (.138, 1.52, .015), .038),
+                ((-.10, 1.68, -.06), (-.105, 1.52, -.075), .040), ((.10, 1.68, -.06), (.105, 1.52, -.075), .040), ((-.05, 1.62, -.09), (-.055, 1.50, -.105), .036), ((.05, 1.62, -.09), (.055, 1.50, -.105), .036),
+                ((-.05, 1.82, -.06), (.0, 1.800, -.15), .040), ((.05, 1.82, -.06), (.0, 1.800, -.15), .040)]
+    COLETA = [((.0, 1.785, -.13), (.0, 1.795, -.20), .032, .044), ((.0, 1.79, -.20), (.0, 1.62, -.265), .054, .046), ((.0, 1.62, -.265), (.02, 1.40, -.262), .046, .008), ((-.02, 1.76, -.21), (-.055, 1.50, -.255), .038, .006),
+              ((.02, 1.76, -.21), (.065, 1.53, -.258), .038, .006), ((.0, 1.80, -.19), (-.045, 1.835, -.25), .026, .004), ((.0, 1.80, -.19), (.04, 1.83, -.26), .026, .004)]
 Y0 = 1.06   # cinto
+
+
+def q_(hombre, mujer): return mujer if MUJER else hombre
 
 
 def partes(p):
     """Devuelve lista de (material, distancia)."""
     m = espejo(p); x, y, z = p[..., 0], p[..., 1], p[..., 2]; ax = m[..., 0]
     out = []
-    cara = smin(eli(p, (0, 1.71, -.005), (.108, .125, .118)), eli(p, (0, 1.615, .032), (.078, .092, .086)), .06)
-    cara = smin(cara, eli(p, (0, 1.545, .072), (.030, .024, .030)), .03)                       # barbilla
-    cara = smin(cara, cap(p, (0, 1.675, .112), (0, 1.622, .135), .009, .014), .02)              # nariz
+    cara = smin(eli(p, (0, 1.71, -.005), (.108, .125, .118)), eli(p, (0, 1.615, .032), q_((.078, .092, .086), (.069, .088, .082))), .06)
+    cara = smin(cara, eli(p, (0, 1.545, .072), q_((.030, .024, .030), (.021, .022, .026))), .03)                       # barbilla
+    cara = smin(cara, cap(p, (0, 1.675, .112), (0, 1.622, q_(.135, .128)), .009, q_(.014, .010)), .02)              # nariz
     cara = smin(cara, eli(m, (.112, 1.645, -.01), (.014, .032, .022)), .01)
-    cara = smin(cara, cap(p, (0, 1.44, -.01), (0, 1.58, .0), .054, .052), .02)
+    cara = smin(cara, cap(p, (0, 1.44, -.01), (0, 1.58, .0), q_(.054, .044), q_(.052, .042)), .02)
     out.append(('piel', cara))
     pelo = smin(eli(p, (0, 1.745, -.018), (.128, .120, .132)), eli(p, (0, 1.665, -.05), (.115, .100, .100)), .04)
     pelo = np.maximum(pelo, -np.maximum(eli(p, (0, 1.63, .125), (.108, .118, .125)), -(z - .015)))
     for a, b, r in MECHONES: pelo = smin(pelo, cap(p, a, b, r * 1.12, .008), .034)
     for a, b, r, r2 in COLETA: pelo = smin(pelo, cap(p, a, b, r, r2), .025)
     out.append(('pelo', pelo))
-    out.append(('capa', np.hypot(np.hypot(x, y - 1.648) - .036, z + .165) - .014))              # cinta de la coleta
+    out.append(('capa', np.hypot(np.hypot(x, y - q_(1.648, 1.790)) - .036, z + .165) - .014))              # cinta de la coleta
     out.append(('oro', eli(m, (.120, 1.60, -.005), (.009, .024, .009))))                        # pendientes
     # cuello alto de la túnica
     out.append(('lino', np.maximum(np.abs(np.hypot(x, (z + .012) * 1.05) - .083 - (y - 1.47) * .25) - .012, np.maximum(1.42 - y, y - 1.545 + np.clip(z, 0, .1) * .7))))
@@ -84,17 +96,18 @@ def partes(p):
     cap_ = np.maximum(cap_, z - .055 - np.clip(-x, 0, .2) * .15)
     cap_ = smin(cap_, eli(p, (-.03, 1.40, -.125), (.13, .075, .055)), .03)
     out.append(('capa', cap_))
-    torso = smin(eli(p, (0, 1.30, 0), (.186, .185, .110)), eli(p, (0, 1.13, .0), (.150, .160, .102)), .14)
-    torso = smin(torso, eli(m, (.155, 1.405, -.005), (.075, .055, .070)), .04)
+    torso = smin(eli(p, (0, 1.30, 0), q_((.186, .185, .110), (.158, .180, .098))), eli(p, (0, 1.13, .0), q_((.150, .160, .102), (.122, .160, .088))), q_(.14, .08))
+    torso = smin(torso, eli(m, q_((.155, 1.405, -.005), (.142, 1.408, -.005)), q_((.075, .055, .070), (.070, .048, .060))), .04)
+    if MUJER: torso = smin(torso, eli(m, (.062, 1.295, .058), (.066, .066, .058)), .045)
     out.append(('lino', torso))
-    out.append(('cinto', aro(p, Y0, .145, .106, .017, .028)))
+    out.append(('cinto', aro(p, Y0, q_(.145, .130), q_(.106, .098), .017, .028)))
     q = p.copy(); q[..., 1] = y - x * .22 + .055                                             # faja torcida
-    out.append(('capa', smin(aro(q, Y0 - .055, .152, .116, .020, .034), aro(q, Y0 - .10, .160, .122, .017, .028), .015)))
+    out.append(('capa', smin(aro(q, Y0 - .055, q_(.152, .146), q_(.116, .112), .020, .034), aro(q, Y0 - .10, .160, .122, .017, .028), .015)))
     out.append(('capa', smin(eli(p, (-.055, .985, .125), (.034, .030, .026)), cap(p, (-.06, .97, .125), (-.085, .80, .150), .022, .008), .01)))
     # faldón de lino, roto y más largo por los lados
-    r = .135 + (Y0 - y) * .22; ang = np.arctan2(x, z)
+    r = q_(.135 + (Y0 - y) * .22, .128 + (Y0 - y) * .32); ang = np.arctan2(x, z)
     bajo = .775 - .13 * np.sin(np.abs(ang)) ** 2 - .05 * np.sin(ang) + .018 * np.sign(np.sin(ang * 23)) * np.abs(np.sin(ang * 23)) ** .5 - .05 * (np.abs(ang) > 2.0)
-    fal = np.maximum(np.abs(np.hypot(x, z * 1.22) - r) - .013, np.maximum(y - Y0 + .02, bajo - y))
+    fal = np.maximum(np.abs(np.hypot(x, z * 1.22) - r) - q_(.013, .017), np.maximum(y - Y0 + .02, bajo - y))
     raja = np.minimum(np.where(z > 0, np.abs(x + .02) - .008 - (Y0 - y) * .16, 9), np.where(z <= 0, np.abs(x) - .006 - (Y0 - y) * .10, 9))
     out.append(('lino', np.maximum(fal, -raja)))
     out.append(('cinto', np.maximum(np.maximum(np.abs(x + .185) - .038, np.abs(y - .93) - .058), np.abs(z - .02) - .052) - .01))   # bolsa
@@ -104,26 +117,26 @@ def partes(p):
     out.append(('cinto', np.maximum(np.maximum(d, -d - .03), np.abs((x - .02) * .66 - (y - 1.27) * .75) - .021)))
     out.append(('oro', eli(p, (.03, 1.28, .130), (.024, .024, .012))))
     # mangas oscuras, brazales, guantes
-    out.append(('oscuro', cap(m, (.19, 1.42, 0), (.485, 1.42, 0), .060, .047)))
-    braz = np.minimum(cap(m, (.515, 1.42, 0), (.690, 1.42, 0), .056, .043), np.maximum(np.abs(ax - .505) - .012, np.hypot(y - 1.42, z) - .066) - .004)
-    braz = np.minimum(braz, np.maximum(np.abs(ax - .655) - .010, np.hypot(y - 1.42, z) - .054) - .003)
+    out.append(('oscuro', cap(m, (.19, 1.42, 0), (.485, 1.42, 0), q_(.060, .050), q_(.047, .040))))
+    braz = np.minimum(cap(m, (.515, 1.42, 0), (.690, 1.42, 0), q_(.056, .048), q_(.043, .039)), np.maximum(np.abs(ax - .505) - .012, np.hypot(y - 1.42, z) - q_(.066, .057)) - .004)
+    braz = np.minimum(braz, np.maximum(np.abs(ax - .655) - .010, np.hypot(y - 1.42, z) - q_(.054, .048)) - .003)
     out.append(('cuero', braz))
-    guante = smin(eli(m, (.755, 1.42, .0), (.050, .040, .042)), cap(m, (.70, 1.42, 0), (.74, 1.42, 0), .038, .038), .02)
+    guante = smin(eli(m, (.755, 1.42, .0), q_((.050, .040, .042), (.048, .035, .037))), cap(m, (.70, 1.42, 0), (.74, 1.42, 0), .038, .038), .02)
     out.append(('oscuro', guante))
-    dedos = smin(eli(m, (.800, 1.412, .005), (.030, .036, .040)), cap(m, (.755, 1.435, .035), (.80, 1.425, .045), .014, .011), .008)
+    dedos = smin(eli(m, (.800, 1.412, .005), q_((.030, .036, .040), (.028, .032, .036))), cap(m, (.755, 1.435, .035), (.80, 1.425, .045), .014, .011), .008)
     out.append(('piel', dedos))
     # hombrera izquierda: tres láminas de acero y una roja debajo
     for k, (cx, cy, R, mat) in enumerate(((.205, 1.425, .098, 'hierro'), (.255, 1.415, .094, 'hierro'), (.305, 1.405, .088, 'hierro'), (.350, 1.398, .078, 'capa'))):
-        c = p - np.array([cx, cy, 0]); l = np.linalg.norm(c / np.array([1, 1, 1.05]), axis=-1)
+        R = R * q_(1, .88); c = p - np.array([cx, cy, 0]); l = np.linalg.norm(c / np.array([1, 1, 1.05]), axis=-1)
         lam = np.maximum(np.abs(l - R) - .0105, np.maximum(-c[..., 1] - .012 + .25 * np.abs(c[..., 2]), np.abs(c[..., 0] - .012) - .042))
         out.append((mat, lam))
     # piernas
-    out.append(('pantalon', smin(cap(m, (.092, .95, 0), (.100, .52, .010), .088, .063), eli(p, (0, .97, 0), (.140, .085, .098)), .04)))
-    pier = cap(m, (.100, .52, .010), (.102, .28, -.012), .061, .055)
+    out.append(('pantalon', smin(cap(m, (.092, .95, 0), (.100, .52, .010), q_(.088, .087), q_(.063, .056)), eli(p, (0, .97, 0), q_((.140, .085, .098), (.150, .090, .100))), .04)))
+    pier = cap(m, (.100, .52, .010), (.102, .28, -.012), q_(.061, .055), q_(.055, .047))
     out.append(('pantalon', np.where(x < 0, pier, 9)))
     out.append(('venda', np.where(x >= 0, pier - .004 + .004 * np.abs(np.sin(y * 95 + z * 20)), 9)))
-    bota = cap(m, (.102, .31, -.012), (.102, .10, -.012), .062, .054)
-    bota = smin(bota, eli(m, (.106, .052, .045), (.056, .056, .125)), .035)
+    bota = cap(m, (.102, .31, -.012), (.102, .10, -.012), q_(.062, .056), q_(.054, .048))
+    bota = smin(bota, eli(m, (.106, .052, .045), q_((.056, .056, .125), (.050, .054, .116))), .035)
     bota = np.minimum(bota, np.maximum(np.abs(np.hypot(ax - .102, z + .012) - .072 - (y - .30) * .15) - .011, np.abs(y - .305) - .034) - .003)
     for a in (.10, .165): bota = np.minimum(bota, np.maximum(cap(m, (.102, .31, -.012), (.102, .08, -.004), .070, .066), np.abs(y - a - (z + .01) * .35) - .012))
     out.append(('bota', np.maximum(bota, -y)))
@@ -186,7 +199,7 @@ RAMPAS = {'piel': rampa('a8694c', 'd0936c', 'ecb68c', 'fbd0a8'), 'pelo': rampa('
 
 
 def pintar(c):
-    """Color de cada cubo de PIX de lado (c: centros)."""
+    """Color de cada cubo de PIX de lado (c: centros) y su zona: rojo piel, verde pantalón, azul botas. El juego tiñe cada una."""
     ps = partes(c) + [(a, d + .003) for a, d in espada(c)]
     D = np.stack([d for _, d in ps]); cual = D.argmin(0); forma = c.shape[:-1]
     x, y, z = c[..., 0], c[..., 1], c[..., 2]; ax = np.abs(x); ix, iy = np.floor(x / PIX + .5).astype(int), np.floor(y / PIX + .5).astype(int)
@@ -212,14 +225,22 @@ def pintar(c):
         elif mat == 'gema': t = 1.2 + (ruido - .5)
         if mat not in ('hierro', 'gema', 'oro'): t = t - junta * 1.3
         col[s] = R[np.clip(np.round(t), 0, n - 1).astype(int)][s]
+    zona = np.zeros(forma + (3,))
+    for i, (mat, _) in enumerate(ps):
+        if mat in ('piel', 'pantalon', 'bota'): zona[cual == i, ('piel', 'pantalon', 'bota').index(mat)] = 255
     # cara de la lámina: cejas rectas, ojos castaños, boca corta
     s = (cual == 0) & (z > .045) & (y > 1.53); a = np.abs(ix)
     f = lambda q, h: col.__setitem__(s & q, rampa(h)[0]); o = int(round(1.660 / PIX))
-    f((a >= 2) & (a <= 6) & (iy == o + 1), '1d1212'); f((a >= 2) & (a <= 5) & ((iy == o) | (iy == o - 1)), 'efe6da')
-    f((a >= 3) & (a <= 4) & (iy <= o) & (iy >= o - 1), '4a2a1c'); f((a == 3) & (iy == o), '180d0c')
-    f((a >= 2) & (a <= 6) & (iy == o + 4), '2b1b18'); f((a >= 2) & (a <= 3) & (iy == o + 3), '2b1b18')
-    f((a >= 2) & (a <= 5) & (iy == o - 2), 'cf946f'); f((a <= 1) & (iy == int(round(1.612 / PIX))), 'cd9070'); f((a <= 2) & (iy == int(round(1.580 / PIX))), 'a85f4e')
-    return col
+    def rasgo(q, h): f(q, h); zona[s & q] = 0   # ojos y cejas no cambian con la piel
+    rasgo((a >= 2) & (a <= 6) & (iy == o + 1), '1d1212'); rasgo((a >= 2) & (a <= 5) & ((iy == o) | (iy == o - 1)), 'efe6da')
+    rasgo((a >= 3) & (a <= 4) & (iy <= o) & (iy >= o - 1), '4a2a1c'); rasgo((a == 3) & (iy == o), '180d0c')
+    if MUJER:   # pestañas, cejas finas y labios
+        rasgo((a >= 6) & (a <= 7) & (iy == o + 2), '1d1212'); rasgo((a == 6) & (iy == o), '1d1212'); rasgo((a >= 3) & (a <= 6) & (iy == o + 4), '3a2620')
+        f((a <= 1) & (iy == int(round(1.612 / PIX))), 'd9a07c'); f((a <= 2) & (iy == int(round(1.580 / PIX))), 'a8443f'); f((a <= 1) & (iy == int(round(1.580 / PIX)) - 1), 'c4625a')
+    else:
+        rasgo((a >= 2) & (a <= 6) & (iy == o + 4), '2b1b18'); rasgo((a >= 2) & (a <= 3) & (iy == o + 3), '2b1b18')
+        f((a >= 2) & (a <= 5) & (iy == o - 2), 'cf946f'); f((a <= 1) & (iy == int(round(1.612 / PIX))), 'cd9070'); f((a <= 2) & (iy == int(round(1.580 / PIX))), 'a85f4e')
+    return col, zona
 
 
 def pesos(P, metal):
@@ -233,7 +254,7 @@ def pesos(P, metal):
     queda = 1 - W.sum(1); c = s(y, 1.535, .05) * (np.hypot(x, z) < .4); t = s(y, 1.10, .12)
     W[:, 2] += queda * c; W[:, 1] += queda * (1 - c) * t; W[:, 0] += queda * (1 - c) * (1 - t)
     # la punta de la coleta baja del cuello pero es de la cabeza
-    cola = (z < -.17) & (y > 1.47); W[cola] = 0; W[cola, 2] = 1
+    cola = (z < -.17) & (y > q_(1.47, 1.36)); W[cola] = 0; W[cola, 2] = 1
     # hombrera: casi toda del brazo, para que suba con él
     hom = (x > .12) & (x < .43) & (y > 1.40) & (y < 1.535) & (np.hypot(y - 1.42, z) > .068); W[hom] = 0; W[hom, 6] = .55; W[hom, 1] = .45
     W[metal] = 0; W[metal, 5] = 1
@@ -250,15 +271,16 @@ W = pesos(P, metal)
 # faldón, faja y bolsa: de la cadera arriba; abajo siguen al muslo de su lado
 ps = partes(P); D = np.stack([d for _, d in ps]); cual = D.argmin(0)
 ropa = np.isin(cual, [i for i, (m, _) in enumerate(ps) if m in ('lino', 'capa', 'cinto', 'oro')]) & (P[:, 1] < 1.08) & (P[:, 1] > .5) & ~metal
+if MUJER: suelto = (cual == 1) & ~metal; W[suelto] = 0; W[suelto, 2] = 1   # la melena larga va con la cabeza, no con el hombro
 k = np.clip((1.0 - P[:, 1]) / .30, 0, .8); lado = np.clip(P[:, 0] / .10 * .5 + .5, 0, 1)
 W[ropa] = 0; W[ropa, 0] = (1 - k)[ropa]; W[ropa, 9] = (k * (1 - lado))[ropa]; W[ropa, 12] = (k * lado)[ropa]
 orden = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, orden, 1); w4 /= w4.sum(1, keepdims=True)
 n = np.ceil((HI - LO) / PIX).astype(int)
 g = np.stack(np.meshgrid(*[(np.floor(LO[i] / PIX) + np.arange(n[i]) + .5 * (i == 2)) * PIX for i in range(3)], indexing='ij'), -1)
-col = np.clip(pintar(g), 0, 255).astype(np.uint8)
+col, zona = (np.clip(a, 0, 255).astype(np.uint8) for a in pintar(g))
 os.makedirs(os.path.join(RAIZ, 'modelos'), exist_ok=True)
 json.dump({'p': np.round(P, 4).ravel().tolist(), 'n': np.round(N, 3).ravel().tolist(), 'i': T.ravel().tolist(), 'h': orden.ravel().tolist(), 'w': np.round(w4, 3).ravel().tolist(),
            'huesos': [[a, b, list(c)] for a, b, c in HUESOS], 'tam': n.tolist(), 'origen': [float(np.floor(LO[0] / PIX) - .5), float(np.floor(LO[1] / PIX) - .5), float(np.floor(LO[2] / PIX))], 'pixel': PIX},
-          open(os.path.join(RAIZ, 'herramientas/heroe_piezas.json'), 'w'))
-open(os.path.join(RAIZ, 'herramientas/heroe_color.bin'), 'wb').write(col.transpose(2, 1, 0, 3).tobytes())
+          open(os.path.join(RAIZ, 'herramientas/%s_piezas.json' % NOMBRE), 'w'))
+for que, a in (('color', col), ('zonas', zona)): open(os.path.join(RAIZ, 'herramientas/%s_%s.bin' % (NOMBRE, que)), 'wb').write(a.transpose(2, 1, 0, 3).tobytes())
 print(len(P), 'puntos', len(T), 'caras', n)

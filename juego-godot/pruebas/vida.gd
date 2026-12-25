@@ -58,7 +58,7 @@ func _ready() -> void:
 	Partida.tiempo += 100
 	var celos := false
 	for i in 4:
-		celos = celos or _habla("lia").has(Charlas.NOTAN.favorito.lia % "Bruno")
+		celos = celos or _habla("lia").has(Aspecto.concordar(Charlas.NOTAN.favorito.lia % "Bruno"))
 	_ver("Lía nota con quién hablas más", celos)
 	# la pregunta y su eco
 	Partida.materiales.moneda = 0

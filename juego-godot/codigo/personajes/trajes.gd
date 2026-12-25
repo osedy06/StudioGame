@@ -60,7 +60,9 @@ static func paso() -> float:
 ## Tiñe el cuerpo y la capa y devuelve lo que va cosido encima, ya puesto en su hueso.
 static func vestir(c: CuerpoHeroe) -> Node3D:
 	var t: Dictionary = TODOS[Partida.traje]
-	c.malla.material_override.set_shader_parameter(&"color_tela", t.get("tela", Color.BLACK))
+	Aspecto.tenir(c, Partida.aspecto) # piel, pantalón y botas son suyos; la camisa se ve con la ropa de viaje
+	if t.has("tela"):
+		c.malla.material_override.set_shader_parameter(&"color_tela", t.tela)
 	c.malla.material_override.set_shader_parameter(&"color_ribete", t.get("ribete", Color.BLACK))
 	c.capa.material_override.set_shader_parameter(&"color_tela", t.get("capa", Color.BLACK))
 	var todo := Node3D.new()

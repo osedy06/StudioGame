@@ -144,7 +144,7 @@ func _fondo() -> void:
 	poner("entorno/farol", 31, 54.4)
 	cosa(Cosas.Cofre.nuevo("jardin", {"corazon": 1, "plata": 2}, ["Un corazón de cristal y dos lingotes de plata.",
 		"Entre los lingotes hay un hierro de dos puntas. Al cogerlo, se queda muy quieto, como si escuchara.",
-		"Debajo, unas tijeras de podar con tu inicial grabada. No recuerdas haberlas tenido nunca.", "Te sientes más entero."]), 24, 52, "cofre jardín")
+		"Debajo, unas tijeras de podar con tu inicial grabada. No recuerdas haberlas tenido nunca.", "Te sientes más enter{o|a}."]), 24, 52, "cofre jardín")
 	cosa(Pasos.Palanca.nueva("jardin_vuelta"), 34, 52.9, "palanca del jardín")
 	anadir(Pasos.Verja.nueva("jardin_vuelta", 3.6), VUELTA, 9.0)
 	for l: float in [-2.4, 2.4]:

@@ -33,6 +33,13 @@ func _ready() -> void:
 	await _foto("nombre")
 	campo.text_submitted.emit("Prueba")
 	await _pasos(12)
+	_ver("pregunta cómo eres", not p.find_children("*", "PanelAspecto", true, false).is_empty())
+	await _foto("aspecto")
+	for b: Button in p.find_children("*", "Button", true, false):
+		if b.text == "Seguir":
+			b.pressed.emit()
+			break
+	await _pasos(12)
 	await _foto("motivo")
 	(_botones()[0] as Button).pressed.emit()
 	await _segundos(2.0)

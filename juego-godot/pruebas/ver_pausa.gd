@@ -109,11 +109,15 @@ func _solo_con_mando() -> void:
 	_ver("al tocar el teclado cambian los nombres", Controles.aceptar() == "Intro")
 	# empezar una partida, sin escribir
 	var nuevo := [""]
-	hud.paneles.comenzar.connect(func(n: String, _m: int) -> void: nuevo[0] = n, CONNECT_ONE_SHOT)
+	hud.paneles.comenzar.connect(func(n: String, _m: int, _a: Dictionary) -> void: nuevo[0] = n, CONNECT_ONE_SHOT)
 	for c: Object in hud.comenzar.get_connections().map(func(x: Dictionary) -> Object: return x.callable.get_object()):
 		hud.comenzar.disconnect(Callable(c, "_nueva"))
 	hud.paneles.preguntar_quien()
 	await get_tree().create_timer(0.3).timeout
+	await _pulsa("b:0")
+	await get_tree().create_timer(0.3).timeout
+	await _pulsa("b:0")
+	hud.paneles.find_children("*", "PanelAspecto", true, false)[0].get_parent().get_child(-1).get_child(-1).grab_focus() # Seguir
 	await _pulsa("b:0")
 	await get_tree().create_timer(0.3).timeout
 	await _pulsa("b:0")

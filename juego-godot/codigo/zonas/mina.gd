@@ -255,7 +255,7 @@ func _cristales() -> void:
 	criatura(Murcielago, 84, 41)
 	criatura(Cangrejo, 77.5, 38.4)
 	# el cuarto que no se ve
-	cosa(Cosas.Cofre.nuevo("espejo", {"corazon": 1, "esencia": 3}, ["Un corazón de cristal, y un espejo de mano. En el espejo, la pared por la que has entrado no existe.", "Te sientes más entero."]), 95.4, 41.2, "cofre del espejo")
+	cosa(Cosas.Cofre.nuevo("espejo", {"corazon": 1, "esencia": 3}, ["Un corazón de cristal, y un espejo de mano. En el espejo, la pared por la que has entrado no existe.", "Te sientes más enter{o|a}."]), 95.4, 41.2, "cofre del espejo")
 	cosa(Recurso.nuevo("plata"), 97, 40.4, "plata del espejo")
 	cristales(92.6, 39.4, 1.6, Color(0.7, 0.5, 1.0))
 	cristales(96.6, 43.8, 1.8)
@@ -273,7 +273,7 @@ func _vertigo() -> void:
 	piezas.entibado(55, 48.6, 3.6)
 	piezas.candil(55, 48.9, 3.2)
 	piezas.trastos(56.0, 56.0, 31)
-	cosa(Cosas.Cofre.nuevo("vertigo2", {"corazon": 1, "plata": 4, "esencia": 3}, ["Un corazón de cristal, y plata para llenar los bolsillos. Alguien grabó en la tapa: «Yo también crucé».", "Te sientes más entero."]), 97.2, 60.6)
+	cosa(Cosas.Cofre.nuevo("vertigo2", {"corazon": 1, "plata": 4, "esencia": 3}, ["Un corazón de cristal, y plata para llenar los bolsillos. Alguien grabó en la tapa: «Yo también crucé».", "Te sientes más enter{o|a}."]), 97.2, 60.6)
 	if not Farol.lo_tiene():
 		bloque(97, 5.4, 57.0, Vector3(1.0, 0.6, 1.0), "borde", "losa")
 		haz(97, 57, 2.2, 6.0)

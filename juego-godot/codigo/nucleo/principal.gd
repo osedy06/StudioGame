@@ -102,9 +102,9 @@ func empezar() -> void:
 	_entrar()
 
 
-func _nueva(como: String, motivo: int) -> void:
+func _nueva(como: String, motivo: int, aspecto := {}) -> void:
 	await hud.velo(1.0)
-	Partida.nueva(como, motivo)
+	Partida.nueva(como, motivo, aspecto)
 	Mundo.crear(0)
 	_poner_zona(&"robleda")
 	_colocar(Juego.zona.entradas[&"inicio"])

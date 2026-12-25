@@ -3,7 +3,7 @@ extends Control
 ## Lo que se lee: conversaciones, menús cortos, cuaderno, mapa, plumas y el comienzo de una partida.
 ## Mientras hay algo abierto, el mundo espera.
 
-signal comenzar(nombre: String, motivo: int)
+signal comenzar(nombre: String, motivo: int, aspecto: Dictionary)
 
 var _abierto: Control
 var _paginas: PackedStringArray = []
@@ -237,7 +237,12 @@ func abrir_inventario(en := "") -> void:
 	c[1].add_child(_letrero("Inventario", 38, Color(1, 0.83, 0.42), true))
 	var todo := PanelInventario.new()
 	c[1].add_child(todo)
-	c[1].add_child(_boton("Cerrar", _cerrar))
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 24)
+	c[1].add_child(fila)
+	fila.add_child(_boton("Cambiar aspecto", cambiar_aspecto))
+	fila.add_child(_boton("Cerrar", _cerrar))
 	_abrir(c[0])
 	_inventario = true
 	todo.enfocar()
@@ -342,14 +347,48 @@ func preguntar_quien() -> void:
 		if n == "":
 			return
 		_cerrar()
-		_preguntar_motivo(n)
+		_preguntar_aspecto(n)
 	e.text_submitted.connect(fin)
 	c[1].add_child(_boton("Seguir", fin))
 	c[1].add_child(_boton("Volver", _cerrar))
 	_abrir(c[0])
 
 
-func _preguntar_motivo(como: String) -> void:
+func _preguntar_aspecto(como: String) -> void:
+	_elegir_aspecto("%s, ¿cómo eres?" % como, {}, "Volver", preguntar_quien, func(a: Dictionary) -> void:
+		_cerrar()
+		_preguntar_motivo(como, a))
+
+
+## El mismo panel, con la partida empezada: se entra desde el inventario y se vuelve a él.
+func cambiar_aspecto() -> void:
+	_elegir_aspecto("Tu aspecto", Partida.aspecto, "Dejarlo como estaba", abrir_inventario, func(a: Dictionary) -> void:
+		Partida.aspecto = a
+		Partida.guardar()
+		Sonido.tocar("pagina")
+		abrir_inventario())
+
+
+func _elegir_aspecto(titulo: String, de: Dictionary, no: String, volver: Callable, hecho: Callable) -> void:
+	var c := _caja(Vector2(1500, 0))
+	c[1].add_child(_letrero(titulo, 38, Color(1, 0.83, 0.42), true))
+	var todo := PanelAspecto.new()
+	todo.aspecto = de.duplicate()
+	c[1].add_child(todo)
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 24)
+	c[1].add_child(fila)
+	fila.add_child(_boton(no, func() -> void:
+		_cerrar()
+		volver.call()))
+	fila.add_child(_boton("Al azar", todo.al_azar))
+	fila.add_child(_boton("Guardar" if Juego.modo != Juego.Modo.PORTADA else "Seguir", func() -> void: hecho.call(todo.aspecto)))
+	_abrir(c[0])
+	todo.enfocar()
+
+
+func _preguntar_motivo(como: String, aspecto: Dictionary) -> void:
 	var c := _caja(Vector2(1500, 0))
 	c[1].add_child(_letrero("%s, ¿por qué dejas tu casa?" % como, 40, Color(1, 0.83, 0.42), true))
 	var fila := HBoxContainer.new()
@@ -371,7 +410,7 @@ func _preguntar_motivo(como: String) -> void:
 		v.add_child(t)
 		var b := _boton(m.corto, func() -> void:
 			_cerrar()
-			comenzar.emit(como, i))
+			comenzar.emit(como, i, aspecto))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(340, 96)
 		v.add_child(b)

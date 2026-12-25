@@ -86,12 +86,12 @@ func foto() -> Mesh:
 	return malla.bake_mesh_from_current_skeleton_pose()
 
 
-static var _partidas: Array[Mesh] = []  ## el cuerpo sin espada, y la espada sola
+static var _partidas := {}         ## por cada malla: el cuerpo sin espada, y la espada sola
 
 
 ## Separa la espada del cuerpo. En reposo cuelga de la mano derecha: hoja hacia abajo, a 78 cm del centro.
 func _partir() -> void:
-	if not _partidas.is_empty():
+	if _partidas.has(_entera):
 		return
 	var a: Array = (_entera as ArrayMesh).surface_get_arrays(0)
 	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -126,7 +126,7 @@ func _partir() -> void:
 	sola[Mesh.ARRAY_INDEX] = suyos
 	var e := ArrayMesh.new()
 	e.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sola, [], {}, formato)
-	_partidas = [m, e]
+	_partidas[_entera] = [m, e]
 
 
 # ---- Dónde está la espada: en la mano, en la funda, o en manos de otro ------------------------------------------
@@ -190,10 +190,13 @@ func equipar() -> void:
 
 ## Pone al día la espada y la ropa si han cambiado.
 func aspecto() -> void:
-	var ahora: String = Partida.espada + Partida.traje
+	var ahora: String = Partida.espada + Partida.traje + str(Partida.aspecto)
 	if ahora == _visto:
 		return
 	_visto = ahora
+	Aspecto.dar_cuerpo(self, Partida.aspecto)
+	_entera = malla.mesh
+	_partir()
 	var templada: bool = Partida.espada == "templada"
 	_guardada.mesh = espada_suelta()
 	_guardada.material_override = null if templada else malla.material_override
@@ -220,7 +223,7 @@ func _poner_espada() -> void:
 	var en_mano := not (_falta or enfundada or trabajando)
 	var templada: bool = Partida.espada == "templada"
 	_templada.visible = en_mano and templada
-	malla.mesh = _entera if en_mano and not templada else _partidas[0]
+	malla.mesh = _entera if en_mano and not templada else _partidas[_entera][0]
 	_guardada.visible = not _falta and (enfundada or trabajando)
 
 
@@ -250,7 +253,7 @@ func espada_suelta() -> Mesh:
 	if Partida.espada == "templada":
 		return Herramienta.espada_templada()
 	_partir()
-	return _partidas[1]
+	return _partidas[_entera][1]
 
 
 func sin_sombra(falta: bool) -> void:

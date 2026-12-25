@@ -20,11 +20,22 @@ vec3 con_cara(vec3 c, vec3 r) {
 #ifdef ROPA
 uniform vec3 color_tela : source_color = vec3(0.0);    // el lino de la ropa; en negro, se queda como está
 uniform vec3 color_ribete : source_color = vec3(0.0);  // lo rojo: faja, cuello y costuras
+uniform sampler3D zonas : filter_linear_mipmap, repeat_disable; // dónde hay piel (rojo), pantalón (verde) y botas (azul)
+uniform vec3 color_piel : source_color = vec3(0.0);    // estos tres, en negro, dejan el color dibujado
+uniform vec3 color_pantalon : source_color = vec3(0.0);
+uniform vec3 color_botas : source_color = vec3(0.0);
+const vec3 PIEL_DIBUJADA = vec3(0.838, 0.468, 0.262);  // el tono medio del dibujo: lo más claro y lo más oscuro se guardan
+vec3 tenir_zonas(vec3 c, vec3 z) {
+	float alto = max(c.r, max(c.g, c.b));
+	c = mix(c, min(color_piel * c / PIEL_DIBUJADA, vec3(1.0)), z.r * step(0.001, dot(color_piel, vec3(1.0))));
+	c = mix(c, color_pantalon * clamp(alto / 0.042, 0.35, 1.5), z.g * step(0.001, dot(color_pantalon, vec3(1.0))));
+	return mix(c, color_botas * clamp(alto / 0.083, 0.3, 1.5), z.b * step(0.001, dot(color_botas, vec3(1.0))));
+}
 vec3 tenir(vec3 c, vec3 r) {
-	if (color_tela.r + color_tela.g + color_tela.b < 0.001 || r.y > 1.50 || r.y < 0.55 || abs(r.x) > 0.36) return c;
+	if (color_tela.r + color_tela.g + color_tela.b < 0.001 || r.y > 1.56 || r.y < 0.55 || abs(r.x) > 0.36) return c;
 	float alto = max(c.r, max(c.g, c.b));
 	float sat = (alto - min(c.r, min(c.g, c.b))) / max(alto, 0.001);
-	if (c.r > c.g * 4.0) return color_ribete * clamp(c.r / 0.42, 0.3, 1.25);
+	if (c.r > c.g * 4.0) return color_ribete.r + color_ribete.g + color_ribete.b < 0.001 ? c : color_ribete * clamp(c.r / 0.42, 0.3, 1.25);
 	if (alto > 0.12 && c.r > c.b * 1.2 && sat < 0.62 && c.g > c.r * 0.6) return color_tela * clamp(c.g / 0.55, 0.25, 1.3);
 	return c;
 }
@@ -52,7 +63,8 @@ void fragment() {
 	if (cara_sitio.z > 0.5) c = con_cara(c, reposo);
 #endif
 #ifdef ROPA
-	c = tenir(c, reposo);
+	vec3 zona = textureGrad(zonas, q / vec3(textureSize(color_cubos, 0)), dFdx(p) / vec3(textureSize(color_cubos, 0)) * 0.6, dFdy(p) / vec3(textureSize(color_cubos, 0)) * 0.6).rgb;
+	c = max(zona.r, max(zona.g, zona.b)) > 0.5 ? tenir_zonas(c, zona) : tenir(c, reposo);
 #endif
 	ALBEDO = mix(c, vec3(1.0, 0.12, 0.06), clamp(golpe, 0.0, 0.8));
 	ROUGHNESS = 1.0;

@@ -86,7 +86,7 @@ const NOTICIAS := {
 		"rosa": "Dicen que lo de las ruinas era como cuatro casas y que lo echaste a gritos. Desde luego, gritar gritaste.",
 		"bruno": "Lo de las ruinas lo oí desde la forja. Esa espada no debería haber aguantado. Tú tampoco.",
 		"tomas": "Me cuentan que en las ruinas había un dragón. No era un dragón, ¿verdad? Dime que no.",
-		"ines": "Aquí llegó que habías derribado media plaza tú solo. Pensé: otro para mi abuelo. Me alegro de verte."},
+		"ines": "Aquí llegó que habías derribado media plaza tú sol{o|a}. Pensé: otro para mi abuelo. Me alegro de verte."},
 	"bestia_claro": {"nico": "Anoche silbé. Primera vez en doce años. No vino nadie, y me eché a llorar como un tonto.",
 		"emi": "En el claro ya no hay nada, ¿no? He dormido sin botas. No sabes lo que es eso.",
 		"tomas": "Han vuelto los pájaros por el lado del bosque. Llevaba tanto sin oírlos que les di el alto.",
@@ -125,7 +125,7 @@ const NOTAN := {
 		"ines": "No. Todavía no. Aquí no hay sitio para ti, ¿me oyes?", "nico": "Lávate eso río abajo, que el agua se enseña a los de arriba.",
 		"emi": "Échate junto al fuego. Yo vigilo. Lo digo en serio, vigilo.", "ubalda": "Qué color tan vivo. Hacía tiempo que no lo veía.",
 		"cosme": "Gotea fuera de la red, si puedes.", "vera": "A mí ya no me sale de eso.", "fermin": "Aprieta ahí. Así. No dejes que toque el agua."},
-	"ausente": {"otra": true, "marta": "Te daba por muerto. Tu caldo se lo comió Tomás.", "bruno": "Cuánto tiempo. Empezaba a pensar que habías bajado y no habías subido.",
+	"ausente": {"otra": true, "marta": "Te daba por muert{o|a}. Tu caldo se lo comió Tomás.", "bruno": "Cuánto tiempo. Empezaba a pensar que habías bajado y no habías subido.",
 		"tobias": "Han caído dos otoños de hojas desde que no te veo. O dos tardes, no sé.", "lia": "¡Has tardado muchísimo! Me ha dado tiempo a perder un diente.",
 		"rosa": "Mira quién vive.", "tomas": "Iba a salir a buscarte. Iba.", "ines": "Todos los días miro si hay una piedra nueva. Hoy tampoco. Bien.",
 		"nico": "Creí verte pasar flotando, pero era un tronco.", "emi": "Pensé que te habías perdido. Luego pensé que el perdido era yo.",
@@ -142,7 +142,7 @@ const NOTAN := {
 	"traje_luto": {"ines": "Esa ropa la cosieron para una boda. Se nota en las costuras, están dadas con ganas.", "tobias": "De negro no te vi llegar. Casi te barro.", "rosa": "¿Quién se ha muerto? Es por saber si pongo flores a la venta."},
 	"traje_guarda": {"tomas": "¿De dónde has sacado ese uniforme? Yo tuve uno igual. Me cabía la vida entera dentro.", "lia": "¡Alto ahí! Je. Te toca decirlo a ti.", "bruno": "Buenas hombreras. Hierro de antes. Ya nadie martillea así."},
 	"favorito": {"marta": "Mucho hablar con %s y a mí ni buenos días.", "bruno": "%s me dice que pasas mucho por allí. Yo también sé hablar. Un poco.", "tobias": "¿Qué te cuenta %s que no te cuente yo? Yo llevo más años.",
-		"lia": "Tú eres más amigo de %s que mío. Ya lo sé. Da igual. No da igual.", "rosa": "Tanto ir a ver a %s. Será que allí no cobran.", "tomas": "%s te tiene todo el día de charla. A mí me vendría bien. Digo, por la guardia."},
+		"lia": "Tú eres más amig{o|a} de %s que mío. Ya lo sé. Da igual. No da igual.", "rosa": "Tanto ir a ver a %s. Será que allí no cobran.", "tomas": "%s te tiene todo el día de charla. A mí me vendría bien. Digo, por la guardia."},
 }
 
 ## Preguntas que hacen cuando ya hay confianza. "cuenta" es lo que otro vecino dice después, según lo que se contestó.
@@ -171,9 +171,9 @@ const PREGUNTAS := {
 const AL_PASAR := {
 	"marta": ["¡Hay caldo!", "¿Aún despierto?"], "bruno": ["¿Esa hoja aguanta?", "Buena noche para el hierro."], "tobias": ["¡No pises lo barrido!", "Limpia te la dejo."],
 	"lia": ["¡Hola, hola!", ""], "rosa": ["¡Pan y castañas!", ""], "tomas": ["Todo tranquilo. Creo.", "¿Quién va?"], "ines": ["Buenos días. Bajito.", "No te quedes mucho."],
-	"nico": ["Chsss. Pican.", "Ten cuidado con la orilla."], "emi": ["¿Has oído eso?", "Hay sitio junto al fuego."], "ubalda": ["Bienvenido a Juncal.", "Bienvenido a Juncal."],
+	"nico": ["Chsss. Pican.", "Ten cuidado con la orilla."], "emi": ["¿Has oído eso?", "Hay sitio junto al fuego."], "ubalda": ["Bienvenid{o|a} a Juncal.", "Bienvenid{o|a} a Juncal."],
 	"cosme": ["Mañana será mejor.", "Mañana será mejor."], "vera": ["¿Juegas?", "Ven."], "fermin": ["Con calma, con calma.", "No mires mucho el agua."]}
 ## Y si hay novedad, si vas herido o si te acaban de ver sacar la espada a su lado.
 const AVISA := ["¿Es verdad lo que cuentan?", "¡Eh! Ven, que me he enterado.", "Oye, ¿tienes un momento?"]
-const VE_SANGRE := ["¡Estás herido!", "¡Esa sangre!", "¿Puedes andar?"]
+const VE_SANGRE := ["¡Estás herid{o|a}!", "¡Esa sangre!", "¿Puedes andar?"]
 const SE_ASUSTA := ["¡Eh, eh!", "¡Guarda eso!", "¡Que soy yo!"]
