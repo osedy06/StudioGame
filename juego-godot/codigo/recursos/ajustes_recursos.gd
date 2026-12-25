@@ -27,6 +27,7 @@ extends Resource
 @export var mejorar_pico: Array[Dictionary] = [{}, {"madera": 4, "hierro": 6}, {"madera": 6, "cristal": 4, "plata": 2}]
 @export var reparar: Array[Dictionary] = [{}, {"madera": 1, "hierro": 1}, {"madera": 1, "hierro": 2}, {"hierro": 2, "cristal": 1}]
 @export var espada := {"hierro": 4, "cristal": 2}
+@export var posada := {"madera": 3}   ## una cama: lo que da un árbol. El banco es gratis: nadie se queda sin curarse
 @export_group("Guardar")
 ## Lo que cabe en la bolsa de cada material. Lo que no sale aquí no tiene límite.
 @export var bolsa := {"madera": 20, "hierro": 15, "cristal": 10, "plata": 8}

@@ -13,6 +13,7 @@ var azar := RandomNumberGenerator.new()
 var ambiente: Ambiente
 var puntos := {}                   ## nombre -> punto que las pruebas comprueban que se puede alcanzar
 var miradores: Array[Rect2] = []   ## sitios altos donde la cámara baja y enseña el horizonte
+var fuera := &""                   ## si es el interior de una casa, la zona en la que está
 var sin_mapa: Array[Rect2] = []    ## sitios que cambian en cada vida y no se dejan dibujar en el mapa
 var _montones := {}
 

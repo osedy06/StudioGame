@@ -5,7 +5,8 @@ extends Node
 const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"bosque": "res://codigo/zonas/bosque.gd",
 	&"cripta": "res://codigo/zonas/cripta.gd", &"mina": "res://codigo/zonas/mina.gd",
 	&"jardin": "res://codigo/zonas/jardin.gd", &"salas": "res://codigo/zonas/salas.gd",
-	&"pantano": "res://codigo/zonas/pantano.gd", &"hondo": "res://codigo/zonas/hondo.gd"}
+	&"pantano": "res://codigo/zonas/pantano.gd", &"hondo": "res://codigo/zonas/hondo.gd",
+	&"posada": "res://codigo/zonas/posada.gd", &"posada_juncal": "res://codigo/zonas/posada_juncal.gd"}
 
 @export var zona_inicial: PackedScene
 
@@ -177,7 +178,8 @@ func _notification(que: int) -> void:
 		guardar()
 
 
-## Descansar cura, guarda, hace volver a las criaturas y, si es de noche, espera al amanecer.
+## Descansar cura (en el banco de una posada, solo hasta la mitad), guarda, hace volver a las criaturas y, si es de noche,
+## espera al amanecer.
 func _descansar(donde: Node3D) -> void:
 	var p := Juego.heroe.global_position
 	Partida.descanso = {"zona": String(zona_actual), "x": p.x, "y": p.y, "z": p.z, "id": donde.get("id")}
@@ -187,7 +189,8 @@ func _descansar(donde: Node3D) -> void:
 		var dormido := fposmod(0.04 - Partida.hora, 1.0) * Ambiente.MINUTOS * 60.0
 		Partida.tiempo += dormido
 		Partida.hora = 0.04
-	Juego.heroe.curar(99)
+	var hasta := ceili(Juego.heroe.maximo() / 2.0) if donde.get("a_medias") == true else Juego.heroe.maximo()
+	Juego.heroe.curar(maxi(0, hasta - Juego.heroe.corazones))
 	guardar()
 	await get_tree().process_frame
 	while Juego.modo == Juego.Modo.LEYENDO:

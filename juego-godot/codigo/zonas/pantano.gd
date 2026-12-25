@@ -161,7 +161,14 @@ func _juncal() -> void:
 		poner("entorno/" + c[0], c[1], c[2], 0.0, {"id": c[3]})
 	for p: Vector2 in [Vector2(53, 49), Vector2(66.4, 57.6), Vector2(52, 58.4)]:
 		_farol(p.x, p.y)
-	cosa(Cosas.Hoguera.nueva("juncal", "El fuego de Juncal arde sin hacer ruido. Si caes, despertarás aquí."), 49.4, 53.6, "hoguera juncal")
+	Posada.puerta(self, 45.7, 49.1, &"posada_juncal", "Juncal recibe a todo el mundo.", 2.6)
+	figura("objetos/hoguera", 0.95, 49.4, 53.6, 0.55, {"brillo": 1.6})
+	var l := OmniLight3D.new()
+	l.light_color = Color(1, 0.62, 0.3)
+	l.light_energy = 2.4
+	l.omni_range = 9.0
+	l.light_specular = 0.0
+	anadir(l, 49.4, 54.2, 1.2)
 	poner("entorno/banco", 46.6, 55.6)
 	poner("entorno/barril", 72.6, 50.4)
 	poner("entorno/caja", 73.6, 51, 0.4, {"guarda_corazon": true})
