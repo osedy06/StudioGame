@@ -69,7 +69,7 @@ func _flotan() -> void:
 		var p: Vector3 = n.global_position
 		var t := _espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 6.0, Capas.SUELO))
 		if not t or absf(t.position.y - p.y) > 0.12:
-			_aviso("MAL APOYADO: %s en %s (suelo a %s)" % [n.get("nombre") if n.get("nombre") else n.dibujo.resource_path.get_file() if n.get("dibujo") else n.get_class(), p.snappedf(0.1), snappedf(t.position.y, 0.1) if t else "nada"])
+			_aviso("MAL APOYADO: %s en %s (suelo a %s)" % [n.get("nombre") if n.get("nombre") else n.dibujo.resource_path.get_file() if n.get("dibujo") is Texture2D else n.get_class(), p.snappedf(0.1), snappedf(t.position.y, 0.1) if t else "nada"])
 
 
 ## Anda en línea recta hasta un punto. Devuelve lo que le ha faltado, en metros en plano.
@@ -78,6 +78,12 @@ func _ir(hasta: Vector3, cerca := CERCA) -> float:
 	var mejor := 1e9
 	var parado := 0
 	while true:
+		if Juego.modo != Juego.Modo.JUGANDO: # algo ha hablado al pasar (un susurro, un cartel): se cierra y se sigue
+			var p: Paneles = get_tree().root.find_children("*", "Paneles", true, false)[0]
+			p._al_acabar = Callable()
+			p._cerrar()
+			get_tree().paused = false
+			Juego.modo = Juego.Modo.JUGANDO
 		var d := Vector2(hasta.x - h.global_position.x, hasta.z - h.global_position.z)
 		if d.length() < cerca:
 			return 0.0

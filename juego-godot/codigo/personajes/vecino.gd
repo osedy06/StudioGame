@@ -108,6 +108,10 @@ func _pasear(delta: float) -> bool:
 	if _meta == Vector3.INF:
 		var a := Juego.uno_de(0, TAU)
 		_meta = _casa + Vector3(sin(a), 0, cos(a)) * Juego.uno_de(0.4, 1.0) * paseo
+		if not cabe(position, _meta):
+			_meta = Vector3.INF
+			_espera = 0.3
+			return false
 	var antes := position
 	var cerca := is_instance_valid(Juego.heroe) and Juego.heroe.global_position.distance_to(global_position) < 2.6
 	if not cerca:
@@ -118,6 +122,23 @@ func _pasear(delta: float) -> bool:
 		_espera = Juego.uno_de(1.5, 5.0)
 		_meta = Vector3.INF
 	return not cerca
+
+
+## ¿Puede ir andando de un punto a otro sin atravesar una pared, un mueble o un desnivel?
+func cabe(desde: Vector3, hasta: Vector3) -> bool:
+	var zona := Juego.zona as ZonaMapa
+	if zona:
+		for k: float in [0.5, 1.0]:
+			var q := desde.lerp(hasta, k)
+			if not zona.libre(q.x, q.z) or absf(zona.suelo(q.x, q.z) - _casa.y) > 0.25:
+				return false
+	var c := PhysicsShapeQueryParameters3D.new()
+	c.shape = BoxShape3D.new()
+	var va := (hasta - desde) * Vector3(1, 0, 1)
+	c.shape.size = Vector3(0.6, 1.2, va.length() + 0.6)
+	c.transform = Transform3D(Basis(Vector3.UP, atan2(va.x, va.z)), desde + va / 2 + Vector3.UP)
+	c.collision_mask = Capas.SOLIDO | Capas.ROMPIBLE
+	return get_world_3d().direct_space_state.intersect_shape(c, 1).is_empty()
 
 
 ## La cara que se ve al hablar.

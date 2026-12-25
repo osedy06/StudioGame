@@ -398,7 +398,8 @@ func _plantas() -> void:
 			if h > -0.1:
 				orilla = 1.4
 		if orilla < 2.0 and azar.randf() < 0.75:
-			j.poner(Vector3(x, Y - 0.1, z), azar.randf_range(0.6, 1.0), 0.0, azar.randf() < 0.5)
+			# un pelo sobre el agua: si la tocan, la espuma dibuja una raya recta al pie
+			j.poner(Vector3(x, Y + 0.05, z), azar.randf_range(0.6, 1.0), 0.0, azar.randf() < 0.5)
 		elif honda and azar.randf() < 0.5: # los nenúfares solo crecen donde cubre
 			n.poner(Vector3(x, Y, z), azar.randf_range(0.8, 1.3), 0.0, azar.randf() < 0.5)
 
