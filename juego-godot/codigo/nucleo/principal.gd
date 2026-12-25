@@ -377,7 +377,7 @@ func _al_agua() -> void:
 	Efectos.chispas(Vector3(h.global_position.x, h.global_position.y + 0.5, h.global_position.z), 40, Color(0.6, 0.85, 1.0), 7.0)
 	Juego.modo = Juego.Modo.LEYENDO
 	await hud.velo(1.0, 0.25)
-	h.colocar(_segura)
+	h.colocar(Juego.zona.vuelta(_segura))
 	if h.corazones > 1:
 		h.corazones -= 1
 		h.corazones_cambiados.emit(h.corazones)

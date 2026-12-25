@@ -102,6 +102,8 @@ static func _aprendido() -> Array:
 		c.append(_cosa("doble", ICONOS % "doble", "Paso en el aire", "Algo que sonaba dentro de la bestia ahora suena bajo tus pies.", "En el aire, salta otra vez: %s." % Controles.texto(&"saltar")))
 	if Partida.sabe(&"remate"):
 		c.append(_cosa("remate", ICONOS % "remate", "Remate en salto", Remate.texto(), Remate.como()))
+	if Partida.sabe(&"agua"):
+		c.append(_cosa("agua", ICONOS % "agua", "Paso del islote", "El agua se acuerda de quién le quitó los hierros a su amigo.", "Andas por el agua, deprisa, despacio o parado, y puedes saltar desde ella."))
 	if Partida.sabe(&"ligero"):
 		c.append(_cosa("ligero", ICONOS % "ligero", "Pies ligeros", "Tus pies han aprendido a no pesar.", "Corre sobre el agua o el barro, y no te pares. Aguanta poco."))
 	return c

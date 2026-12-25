@@ -165,6 +165,8 @@ func cargar() -> void:
 		habilidades.append("sombra")
 	if bandera("caballero_mina") and not habilidades.has("espejo"):
 		habilidades.append("espejo")
+	if bandera("caminante_pantano") and not habilidades.has("agua"):
+		habilidades.append("agua")
 	if int(d.get("version", 0)) < 4:
 		_girar("cripta", 0.0, -36, -30)
 	if int(d.get("version", 0)) < 5:

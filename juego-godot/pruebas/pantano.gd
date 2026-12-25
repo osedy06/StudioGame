@@ -63,7 +63,7 @@ func _barro() -> void:
 func _barro_a_lo_bruto() -> void:
 	var sabia: Array = Partida.habilidades.duplicate()
 	for truco: String in ["saltos", "dobles", "dash", "saltos y dash", "dobles y dash"]:
-		for c: String in ["dash", "doble"]:
+		for c: String in ["dash", "doble", "agua"]:
 			if not Partida.sabe(StringName(c)):
 				Partida.habilidades.append(c)
 		var lejos := 0.0

@@ -57,6 +57,7 @@ extends Resource
 @export var remate_lejos := 2.6      ## a qué distancia lo busca
 @export var remate_lejos_reina := 5.5 ## y con lo aprendido de la Reina
 @export var remate_rapidez_reina := 10.0
+@export var remate_onda_agua := 1.8   ## cuántas veces más lejos llega su temblor, con lo aprendido en el pantano
 @export var remate_onda := 3.4       ## radio del temblor aprendido del Que Escucha
 @export var remate_onda_dano := 1.6
 @export var remate_eco := 0.45       ## lo que tarda el reflejo aprendido del Caballero

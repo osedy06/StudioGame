@@ -152,23 +152,31 @@ func ligero() -> bool:
 ## Corre sobre el agua mientras no se pare y le quede aguante. Las ondas crecen cuando se acaba.
 func _pisar_agua(plano: Vector3, delta: float) -> bool:
 	var z := Juego.zona as ZonaMapa
-	if not z or not Partida.sabe(&"ligero"):
+	var anda := Partida.sabe(&"agua") # no se cansa, ni tiene que correr
+	if not z or not (anda or Partida.sabe(&"ligero")):
 		return false
 	if is_on_floor():
 		if hundido <= 0.0:
 			aguanta = minf(1.0, aguanta + delta / ajustes.ligero_vuelve)
 		return false
 	var y := z.agua_en(global_position.x, global_position.z)
-	if y < -90.0 or not vivo or not corriendo or plano.length() < 3.0 or global_position.y > y + 0.06 or global_position.y < y - 0.3:
+	if y < -90.0 or not vivo or (not anda and (not corriendo or plano.length() < 3.0)) or global_position.y > y + 0.06 or global_position.y < y - 0.3:
 		return false
-	aguanta -= delta / ajustes.ligero_tiempo
-	if aguanta <= 0.0:
-		return false
+	if anda:
+		if velocity.y > 0.5: # está saltando
+			return false
+		_aire = 0.0
+		_saltos = 0
+		_dash_aire = false
+	else:
+		aguanta -= delta / ajustes.ligero_tiempo
+		if aguanta <= 0.0:
+			return false
 	global_position.y = move_toward(global_position.y, y + 0.02, delta * 4.0)
 	velocity.y = 0.0
 	_onda -= delta
-	if _onda <= 0.0:
-		_onda = 0.24
+	if _onda <= 0.0 and (not anda or plano.length() > 0.5):
+		_onda = 0.24 if corriendo else 0.4
 		Sonido.tocar("salpicar", 0.25 + 0.35 * (1.0 - aguanta))
 		Efectos.chispas(global_position, 5 + int(14.0 * (1.0 - aguanta)), Color(0.6, 0.85, 0.95), 2.5 + 2.5 * (1.0 - aguanta))
 	return true
@@ -459,9 +467,9 @@ func _mover(plano: Vector3, delta: float) -> void:
 		global_transform = _inicio
 
 
-## En el barro y sobre el agua no hay de dónde impulsarse.
+## En el barro no hay de dónde impulsarse; sobre el agua, solo si se sabe andar por ella.
 func _puede_saltar() -> bool:
-	if hundido > 0.12 or _sobre:
+	if hundido > 0.12 or (_sobre and not Partida.sabe(&"agua")):
 		return false
 	if _saltos == 0 and _aire <= ajustes.salto_perdon:
 		return true
@@ -629,8 +637,9 @@ func _caer_rematando() -> void:
 	var p := global_position + adelante()
 	Sonido.tocar("cae", 1.0)
 	Efectos.polvo(p, 12, 0.9, 0.6)
-	if Remate.tiene("bestia_claro"):
-		_temblor(p, ajustes.remate_onda, ajustes.remate_onda_dano)
+	var ola := Remate.tiene("caminante_pantano")
+	if ola or Remate.tiene("bestia_claro"):
+		_temblor(p, ajustes.remate_onda * (ajustes.remate_onda_agua if ola else 1.0), ajustes.remate_onda_dano)
 	if Remate.tiene("caballero_mina"):
 		_eco = ajustes.remate_eco
 		_eco_en = global_transform
