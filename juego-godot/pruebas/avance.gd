@@ -35,10 +35,6 @@ func _ready() -> void:
 	for z: String in Avance.HECHOS:
 		for q: Array in Avance.HECHOS[z]:
 			for b: String in q.slice(1):
-				if b.begins_with("acertijo_"): # la marca la decide Enigmas.bandera
-					if not b in (["jardin"] + Enigmas.NOMBRES).map(Enigmas.bandera):
-						sueltas.append(b)
-					continue
 				if b.begins_with("cofre_"):
 					contados[b.trim_prefix("cofre_")] = z
 	_ver("todos los cofres cuentan, cada uno en su región: %s" % [cofres.keys().filter(func(c: String) -> bool: return contados.get(c, "") != cofres[c])], cofres.keys().all(func(c: String) -> bool: return contados.get(c, "") == cofres[c]))
