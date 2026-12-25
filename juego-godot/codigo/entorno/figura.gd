@@ -1,7 +1,8 @@
 @tool
 class_name Figura
 extends Node3D
-## Un dibujo de pie en el mundo: árbol, arbusto, farol, puesto... Gira para mirar siempre a la cámara.
+## Una cosa de pie en el mundo. Lo que está en Muebles (puestos, faroles, columnas...) tiene volumen y se queda quieto;
+## lo demás (árboles, matas, setas) es un dibujo que gira para mirar siempre a la cámara.
 ## Con "radio_choque" estorba el paso, y con "rompible" la criatura lo hace pedazos.
 
 @export var dibujo: Texture2D: set = _poner_dibujo
@@ -22,8 +23,6 @@ var _cuerpo: StaticBody3D
 
 func _ready() -> void:
 	_malla = MeshInstance3D.new()
-	_malla.material_override = ShaderMaterial.new()
-	_malla.material_override.shader = load("res://sombreadores/figura.gdshader")
 	add_child(_malla, false, Node.INTERNAL_MODE_BACK)
 	rehacer()
 	if radio_choque > 0.0 and not Engine.is_editor_hint():
@@ -32,11 +31,20 @@ func _ready() -> void:
 		_cuerpo.collision_layer = Capas.ROMPIBLE if rompible else Capas.SOLIDO
 		_cuerpo.collision_mask = 0
 		var forma := CollisionShape3D.new()
-		var cil := CylinderShape3D.new()
-		cil.radius = radio_choque
-		cil.height = maxf(2.0, alto * 0.8)
-		forma.shape = cil
-		forma.position.y = cil.height / 2
+		var mide := maxf(2.0, alto * 0.8)
+		var mueble := Muebles.de_dibujo(dibujo)
+		var planta := Muebles.planta(mueble)
+		if planta != Vector2.ZERO:
+			planta *= Muebles.escala(mueble, alto)
+			var caja := BoxShape3D.new()
+			caja.size = Vector3(planta.x, mide, planta.y)
+			forma.shape = caja
+		else:
+			var cil := CylinderShape3D.new()
+			cil.radius = radio_choque
+			cil.height = mide
+			forma.shape = cil
+		forma.position.y = mide / 2
 		_cuerpo.add_child(forma)
 		add_child(_cuerpo)
 	if rompible:
@@ -50,15 +58,38 @@ func _ready() -> void:
 
 ## Los faroles se apagan de día. Lo llama el ciclo de día y noche.
 func de_noche(k: float) -> void:
-	_malla.material_override.set_shader_parameter(&"fuerza_luz", brillo * k)
+	encender(brillo * k)
 	for n in get_children():
 		if n is Light3D and n.has_meta(&"energia"):
 			n.light_energy = n.get_meta(&"energia") * k
 
 
+func encender(k: float) -> void:
+	if _malla.material_override:
+		_malla.material_override.set_shader_parameter(&"fuerza_luz", k)
+	else:
+		_malla.set_instance_shader_parameter(&"fuerza_luz", k)
+
+
+## Cambia el mueble que se ve por otro del mismo tamaño (un cofre que se abre).
+func mostrar(mueble: String) -> void:
+	_malla.mesh = Muebles.malla(mueble)
+
+
 func rehacer() -> void:
 	if not _malla or not dibujo:
 		return
+	var mueble := Muebles.de_dibujo(dibujo)
+	if mueble != "":
+		_malla.mesh = Muebles.malla(mueble)
+		_malla.scale = Vector3.ONE * Muebles.escala(mueble, alto)
+		_malla.material_override = null
+		encender(brillo)
+		return
+	if not _malla.material_override:
+		_malla.scale = Vector3.ONE
+		_malla.material_override = ShaderMaterial.new()
+		_malla.material_override.shader = load("res://sombreadores/figura.gdshader")
 	# La cámara mira desde arriba: se estira un poco para que no parezca aplastado.
 	var tam := Vector2(alto * dibujo.get_width() / dibujo.get_height(), alto * 1.12)
 	var plano := QuadMesh.new()

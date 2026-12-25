@@ -13,10 +13,12 @@ const ACCIONES := [[&"arriba", "Moverse arriba"], [&"abajo", "Moverse abajo"], [
 	[&"correr", "Correr"], [&"sigilo", "Sigilo"], [&"saltar", "Saltar"], [&"atacar", "Atacar"], [&"bloquear", "Bloquear"], [&"esquivar", "Dash"],
 	[&"hablar", "Hablar, leer, usar"], [&"farol", "Farol"], [&"inventario", "Inventario"], [&"mapa", "Mapa"], [&"cuaderno", "Cuaderno"],
 	[&"pluma", "Clavar una pluma"], [&"girar_izquierda", "Girar la cámara a la izquierda"], [&"girar_derecha", "Girar la cámara a la derecha"],
+	[&"mirar_arriba", "Bajar la cámara, mirar a lo lejos"], [&"mirar_abajo", "Subir la cámara, mirar desde arriba"], [&"acercar", "Acercar la cámara"], [&"alejar", "Alejar la cámara"],
 	[&"centrar", "Cámara a su sitio"], [&"pausa", "Pausa"]]
 ## Las que no están en project.godot.
 const NUEVAS := {&"mapa": ["k:77", "b:4"], &"cuaderno": ["k:67", "b:11"], &"pluma": ["k:86", "b:12"], &"inventario": ["k:73", "k:4194306", "b:8"],
-	&"farol": ["k:82", "b:10"], &"centrar": ["k:90", "b:13"]}
+	&"farol": ["k:82", "b:10"], &"centrar": ["k:90", "b:13"],
+	&"mirar_arriba": ["k:84", "a:3:-1"], &"mirar_abajo": ["k:71", "a:3:1"], &"acercar": ["m:4", "b:8"], &"alejar": ["m:5"]}
 ## Para no dejar una acción sin botón cuando otra se queda con el suyo.
 const LIBRES_MANDO := ["b:14", "b:10", "b:13", "b:9", "b:7", "b:8", "b:11", "b:12", "b:3", "b:1", "b:2", "b:0"]
 const LIBRES_TECLADO := ["k:71", "k:72", "k:84", "k:89", "k:85", "k:79", "k:88", "k:66", "k:78"]
@@ -36,6 +38,10 @@ var velocidad_camara := 1.0:
 var invertir_camara := false:
 	set(v):
 		invertir_camara = v
+		_guardar()
+var invertir_vertical := false:
+	set(v):
+		invertir_vertical = v
 		_guardar()
 var _fabrica := {}
 var _leyendo := false
@@ -225,8 +231,18 @@ func leer() -> void:
 		var lista: Array = f.get_value("botones", a[0], [])
 		if not lista.is_empty():
 			_escribir(a[0], lista)
+	# una acción que no existía cuando se guardó no puede quedarse con un botón que ya tenía dueño
+	for a: Array in ACCIONES:
+		if f.has_section_key("botones", a[0]):
+			continue
+		var mios := _todos(a[0])
+		var libres := mios.filter(func(c: String) -> bool:
+			return not ACCIONES.any(func(o: Array) -> bool: return o[0] != a[0] and f.has_section_key("botones", o[0]) and c in _todos(o[0])))
+		if libres != mios:
+			_escribir(a[0], libres)
 	velocidad_camara = f.get_value("camara", "velocidad", 1.0)
 	invertir_camara = f.get_value("camara", "invertir", false)
+	invertir_vertical = f.get_value("camara", "invertir_vertical", false)
 	_leyendo = false
 
 
@@ -239,4 +255,5 @@ func _guardar() -> void:
 			f.set_value("botones", a[0], _todos(a[0]))
 	f.set_value("camara", "velocidad", velocidad_camara)
 	f.set_value("camara", "invertir", invertir_camara)
+	f.set_value("camara", "invertir_vertical", invertir_vertical)
 	f.save(AJUSTES)
