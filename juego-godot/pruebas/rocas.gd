@@ -33,6 +33,14 @@ func _ready() -> void:
 	await _subir()
 	await _onda()
 	await _bestia()
+	if is_instance_valid(_e):
+		_e.free()
+	Partida.banderas["bestia_claro"] = true
+	_p._poner_zona(&"bosque")
+	await _pasos(3)
+	for q in 4: # las cuatro campanas seguidas la llaman otra vez
+		Juego.zona._replica("prueba%d" % q, Juego.zona.punto(50, 12))
+	_ver("la revancha trae a la bestia con sus rocas", Juego.zona._escucha != null and Juego.zona._escucha.rocas.size() == Juego.zona._rocas.size() and not Juego.zona._rocas.is_empty())
 	print("ROCAS: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
 

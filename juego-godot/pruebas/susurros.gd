@@ -87,6 +87,12 @@ func _otra_vez(z: StringName, bandera: String, sitio: Vector2) -> void:
 	await _charla()
 	await _segundos(0.5)
 	_ver("%s: el jefe vuelve, y no hay otro a la vez" % z, is_instance_valid(r._jefe) and r._jefe.viva() and not r.disponible(Juego.heroe))
+	if r._jefe is Caballero: # la revancha es la pelea entera, con su duelo final
+		for i in 3:
+			Juego.heroe.curar(99)
+			r._jefe._caer_en(r._jefe.grietas[i])
+			await _segundos(0.3)
+		_ver("mina: la revancha acaba también en duelo", r._jefe.ultima)
 	r._jefe.queue_free()
 	await _segundos(0.3)
 	_ver("%s: la partida sigue como estaba" % z, Partida.bandera(bandera) and r.disponible(Juego.heroe))
