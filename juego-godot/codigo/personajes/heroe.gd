@@ -860,7 +860,7 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0, dano := 1) -> StringName:
 			Efectos.destello(global_position + Vector3.UP * 1.6, Color(0.5, 0.72, 1), 3.0, 0.4)
 		return &"esquiva"
 	corazones = maxi(0, corazones - dano)
-	if corazones == 0 and Patio.perdona():
+	if corazones == 0 and (Patio.perdona() or Ladron.perdona()):
 		corazones = 1
 	if corazones == 0 and Juego.en_mundo and Trofeos.salva():
 		corazones = 1
