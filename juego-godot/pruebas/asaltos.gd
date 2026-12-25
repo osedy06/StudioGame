@@ -58,7 +58,7 @@ func _ir(zona: StringName, donde: Vector2) -> void:
 
 func _carteles() -> void:
 	var completas := true
-	for d: Dictionary in [Voces.PREMIO, Voces.FRIO, Voces.TARDE, Voces.HUISTE, Voces.IGNORADA, Voces.AUSENTE, Asaltos.ajustes.premios]:
+	for d: Dictionary in [Voces.PREMIO, Voces.FRIO, Voces.TARDE, Voces.HUISTE, Voces.IGNORADA, Voces.AUSENTE, Voces.MI_CASA, Asaltos.ajustes.premios]:
 		for v: String in Asaltos.VECINOS:
 			completas = completas and d.has(v)
 	_ver("todos los vecinos tienen algo que decir en cada caso", completas)
@@ -96,8 +96,8 @@ func _defender() -> void:
 	_ver("suena la alarma sin tocar las campanas del claro", int(c.activo.toques) == 1 and _campanas == 0 and get_tree().get_nodes_in_group(&"temporales").any(func(n: Node) -> bool: return n is Senales.Bengala))
 	await _pasos(400)
 	var tomas: Vecino = get_tree().get_nodes_in_group(&"vecinos").filter(func(v: Vecino) -> bool: return v.id == "tomas")[0]
-	_ver("el guarda no abandona su puesto", tomas.visible and tomas.position.distance_to(tomas._casa) < 1.0)
-	_ver("los demás se esconden o no se mueven de su rincón (%d a la vista)" % _vecinos_fuera(), _vecinos_fuera() <= 2)
+	_ver("el guarda está tocando la campana, no escondido", tomas.visible and tomas._toca)
+	_ver("los demás se esconden, piden ayuda o no se mueven de su rincón (%d a la vista)" % _vecinos_fuera(), _vecinos_fuera() <= 3)
 	_ver("nadie acaba dentro de una pared", get_tree().get_nodes_in_group(&"vecinos").all(func(v: Vecino) -> bool: return Juego.zona.libre(v.position.x, v.position.z) and v.cabe(v.position, v.position)))
 	_ver("golpea la casa y la va rompiendo", c.activo.dano > 0.02 and _a().bicho.estado == &"asedia")
 	_ver("sin pelear no es una pelea: se puede guardar", not Juego.en_pelea())
@@ -108,7 +108,7 @@ func _defender() -> void:
 	_a().bicho.morir()
 	await _pasos(5)
 	_ver("al vencerlo a tiempo la casa sigue entera", c.activo.is_empty() and c.danos.is_empty() and int(c.historia.salvada) == 1)
-	_ver("y se cae mejor a casi todos", Asaltos.VECINOS.all(func(v: String) -> bool: return Asaltos.aprecio(v) == antes[v] + 1 or v == c.terco))
+	_ver("y se cae mejor a casi todos", Asaltos.VECINOS.all(func(v: String) -> bool: return Asaltos.aprecio(v) > antes[v] or v == c.terco or antes[v] == 3))
 	_ver("el siguiente tarda", c.proximo > Partida.tiempo + 300.0)
 	await _pasos(700)
 	_ver("los vecinos vuelven a salir", _vecinos_fuera() >= 6)
@@ -120,7 +120,7 @@ func _hablan() -> void:
 	cuantos += await _hablan_aqui()
 	await _ir(&"herreria", Vector2(0, 2))        # y Bruno, en su herrería
 	cuantos += await _hablan_aqui()
-	_ver("premian los que te aprecian (%d) y los demás no (%d)" % [cuantos.x, cuantos.y], cuantos == Vector2i(4, 3))
+	_ver("premian los que te aprecian y el dueño de la casa (%d), y los demás no (%d)" % [cuantos.x, cuantos.y], cuantos.x + cuantos.y == 7 and cuantos.x in [4, 5])
 	await _ir(&"robleda", Vector2(0, 26))
 
 
@@ -131,7 +131,8 @@ func _hablan_aqui() -> Vector2i:
 	for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
 		if not v.id in Asaltos.VECINOS:
 			continue
-		var gusta := Asaltos.aprecio(v.id) >= 1
+		var suya: bool = Asaltos.al_dia().dicen[v.id].suya
+		var gusta := Asaltos.aprecio(v.id) >= 1 or suya
 		var antes := Partida.materiales.duplicate()
 		Juego.heroe.colocar(Transform3D(Basis(), v.global_position + Vector3(0, 0.1, 1.2)))
 		await _pasos(3)
@@ -141,7 +142,7 @@ func _hablan_aqui() -> Vector2i:
 		var sube := 0
 		for m: String in antes:
 			sube += int(Partida.materiales[m]) - int(antes[m])
-		if gusta and sube > 0 and dicho in Voces.PREMIO[v.id]:
+		if gusta and sube > 0 and (dicho in Voces.PREMIO[v.id] or suya and dicho == Voces.MI_CASA[v.id].salvada):
 			premiados += 1
 		elif not gusta and sube == 0 and dicho in Voces.FRIO[v.id]:
 			frios += 1

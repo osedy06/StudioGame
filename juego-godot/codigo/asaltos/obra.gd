@@ -36,8 +36,11 @@ func _levantar(precio: Dictionary, queda: Edificio.Estado) -> void:
 	Partida.ciudad.danos.erase(String(casa))
 	Partida.poner_estado_edificio(casa, queda)
 	Asaltos.apuntar("reconstruidas")
+	for s: Dictionary in Asaltos.SITIOS.values():
+		if s.casa == casa and s.vive != "":
+			Asaltos.caer_mejor(s.vive, Asaltos.ajustes.casa_levantada)
 	for v: String in Asaltos.VECINOS:
-		if Asaltos.aprecio(v) <= 0:
+		if Asaltos.aprecio(v) <= 0 or Trato.hecho(v) < 0:
 			Asaltos.caer_mejor(v, 1)
 	Partida.guardar()
 	Juego.sacudir(0.2)

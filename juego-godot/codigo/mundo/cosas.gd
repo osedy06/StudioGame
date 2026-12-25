@@ -121,13 +121,15 @@ class Cama extends Interactivo:
 	var al_dormir := ""
 	var al_echarte := ""
 	var manta := Color.WHITE
+	var casera := ""             ## vecina que cobra la cama; sube o baja el precio según el trato, pero nunca la niega
 
-	static func nueva(quien: String, bien: String, regular: String, color: Color) -> Cama:
+	static func nueva(quien: String, bien: String, regular: String, color: Color, cobra := "") -> Cama:
 		var c := Cama.new()
 		c.id = quien
 		c.al_dormir = bien
 		c.al_echarte = regular
 		c.manta = color
+		c.casera = cobra
 		return c
 
 	func _ready() -> void:
@@ -162,14 +164,18 @@ class Cama extends Interactivo:
 		add_child(mi)
 
 	func usar() -> void:
-		var precio := Recursos.ajustes.posada
-		Juego.elegir("Descansar", [
+		var precio := _precio()
+		var dice: String = Posada.DICE.get(Trato.de(casera), "") if casera != "" else ""
+		Juego.elegir("Descansar" + ("" if dice == "" else "\n" + dice), [
 			{"texto": "En una cama, por %s" % Recursos.lista(precio), "puede": Recursos.alcanza(precio), "pega": Recursos.lo_que_tengo(precio), "hace": _dormir.bind(false)},
 			{"texto": "En el banco, gratis (cura hasta la mitad)", "puede": true, "pega": "", "hace": _dormir.bind(true)},
 			{"texto": "Ahora no", "puede": true, "pega": "", "hace": Callable()}])
 
+	func _precio() -> Dictionary:
+		return Recursos.ajustes.posada if casera == "" else Trato.precio(casera, Recursos.ajustes.posada)
+
 	func _dormir(gratis: bool) -> void:
-		if not gratis and not Recursos.pagar(Recursos.ajustes.posada):
+		if not gratis and not Recursos.pagar(_precio()):
 			return
 		a_medias = gratis
 		Juego.descansado.emit(self)

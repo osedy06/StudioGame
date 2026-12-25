@@ -3,8 +3,12 @@ extends ZonaCueva
 ## El Jarro Torcido por dentro: una sala con chimenea, mostrador, mesas y camas. Aquí se descansa en vez de en una fogata.
 ## Otra posada hereda de esta y cambia sus datos en _init(). Su puerta se pone en la zona de fuera con puerta().
 
+## Lo que añade Marta al precio según lo que piensa del héroe.
+const DICE := {"enfadado": "Marta: «Por ser tú, más caro. Ya sabes por qué.»", "frio": "Marta: «Ha subido el precio. Para algunos.»", "amigo": "Marta: «A ti te lo dejo casi en nada.»"}
+
+var casera := "marta"
 var por := &"posada"               ## entrada de la zona de fuera a la que se sale
-var cartel: PackedStringArray = ["«La cama, %s. En el mostrador, junto a la jarra.»" % Recursos.lista(Recursos.ajustes.posada),
+var cartel: PackedStringArray = ["«La cama, %s, y menos para los amigos. En el mostrador, junto a la jarra.»" % Recursos.lista(Recursos.ajustes.posada),
 	"«Quien no traiga nada, que se eche en el banco. Aquí no se deja a nadie en la calle.» Firma Marta."]
 var al_dormir := "Duermes en una cama de verdad, con el fuego encendido. Si caes, despertarás aquí."
 var al_echarte := "El banco está duro, pero el fuego calienta. Descansas a medias. Si caes, despertarás aquí."
@@ -50,7 +54,7 @@ func poblar() -> void:
 	_mesa(-4.0, 1.4)
 	_mesa(3.8, 1.6)
 	for x: float in [3.4, 5.7]:
-		cosa(Cosas.Cama.nueva(String(id), al_dormir, al_echarte, manta), x, -3.7, "cama %d" % x)
+		cosa(Cosas.Cama.nueva(String(id), al_dormir, al_echarte, manta, casera), x, -3.7, "cama %d" % x)
 	figura("objetos/estandarte", 2.2, 4.5, -4.8)
 	luz(4.5, -1.6, 2.6, lumbre, 1.2, 7.0)
 	luz(-4.6, 0.6, 2.6, lumbre, 1.2, 7.0)

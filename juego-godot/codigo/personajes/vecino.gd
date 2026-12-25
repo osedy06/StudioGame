@@ -16,11 +16,18 @@ extends Figura
 ## Hacia dónde huye, respecto a donde está (solo en la sala suelta de la plaza).
 @export var refugio := Vector3(0, 0, -2)
 
+## Está aquí solo mientras atacan su casa: vive en otra zona.
+var prestado := false
 ## No huye: se queda en su puesto aunque haya pelea.
 var valiente := false
 
 ## Dónde golpea si es herrero (en el mundo). Sin él, no trabaja.
 var yunque := Vector3.INF
+
+## Mientras atacan su casa: la puerta por la que sale y el sitio desde el que toca la campanilla (en el mundo).
+var auxilio := []
+var _toca := false             ## ya está junto a la campana
+var _pide := 0.0               ## segundos que lleva pidiendo ayuda
 
 var _siguiente := 0
 var _casa := Vector3.ZERO
@@ -35,6 +42,7 @@ var _rumbo := 0.0
 var _antes := Vector3.ZERO
 var _globo: Label3D
 var _globo_t := 0.0
+var _grita := false
 var _calla := 3.0              ## segundos hasta que vuelva a decir algo al verte pasar
 var _escucha: Heroe            ## el héroe al que ya está atento
 
@@ -68,7 +76,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	if duerme and not _huye:
 		visible = not Ambiente.es_de_noche()
-	if _huye and visible and Juego.zona is ZonaMapa:
+	if not auxilio.is_empty():
+		_pedir_auxilio(delta)
+	elif _huye and visible and Juego.zona is ZonaMapa:
 		if not valiente:
 			_huir(delta)
 	elif _huye and visible:
@@ -93,7 +103,7 @@ func _atender(delta: float) -> void:
 		_globo_t -= delta
 		_globo.modulate.a = clampf(_globo_t * 3.0, 0.0, 1.0)
 		_globo.outline_modulate.a = _globo.modulate.a
-		_globo.visible = _globo_t > 0.0 and visible and not _huye
+		_globo.visible = _globo_t > 0.0 and visible and (not _huye or _grita)
 	_calla -= delta
 	if not Juego.en_mundo or not is_instance_valid(Juego.heroe) or _huye or not visible:
 		return
@@ -118,7 +128,7 @@ func _ve_espada() -> void:
 			_figura.asustar()
 
 
-func _decir_al_aire(texto: String) -> void:
+func _decir_al_aire(texto: String, aunque_huya := false) -> void:
 	if texto == "":
 		return
 	if not _globo:
@@ -136,6 +146,7 @@ func _decir_al_aire(texto: String) -> void:
 	_globo.position.y = alto + 0.42
 	_globo.text = texto
 	_globo_t = 3.2
+	_grita = aunque_huya
 
 
 ## Anda hacia donde va; parado mira al sur, y si el héroe se acerca se vuelve hacia él.
@@ -221,6 +232,53 @@ func _huir(delta: float) -> void:
 		_meta = Vector3.INF
 
 
+## Atacan su casa. Corre a esconderse, sale por su puerta y toca la campanilla hasta que todo acaba.
+func pedir_ayuda(puerta: Vector3, campana: Vector3) -> void:
+	auxilio = [puerta, campana]
+	_toca = false
+	_pide = 0.0
+	_huye = true
+	_meta = Vector3.INF
+	_espera = 0.0
+	_corrido = 0.0
+
+
+func _pedir_auxilio(delta: float) -> void:
+	_pide += delta
+	if _toca:
+		return
+	var campana: Vector3 = auxilio[1]
+	if cabe(position, campana) or position.distance_to(auxilio[0]) < 0.1:
+		_meta = campana
+	elif visible and _a_la_vista() and _pide < 8.0: # que no desaparezca delante del jugador
+		_huir(delta)
+		return
+	elif not _a_la_vista() or not visible:
+		if visible or _pide > 1.5:
+			position = auxilio[0]
+			visible = true
+			_antes = position
+		return
+	else:
+		_toca = true # sin camino y a la vista: pide ayuda desde donde está
+		return
+	visible = true
+	position = position.move_toward(campana, delta * 4.0)
+	if position.distance_to(campana) < 0.05:
+		_toca = true
+		repicar()
+
+
+## La alarma vuelve a sonar: quien está a su lado mueve la campana.
+func repicar() -> void:
+	if auxilio.is_empty() or not _toca or not visible:
+		return
+	if _figura:
+		_figura.saludar()
+	get_tree().call_group(&"campanillas", &"repicar_si", global_position)
+	_decir_al_aire(Voces.AUXILIO[Juego.azar.randi() % Voces.AUXILIO.size()], true)
+
+
 func _buscar_refugio() -> void:
 	_puerta = false
 	var mejor := 16.0
@@ -255,7 +313,7 @@ func cabe(desde: Vector3, hasta: Vector3) -> bool:
 	if zona:
 		for k: float in [0.5, 1.0]:
 			var q := desde.lerp(hasta, k)
-			if not zona.libre(q.x, q.z) or absf(zona.suelo(q.x, q.z) - _casa.y) > 0.25:
+			if not zona.libre(q.x, q.z) or absf(zona.suelo(q.x, q.z) - desde.y) > 0.25:
 				return false
 	var c := PhysicsShapeQueryParameters3D.new()
 	c.shape = BoxShape3D.new()
@@ -285,6 +343,10 @@ func hablar() -> void:
 
 func reponer() -> void:
 	_huye = false
+	auxilio = []
+	_toca = false
+	if prestado:
+		queue_free()
 	_puerta = false
 	_meta = Vector3.INF
 	visible = true

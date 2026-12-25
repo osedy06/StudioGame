@@ -10,6 +10,8 @@ extends Resource
 @export var entre := Vector2(660, 1080)
 ## Si toca y el héroe está en otra zona, probabilidad de que ataquen igualmente. Si no, esperan a que vuelva.
 @export_range(0, 1) var sin_heroe := 0.4
+## Los que pueden acompañar como mucho al mini jefe. El primer ataque de todos viene solo.
+@export var escolta_tope := 3
 @export_group("La casa")
 ## Lo que aguanta la casa si nadie distrae al monstruo.
 @export var aguanta := 80.0
@@ -28,6 +30,13 @@ extends Resource
 ## Con cuánto aprecio premia un vecino al que se defiende a tiempo, y al que llega tarde pero vence.
 @export var premia := 1
 @export var premia_tarde := 2
+## Lo que piensa el dueño cuando salvan su casa, cuando la dejan caer y cuando ayudan a levantarla.
+@export var casa_salvada := 3
+@export var casa_perdida := -3
+@export var casa_levantada := 3
+@export_group("Trato")
+## Lo que cobra cada vecino según lo que el héroe ha hecho por él: 1 es el precio de siempre.
+@export var precios := {"enfadado": 1.8, "frio": 1.4, "normal": 1.0, "amigo": 0.6}
 @export_group("Mini jefes")
 @export var vida_manada := 20.0
 ## Lo que recupera cuando el héroe golpea a uno que no es.

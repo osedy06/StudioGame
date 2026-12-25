@@ -6,7 +6,8 @@ extends Control
 const ALTO := 18.0
 const ANCHO := 260.0
 const LEJOS := 38.0                ## a partir de aquí no se ve
-const ENCIMA := Vector3(0, 5.9, -2.6)   ## de la pared a la cumbre
+const ENCIMA := 5.9                ## de la pared a la cumbre
+const ADENTRO := 2.6
 const CORAZONES := 330.0          ## lo que ocupan arriba a la izquierda
 const CASITA := [Vector2(-15, 1), Vector2(0, -13), Vector2(15, 1), Vector2(10, 1), Vector2(10, 14), Vector2(-10, 14), Vector2(-10, 1)]
 
@@ -28,7 +29,7 @@ func _init() -> void:
 
 func empezar(bicho: MiniJefe, dano: float, reforzada: bool) -> void:
 	_bicho = bicho
-	_donde = bicho.pared + ENCIMA
+	_donde = bicho.pared + Vector3.UP * ENCIMA + ((bicho.pared - bicho.casa) * Vector3(1, 0, 1)).normalized() * ADENTRO
 	queda = 1.0 - dano
 	_rastro = queda
 	ancho = ANCHO * (1.35 if reforzada else 1.0)
