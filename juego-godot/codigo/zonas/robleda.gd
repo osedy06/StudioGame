@@ -195,7 +195,7 @@ func _norte() -> void:
 	# el derrumbe del camino del norte
 	for p: Vector3 in [Vector3(-2.6, 0, -31.5), Vector3(-0.8, 0, -31.8), Vector3(1.2, 0, -31.4), Vector3(2.9, 0, -31.8), Vector3(-1.7, 0, -30.6), Vector3(0.4, 0, -30.5), Vector3(2.2, 0, -30.7)]:
 		figura("objetos/rocas", azar.randf_range(1.6, 2.4), p.x, p.z, 1.0)
-	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Norte: camino cortado por un derrumbe."]), 2.6, -27.6, "poste norte")
+	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Norte: las montañas. Camino cortado por un derrumbe.", "A la capital no se va por aquí. El Camino Real sale del pantano, hacia el este."]), 2.6, -27.6, "poste norte")
 	_casa("cabana", -31, -14, &"casa_norte_1")
 	_casa("cabana", 19, -13, &"casa_norte_2")
 	_casa("casa_abandonada", 34, -13, &"casa_norte_3")

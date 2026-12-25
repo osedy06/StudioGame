@@ -2,6 +2,7 @@
 shader_type canvas_item;
 uniform sampler2D celdas : filter_nearest, repeat_disable;   // qué casilla (r, g) se ve en cada punto; b distinto de 0 no vale
 uniform sampler2D visto : filter_nearest, repeat_disable;    // por casilla: 0 nada, 1 otra vida, 2 esta vida
+uniform float fuerza = 1.0;                                   // lo que se ve; menos de 1, lo que queda por encima al mirar bajo tierra
 uniform vec2 metros;                                         // tamaño del papel
 float azar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nube(vec2 p) {
@@ -26,5 +27,5 @@ void fragment() {
 	float gris = dot(c, vec3(0.3, 0.59, 0.11));
 	if (v < 1.5) c = mix(vec3(0.42, 0.30, 0.19), vec3(0.90, 0.79, 0.58), smoothstep(0.0, 0.75, gris));
 	if (orla < 0.5) c = mix(c, vec3(0.33, 0.20, 0.11), 0.75);
-	COLOR = vec4(c, step(0.5, v));
+	COLOR = vec4(c, step(0.5, v) * fuerza);
 }

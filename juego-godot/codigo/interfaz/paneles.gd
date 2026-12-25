@@ -86,6 +86,10 @@ func en_cuaderno() -> bool:
 	return _abierto and _abierto.get_child_count() > 0 and _abierto.get_child(0) is Cuaderno
 
 
+func en_mapa() -> bool:
+	return is_instance_valid(_mapa)
+
+
 func en_dialogo() -> bool:
 	return _abierto == _dialogo
 
@@ -329,11 +333,13 @@ func abrir_mapa() -> void:
 	c[1].add_child(fila)
 	if _mapa.zonas.size() > 1:
 		fila.add_child(_boton("◀", func() -> void: _mapa.cambiar(-1)))
-	fila.add_child(_boton("Cerrar", _cerrar))
+	var cerrar := _boton("Cerrar", _cerrar)
+	fila.add_child(cerrar)
+	fila.add_child(_boton("Ver el mundo", func() -> void: _mapa.mundo()))
 	if _mapa.zonas.size() > 1:
 		fila.add_child(_boton("▶", func() -> void: _mapa.cambiar(1)))
 	_abrir(c[0])
-	fila.get_child(fila.get_child_count() / 2).grab_focus()
+	cerrar.grab_focus()
 	Sonido.tocar("pagina")
 
 
@@ -416,6 +422,13 @@ func _input(e: InputEvent) -> void:
 	elif e.is_action_pressed("pausa") or e.is_action_pressed("ui_cancel") or (Juego.modo == Juego.Modo.LEYENDO and not get_viewport().gui_get_focus_owner() is LineEdit and (e.is_action_pressed("mapa") or e.is_action_pressed("cuaderno") or (_inventario and e.is_action_pressed("inventario")))):
 		get_viewport().set_input_as_handled()
 		_cerrar()
-	elif _mapa and (e.is_action_pressed("ui_left") or e.is_action_pressed("ui_right")) and _mapa.zonas.size() > 1:
+	elif _mapa and (e is InputEventJoypadButton or e is InputEventJoypadMotion or e is InputEventKey):
+		# flechas y palanca mueven el mapa (lo hace él); la cruceta pasa de una región a otra
+		var lado := int(e.is_action_pressed("ui_right")) - int(e.is_action_pressed("ui_left"))
+		if e is InputEventJoypadButton and e.is_pressed() and e.button_index == JOY_BUTTON_Y:
+			_mapa.mundo()
+		elif e is InputEventJoypadButton and lado != 0:
+			_mapa.cambiar(lado)
+		elif not (e.is_action("ui_left") or e.is_action("ui_right") or e.is_action("ui_up") or e.is_action("ui_down")):
+			return
 		get_viewport().set_input_as_handled()
-		_mapa.cambiar(-1 if e.is_action_pressed("ui_left") else 1)

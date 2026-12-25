@@ -376,7 +376,8 @@ func _sur() -> void:
 	q.material = m
 	mi.mesh = q
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = Vector3(51, 11.0, -14)       # la cámara no ve más allá de 120 m
+	mi.position = Vector3(87, 11.0, -12)       # al nordeste, como en el mapamundi; la cámara no ve más allá de 120 m
+	mi.rotation.y = -0.3
 	add_child(mi)
 
 

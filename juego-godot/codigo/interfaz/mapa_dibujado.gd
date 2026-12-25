@@ -1,6 +1,8 @@
 class_name MapaDibujado
 extends Control
-## El mapa que se pinta solo al explorar: la miniatura a color de la región, tus plumas y dónde estás. Nada más.
+## El mapa que se pinta solo al explorar: el mundo entero en un pergamino, con cada región a color en su sitio, tus plumas
+## y dónde estás. Se acerca, se aleja y se arrastra. Lo que no se ha pisado está entre niebla: ni nombre ni forma.
+## El pergamino lo dibuja herramientas/crear_mapamundi.py.
 ## Las miniaturas se hacen con herramientas/hornear_mapas.gd (entregar.sh las rehace en cada entrega).
 
 const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo",
@@ -17,6 +19,20 @@ const VISTA := 0.96                                 ## radianes sobre el horizon
 const S := 0.8191915683                             ## sin(VISTA)
 const C := 0.5735199861                             ## cos(VISTA)
 const ARRIBA := 7.0                                 ## metros de altura que caben por encima del borde norte
+## El pergamino, en metros (x, z), y dónde cae en él el punto (0, 0) de cada región. Casan con las salidas de codigo/zonas:
+## Robleda al oeste, el bosque a su derecha, la mina encima y el jardín y el pantano debajo. Una región nueva se añade aquí.
+const MUNDO := Rect2(-170, -330, 1000, 760)
+const ORIGEN := {"robleda": Vector2(0, 0), "bosque": Vector2(80, -44), "mina": Vector2(152, -124), "jardin": Vector2(72, 77),
+	"pantano": Vector2(142, 84), "cripta": Vector2(-28.5, -4), "salas": Vector2(-104, -10), "hondo": Vector2(66, 96)}
+## Debajo de otras: se miran levantando lo de arriba.
+const HONDAS := ["cripta", "salas", "hondo"]
+## Caminos entre regiones: por dónde se sale de una y se entra en la otra.
+const CAMINOS := [["robleda", Vector2(63, 6), "bosque", Vector2(-3, 50)], ["bosque", Vector2(118, 5), "mina", Vector2(46, 60)],
+	["bosque", Vector2(40, 101), "jardin", Vector2(22.5, -7)], ["bosque", Vector2(100, 101), "pantano", Vector2(60, 1)],
+	["cripta", Vector2(34, -4.5), "mina", Vector2(-4, 40)]]
+const CERCA := 22.0                                 ## puntos por metro, lo más que se acerca
+const CON_NOTAS := 2.6                              ## por debajo, de las plumas solo se ve la pluma
+const CON_NOMBRE := 5.0                             ## por debajo, cada región lleva su nombre encima
 const PAPEL := Color("f4e8cc")
 const TINTA := Color("2a1a0a")
 const ANCHO_NOTA := 300.0
@@ -24,10 +40,18 @@ const ANCHO_NOTA := 300.0
 var titulo: Label
 var zonas := []
 var _i := 0
-var _marco := Rect2()
-var _hoja := TextureRect.new()
-var _tinta := ShaderMaterial.new()
+var _pergamino := TextureRect.new()
+var _niebla := ColorRect.new()
+var _bruma := ShaderMaterial.new()
+var _hojas := {}                  ## región -> su miniatura
 var _estampas := {}
+var _centro := Vector2.ZERO       ## qué punto del papel está en medio, en metros
+var _escala := 0.0                ## puntos por metro
+var _va_centro := Vector2.ZERO
+var _va_escala := 0.0
+var _hondo := false               ## se mira lo de debajo
+var _arrastra := false
+var _tiempo := 0.0
 
 
 ## Tamaño de la miniatura de una zona, en metros de papel.
@@ -40,21 +64,205 @@ static func en_papel(p: Vector3, marco: Rect2) -> Vector2:
 	return Vector2(p.x - marco.position.x, (p.z - marco.position.y) * S + (ARRIBA - p.y) * C)
 
 
+## Lo mismo, en el papel del mundo entero.
+static func en_mundo(z: String, x: float, zeta: float, alto := 0.0) -> Vector2:
+	var o: Vector2 = ORIGEN.get(z, Vector2.ZERO)
+	return Vector2(o.x + x - MUNDO.position.x, (o.y + zeta - MUNDO.position.y) * S - alto * C)
+
+
+static func _papel() -> Vector2:
+	return Vector2(MUNDO.size.x, MUNDO.size.y * S)
+
+
+static func _marco_de(z: String) -> Rect2:
+	var d: Dictionary = Partida.mapas[z]
+	return Rect2(d.x, d.z, d.ancho, d.fondo)
+
+
+## La hoja de una región dentro del papel del mundo.
+static func _sitio_de(z: String) -> Rect2:
+	var m := _marco_de(z)
+	return Rect2(en_mundo(z, m.position.x, m.position.y, ARRIBA), lienzo(m))
+
+
 func _ready() -> void:
-	_tinta.shader = load("res://sombreadores/mapa.gdshader")
-	_hoja.material = _tinta
-	_hoja.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_hoja.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_hoja.show_behind_parent = true
-	_hoja.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_hoja)
-	resized.connect(queue_redraw)
+	clip_contents = true
+	mouse_default_cursor_shape = CURSOR_DRAG
+	_pergamino.texture = _cargar("mundo", ".webp")
+	_pergamino.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_bruma.shader = load("res://sombreadores/niebla_mapa.gdshader")
+	_bruma.set_shader_parameter(&"metros", _papel())
+	_niebla.material = _bruma
+	for c: Control in [_pergamino, _niebla]:
+		c.show_behind_parent = true
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(c)
+	_pergamino.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	resized.connect(_encajar)
 
 
 func empezar() -> void:
-	zonas = Partida.mapas.keys()
+	zonas = Partida.mapas.keys().filter(func(z: String) -> bool: return ORIGEN.has(z))
+	var claros: Array[Vector4] = []
+	for z: String in zonas:
+		var r := _sitio_de(z)
+		if z not in HONDAS:
+			claros.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+		_hojas[z] = _hoja_de(z)
+	_bruma.set_shader_parameter(&"cuantos", claros.size())
+	while claros.size() < 8:
+		claros.append(Vector4.ZERO)
+	_bruma.set_shader_parameter(&"claros", claros)
 	_i = maxi(0, zonas.find(String(Juego.zona.territorio())))
 	cambiar(0)
+	_encajar()
+
+
+## Lo visto de una región, a color; lo de otra vida, en sepia.
+func _hoja_de(z: String) -> TextureRect:
+	var d: Dictionary = Partida.mapas[z]
+	var tinta := ShaderMaterial.new()
+	tinta.shader = load("res://sombreadores/mapa.gdshader")
+	tinta.set_shader_parameter(&"celdas", _cargar(z, "_celdas.png"))
+	tinta.set_shader_parameter(&"metros", lienzo(_marco_de(z)))
+	var w := int(ceil(d.ancho / float(d.celda)))
+	var datos: PackedByteArray = d.visto.to_ascii_buffer()
+	for n in datos.size():
+		datos[n] -= 48
+	tinta.set_shader_parameter(&"visto", ImageTexture.create_from_image(Image.create_from_data(w, datos.size() / w, false, Image.FORMAT_R8, datos)))
+	var h := TextureRect.new()
+	h.texture = _cargar(z, ".webp")
+	h.material = tinta
+	h.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	h.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	h.show_behind_parent = true
+	h.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(h)
+	return h
+
+
+# ---- Moverse por él ------------------------------------------------------------------------------------------
+
+func _lejos() -> float:
+	return minf(size.x / _papel().x, size.y / _papel().y)
+
+
+## Enseña el mundo entero; si ya se ve entero, vuelve a la región.
+func mundo() -> void:
+	if _va_escala > _lejos() * 1.05:
+		_va_escala = _lejos()
+		_va_centro = _papel() / 2.0
+		_nombrar()
+	else:
+		cambiar(0)
+
+
+## Acerca (más de 1) o aleja, sin mover lo que hay en `donde`.
+func acercar(cuanto: float, donde: Vector2) -> void:
+	var antes := _va_escala
+	_va_escala = clampf(antes * cuanto, _lejos(), CERCA)
+	_va_centro += (donde - size / 2.0) * (1.0 / antes - 1.0 / _va_escala)
+	_sujetar()
+
+
+func _mover(puntos: Vector2) -> void:
+	_va_centro -= puntos / _va_escala
+	_sujetar()
+
+
+## El papel no se sale de la vista, y manda la región que queda en medio.
+func _sujetar() -> void:
+	var medio := (size / 2.0 / _va_escala).min(_papel() / 2.0)
+	_va_centro = _va_centro.clamp(medio, _papel() - medio)
+	var gana := INF
+	for n in zonas.size():
+		if (zonas[n] in HONDAS) != _hondo and zonas[n] != "mina":
+			continue
+		var r := _sitio_de(zonas[n])
+		var lejos := _va_centro.distance_to(_va_centro.clamp(r.position, r.end)) + _va_centro.distance_to(r.get_center()) * 0.01
+		if lejos < gana:
+			gana = lejos
+			_i = n
+	_nombrar()
+	_marcar()
+
+
+## Qué se pulsa, para la línea de ayuda de los menús.
+static func ayuda() -> String:
+	return "Gatillos · Acercar y alejar   Palanca · Mover   Cruceta · Otra región   %s · El mundo   %s · Cerrar" % [Controles.nombre_de("b:3"), Controles.volver()] if Controles.con_mando \
+		else "Rueda · Acercar y alejar     Arrastrar · Mover     %s · Cerrar" % Controles.volver()
+
+
+func _nombrar() -> void:
+	var todo := _va_escala < CON_NOMBRE * 0.5
+	titulo.text = "El mundo" if todo else NOMBRES.get(zonas[_i], zonas[_i])
+	titulo.add_theme_color_override("font_color", Color("7a3a12") if todo else color(zonas[_i]))
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
+			acercar(1.2, e.position)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
+			acercar(1.0 / 1.2, e.position)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			_arrastra = e.pressed
+		else:
+			return
+		accept_event()
+	elif e is InputEventMouseMotion and _arrastra:
+		_mover(e.relative)
+		_centro = _va_centro
+		accept_event()
+
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(0.001, Engine.time_scale)
+	_tiempo += real
+	_bruma.set_shader_parameter(&"quieta", _tiempo)
+	if zonas.is_empty():
+		return
+	var va := Input.get_vector("izquierda", "derecha", "arriba", "abajo")
+	if va != Vector2.ZERO:
+		_mover(-va * 900.0 * real)
+	var z := Input.get_axis("mirar_abajo", "mirar_arriba") + Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT)
+	if absf(z) > 0.15:
+		acercar(exp(z * 1.8 * real), size / 2.0)
+	var t := 1.0 - exp(-12.0 * real)
+	_escala = exp(lerpf(log(_escala), log(_va_escala), t))
+	_centro = _centro.lerp(_va_centro, t)
+	_colocar()
+
+
+func _encajar() -> void:
+	if zonas.is_empty() or size.x < 10.0:
+		return
+	cambiar(0)
+	_escala = _va_escala
+	_centro = _va_centro
+	_colocar()
+
+
+## De metros de papel a puntos de la pantalla.
+func _en_pantalla(p: Vector2) -> Vector2:
+	return size / 2.0 + (p - _centro) * _escala
+
+
+func _colocar() -> void:
+	for c: Control in [_pergamino, _niebla]:
+		c.position = _en_pantalla(Vector2.ZERO)
+		c.size = _papel() * _escala
+	_pergamino.modulate = Color(0.50, 0.44, 0.46) if _hondo else Color.WHITE
+	_niebla.visible = not _hondo
+	for z: String in _hojas:
+		var r := _sitio_de(z)
+		var h: TextureRect = _hojas[z]
+		h.position = _en_pantalla(r.position)
+		h.size = r.size * _escala
+		var suya := (z in HONDAS) == _hondo or z == "mina"
+		h.visible = suya or _hondo
+		h.material.set_shader_parameter(&"fuerza", 1.0 if suya else 0.16)
+	queue_redraw()
 
 
 ## Una estampa por región ya pisada, para saltar de un mapa a otro.
@@ -78,9 +286,11 @@ func estampas(alto_total: float) -> VBoxContainer:
 		b.add_child(foto)
 		var letrero := Label.new()
 		letrero.text = NOMBRES.get(z, z)
-		letrero.clip_text = true
+		letrero.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		letrero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		letrero.add_theme_font_size_override("font_size", 18)
+		letrero.add_theme_font_size_override("font_size", 18 if alto > 110.0 else 15)
+		letrero.add_theme_constant_override("line_spacing", -4)
+		letrero.grow_vertical = GROW_DIRECTION_BEGIN
 		letrero.add_theme_color_override("font_outline_color", TINTA)
 		letrero.add_theme_constant_override("outline_size", 8)
 		letrero.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE, PRESET_MODE_MINSIZE, 8)
@@ -116,51 +326,95 @@ static func _cargar(z: String, cual: String) -> Texture2D:
 func cambiar(paso: int) -> void:
 	_i = posmod(_i + paso, zonas.size())
 	var z: String = zonas[_i]
-	titulo.text = NOMBRES.get(z, z)
-	titulo.add_theme_color_override("font_color", color(z))
-	var d: Dictionary = Partida.mapas[z]
-	_marco = Rect2(d.x, d.z, d.ancho, d.fondo)
-	_hoja.texture = _cargar(z, ".webp")
-	_tinta.set_shader_parameter(&"celdas", _cargar(z, "_celdas.png"))
-	_tinta.set_shader_parameter(&"metros", lienzo(_marco))
-	var w := int(ceil(d.ancho / float(d.celda)))
-	var datos: PackedByteArray = d.visto.to_ascii_buffer()
-	for n in datos.size():
-		datos[n] -= 48
-	_tinta.set_shader_parameter(&"visto", ImageTexture.create_from_image(Image.create_from_data(w, datos.size() / w, false, Image.FORMAT_R8, datos)))
+	if _hondo != (z in HONDAS): # lo de abajo se pinta encima de la sombra de lo de arriba
+		_hondo = z in HONDAS
+		for h: String in _hojas:
+			if (h in HONDAS) == _hondo:
+				_hojas[h].move_to_front()
+	var r := _sitio_de(z)
+	_va_escala = clampf(minf(size.x / r.size.x, size.y / r.size.y) * 0.96, _lejos(), CERCA)
+	_va_centro = r.get_center()
+	if _escala <= 0.0:
+		_escala = _va_escala
+		_centro = _va_centro
+	_nombrar()
 	_marcar()
-	queue_redraw()
 
 
 func _draw() -> void:
-	if zonas.is_empty():
+	if zonas.is_empty() or _escala <= 0.0:
 		return
-	var tam := lienzo(_marco)
-	var escala := minf(size.x / tam.x, size.y / tam.y)
-	var o := ((size - tam * escala) / 2).floor()
-	_hoja.position = o
-	_hoja.size = tam * escala
-	var z: String = zonas[_i]
-	var mias := Partida.plumas.filter(func(p: Dictionary) -> bool: return p.zona == z)
-	var sitios := []
-	for p: Dictionary in mias:
-		sitios.append(o + en_papel(Vector3(p.x, p.y, p.z), _marco) * escala)
+	for c: Array in CAMINOS:
+		if (c[0] in HONDAS) == _hondo and c[0] in zonas and c[2] in zonas:
+			_camino(_en_pantalla(en_mundo(c[0], c[1].x, c[1].y)), _en_pantalla(en_mundo(c[2], c[3].x, c[3].y)))
+	var vistas := zonas.filter(func(z: String) -> bool: return (z in HONDAS) == _hondo or z == "mina")
 	var ocupado: Array[Rect2] = []
+	var mias := Partida.plumas.filter(func(p: Dictionary) -> bool: return p.zona in vistas)
+	var sitios := mias.map(func(p: Dictionary) -> Vector2: return _en_pantalla(en_mundo(p.zona, p.x, p.z, p.y)))
 	for q: Vector2 in sitios:
 		ocupado.append(Rect2(q + Vector2(-6, -44), Vector2(30, 48)))
-	for n in mias.size():
-		if mias[n].texto != "":
-			_nota(sitios[n], mias[n].texto, int(mias[n].vida) == Partida.vida, ocupado)
+	if _escala > CON_NOTAS:
+		for n in mias.size():
+			if mias[n].texto != "" and Rect2(Vector2.ZERO, size).has_point(sitios[n]):
+				_nota(sitios[n], mias[n].texto, int(mias[n].vida) == Partida.vida, ocupado)
 	for n in mias.size():
 		_pluma(sitios[n], int(mias[n].vida) == Partida.vida)
-	for s: Array in SITIOS.get(z, []):
-		if Partida.bandera(s[0]):
-			_sitio(o + en_papel(s[3], _marco) * escala, s[2], Partida.bandera(s[1]))
-	if z == String(Juego.zona.id):
-		var q := o + en_papel(Juego.heroe.global_position, _marco) * escala
+	var rotulos: Array[Rect2] = []
+	for z: String in vistas:
+		for s: Array in SITIOS.get(z, []):
+			if Partida.bandera(s[0]) and _escala > CON_NOTAS:
+				_sitio(_en_pantalla(en_mundo(z, s[3].x, s[3].z, s[3].y)), s[2], Partida.bandera(s[1]))
+		if _escala < CON_NOMBRE:
+			var r := _sitio_de(z)
+			_rotulo(_en_pantalla(r.position), r.size * _escala, NOMBRES[z], color(z), rotulos)
+	var aqui := String(Juego.zona.territorio())
+	if aqui in vistas and not Juego.zona.fuera:
+		var p := Juego.heroe.global_position
+		var q := _en_pantalla(en_mundo(aqui, p.x, p.z, p.y))
 		draw_circle(q, 13, TINTA)
 		draw_circle(q, 11, PAPEL)
 		draw_circle(q, 7, Color("d8281c"))
+	_regla()
+
+
+func _camino(a: Vector2, b: Vector2) -> void:
+	var paso := maxf(8.0, _escala * 3.0)
+	var n := int(a.distance_to(b) / paso)
+	for i in n:
+		if i % 2 == 0:
+			draw_line(a.lerp(b, i / float(n)), a.lerp(b, (i + 1.0) / n), Color("863c1c"), clampf(_escala * 0.8, 3.0, 9.0))
+
+
+## El nombre de una región: encima, debajo o a un lado, donde no tape a otro.
+func _rotulo(o: Vector2, tam: Vector2, texto: String, c: Color, ocupado: Array[Rect2]) -> void:
+	var letra := get_theme_default_font()
+	var t := letra.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+	var medio := o.x + (tam.x - t.x) / 2.0
+	var r := Rect2()
+	for p: Vector2 in [Vector2(medio, o.y - t.y + 4), Vector2(medio, o.y + tam.y - 4), Vector2(o.x + tam.x - 6, o.y + tam.y * 0.4), Vector2(o.x - t.x + 6, o.y + tam.y * 0.4), Vector2(medio, o.y + tam.y * 0.4)]:
+		r = Rect2(p.floor(), t)
+		if not ocupado.any(func(x: Rect2) -> bool: return x.grow(4).intersects(r)):
+			break
+	ocupado.append(r)
+	var base := r.position + Vector2(0, letra.get_ascent(20))
+	draw_string_outline(letra, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 10, PAPEL)
+	draw_string(letra, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, c.darkened(0.35))
+
+
+## Para hacerse una idea del tamaño: una raya que mide siempre un número redondo de pasos.
+func _regla() -> void:
+	var pasos := 10
+	for n: int in [20, 50, 100, 200]:
+		if n * _escala < 260.0:
+			pasos = n
+	var ancho := pasos * _escala
+	var o := size.min(_en_pantalla(_papel()) - Vector2(24, 18)) - Vector2(ancho + 34, 34) # siempre sobre el papel
+	var letra := get_theme_default_font()
+	draw_rect(Rect2(o - Vector2(14, 34), Vector2(ancho + 28, 52)), Color(PAPEL, 0.88))
+	for i in 4:
+		draw_rect(Rect2(o + Vector2(ancho * i / 4.0, 0), Vector2(ancho / 4.0, 8)), TINTA if i % 2 == 0 else PAPEL)
+	draw_rect(Rect2(o, Vector2(ancho, 8)), TINTA, false, 2)
+	draw_string(letra, o - Vector2(0, 9), "%d pasos" % pasos, HORIZONTAL_ALIGNMENT_CENTER, ancho, 18, TINTA)
 
 
 ## Un rombo con su nombre. Verde si ya se ha superado.

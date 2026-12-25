@@ -183,6 +183,8 @@ func _process(delta: float) -> void:
 	_ayuda.visible = _menu() != null
 	if _ayuda.visible:
 		_ayuda.text = "%s · Aceptar" % Controles.aceptar() + ("" if _menu() in [portada, final] else "     %s · Volver" % Controles.volver())
+		if paneles.en_mapa():
+			_ayuda.text = MapaDibujado.ayuda()
 	if creditos.visible:
 		$Creditos/Caja/Rollo.scroll_vertical += int(Input.get_axis("ui_up", "ui_down") * 900.0 * real)
 
