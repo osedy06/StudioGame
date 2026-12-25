@@ -264,6 +264,7 @@ func _vecino(id: String) -> Vecino:
 
 ## Habla y devuelve lo dicho. Quien no está en esta zona habla igual, para no viajar.
 func _habla(id: String, _x := true) -> PackedStringArray:
+	Favores._todo().proximo = INF # aquí se charla; los favores, en favores.tscn
 	var p: Paneles = _e.hud.paneles
 	var v := _vecino(id)
 	if v:
