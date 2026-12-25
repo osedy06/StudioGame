@@ -40,7 +40,7 @@ func _ready() -> void:
 					_ver(v, "luz: con la solución llega", _llega(d, d.solucion))
 					medidas.get_or_add("giros", []).append(d.giros)
 				"voces":
-					_ver(v, "voces: cinco tonos", d.canto.size() == aj.notas and d.tono.size() == Enigmas.VOCES)
+					_ver(v, "voces: cinco tonos", d.cantos.map(func(c: Array) -> int: return c.size()) == aj.notas_por_ronda and d.tono.size() == Enigmas.VOCES)
 				"cruces":
 					for c: Array in d:
 						_ver(v, "cruces: el aire entra por un sitio y sale por otro", c[0] != c[1])

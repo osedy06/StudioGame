@@ -297,12 +297,24 @@ func _voces(s: SalaDeVoces) -> void:
 	await _ir(7, 15)
 	await _segundos(1.5)
 	_ver("la luz canta", s._toca >= 0)
-	var mala: int = range(5).filter(func(i: int) -> bool: return s.nota_de(i) != s._d.canto[0])[0]
+	var mala: int = range(5).filter(func(i: int) -> bool: return s.nota_de(i) != s.canto()[0])[0]
 	await _golpear(s, mala)
-	_ver("una nota mala borra lo tocado", s._van.is_empty() and not Enigmas.resuelto("voces"))
-	for n: int in s._d.canto:
-		await _golpear(s, range(5).filter(func(i: int) -> bool: return s.nota_de(i) == n)[0])
+	_ver("una nota mala borra lo tocado y pone roja la bola", s._van.is_empty() and _color(s) == s.MAL and not Enigmas.resuelto("voces"))
+	_ver("se empieza con 4 notas", s.canto().size() == 4)
+	for r in 3:
+		if r == 1: # fallar en la segunda no devuelve a la primera
+			await _golpear(s, range(5).filter(func(i: int) -> bool: return s.nota_de(i) != s.canto()[0])[0])
+			_ver("fallar repite solo esa ronda", s.ronda == 1 and s.canto().size() == 5 and _color(s) == s.MAL)
+			await _segundos(1.8)
+			_ver("la bola vuelve a su color", _color(s) == s.NORMAL)
+		for n: int in s.canto().duplicate():
+			await _golpear(s, range(5).filter(func(i: int) -> bool: return s.nota_de(i) == n)[0])
+		_ver("la ronda %d acaba con la bola verde" % (r + 1), _color(s) == s.BIEN and Enigmas.resuelto("voces") == (r == 2))
 	_ver("devolver el canto lo resuelve", Enigmas.resuelto("voces"))
+
+
+func _color(s: SalaDeVoces) -> Color:
+	return s._bola.mesh.material.albedo_color
 
 
 func _golpear(s: SalaDeVoces, sitio: int) -> void:

@@ -1,6 +1,7 @@
 class_name SalaDeVoces
 extends Node3D
-## Una luz canta, y cinco cristales contestan a la espada. Hay que devolverle su canto. La altura a la que salta la luz es
+## Una luz canta, y cinco cristales contestan a la espada. Hay que devolverle su canto, que
+## se alarga en cada ronda; un fallo repite solo esa ronda. La bola se pone verde al acertar y roja al fallar. La altura a la que salta la luz es
 ## la nota, así que también se puede resolver sin sonido. El tamaño de un cristal no dice cómo suena.
 
 const SITIO := [3, 1, 0, 4, 2]         ## qué cristal (por tamaño) hay en cada sitio, de izquierda a derecha
@@ -9,7 +10,13 @@ const ALTOS := [0.9, 1.25, 1.6, 2.0, 2.45]
 var ancho := 3.0                       ## metros entre cristales
 var luz_en := Vector3(6, 0, -4.4)      ## dónde canta la luz, medido desde el primer cristal
 var sala := Rect2()                    ## la sala, en metros del mundo: la luz solo canta con alguien dentro
+const NORMAL := Color(1.0, 0.92, 0.7)
+const BIEN := Color(0.12, 0.95, 0.25)
+const MAL := Color(1.0, 0.08, 0.05)
+
+var ronda := 0
 var _d := {}
+var _tinte: Tween
 var _cristales := []                   ## por sitio: figura
 var _luz: OmniLight3D
 var _bola: MeshInstance3D
@@ -37,12 +44,37 @@ func _ready() -> void:
 	var b := SphereMesh.new()
 	b.radius = 0.2
 	b.height = 0.4
-	b.material = Piezas.brillante(Color(1.0, 0.92, 0.7), 2.5)
+	b.material = Piezas.brillante(NORMAL, 2.5)
 	_bola.mesh = b
 	_bola.position = luz_en + Vector3.UP
 	add_child(_bola)
 	_luz = Piezas.foco(Color(1.0, 0.88, 0.6), 1.2, 9.0)
 	_bola.add_child(_luz)
+	if Enigmas.resuelto("voces"):
+		_pintar(BIEN)
+
+
+func canto() -> Array:
+	return _d.cantos[mini(ronda, _d.cantos.size() - 1)]
+
+
+## Cambia el color de la bola; si se da un tiempo, después vuelve al suyo.
+func _pintar(c: Color, dura := 0.0) -> void:
+	if _tinte:
+		_tinte.kill()
+	_poner_color(c)
+	if dura > 0.0:
+		_tinte = create_tween()
+		_tinte.tween_interval(dura)
+		_tinte.tween_callback(_poner_color.bind(NORMAL))
+
+
+func _poner_color(c: Color) -> void:
+	var m: StandardMaterial3D = _bola.mesh.material
+	m.albedo_color = c
+	m.emission = c
+	m.emission_energy_multiplier = 2.5 if c == NORMAL else 1.0
+	_luz.light_color = Color(1.0, 0.88, 0.6) if c == NORMAL else c
 
 
 func lugar(i: int) -> Vector3:
@@ -83,14 +115,14 @@ func _process(delta: float) -> void:
 	_t -= delta
 	if _t <= 0.0:
 		_toca += 1
-		if _toca >= _d.canto.size():
+		if _toca >= canto().size():
 			_toca = -1
 			_calla = AjustesAcertijos.leer().descanso_canto
 			return
 		_t = AjustesAcertijos.leer().nota_dura
-		_saltar(_d.canto[_toca], _bola.position * Vector3(1, 0, 1))
+		_saltar(canto()[_toca], _bola.position * Vector3(1, 0, 1))
 		_luz.light_energy = 3.5
-		create_tween().tween_property(_bola, "position:y", alto(_d.canto[_toca]), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(_bola, "position:y", alto(canto()[_toca]), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _saltar(nota: int, donde: Vector3) -> void:
@@ -131,11 +163,23 @@ func tocar(sitio: int) -> void:
 	_calla = 4.5
 	_olvida = 6.0
 	_van.append(n)
-	if _van != _d.canto.slice(0, _van.size()):
+	if _van != canto().slice(0, _van.size()):
 		_van.clear()
-		_calla = 1.6
+		_calla = 2.0
+		_pintar(MAL, 1.6)
 		Sonido.tocar("llama_apaga", 0.7)
-		_luz.light_energy = 0.0
-	elif _van.size() == _d.canto.size():
+		_luz.light_energy = 3.0
+	elif _van.size() < canto().size():
+		_pintar(BIEN, 0.45)
+	elif ronda + 1 < _d.cantos.size():
+		ronda += 1
+		_van.clear()
+		_calla = 2.6
+		_pintar(BIEN, 2.0)
+		_luz.light_energy = 3.0
+		Sonido.tocar("llama_prende", 0.8)
+		Efectos.chispas(_bola.global_position, 24, BIEN, 5.0)
+	else:
 		Piezas.resolver("voces")
+		_pintar(BIEN)
 		Efectos.chispas(_bola.global_position, 40, Color(1.0, 0.9, 0.6), 7.0)

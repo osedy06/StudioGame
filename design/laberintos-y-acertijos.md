@@ -21,7 +21,7 @@ Cuatro salas en cualquier orden; cada una enciende un cuenco del patio, y con lo
 - **Suelo que cede** (✅ cambiado a petición de Edu, 24-12-2026): la maqueta enseña las losas buenas orientada igual que el suelo de verdad. El camino tiene de 17 a 22 losas y hay que memorizarlo: al pisar la primera buena la cámara sube, mira desde arriba y no se puede girar. 💡 Mientras se cruza, la maqueta se tapa y las losas pisadas quedan encendidas; si se cae, se apagan.
 - **Luz**: girar espejos hasta que el rayo pase por los tres cristales a la vez. Un espejo no refleja.
 - **Piedras**: tres piedras a tres huecos, solo empujando. 13 empujones como poco. La palanca las devuelve.
-- **Voces**: devolver el canto de la luz golpeando cristales. El tamaño no dice la nota; la altura a la que salta la luz, sí (sirve sin sonido).
+- **Voces** (✅ rondas y colores pedidos por Edu, 24-12-2026): tres rondas de 4, 5 y 6 notas, cada una con un canto nuevo (💡); fallar repite solo esa ronda (💡). La bola se pone verde al acertar y roja al fallar. Hay que devolver el canto de la luz golpeando cristales. El tamaño no dice la nota; la altura a la que salta la luz, sí (sirve sin sonido).
 - **El cruce que se repite**: cinco veces. El aire entra por una boca y sale por otra: hay que ir contra él. Equivocarse vuelve al principio; los cuencos cuentan los aciertos.
 
 ## Pruebas

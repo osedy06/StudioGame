@@ -360,18 +360,21 @@ static func resolver_piedras(d: Dictionary) -> Array:
 const VOCES := 5
 
 
-## {tono: [nota de cada cristal, por tamaño], canto: [notas]}. El tamaño no dice cómo suena.
+## {tono: [nota de cada cristal, por tamaño], cantos: [[notas] por ronda]}. El tamaño no dice cómo suena.
 static func voces(vida: int) -> Dictionary:
 	var r := _azar(vida, "voces")
 	var tono := barajar(range(VOCES), r)
 	while tono == range(VOCES) or tono == [4, 3, 2, 1, 0]:
 		tono = barajar(range(VOCES), r)
-	var canto := []
-	while canto.size() < AjustesAcertijos.leer().notas:
-		var n := r.randi_range(0, VOCES - 1)
-		if canto.is_empty() or canto[-1] != n:
-			canto.append(n)
-	return {"tono": tono, "canto": canto}
+	var cantos := []
+	for cuantas: int in AjustesAcertijos.leer().notas_por_ronda:
+		var canto := []
+		while canto.size() < cuantas:
+			var n := r.randi_range(0, VOCES - 1)
+			if canto.is_empty() or canto[-1] != n:
+				canto.append(n)
+		cantos.append(canto)
+	return {"tono": tono, "cantos": cantos}
 
 
 # ---- Los cruces --------------------------------------------------------------------------------------------------

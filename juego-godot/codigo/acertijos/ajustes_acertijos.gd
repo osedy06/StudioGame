@@ -22,7 +22,7 @@ extends Resource
 @export var empuje_tarda := 0.34
 
 @export_group("Voces")
-@export var notas := 5
+@export var notas_por_ronda: Array[int] = [4, 5, 6]
 @export var nota_dura := 0.62
 @export var descanso_canto := 3.2
 
