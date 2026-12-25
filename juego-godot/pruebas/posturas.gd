@@ -37,6 +37,9 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a[0] == "medir":
 		return _medir()
+	if OS.has_environment("TRAJE"): # TRAJE=guarda ESPADA=templada: con esa ropa y esa espada
+		Partida.traje = OS.get_environment("TRAJE")
+		Partida.espada = OS.get_environment("ESPADA")
 	var espada := a.size() > 1 and a[1] == "espada"
 	if espada:
 		LISTA = ESPADA

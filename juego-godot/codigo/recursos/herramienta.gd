@@ -75,6 +75,48 @@ static func funda() -> ArrayMesh:
 	return _hechas["funda"]
 
 
+## La espada templada: hoja ancha de plata con el alma de cristal y guarda de oro. El puño en el origen y la hoja hacia +z.
+static func espada_templada() -> ArrayMesh:
+	if _hechas.has("templada"):
+		return _hechas["templada"]
+	var m := Malla.new()
+	var plata: Color = METAL[3]
+	var oro := Color(0.86, 0.58, 0.16)
+	var cristal := Color(0.25, 0.85, 1.0)
+	# hoja: a lo largo, medio ancho y medio grosor
+	var tramos := [[0.09, 0.040, 0.013], [0.17, 0.052, 0.014], [0.26, 0.040, 0.013], [0.72, 0.046, 0.011], [0.80, 0.040, 0.010], [0.985, 0.002, 0.002]]
+	for i in tramos.size() - 1:
+		var a: Array = tramos[i]
+		var b: Array = tramos[i + 1]
+		for s: float in [-1.0, 1.0]:
+			for l: float in [-1.0, 1.0]: # del centro al filo, por las dos caras
+				_cuadro(m, Vector3(s * a[2], 0, a[0]), Vector3(0, l * a[1], a[0]), Vector3(0, l * b[1], b[0]), Vector3(s * b[2], 0, b[0]), Vector3(s, 0, 0), plata * (1.0 if l > 0.0 else 0.72))
+			if i < 4: # el alma de cristal
+				_cuadro(m, Vector3(s * (a[2] + 0.002), -0.011, a[0]), Vector3(s * (a[2] + 0.002), 0.011, a[0]), Vector3(s * (b[2] + 0.002), 0.011, b[0]), Vector3(s * (b[2] + 0.002), -0.011, b[0]), Vector3(s, 0, 0), cristal)
+	# guarda con las puntas hacia la hoja, puño y pomo
+	var guarda := [[-0.165, 0.125, 0.010], [-0.10, 0.082, 0.020], [0.0, 0.068, 0.026], [0.10, 0.082, 0.020], [0.165, 0.125, 0.010]]
+	for i in guarda.size() - 1:
+		_viga(m, guarda[i], guarda[i + 1], 0.019, oro)
+	_viga(m, [-0.017, -0.045, 0.105], [0.017, -0.045, 0.105], 0.016, Color(0.16, 0.20, 0.42))
+	_viga(m, [-0.032, -0.165, 0.022], [0.032, -0.165, 0.022], 0.024, oro)
+	_viga(m, [-0.018, 0.070, 0.018], [0.018, 0.070, 0.018], 0.032, cristal)
+	var mat := _material()
+	mat.emission_enabled = true
+	mat.emission = Color(0.04, 0.10, 0.16)
+	_hechas["templada"] = m.terminar(mat)
+	return _hechas["templada"]
+
+
+## Barra de sección rectangular entre dos cortes [y, z, medio alto en z], con "x" de medio grosor.
+static func _viga(m: Malla, a: Array, b: Array, x: float, color: Color) -> void:
+	var p := func(q: Array, s: float, l: float) -> Vector3: return Vector3(s * x, q[0], q[1] + l * q[2])
+	for s: float in [-1.0, 1.0]:
+		_cuadro(m, p.call(a, s, -1), p.call(b, s, -1), p.call(b, s, 1), p.call(a, s, 1), Vector3(s, 0, 0), color)
+		_cuadro(m, p.call(a, -1, s), p.call(b, -1, s), p.call(b, 1, s), p.call(a, 1, s), Vector3(0, 0, s), color * (0.95 + 0.2 * s))
+	_cuadro(m, p.call(a, -1, -1), p.call(a, 1, -1), p.call(a, 1, 1), p.call(a, -1, 1), Vector3(0, -1, 0), color * 0.8)
+	_cuadro(m, p.call(b, -1, -1), p.call(b, 1, -1), p.call(b, 1, 1), p.call(b, -1, 1), Vector3(0, 1, 0), color * 0.8)
+
+
 ## Escudo redondo de tablas con aro y centro de hierro. Mira hacia +z.
 static func escudo() -> ArrayMesh:
 	if _hechas.has("escudo"):
@@ -102,6 +144,45 @@ static func escudo() -> ArrayMesh:
 				m.triangulo(p[0], p[1], p[3], Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, color)
 	_hechas["escudo"] = m.terminar(_material())
 	return _hechas["escudo"]
+
+
+## Rosca que rodea el cuello: de piel, con mechones, o de tela, lisa.
+static func cuello(color: Color, radio: float, grueso: float, de_piel: bool) -> ArrayMesh:
+	var clave := "cuello%s" % de_piel
+	if _hechas.has(clave):
+		return _hechas[clave]
+	var m := Malla.new()
+	var n := 18
+	var p := func(i: int, j: int) -> Vector3:
+		var a := i * TAU / n
+		var b := j * TAU / 6.0
+		var g := grueso * (1.0 + (0.28 if de_piel and (i + j) % 2 == 0 else 0.0))
+		var r := radio + cos(b) * g
+		return Vector3(sin(a) * r * 1.12, sin(b) * g * 0.8 - 0.03 * cos(a), cos(a) * r)
+	for i in n:
+		for j in 6:
+			m.cara(p.call(i, j), p.call(i + 1, j), p.call(i + 1, (j + 1) % 6), p.call(i, (j + 1) % 6), 0, 1, 1, 0, color * (0.8 + 0.35 * ((i * 5 + j * 3) % 4) / 3.0))
+	_hechas[clave] = m.terminar(_material())
+	return _hechas[clave]
+
+
+## Hombrera de tres láminas de hierro con el borde dorado. Cae hacia +x.
+static func hombrera() -> ArrayMesh:
+	if _hechas.has("hombrera"):
+		return _hechas["hombrera"]
+	var m := Malla.new()
+	for k in 3:
+		var x0 := -0.075 + k * 0.062
+		for t: Array in [[x0, x0 + 0.066, METAL[2] * (0.72 - k * 0.07)], [x0 + 0.066, x0 + 0.080, Color(0.62, 0.42, 0.13)]]:
+			for i in 8:
+				var a := lerpf(-1.75, 1.75, i / 8.0)
+				var b := lerpf(-1.75, 1.75, (i + 1) / 8.0)
+				var r: float = 0.118 - k * 0.006
+				var r1: float = r + 0.010
+				_cuadro(m, Vector3(t[0], cos(a) * r, sin(a) * r), Vector3(t[1], cos(a) * r1, sin(a) * r1), Vector3(t[1], cos(b) * r1, sin(b) * r1), Vector3(t[0], cos(b) * r, sin(b) * r),
+					Vector3(0, cos((a + b) / 2), sin((a + b) / 2)), t[2] * (0.9 + 0.2 * (i % 2)))
+	_hechas["hombrera"] = m.terminar(_material())
+	return _hechas["hombrera"]
 
 
 static func _tubo(m: Malla, alturas: Array, radios: Array, color: Color) -> void:

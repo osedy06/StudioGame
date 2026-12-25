@@ -1,4 +1,5 @@
 // El héroe en 3D: el color son cubitos del tamaño de los pixeles del dibujo, con bordes siempre nítidos.
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
+#define ROPA
 #include "piel_cubos.gdshaderinc"

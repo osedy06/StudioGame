@@ -347,7 +347,7 @@ func _sur() -> void:
 		bloque(x, 6.8, 80.6, Vector3(1.4, 1.6, 1.2), "muro", "losa", 0.3)
 	for x: float in [56, 58, 60]:
 		bloque(x, 6.3, 80.4, Vector3(1.0, 0.6, 0.6))
-	cosa(Cosas.Cofre.nuevo("torre", {"corazon": 1}, ["Un corazón de cristal y un catalejo sin lente.", "Te sientes más entero."]), 61, 83.4, "cofre torre")
+	cosa(Cosas.Cofre.nuevo("torre", {"traje": "guarda"}, ["El uniforme azul de un guarda, con sus hombreras, y un catalejo sin lente.", "Es exactamente de tu talla. Puedes cambiarte de ropa desde el inventario."]), 61, 83.4, "cofre torre")
 	cosa(Cosas.Letrero.nuevo("Pretil de la torre", ["«Desde aquí vi abrir las compuertas. Allí no llovía.»"], ""), 57, 81.8, "pretil")
 	# la capital, lejísimos
 	var mi := MeshInstance3D.new()

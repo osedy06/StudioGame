@@ -9,7 +9,7 @@ var _hacia := Vector3.ZERO
 func _preparar() -> void:
 	nombre = "Tocón"
 	voz = "tocon"
-	vida_maxima = 6.0
+	vida_maxima = 9.0
 	vida = vida_maxima
 	radio = 0.6
 	vestir("criaturas/tocon", 0.8)

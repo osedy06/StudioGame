@@ -17,7 +17,8 @@ var _fuera := 0.0                      ## 0 bajo el agua, 1 de pie
 func _preparar() -> void:
 	nombre = "Ahogado"
 	voz = "ahogado"
-	vida_maxima = 5.0
+	vida_maxima = 7.0
+	pega = 2
 	vida = vida_maxima
 	radio = 0.55
 	correa = 12.0
@@ -52,6 +53,11 @@ func mover(paso: Vector3, _volando := false) -> bool:
 
 func despierta() -> bool:
 	return super() and estado != &"ronda"
+
+
+## Bajo el agua no se sabe dónde está hasta que el agua hierve.
+func encarar() -> bool:
+	return estado in [&"aviso", &"sale", &"pesa"]
 
 
 func guardia(_desde: Vector3) -> StringName:
@@ -131,7 +137,7 @@ func tocar_heroe(alcance: float, fuerza := 1.0) -> StringName:
 	var d := Juego.heroe.global_position - global_position
 	if Vector2(d.x, d.z).length() > alcance or absf(d.y) > 1.4:
 		return &"nada"
-	return Juego.heroe.recibir_golpe(global_position, fuerza)
+	return Juego.heroe.recibir_golpe(global_position, fuerza, pega)
 
 
 func al_herir() -> void:

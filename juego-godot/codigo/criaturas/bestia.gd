@@ -166,6 +166,14 @@ func abierta() -> bool:
 	return estado == Estado.DESCANSA or estado == Estado.ATURDIDA
 
 
+## Con el golpe parado justo a tiempo pierde el pie y descansa antes de seguir.
+func descolocar(segundos: float) -> bool:
+	if Juego.heroe.contra <= 0.0 or not estado in [Estado.ZARPAZO, Estado.EMBISTE]:
+		return false # un golpe cargado no le abre la coraza
+	_descansar(segundos + 0.35)
+	return true
+
+
 func _adelante() -> Vector3:
 	return Vector3(sin(rumbo), 0, cos(rumbo))
 

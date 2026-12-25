@@ -139,7 +139,7 @@ func _este() -> void:
 	luz(32, 15.5, 2.0, Color(0.7, 0.5, 1.0), 1.2, 5.0)
 	# al otro lado del foso
 	antorcha(18.2, -6.4)
-	cosa(Cosas.Cofre.nuevo("capilla", {"corazon": 1}, ["Un corazón de cristal, envuelto en encaje negro.", "Te sientes más entero."]), 17, -4, "cofre capilla")
+	cosa(Cosas.Cofre.nuevo("capilla", {"traje": "luto"}, ["Ropa de luto, envuelta en encaje negro. Nadie llegó a estrenarla.", "Es exactamente de tu talla. Puedes cambiarte de ropa desde el inventario."]), 17, -4, "cofre capilla")
 	figura("objetos/estatua", 2.5, 14.2, -6.3, 0.5)
 	figura("objetos/calaveras", 0.75, 11.4, -5.4)
 	criatura(Babosa, 11.6, 1.4, {"grande": true})

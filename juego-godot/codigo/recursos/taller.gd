@@ -8,7 +8,7 @@ static func abrir() -> void:
 	var opciones := [_opcion("Templar la espada", a.espada, "" if not templada else "Ya llevas la mejor que sé hacer.", func() -> void:
 		Recursos.pagar(a.espada)
 		Partida.espada = "templada"
-		_hecho("Templada con cristal. Ahora sí corta. No me la traigas mellada."))]
+		_hecho("Templada con cristal. Ahora sí corta. Y si la dejas coger impulso, verás cómo se enciende."))]
 	for que: String in Recursos.HERRAMIENTAS:
 		var n := Recursos.nivel(que)
 		if n == 0:

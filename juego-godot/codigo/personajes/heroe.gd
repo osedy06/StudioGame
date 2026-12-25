@@ -59,6 +59,11 @@ var _tocada := &""              ## última dirección pulsada, y cuándo
 var _tocada_en := 0.0
 var _peleando := 0.0            ## segundos que faltan para enfundar la espada
 var _pedia_bloqueo := false
+var agotado := false            ## se quedó sin aguante: no se cubre hasta recuperar un poco
+var contra := 0.0               ## segundos que quedan para devolver el golpe
+var carga := 0.0                ## 0 a 1: el golpe cargado; a 1 está listo
+var _aprieta := 0.0             ## segundos con el ataque pulsado
+var _enfrente: Criatura         ## a quién mira mientras se cubre
 
 @onready var cuerpo: CuerpoHeroe = $Cuerpo
 @onready var _piel: ShaderMaterial = cuerpo.malla.material_override
@@ -113,6 +118,10 @@ func reponer() -> void:
 	aguanta = 1.0
 	bloqueando = false
 	_peleando = 0.0
+	agotado = false
+	contra = 0.0
+	carga = 0.0
+	_aprieta = 0.0
 	cuerpo.enfundar(true, true)
 	if desarmado:
 		sin_espada(false)
@@ -206,14 +215,14 @@ func _leer() -> Dictionary:
 		control.golpe = false
 		control.esquiva = false
 		control.salta = false
-		return c.merged({"corre": true, "bloquea": false, "salta": false, "sube": true})
+		return c.merged({"corre": true, "bloquea": false, "salta": false, "sube": true, "carga": false})
 	if Juego.modo != Juego.Modo.JUGANDO:
 		_tocada = &""
-		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "corre": false, "bloquea": false, "salta": false, "sube": false}
+		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "corre": false, "bloquea": false, "salta": false, "sube": false, "carga": false}
 	var toca := not Juego.recien_vuelto()
 	return {"mueve": Input.get_vector("izquierda", "derecha", "arriba", "abajo"),
 		"golpe": toca and Input.is_action_just_pressed("atacar"), "esquiva": (toca and Input.is_action_just_pressed("esquivar")) or _doble_toque(),
-		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear"),
+		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear"), "carga": Input.is_action_pressed("atacar"),
 		"sigilo": Input.is_action_pressed("sigilo"),
 		"salta": toca and Input.is_action_just_pressed("saltar"), "sube": Input.is_action_pressed("saltar")}
 
@@ -241,6 +250,7 @@ func _physics_process(delta: float) -> void:
 	derribado -= delta
 	parando -= delta
 	intento -= delta
+	contra -= delta
 	if not vivo:
 		mueve = Vector2.ZERO
 	var quiere := Basis(Vector3.UP, Juego.giro) * Vector3(mueve.x, 0, mueve.y)
@@ -250,18 +260,25 @@ func _physics_process(delta: float) -> void:
 	_quiere_salto = 0.13 if orden.salta else _quiere_salto - delta
 	_sube = _sube and orden.sube
 	_quiere_golpe = 0.2 if orden.golpe else _quiere_golpe - delta
-	var cubre: bool = orden.bloquea and not ocupado and _golpe.is_empty() and guardia > 0.0 and Partida.sabe(&"bloquear")
+	var cubre: bool = orden.bloquea and not ocupado and _golpe.is_empty() and not agotado and Partida.sabe(&"bloquear")
 	if orden.bloquea and not _pedia_bloqueo and not ocupado and _golpe.is_empty() and not Partida.sabe(&"bloquear"):
 		intento = 0.4
 		Sonido.tocar("bloqueo", 0.25)
-	_pedia_bloqueo = orden.bloquea
-	if cubre and not bloqueando:
+	if orden.bloquea and not _pedia_bloqueo: # solo cuenta como a tiempo si acaba de pulsar
 		_bloquea_desde = _t
+		if cubre:
+			_gastar(ajustes.guardia_alzar)
+	_pedia_bloqueo = orden.bloquea
 	bloqueando = cubre
 	_llevar_espada(delta)
-	guardia = minf(1.0, guardia + delta * ajustes.guardia_vuelve) if not bloqueando else guardia
+	if bloqueando:
+		_gastar(delta * ajustes.guardia_por_segundo)
+	elif carga <= 0.0:
+		guardia = minf(1.0, guardia + delta * ajustes.guardia_vuelve)
+		agotado = agotado and guardia < ajustes.guardia_minima
+	_cargar(delta, orden.carga and not ocupado and not bloqueando)
 	sigilo = orden.get("sigilo", false) and not bloqueando and not ocupado and _golpe.is_empty()
-	corriendo = orden.corre and not bloqueando and not sigilo
+	corriendo = orden.corre and not bloqueando and not sigilo and carga <= 0.0
 	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0 and not (_dash_aire and not is_on_floor()):
 		_esquivar(quiere)
 	elif _quiere_salto > 0.0 and not ocupado and _golpe.is_empty() and _puede_saltar():
@@ -270,7 +287,7 @@ func _physics_process(delta: float) -> void:
 		_quiere_golpe = 0.0
 		_atacar(atan2(quiere.x, quiere.z) if quiere.length() > 0.1 else rumbo)
 
-	var plano := quiere * (ajustes.velocidad_correr if corriendo else ajustes.velocidad_bloqueo if bloqueando else ajustes.velocidad_sigilo if sigilo else ajustes.velocidad)
+	var plano := quiere * (ajustes.velocidad_correr * Trajes.paso() if corriendo else ajustes.velocidad_bloqueo if bloqueando or carga > 0.0 else ajustes.velocidad_sigilo if sigilo else ajustes.velocidad)
 	_moviendo = quiere.length() > 0.1 and not ocupado and _golpe.is_empty()
 	if esquivando > 0.0:
 		esquivando -= delta
@@ -288,10 +305,11 @@ func _physics_process(delta: float) -> void:
 		if not _golpe.is_empty() and _golpe.t > ajustes.golpe_tiempo:
 			_golpe = {}
 			_encadena = ajustes.golpe_encadenar
-	elif _moviendo:
-		var hacia := atan2(quiere.x, quiere.z)
-		if bloqueando and is_instance_valid(Juego.criatura) and Juego.criatura.viva():
-			var d := Juego.criatura.global_position - global_position
+	elif _moviendo or bloqueando:
+		var hacia := atan2(quiere.x, quiere.z) if _moviendo else rumbo
+		_enfrente = _quien_ataca() if bloqueando else null
+		if _enfrente:
+			var d := _enfrente.global_position - global_position
 			hacia = atan2(d.x, d.z)
 		rumbo = lerp_angle(rumbo, hacia, 1.0 - exp(-ajustes.giro * delta))
 	if faena.activa():
@@ -308,7 +326,7 @@ func _physics_process(delta: float) -> void:
 ## La espada va en la funda y sale al atacar, cubrirse o recibir un golpe (al momento), o si hay una criatura despierta cerca (sin prisa).
 func _llevar_espada(delta: float) -> void:
 	_peleando -= delta
-	var ya := bloqueando or intento > 0.0 or not _golpe.is_empty() or aturdido > 0.0 or derribado > 0.0
+	var ya := bloqueando or carga > 0.0 or intento > 0.0 or not _golpe.is_empty() or aturdido > 0.0 or derribado > 0.0
 	if ya or _amenaza():
 		_peleando = ajustes.guardar_tras
 	if ya and cuerpo.enfundada:
@@ -318,6 +336,51 @@ func _llevar_espada(delta: float) -> void:
 	cuerpo.escudo.visible = Partida.tiene_escudo() and Partida.sabe(&"bloquear")
 	if not ya and not faena.activa() and vivo:
 		cuerpo.enfundar(_peleando <= 0.0)
+
+
+## A quién mirar al cubrirse: primero quien está atacando; si nadie, la criatura despierta más cercana.
+func _quien_ataca() -> Criatura:
+	var mejor: Criatura
+	var gana := INF
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		if not c.viva() or not c.encarar():
+			continue
+		var lejos := c.global_position.distance_to(global_position)
+		if lejos > ajustes.encara_a and c.peso_camara < 1.0:
+			continue
+		var cuenta := lejos - (100.0 if c.atacando() else 0.0) - (1.0 if c == _enfrente else 0.0)
+		if cuenta < gana:
+			gana = cuenta
+			mejor = c
+	return mejor
+
+
+## Gasta aguante. Al acabarse baja la guardia hasta recuperar un poco.
+func _gastar(cuanto: float) -> void:
+	guardia = maxf(0.0, guardia - cuanto)
+	if guardia <= 0.0 and not agotado:
+		agotado = true
+		bloqueando = false
+		Sonido.tocar("bloqueo", 0.35)
+
+
+## Golpe cargado: con la espada templada, mantener el ataque y soltarlo cuando la hoja se enciende.
+func _cargar(delta: float, aprieta: bool) -> void:
+	if aprieta and Partida.espada == "templada" and not desarmado and not agotado:
+		_aprieta += delta
+		if _golpe.is_empty() and _aprieta > ajustes.golpe_tiempo:
+			var antes := carga
+			carga = minf(1.0, carga + delta / ajustes.carga_tiempo)
+			if carga >= 1.0 and antes < 1.0:
+				Sonido.tocar("espada_lista", 0.8)
+				Efectos.destello(cuerpo.punta_espada(), Color(0.45, 0.85, 1), 4.0, 0.3)
+				Efectos.chispas(cuerpo.punta_espada(), 16, Color(0.5, 0.85, 1), 3.5)
+		return
+	if carga >= 1.0 and not aprieta and Juego.modo == Juego.Modo.JUGANDO and aturdido <= 0.0 and derribado <= 0.0 and vivo and esquivando <= 0.0 and not bloqueando:
+		_gastar(ajustes.carga_guardia)
+		_atacar(rumbo, true)
+	carga = 0.0
+	_aprieta = 0.0
 
 
 func _amenaza() -> bool:
@@ -452,7 +515,7 @@ func _esquivar(quiere: Vector3) -> void:
 	Efectos.polvo(global_position, 7, 0.5, 0.5)
 
 
-func _atacar(hacia: float) -> void:
+func _atacar(hacia: float, cargado := false) -> void:
 	# Ayuda suave de puntería: solo si la criatura ya está cerca y casi de frente.
 	var cerca := 3.8
 	var apunta := hacia
@@ -463,10 +526,16 @@ func _atacar(hacia: float) -> void:
 			cerca = lejos
 			apunta = atan2(d.x, d.z)
 	hacia = apunta
+	if contra > 0.0 and is_instance_valid(_enfrente) and _enfrente.viva(): # el contragolpe va derecho a quien pegó
+		var d := _enfrente.global_position - global_position
+		hacia = atan2(d.x, d.z)
 	rumbo = hacia
 	_combo = (_combo + 1) % 3 if _encadena > 0.0 or not _golpe.is_empty() else 0
-	_golpe = {"t": 0.0, "hecho": false}
-	Sonido.tocar("esquiva" if desarmado else "espada", 0.5 if desarmado else 1.0)
+	if cargado:
+		_combo = 2
+	_golpe = {"t": 0.0, "hecho": false, "cargado": cargado, "contra": contra > 0.0}
+	contra = 0.0
+	Sonido.tocar("esquiva" if desarmado else "espada_templada" if Partida.espada == "templada" else "espada", 0.5 if desarmado else 1.0)
 	empieza_golpe.emit()
 
 
@@ -484,6 +553,14 @@ func _dar_golpe() -> void:
 		"inclina": 0.1, "ladea": lado * (0.75 if grande else 0.32), "dura": 0.3 if grande else 0.24}
 	if grande:
 		op.colores = [Vector3(1.5, 1.4, 1.0), Vector3(1.35, 0.6, 0.1), Vector3(0.8, 0.15, 0.03)]
+	if Partida.espada == "templada": # el cristal deja su color en el aire
+		op.colores = [Vector3(1.2, 1.5, 1.6), Vector3(0.2, 0.95, 1.4), Vector3(0.05, 0.25, 0.9)]
+	if _golpe.cargado:
+		op.radio = 3.1
+		op.ancho = 1.5
+		op.dura = 0.4
+		Efectos.anillo(global_position + f * 1.2 + Vector3.UP * 0.05)
+		Juego.sacudir(0.35)
 	Efectos.tajo(centro, rumbo, op)
 	Efectos.destello(centro + f, Color(1, 0.78, 0.44) if grande else Color(0.5, 0.75, 1), 2.0 if grande else 1.2)
 	_lanzar_objetos(centro + f * 0.9)
@@ -543,7 +620,17 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 		return
 	var donde := Vector3(c.global_position.x, c.global_position.y + 0.1, c.global_position.z) - n * minf(1.4, c.radio)
 	var dano := (0.5 if desarmado else 1.6 if grande else 1.0) * (1.6 if Partida.espada == "templada" else 1.0)
-	match c.recibir_espada(dano, global_position):
+	var cargado: bool = _golpe.get("cargado", false)
+	if cargado:
+		dano *= ajustes.carga_dano / 1.6
+	if _golpe.get("contra", false):
+		dano *= ajustes.contra_dano
+	var r := c.recibir_espada(dano, global_position)
+	if cargado and r == &"bloqueo" and c.descolocar(ajustes.carga_aturde): # le abre la guardia en vez de rebotar
+		r = &"roce"
+		Efectos.destello(donde, Color(0.6, 0.9, 1), 5.0, 0.3)
+		Juego.sacudir(0.3)
+	match r:
 		&"bloqueo":
 			Sonido.tocar("parada", 0.9, 0.04)
 			Efectos.chispas(donde, 34, Color(0.5, 0.75, 1), 11.0, -n)
@@ -571,7 +658,10 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
 	var a_tiempo := _t - _bloquea_desde < ajustes.bloqueo_perfecto
 	if not a_tiempo:
-		guardia -= 1.0 if fuerza > 1.0 else ajustes.guardia_por_golpe * (ajustes.guardia_escudo if Partida.tiene_escudo() else 1.0)
+		_gastar(1.0 if fuerza > 1.0 else ajustes.guardia_por_golpe * Trajes.guardia() * (ajustes.guardia_escudo if Partida.tiene_escudo() else 1.0))
+	else:
+		guardia = minf(1.0, guardia + ajustes.guardia_perfecta)
+		_abrir_contra(desde)
 	var d := ((global_position - desde) * Vector3(1, 0, 1)).normalized()
 	var donde := global_position + Vector3.UP * 1.1 - d * 0.6
 	invulnerable = 0.3
@@ -592,8 +682,20 @@ func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
 	return &"bloqueo"
 
 
-## Devuelve &"golpe", &"bloqueo", &"esquiva" (perfecta) o &"nada".
-func recibir_golpe(desde: Vector3, fuerza := 1.0) -> StringName:
+## Paró justo a tiempo: quien pegó queda vendido un momento.
+func _abrir_contra(desde: Vector3) -> void:
+	contra = ajustes.contra_tiempo
+	Juego.camara_lenta(0.22)
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		var d := (c.pies() - desde) * Vector3(1, 0, 1)
+		if c.viva() and d.length() < maxf(1.0, c.radio) and c.global_position.distance_to(global_position) < 5.0:
+			_enfrente = c
+			c.descolocar(ajustes.contra_tiempo)
+			return
+
+
+## Devuelve &"golpe", &"bloqueo", &"esquiva" (perfecta) o &"nada". "dano" son los corazones que quita.
+func recibir_golpe(desde: Vector3, fuerza := 1.0, dano := 1) -> StringName:
 	if not vivo or Juego.paseo or Juego.modo == Juego.Modo.FIN:
 		return &"nada"
 	if bloqueando and invulnerable <= 0.0 and adelante().dot(((desde - global_position) * Vector3(1, 0, 1)).normalized()) > 0.1:
@@ -607,7 +709,7 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0) -> StringName:
 			Efectos.chispas(global_position + Vector3.UP, 20, Color(0.4, 0.7, 1), 5.0)
 			Efectos.destello(global_position + Vector3.UP * 1.6, Color(0.5, 0.72, 1), 3.0, 0.4)
 		return &"esquiva"
-	corazones -= 1
+	corazones = maxi(0, corazones - dano)
 	invulnerable = ajustes.invulnerable_tras_golpe
 	_rojo = 0.35
 	aturdido = ajustes.aturdido
@@ -653,6 +755,7 @@ func _process(delta: float) -> void:
 		if voltereta >= 1.0 or is_on_floor():
 			voltereta = -1.0
 	_cae -= delta
+	cuerpo.aspecto()
 	cuerpo.animar(delta, self)
 	_mover_sombra()
 	_rojo = maxf(0.0, _rojo - delta)

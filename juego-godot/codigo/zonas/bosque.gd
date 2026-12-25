@@ -215,7 +215,7 @@ func _claro() -> void:
 		figura("objetos/calaveras", 0.7, p.x, p.y)
 	puntos["claro"] = punto(50, 12)
 	cosa(Cosas.Veta.nueva("cristal"), 38.4, 8.4, "cristal claro")
-	cosa(Cosas.Cofre.nuevo("pena_oeste", {"corazon": 1}, ["Alguien subió esto hasta aquí, y no hay huellas de cómo.", "Tu corazón late más fuerte."]), 41.5, 61.9, "cofre peña oeste").alcance_y = 0.45 # no se abre desde abajo
+	cosa(Cosas.Cofre.nuevo("pena_oeste", {"traje": "montero"}, ["Alguien subió esto hasta aquí, y no hay huellas de cómo.", "Un jubón verde de montero. Es exactamente de tu talla.", "Puedes cambiarte de ropa desde el inventario."]), 41.5, 61.9, "cofre peña oeste").alcance_y = 0.45 # no se abre desde abajo
 	cosa(Cosas.Cofre.nuevo("pena_este", {"cristal": 4, "esencia": 6}, ["Lleva aquí más tiempo que el musgo."]), 124.5, 25.9, "cofre peña este").alcance_y = 0.45
 	# la guarida
 	if Partida.bandera("bestia_claro"):
@@ -374,8 +374,8 @@ func _secretos() -> void:
 	for p: Vector2 in [Vector2(21.4, 84), Vector2(23.4, 86), Vector2(25.6, 84.2), Vector2(22.6, 82.8), Vector2(25.0, 86.4), Vector2(27.2, 85.6), Vector2(27, 83), Vector2(28.4, 81.8), Vector2(29.8, 82.6), Vector2(27.4, 81.4), Vector2(30.0, 84.4), Vector2(28.8, 86.6), Vector2(20, 86.2), Vector2(20.2, 83.6)]:
 		falso.poner(punto(p.x, p.y), azar.randf_range(0.9, 1.1) * (0.6 if p.y < 83.0 else 1.0)) # los de delante, bajos: que no tapen el camino
 	_falso = falso
-	cosa(Cosas.Cofre.nuevo("arboleda", {"cristal": 3, "corazon": 1}, ["Dentro hay tres cristales, un corazón de cristal que late... y una carta.",
-		"«Si lees esto, ya has visto que los árboles mienten. La gente también. Y tú, cuando te miras al espejo.»", "Te sientes más entero."]), 12, 86, "cofre arboleda")
+	cosa(Cosas.Cofre.nuevo("arboleda", {"cristal": 4, "esencia": 4}, ["Dentro hay cristales, almas que no hacen ruido... y una carta.",
+		"«Si lees esto, ya has visto que los árboles mienten. La gente también. Y tú, cuando te miras al espejo.»"]), 12, 86, "cofre arboleda")
 	for i in 9:
 		var a := i * TAU / 9
 		figura("objetos/setas", 0.8, 13 + cos(a) * 4.2, 86 + sin(a) * 3.2)
@@ -384,9 +384,9 @@ func _secretos() -> void:
 	l.light_energy = 1.6
 	l.omni_range = 9.0
 	anadir(l, 13, 86, 2.0)
-	cosa(Cosas.Cofre.nuevo("piedras", {"corazon": 1}, ["Un corazón de cristal, frío como el río.", "Te sientes más entero."]), 58, 35, "cofre río")
+	cosa(Cosas.Cofre.nuevo("piedras", {"plata": 2, "esencia": 2}, ["Dos trozos de plata y dos almas, frías como el río."]), 58, 35, "cofre río")
 	cosa(Cosas.Veta.nueva("cristal"), 62, 36.6)
-	cosa(Cosas.Cofre.nuevo("orilla", {"corazon": 1, "plata": 2}, ["Un corazón de cristal y dos trozos de plata, en una caja de aparejos.", "La caja tiene grabado un nombre: Nico. Él jura que nunca ha estado aquí."]), 77.4, 16.8, "cofre orilla")
+	cosa(Cosas.Cofre.nuevo("orilla", {"plata": 3, "hierro": 3}, ["Plata y hierro, en una caja de aparejos.", "La caja tiene grabado un nombre: Nico. Él jura que nunca ha estado aquí."]), 77.4, 16.8, "cofre orilla")
 	cosa(Cosas.Letrero.nuevo("Poste torcido", ["Sur: el agua. Alguien ha tachado el nombre del pueblo.", "Debajo, con otra letra: «ya no hay nadie». Y con otra más: «sí hay»."], "objetos/cartel", 1.6), 103.4, 90, "poste pantano")
 	cosa(Cosas.Veta.nueva("cristal"), 98, 27, "cristal cornisa")
 

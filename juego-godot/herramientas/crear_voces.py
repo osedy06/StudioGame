@@ -345,8 +345,12 @@ for _t in ('tierra', 'hierba', 'piedra', 'barro'):
 # La espada del héroe y sus golpes: variantes, para que una serie de tajos no suene a máquina
 for _i in range(1, 4):
     R['espada_%d' % _i] = lambda i=_i: (.36, (corte(.25 + .02 * i, 400 + 40 * i, 1750 + 190 * i, .42 + .03 * i), 1.), (en(.05, metal(2500 + 170 * i, .3, .7, .0, 4) * np.minimum(1, np.arange(int(.3 * F)) / (.04 * F))), .1))
+    # la templada: corta más fino y el cristal se queda cantando
+    R['espada_templada_%d' % _i] = lambda i=_i: (.4, (corte(.2 + .02 * i, 700 + 60 * i, 3100 + 260 * i, .36 + .03 * i), .8), (en(.04, metal(3300 + 240 * i, .55, .8, .0, 5) * np.minimum(1, np.arange(int(.55 * F)) / (.03 * F))), .22), (en(.05, metal(1650 + 120 * i, .4, .6, .0, 3)), .12))
     R['golpe_%d' % _i] = lambda i=_i: (.7, (golpe(175 + 14 * i, 55, .2, .7, 1500), 1.), (soplo(.09, 700 + 160 * i, 500, .003, .08), .5), (metal(2100 + 140 * i, .14, 1., .2, 4), .1))
     R['golpe_duro_%d' % _i] = lambda i=_i: (.6, (hueso(560 + 90 * i, .12), 1.), (golpe(190, 80, .12, .6, 1600), .7), (metal(1700 + 200 * i, .2, 1., .5, 5), .3))
+
+R['espada_lista'] = lambda: (.4, (metal(1980, .7, .8, .0, 4), .6), (en(.07, metal(2970, .7, .8, .0, 4)), .5), (en(.0, corte(.3, 500, 2600, .8, .2)), .3))
 
 
 if __name__ == '__main__':

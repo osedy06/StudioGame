@@ -19,7 +19,8 @@ var _cruza := Vector3.ZERO
 func _preparar() -> void:
 	nombre = "Sudario"
 	voz = "sudario"
-	vida_maxima = 5.0
+	vida_maxima = 7.0
+	pega = 2
 	vida = vida_maxima
 	radio = 0.6
 	correa = 15.0

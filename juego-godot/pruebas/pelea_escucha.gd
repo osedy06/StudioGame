@@ -24,6 +24,7 @@ func _ready() -> void:
 	_tipo = a[0]
 	Partida.ruta = "user://partida_escucha_%s.json" % OS.get_process_id()
 	Partida.nueva("Prueba", 0)
+	Partida.corazones_extra = int(OS.get_environment("EXTRA")) # EXTRA=3: con más corazones, sus golpes fuertes quitan dos
 	Sonido.silencio = true
 	Calidad.automatico = false
 	var p: Node = load("res://escenas/principal.tscn").instantiate()

@@ -600,7 +600,7 @@ func _gritar() -> void:
 			var f := Vector3(sin(r), 0, cos(r))
 			var a := d.dot(f)
 			if a > 0.0 and a < minf(_hasta(r), 1.0 + u * 48.0) and absf(d.dot(Vector3(f.z, 0, -f.x))) < ajustes.lamento_ancho * 0.5:
-				_dado = h.recibir_golpe(global_position, 1.5) != &"nada"
+				_dado = h.recibir_golpe(global_position, 1.5, dano_fuerte()) != &"nada"
 				break
 
 

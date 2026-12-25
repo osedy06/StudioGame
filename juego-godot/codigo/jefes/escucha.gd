@@ -431,7 +431,7 @@ func _morder(donde: Vector3, alcance: float, fuerza: float) -> StringName:
 	var h := Juego.heroe
 	var d := h.global_position - donde
 	if Vector2(d.x, d.z).length() < alcance and absf(h.global_position.y - _y) < 1.5:
-		return h.recibir_golpe(global_position, fuerza)
+		return h.recibir_golpe(global_position, fuerza, dano_fuerte() if fuerza > 1.0 else 1)
 	return &"nada"
 
 

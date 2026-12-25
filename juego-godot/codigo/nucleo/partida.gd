@@ -20,6 +20,8 @@ var hora := 0.47              ## 0 amanecer, 0.25 mediodía, 0.5 atardecer, 0.75
 var habilidades := []         ## "bloquear", "dash"
 var corazones_extra := 0
 var espada := "vieja"
+var trajes := ["viaje"]       ## la ropa que tiene; en trajes.gd está lo que hace cada una
+var traje := "viaje"          ## la que lleva puesta
 var materiales := MATERIALES.duplicate()
 var herramientas := HERRAMIENTAS.duplicate(true)  ## nivel (0 = no la tiene) y lo que se ha usado desde que está afilada
 var almacen := {}             ## material -> cuánto hay guardado en la casa de Robleda
@@ -103,6 +105,8 @@ func nueva(como: String, por_que: int) -> void:
 	habilidades = []
 	corazones_extra = 0
 	espada = "vieja"
+	trajes = ["viaje"]
+	traje = "viaje"
 	materiales = MATERIALES.duplicate()
 	robado.clear()
 	herramientas = HERRAMIENTAS.duplicate(true)
@@ -120,7 +124,7 @@ func nueva(como: String, por_que: int) -> void:
 	inventario_visto = ["espada_vieja"]
 
 
-const CAMPOS := ["nombre", "motivo", "vida", "hora", "habilidades", "corazones_extra", "espada", "materiales", "banderas",
+const CAMPOS := ["nombre", "motivo", "vida", "hora", "habilidades", "corazones_extra", "espada", "trajes", "traje", "materiales", "banderas",
 	"herramientas", "almacen", "agotados", "tiempo", "edificios", "descanso", "lugar", "mapas", "plumas", "notas", "ciudad", "inventario_visto"]
 
 
@@ -150,6 +154,7 @@ func cargar() -> void:
 	# las partidas de antes no traen los materiales y herramientas nuevos
 	materiales.merge(MATERIALES)
 	herramientas.merge(HERRAMIENTAS.duplicate(true))
+	Trajes.poner_al_dia()
 	if int(d.get("version", 0)) < 4:
 		_girar("cripta", 0.0, -36, -30)
 	if int(d.get("version", 0)) < 5:

@@ -2,6 +2,8 @@ class_name PanelInventario
 extends HBoxContainer
 ## Las casillas del inventario a la izquierda y, a la derecha, lo que se cuenta de la que está señalada.
 
+signal cambiado(id: String)        ## se ha puesto otra ropa: hay que volver a dibujar
+
 const COLUMNAS := 7
 const CASILLA := 118
 const ORO := Color(1, 0.83, 0.42)
@@ -80,6 +82,12 @@ func _casilla(c: Dictionary) -> Button:
 	b.add_child(t)
 	if c.cuantos >= 0:
 		b.add_child(_rotulo(str(c.cuantos), Color(1, 0.66, 0.5) if c.llena else CLARO, 26, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM))
+	if c.get("puesta", false):
+		b.add_child(_rotulo("puesta", Color(0.66, 0.86, 1.0), 18, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_BOTTOM))
+	if c.has("usar"):
+		b.pressed.connect(func() -> void:
+			c.usar.call()
+			cambiado.emit(c.id))
 	if nuevo:
 		b.add_child(_rotulo("nuevo", ORO, 18, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_TOP))
 	b.focus_entered.connect(_contar.bind(c))

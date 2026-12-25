@@ -29,6 +29,7 @@ func _ready() -> void:
 	for n in int(a[2]):
 		var s := int(a[3]) + n
 		Partida.nueva("Prueba", 0)
+		Partida.corazones_extra = int(OS.get_environment("EXTRA"))
 		Partida.hora = 0.63 if _tipo == "apagaluces" else 0.2
 		e._poner_zona(&"robleda")
 		Juego.zona._bestia.free()

@@ -9,7 +9,8 @@ var _saltos := 0
 func _preparar() -> void:
 	nombre = "Cofre"
 	voz = "mimico"
-	vida_maxima = 5.0
+	vida_maxima = 8.0
+	pega = 2
 	vida = vida_maxima
 	radio = 0.6
 	vestir("objetos/cofre", 1.0)

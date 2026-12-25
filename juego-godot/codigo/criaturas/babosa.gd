@@ -11,7 +11,7 @@ var _hacia := Vector3.ZERO
 func _preparar() -> void:
 	nombre = "Babosa"
 	voz = "babosa"
-	vida_maxima = 3.0 if grande else 1.6
+	vida_maxima = 4.0 if grande else 2.0
 	vida = vida_maxima
 	radio = 0.65 if grande else 0.45
 	vestir("criaturas/babosa", 1.25 if grande else 0.8)

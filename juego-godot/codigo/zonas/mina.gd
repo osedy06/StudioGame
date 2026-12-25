@@ -117,7 +117,7 @@ func _lago() -> void:
 	agua(Rect2(5, 34, 20, 14), 1.5, Vector2(0.05, 0.03))
 	isla(10.5, 2.4, 41, Vector3(2, 2.6, 2))
 	isla(15.5, 2.4, 41, Vector3(3, 2.6, 3))
-	cosa(Cosas.Cofre.nuevo("lago", {"corazon": 1}, ["Un corazón de cristal. En el agua, tu reflejo tarda un poco en agacharse.", "Te sientes más entero."]), 15.9, 40.4, "cofre lago", 2.4)
+	cosa(Cosas.Cofre.nuevo("lago", {"cristal": 4, "esencia": 2}, ["Cuatro cristales y dos almas. En el agua, tu reflejo tarda un poco en agacharse."]), 15.9, 40.4, "cofre lago", 2.4)
 	antorcha(26, 33)
 	antorcha(5, 33)
 	cristales(24.6, 48.4, 1.3)

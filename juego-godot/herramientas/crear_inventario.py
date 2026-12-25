@@ -217,6 +217,26 @@ def ojo():
     l.guardar('ojo')
 
 
+def traje(nombre, tela, ribete, cuello=None, hombreras=False):
+    l = Lienzo(dy=1)
+    osc = lambda c, k: tuple(int(v * k) for v in c)
+    for s in (-1, 1):
+        l.cara([(s * 8, -14), (s * 17, -7), (s * 15, 3), (s * 10, 2), (s * 8, -4)], osc(tela, .72 if s > 0 else .9))
+    l.cara([(-9, -15), (9, -15), (9, 4), (12, 17), (-12, 17), (-9, 4)], tela)
+    l.cara([(2, -15), (9, -15), (9, 4), (12, 17), (4, 17)], osc(tela, .76))
+    l.cara([(-9.4, 2), (9.4, 2), (9.8, 6), (-9.8, 6)], ribete)
+    l.raya([(-7, -14), (0, -4), (7, -14)], ribete, 1.8)
+    l.raya([(-12, 16), (12, 16)], ribete, 1.6)
+    if hombreras:
+        for s in (-1, 1):
+            l.bola(s * 11, -12, 6, 4.6, HIERRO[1] if s > 0 else HIERRO[0])
+            l.raya([(s * 6, -8.6), (s * 16, -8.6)], ORO[0], 1.4)
+    if cuello:
+        l.bola(0, -15, 8.4, 4.2, cuello)
+        l.bola(0, -16, 4.6, 2, osc(cuello, .5))
+    l.guardar('traje_' + nombre)
+
+
 if __name__ == '__main__':
     os.makedirs(SALIDA, exist_ok=True)
     espada('espada_vieja', HIERRO, VIEJO, grano=.05)
@@ -225,3 +245,7 @@ if __name__ == '__main__':
         hacha(n, metal, g)
         pico(n, metal, g)
     dash(); ligero(); balanza(); cascabel(); doble(); diapason(); ojo()
+    traje('viaje', (228, 218, 196), (163, 32, 48))
+    traje('montero', (86, 128, 66), (204, 134, 44), cuello=(146, 106, 66))
+    traje('luto', (76, 64, 104), (146, 92, 206), cuello=(58, 44, 84))
+    traje('guarda', (72, 114, 180), (236, 190, 80), hombreras=True)

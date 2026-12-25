@@ -380,7 +380,7 @@ func _pensar(delta: float) -> void:
 				var d := _a(h.global_position)
 				if not _hecho and absf(h.global_position.y - _y) < 1.5 and d.dot(_adelante()) > -0.4 and d.dot(_adelante()) < 1.9 and absf(d.dot(Vector3(cos(rumbo), 0, -sin(rumbo)))) < 0.75:
 					_hecho = true
-					h.recibir_golpe(global_position - _adelante(), 1.5)
+					h.recibir_golpe(global_position - _adelante(), 1.5, dano_fuerte())
 			else:
 				_v = Vector3.ZERO
 				if t > (0.62 if _otra > 0 else 1.0):

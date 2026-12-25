@@ -19,12 +19,18 @@ var _objeto := -9.0            ## último barril o caja que le dio
 func _ready() -> void:
 	super()
 	peso_camara = 0.6
+	pega = dano_fuerte()
 	correa = maxf(correa, 24.0)
 	duerme_lejos = 999.0   # la casa cae aunque el héroe esté en la otra punta
 
 
 func despierta() -> bool:
 	return viva() and not estado in TRANQUILOS
+
+
+## Tienen su truco: parar a tiempo no se lo salta. Quien carga y choca con la guardia ya se queda abierto él solo.
+func descolocar(_segundos: float) -> bool:
+	return false
 
 
 func musica() -> String:
