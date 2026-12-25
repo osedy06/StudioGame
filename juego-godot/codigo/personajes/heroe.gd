@@ -928,5 +928,5 @@ func _process(delta: float) -> void:
 	_piel.set_shader_parameter(&"golpe", _rojo * 2.5)
 	_tela.set_shader_parameter(&"golpe", _rojo * 2.5)
 	cuerpo.visible = not (invulnerable > 0.0 and esquivando <= 0.0 and derribado <= 0.0 and _rematando < 0.0 and vivo and corazones < maximo() and int(_t * 14.0) % 2 == 1)
-	cuerpo.capa.visible = cuerpo.visible
+	cuerpo.capa.visible = cuerpo.visible and cuerpo.con_capa
 	$Luz.global_position = global_position + Basis(Vector3.UP, Juego.giro) * Vector3(0, 1.7, 1.2)

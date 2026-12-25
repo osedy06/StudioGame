@@ -19,6 +19,8 @@ vec3 con_cara(vec3 c, vec3 r) {
 #endif
 #ifdef ROPA
 uniform vec3 color_tela : source_color = vec3(0.0);    // el lino de la ropa; en negro, se queda como está
+uniform bool capucha = false;
+uniform bool sin_hombrera = false;
 uniform vec3 color_ribete : source_color = vec3(0.0);  // lo rojo: faja, cuello y costuras
 uniform sampler3D zonas : filter_linear_mipmap, repeat_disable; // dónde hay piel (rojo), pantalón (verde) y botas (azul)
 uniform vec3 color_piel : source_color = vec3(0.0);    // estos tres, en negro, dejan el color dibujado
@@ -51,6 +53,11 @@ varying float brillo_metal;
 #endif
 void vertex() { reposo = CUSTOM0.xyz; }
 void fragment() {
+#ifdef ROPA
+	// con la capucha puesta no se ve la cabeza; con otras hombreras, no se ve la suya
+	if (capucha && (reposo.y > 1.50 || (reposo.z < -0.135 && reposo.y > 1.15) || (reposo.y > 1.42 && abs(reposo.x) < 0.2 && length(reposo.xz) > 0.115))) discard;
+	if (sin_hombrera && reposo.x > 0.15 && reposo.x < 0.44 && reposo.y > 1.34 && abs(length(reposo.yz - vec2(1.42, 0.0)) - 0.093) < 0.031) discard;
+#endif
 #ifdef HUMO
 	if (deshecho(floor(reposo / pixel), humo)) discard;
 #endif
@@ -65,6 +72,7 @@ void fragment() {
 #ifdef ROPA
 	vec3 zona = textureGrad(zonas, q / vec3(textureSize(color_cubos, 0)), dFdx(p) / vec3(textureSize(color_cubos, 0)) * 0.6, dFdy(p) / vec3(textureSize(color_cubos, 0)) * 0.6).rgb;
 	c = max(zona.r, max(zona.g, zona.b)) > 0.5 ? tenir_zonas(c, zona) : tenir(c, reposo);
+	if (sin_hombrera && reposo.x > 0.3 && reposo.x < 0.44 && c.r > c.g * 4.0) c = vec3(0.02, 0.02, 0.026); // lo que queda de su lámina roja es manga
 #endif
 	ALBEDO = mix(c, vec3(1.0, 0.12, 0.06), clamp(golpe, 0.0, 0.8));
 	ROUGHNESS = 1.0;

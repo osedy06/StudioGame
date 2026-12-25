@@ -116,9 +116,15 @@ func _en_partida() -> void:
 	await _pasos(3)
 	_ver("un traje manda en la camisa", _color(&"color_tela") == Trajes.TODOS.guarda.tela)
 	_ver("pero no en piel, pantalón y botas", _color(&"color_pantalon") == Aspecto.elegido(Partida.aspecto, "pantalon")[2] and _color(&"color_piel") == Aspecto.elegido(Partida.aspecto, "piel")[2])
+	_ver("el uniforme va sin capa y con sus dos hombreras", not c.capa.visible and c._prendas.get_child_count() == 2 and _color(&"sin_hombrera") == true)
 	await _foto("mundo_guarda", true)
+	Partida.traje = "luto"
+	await _pasos(3)
+	_ver("los harapos llevan capa y capucha", c.capa.visible and _color(&"capucha") == true)
+	await _foto("mundo_luto", true)
 	Partida.traje = "viaje"
 	await _pasos(3)
+	_ver("y vuelven su cabeza y su capa", c.capa.visible and _color(&"capucha") == false and _color(&"sin_hombrera") == false)
 	_ver("al quitárselo vuelve su camisa", _color(&"color_tela") == Aspecto.elegido(Partida.aspecto, "camisa")[2])
 	_p.abrir_inventario()
 	await _pasos(3)
