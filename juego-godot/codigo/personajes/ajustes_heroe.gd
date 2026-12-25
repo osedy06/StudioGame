@@ -33,6 +33,7 @@ extends Resource
 @export var guardia_vuelve := 0.45   ## cuánta recupera por segundo
 @export var guardia_escudo := 0.5     ## con el escudo cada golpe gasta esta parte de lo normal
 @export var bloqueo_perfecto := 0.2 ## segundos tras cubrirse en que parar no cuesta nada y deja contragolpear
+@export var bloqueo_puno := 0.07      ## lo que añade el puño del herrero de paso
 @export var guardia_por_segundo := 0.24 ## lo que cansa tener la guardia alta
 @export var guardia_alzar := 0.1     ## lo que cuesta levantarla: pulsar sin parar no sirve
 @export var guardia_perfecta := 0.3  ## lo que devuelve parar justo a tiempo

@@ -15,6 +15,12 @@ static func hablar(id: String, v: Vecino) -> void:
 	if Favores.ocupado() and Favores.actual.vecino == v and Favores.PIDEN[id].has("mientras"):
 		v._decir_al_aire(Favores.PIDEN[id].mientras)
 		return
+	if Gobierno.manda(id):
+		Gobierno.cumplir(id, v)
+		return
+	if id == "capa" and Encapuchado.tiene() and Farol.alumbra(v.global_position) <= 0.3:
+		Encapuchado.hablar(v)
+		return
 	var yo := Partida.nombre if Partida.nombre != "" else "viajer{o|a}"
 	var otra := Partida.vida > 0
 	var m := Mundo.actual
@@ -150,6 +156,8 @@ static func hablar(id: String, v: Vecino) -> void:
 		if not Asaltos.al_dia().dicen.has(id):
 			al_acabar = Memoria.preguntar(id, v, al_acabar)
 		paginas = Memoria.charlar(id, paginas, clave)
+	if id != "capa":
+		paginas = Viajeros.al_hablar(id) + paginas
 	var antes := paginas.size()
 	var tras := Asaltos.al_hablar(id, v, paginas, al_acabar) # si acaban de atacar, eso va primero
 	# al cuaderno va lo que puede servir, no la charla

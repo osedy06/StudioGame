@@ -48,7 +48,8 @@ def dentro(poli, forma):
 class Hoja:
     """Las tres vistas de la lámina y la silueta de cada una."""
     def __init__(h, ruta, cx, cz, cxa):
-        h.a = np.asarray(Image.open(ruta).convert('RGB')); h.cx, h.cz, h.cxa = cx, cz, cxa
+        i = Image.open(ruta).convert('RGB'); i = i if i.width > 2000 else i.resize((i.width * 2, i.height * 2), Image.LANCZOS)      # las láminas pequeñas, al doble
+        h.a = np.asarray(i); h.cx, h.cz, h.cxa = cx, cz, cxa
         d = np.abs(h.a.astype(int) - np.median(h.a[:30].reshape(-1, 3), 0)).max(-1); g = ndimage.binary_opening(d > 30, iterations=1); e, n = ndimage.label(~g)
         h.tono = cv2.cvtColor(cv2.medianBlur(h.a, 5), cv2.COLOR_RGB2HSV).astype(int)
         k = np.bincount(e.ravel()); v = ndimage.median(d, e, np.arange(n + 1)); v[0] = 99; v[e[0, 0]] = 0

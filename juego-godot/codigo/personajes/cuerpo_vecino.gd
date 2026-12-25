@@ -18,6 +18,15 @@ const MANERAS := {
 	"vera": {"d": Vector3(-0.42, -0.42, 0.62), "i": Vector3(0.34, -0.84, 0.10), "cosa": Vector3(0, -1, 0.01), "encorva": 0.0, "lleva": 1.0},
 	"fermin": {"d": Vector3(-0.42, -0.44, 0.36), "i": Vector3(0.28, -0.88, 0.08), "cosa": Vector3(-0.04, -1.0, 0.04), "encorva": 0.12, "lleva": 1.0},
 	"capa": {"d": Vector3(-0.22, -0.90, 0.10), "i": Vector3(0.22, -0.90, 0.10), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.06, "lleva": 0.0},
+	# los viajeros, con las manos vacías
+	"herborista": {"d": Vector3(-0.28, -0.88, 0.14), "i": Vector3(0.16, -0.62, 0.40), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.0, "lleva": 0.0},
+	"peregrina": {"d": Vector3(0.06, -0.66, 0.36), "i": Vector3(-0.06, -0.64, 0.38), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.10, "lleva": 0.0},
+	"rastreadora": {"d": Vector3(-0.34, -0.70, 0.10), "i": Vector3(0.28, -0.88, 0.10), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.02, "lleva": 0.0},
+	"bardo": {"d": Vector3(-0.30, -0.50, 0.46), "i": Vector3(0.26, -0.86, 0.14), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.0, "lleva": 0.0},
+	"forastero": {"d": Vector3(-0.36, -0.86, 0.14), "i": Vector3(0.36, -0.86, 0.14), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.03, "lleva": 0.0},
+	"mensajero": {"d": Vector3(-0.24, -0.88, 0.14), "i": Vector3(0.10, -0.50, 0.42), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.0, "lleva": 0.0},
+	"mercader": {"d": Vector3(-0.10, -0.56, 0.46), "i": Vector3(0.14, -0.54, 0.46), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": 0.03, "lleva": 0.0},
+	"enviado": {"d": Vector3(-0.20, -0.88, 0.24), "i": Vector3(0.20, -0.88, 0.24), "cosa": Vector3(-0.3, -0.6, 0.7), "encorva": -0.02, "lleva": 0.0},
 }
 
 ## Medidas del modelo (modelar_vecinos.py) para poner la cara dibujada en su sitio: alto, cuello y tamaño de la cabeza.

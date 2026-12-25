@@ -35,7 +35,9 @@ extends Resource
 @export var monedas_tope := 15
 @export var monedas_jefe := 30
 ## Lo que se vende en los puestos: precio en monedas y corazones que recupera.
-@export var comida := {"pan": {"precio": 3, "cura": 1}, "castanas": {"precio": 5, "cura": 2}, "empanada": {"precio": 9, "cura": 4}}
+@export var comida := {"pan": {"precio": 3, "cura": 1}, "castanas": {"precio": 5, "cura": 2}, "empanada": {"precio": 9, "cura": 4},
+	"unguento": {"precio": 14, "cura": 7}, "infusion": {"precio": 10, "cura": 0}}   ## estos dos, solo la herborista
+@export var infusion_dura := 240.0    ## segundos en que cubrirse cansa la mitad
 @export var comida_cabe := 5          ## raciones de cada clase que se pueden llevar
 @export_group("Guardar")
 ## Lo que cabe en la bolsa de cada material. Lo que no sale aquí no tiene límite.

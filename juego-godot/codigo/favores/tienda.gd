@@ -9,11 +9,17 @@ const PIDE := {
 	"nico": [["cuerda", "Algo largo. Que aguante un tirón y no se queje del agua."], ["anzuelos", "Algo pequeño y torcido. Los peces no lo ven hasta que es tarde."]],
 	"emi": [["vela", "Algo que se coma a sí mismo para que yo vea."], ["castañas", "Eso que, si no lo pinchas antes de asarlo, te lo recuerda."]],
 	"ines": [["jabón", "Algo que mengua cuanto más trabaja. Como yo."], ["vela", "Lo que se le lleva a quien ya no necesita ver."]],
-	"bruno": [["pan", "Lo de ayer. Cuanto más duro, mejor para la sopa."], ["jabón", "Lo que me hace falta. Nadie se atreve a decírmelo, así que me lo digo yo."]]}
+	"bruno": [["pan", "Lo de ayer. Cuanto más duro, mejor para la sopa."], ["jabón", "Lo que me hace falta. Nadie se atreve a decírmelo, así que me lo digo yo."]],
+	"rastreadora": [["cuerda", "Algo que ate. Que no cruja y que no se vea de noche."]],
+	"mensajero": [["pan", "Algo que aguante tres valles en un zurrón y siga pareciendo comida."]],
+	"peregrina": [["castañas", "Algo caliente para las manos. Si luego se come, mejor."]],
+	"mercader": [["vela", "Lo que uso para mirar mi género de noche. Y que nadie más lo mire."]]}
 const BUENA := ["Está fría y pesa.", "Tiene un borde gastado de tanto bolsillo.", "Suena bien contra la mesa."]
 const MALA := ["No pesa nada.", "Está tibia, y al soltarla no suena.", "Tiene la cara de la Reina por los dos lados."]
 
 var vecino: Vecino
+const CLIENTES := 4
+
 var quedan: Array = PIDE.keys()
 var cliente: Visita
 var pide := []                ## [qué quiere, cómo lo dice]
@@ -28,6 +34,7 @@ var _espera := 1.5
 func _ready() -> void:
 	name = "Tienda"
 	Guardia._barajar(quedan)
+	quedan.resize(CLIENTES)
 	_mala = Juego.azar.randi_range(1, quedan.size())
 	Juego.decir("Quédate junto al puesto y habla con quien venga.", 4.0)
 

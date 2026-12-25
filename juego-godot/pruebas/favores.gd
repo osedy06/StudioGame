@@ -25,11 +25,15 @@ func _ready() -> void:
 	await _pasos(5)
 	_e.hud.portada.visible = false
 	var solo := OS.get_environment("SOLO") # p. ej. SOLO=guardia,tienda
-	for parte: String in ["cuando", "forjar", "barrer", "guardia", "tienda", "mesas"]:
+	for parte: String in _partes():
 		if solo == "" or parte in solo.split(","):
 			await call("_" + parte)
 	print("FAVORES: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
+
+
+func _partes() -> Array:
+	return ["cuando", "forjar", "barrer", "guardia", "tienda", "mesas"]
 
 
 func _ver(que: String, bien: bool) -> void:

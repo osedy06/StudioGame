@@ -46,10 +46,9 @@ func usar() -> void:
 func _carta(dice: String) -> void:
 	var opciones := []
 	for que: String in vende:
-		var c: Dictionary = Recursos.ajustes.comida[que]
 		var precio := _precio(que)
 		var llena := Recursos.raciones(que) >= Recursos.ajustes.comida_cabe
-		opciones.append({"texto": "%s, %s (recupera %s)" % [Recursos.COMIDAS[que], Recursos.lista(precio), Inventario.corazones(int(c.cura))],
+		opciones.append({"texto": "%s, %s (%s)" % [Recursos.COMIDAS[que], Recursos.lista(precio), Inventario.que_hace(que)],
 			"puede": not llena and Recursos.alcanza(precio), "pega": "No te cabe más de esto." if llena else Recursos.lo_que_tengo(precio),
 			"hace": _vender.bind(que)})
 	opciones.append({"texto": "Nada más", "puede": true, "pega": "", "hace": Callable()})

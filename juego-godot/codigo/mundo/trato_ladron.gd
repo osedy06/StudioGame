@@ -1,14 +1,15 @@
 class_name TratoLadron
-## Lo que se habla con el Ladrón y lo que encarga. No quiere pelear: hay cuatro maneras de tratar con él.
+## Lo que se habla con el Ladrón y lo que encarga. No quiere pelear: hay cinco maneras de tratar con él.
 ## Aviso: este archivo cuenta soluciones.
 ##
 ## - Robarle la balanza a Rosa (solo se puede cuando ella no está). Paga bien y enseguida, pero en el pueblo se nota.
 ##   Si te arrepientes y la dejas en su sitio, a él también le hace gracia: nadie lo había hecho.
 ## - Buscarle un cascabel: está donde está escrito el nombre del jugador, la lápida del cementerio.
+## - Llevarle el cordón que da el encapuchado del barrio viejo por sus tres recados (viajeros/encapuchado.gd).
 ## - Convencerlo: tres preguntas que no se aciertan adivinando, sino fijándose.
 ## - Aceptarle un duelo limpio, o pegarle sin más: ver codigo/jefes/ladron.gd.
 ##
-## Banderas: ladron_visto, ladron_pego, ladron_pide, balanza (cogida), balanza_vuelta, balanza_dada, cascabel, ladron_amigo, ladron_socio, ladron_vencido.
+## Banderas: ladron_visto, ladron_pego, ladron_pide, balanza (cogida), balanza_vuelta, balanza_dada, cascabel, cordon, ladron_amigo, ladron_socio, ladron_vencido.
 
 const QUIEN := "¿...?"
 
@@ -43,6 +44,9 @@ static func _di(paginas: PackedStringArray, luego := Callable()) -> void:
 
 static func hablar(l: Ladron) -> void:
 	var yo := Partida.nombre if Partida.nombre != "" else "viajer{o|a}"
+	if Partida.bandera("cordon") and Partida.bandera("ladron_visto"):
+		_cordon(l)
+		return
 	if Partida.bandera("ladron_amigo"):
 		if not Partida.habilidades.has("remate"): # amigos desde antes de que lo enseñara
 			_truco()
@@ -141,6 +145,22 @@ static func _cascabel(l: Ladron) -> void:
 	_di(["...", "Suena igual. Creí que sonaría más pequeño.",
 		"¿No vas a preguntar qué hacía yo delante de una tumba con tu nombre? Bien. Hay quien pregunta demasiado pronto.",
 		"Te dejo una cosa a cambio. Esta no la robé. Me la dio alguien que se parecía mucho a ti."], _corazon.bind(l))
+
+
+static func _cordon(l: Ladron) -> void:
+	Partida.marcar("cordon", false)
+	Sonido.tocar("cascabel")
+	var amigos := Partida.bandera("ladron_amigo")
+	Partida.marcar("ladron_amigo")
+	_di(["...", "Seis. Eran seis. Llevo toda la vida diciendo que eran seis, y todos que no, que uno.",
+		"Te lo ha dado el que se sienta en el barrio viejo. No hace falta que lo digas. Una vez me vendió su nombre. Me lo cobró barato, y se fue más contento que yo.",
+		"No tengo manos para darte las gracias. Bueno, sí. Cuatro."], func() -> void:
+			if not amigos:
+				_corazon(l)
+				return
+			Cosas.dar("plata", 2, l.global_position)
+			Cosas.dar("cristal", 3, l.global_position)
+			Partida.guardar())
 
 
 static func _corazon(l: Ladron) -> void:

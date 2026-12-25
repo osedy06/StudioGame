@@ -8,7 +8,7 @@ const MATERIALES := ["madera", "hierro", "cristal", "plata"]
 const GUARDABLES := ["madera", "hierro", "cristal", "plata", "moneda"]
 const NOMBRES := {"moneda": "moneda", "madera": "madera", "hierro": "hierro", "cristal": "cristal", "plata": "plata", "esencia": "esencia de alma", "llave": "llave"}
 const COLORES := {"madera": Color(0.95, 0.72, 0.42), "hierro": Color(0.9, 0.85, 0.8), "cristal": Color(0.6, 0.9, 1.0), "plata": Color(0.85, 0.92, 1.0), "moneda": Color(1.0, 0.82, 0.35)}
-const COMIDAS := {"pan": "Pan de ayer", "castanas": "Castañas asadas", "empanada": "Empanada"}
+const COMIDAS := {"pan": "Pan de ayer", "castanas": "Castañas asadas", "empanada": "Empanada", "unguento": "Ungüento de campana", "infusion": "Infusión amarga"}
 const HERRAMIENTAS := {"hacha": ["", "hacha vieja", "hacha de hierro", "hacha de plata"], "pico": ["", "pico viejo", "pico de hierro", "pico de plata"]}
 const ALMACEN := &"almacen"
 
@@ -186,9 +186,20 @@ static func comprar(que: String, precio := {}) -> bool:
 	return true
 
 
+## La que le dan sin pagar aquí.
+static func dar_racion(que: String) -> void:
+	Partida.comida[que] = raciones(que) + 1
+
+
 ## Come una ración. Con todos los corazones no se gasta.
 static func comer(que: String) -> bool:
-	if raciones(que) == 0 or not Juego.heroe.curar(int(ajustes.comida[que].cura)):
+	if raciones(que) == 0:
+		return false
+	if que == "infusion":
+		if Partida.tiempo < Asaltos.al_dia().get("infusion", -1.0):
+			return false
+		Partida.ciudad.infusion = Partida.tiempo + ajustes.infusion_dura
+	elif not Juego.heroe.curar(int(ajustes.comida[que].cura)):
 		return false
 	Partida.comida[que] = raciones(que) - 1
 	return true

@@ -14,12 +14,16 @@ const PIDEN := {
 	"emi": [["Sidra", "Vengo con polvo hasta en los dientes. Algo que lo baje."], ["Queso", "Algo de la cabra que no sea la cabra."]],
 	"bruno": [["Sidra", "En jarra. Lo que sea, pero en jarra."], ["Asado", "Algo que haya que cortar."]],
 	"rosa": [["Sopa", "Lo que quede en la olla. Y que queme."], ["Pan", "Lo que hace crac al partirlo."]],
-	"tomas": [["Queso", "Algo con agujeros, como mi memoria."], ["Leche", "Estoy de guardia. Nada que se suba a la cabeza."]]}
+	"tomas": [["Queso", "Algo con agujeros, como mi memoria."], ["Leche", "Estoy de guardia. Nada que se suba a la cabeza."]],
+	"bardo": [["Sidra", "Algo para la garganta. Y no me hables de infusiones."]],
+	"forastero": [["Asado", "Algo que se haya hecho a fuego fuerte y sin prisa."]],
+	"mensajero": [["Sopa", "Algo que me vuelva a poner los pies en su sitio."]],
+	"herborista": [["Pan", "Nada con ojos. Y nada que haya crecido con prisa."]]}
 const ENTRE := 9.0            ## segundos entre uno que llega y el siguiente
 const AGUANTA := 60.0         ## lo que espera cada uno desde que se coloca
 
 var vecino: Vecino
-var vienen: Array = PIDEN.keys()
+var vienen: Array = PIDEN.keys().filter(func(q: String) -> bool: return q != "bardo" or not Viajeros.esta(q)) # si ya está cantando, no entra otra vez
 var mesa: Array[Dictionary] = []     ## los que están: {v, que, dice, t, avisado}
 var lleva: PackedStringArray = []
 var fallos := 0

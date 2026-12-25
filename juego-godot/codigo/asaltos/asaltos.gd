@@ -189,10 +189,10 @@ func _quiza_empieza(c: Dictionary) -> void:
 			c.espera = true # aguardan a que vuelva
 
 
-## Empieza un ataque. Sin decir cuál ni dónde, los elige: nunca el mismo monstruo dos veces seguidas ni al lado del héroe.
-func empezar(tipo := "", sitio := "") -> void:
+## Cuál toca y dónde: nunca el mismo monstruo dos veces seguidas ni al lado del héroe. Vacío si no queda casa en pie.
+static func elegir(tipo := "", sitio := "") -> Dictionary:
 	var c := al_dia()
-	var aqui := _en_robleda()
+	var aqui := Juego.zona is Robleda
 	if tipo == "":
 		var cuales := ["madre", "manada"]
 		if aqui and Partida.hora > 0.6 and Partida.hora < 0.88:
@@ -202,8 +202,7 @@ func empezar(tipo := "", sitio := "") -> void:
 	if sitio == "":
 		var cuales := SITIOS.keys().filter(func(s: String) -> bool: return not c.danos.has(String(SITIOS[s].casa)))
 		if cuales.is_empty():
-			c.proximo = Partida.tiempo + 120.0
-			return
+			return {}
 		if aqui:
 			var p := Vector2(Juego.heroe.global_position.x, Juego.heroe.global_position.z)
 			var lejos := cuales.filter(func(s: String) -> bool: return p.distance_to(SITIOS[s].en) > 18.0)
@@ -212,6 +211,22 @@ func empezar(tipo := "", sitio := "") -> void:
 		if cuales.size() > 1:
 			cuales.erase(c.get("ultimo_sitio", ""))
 		sitio = cuales[Juego.azar.randi_range(0, cuales.size() - 1)]
+	return {"tipo": tipo, "sitio": sitio}
+
+
+## Empieza un ataque. Sin decir cuál ni dónde, los elige.
+func empezar(tipo := "", sitio := "") -> void:
+	var c := al_dia()
+	var aqui := _en_robleda()
+	var toca: Dictionary = c.get("previsto", {}) if tipo == "" and sitio == "" else {}   # el que ya ha visto venir la rastreadora
+	c.erase("previsto")
+	if toca.is_empty():
+		toca = elegir(tipo, sitio)
+	if toca.is_empty():
+		c.proximo = Partida.tiempo + 120.0
+		return
+	tipo = toca.tipo
+	sitio = toca.sitio
 	c.ultimo = tipo
 	c.ultimo_sitio = sitio
 	c.espera = false
@@ -303,7 +318,7 @@ func _seguir(c: Dictionary, delta: float) -> void:
 		if a.rota > ajustes.se_queda and not bicho.despierta():
 			_perder(c)
 	elif bicho.estado == &"asedia":
-		a.dano += delta / (ajustes.aguanta * (ajustes.reforzada if _reforzada(SITIOS[a.sitio].casa) else 1.0))
+		a.dano += delta / (ajustes.aguanta * (ajustes.reforzada if _reforzada(SITIOS[a.sitio].casa) else 1.0) * Gobierno.resiste())
 		barra.poner(a.dano, bicho.acaba_de_golpear() or a.dano >= 1.0)
 		if a.dano >= 1.0:
 			a.rota = 0.0

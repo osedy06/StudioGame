@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/vecino_contorno.gdshader" id="1_e7qpx"]
+[ext_resource type="Shader" path="res://sombreadores/vecino_lamina.gdshader" id="2_amu4o"]
+[ext_resource type="Texture2D" path="res://arte/vecinos/rastreadora_lamina.png" id="3_4bx2k"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8et87"]
+render_priority = 0
+shader = ExtResource("1_e7qpx")
+shader_parameter/grosor = 0.005
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_8et87")
+shader = ExtResource("2_amu4o")
+shader_parameter/lamina = ExtResource("3_4bx2k")
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/propia = 0.1

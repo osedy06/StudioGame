@@ -14,7 +14,8 @@ const MATERIAL := {
 	"esencia": "Lo que queda de algo que ya no está. Está tibia.",
 	"llave": "Una llave vieja y pesada. Alguna cerradura la echa de menos.",
 }
-const COMIDA := {"pan": "Duro por fuera. Por dentro, también. Pero llena.", "castanas": "Queman los dedos y calientan lo demás.", "empanada": "Receta de Marta. No dice de qué es."}
+const COMIDA := {"pan": "Duro por fuera. Por dentro, también. Pero llena.", "castanas": "Queman los dedos y calientan lo demás.", "empanada": "Receta de Marta. No dice de qué es.",
+	"unguento": "De Salvia. Huele a bosque mojado y suena un poco al abrirlo.", "infusion": "De Salvia. Sabe a lo que sabe. Los brazos lo agradecen."}
 const PICAR := {"hacha": "Talar junto a un árbol: %s. Mantener para seguir.", "pico": "Picar junto a una piedra con mineral: %s. Mantener para seguir."}
 
 
@@ -119,8 +120,7 @@ static func _bolsa() -> Array:
 	for que: String in Recursos.COMIDAS:
 		var n := Recursos.raciones(que)
 		if n > 0:
-			var cura := int(Recursos.ajustes.comida[que].cura)
-			var q := _cosa(que, ICONOS % que, Recursos.COMIDAS[que], COMIDA[que], "Pulsa para comer. Recupera %s." % corazones(cura), n)
+			var q := _cosa(que, ICONOS % que, Recursos.COMIDAS[que], COMIDA[que], "Pulsa para tomarlo. %s." % _mayuscula(que_hace(que)), n)
 			q.usar = _comer.bind(que)
 			c.append(q)
 	return c
@@ -128,6 +128,10 @@ static func _bolsa() -> Array:
 
 static func corazones(n: int) -> String:
 	return "%d corazón" % n if n == 1 else "%d corazones" % n
+
+
+static func que_hace(que: String) -> String:
+	return "cubrirte cansa la mitad un rato" if que == "infusion" else "recupera " + corazones(int(Recursos.ajustes.comida[que].cura))
 
 
 static func _comer(que: String) -> void:
