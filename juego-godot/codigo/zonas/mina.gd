@@ -224,6 +224,7 @@ func _antesala() -> void:
 		_caballero = criatura(Caballero, 78, -4)
 		_caballero.derrotada.connect(func(_c: Criatura) -> void:
 			Partida.marcar("caballero_mina")
+			Remate.crecer("caballero_mina")
 			Trofeos.poner(self, "esquirla", 81, -5))
 	criatura(Esqueleto, 80, 20)
 	criatura(Murcielago, 72, 21)

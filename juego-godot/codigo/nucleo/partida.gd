@@ -159,6 +159,10 @@ func cargar() -> void:
 	materiales.merge(MATERIALES)
 	herramientas.merge(HERRAMIENTAS.duplicate(true))
 	Trajes.poner_al_dia()
+	if bandera("ladron_vencido") and not habilidades.has("remate"): # lo venció antes de que lo enseñara
+		habilidades.append("remate")
+	if bandera("reina_cripta") and not habilidades.has("sombra"):
+		habilidades.append("sombra")
 	if int(d.get("version", 0)) < 4:
 		_girar("cripta", 0.0, -36, -30)
 	if int(d.get("version", 0)) < 5:

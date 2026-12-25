@@ -7,6 +7,8 @@ signal corazones_cambiados(quedan: int)
 signal empieza_golpe
 signal caido
 signal bloqueado
+signal atravesado(quien: Criatura)
+signal rematado                    ## cae el remate en salto
 
 @export var ajustes: AjustesHeroe
 
@@ -63,6 +65,13 @@ var agotado := false            ## se quedó sin aguante: no se cubre hasta recu
 var contra := 0.0               ## segundos que quedan para devolver el golpe
 var carga := 0.0                ## 0 a 1: el golpe cargado; a 1 está listo
 var _aprieta := 0.0             ## segundos con el ataque pulsado
+var _rematable := 0.0           ## segundos que quedan para saltar y rematar
+var _salto_de_remate := false   ## ha saltado tras el tercer golpe: atacar en el aire remata
+var _rematando := -1.0          ## segundos desde que empezó el remate; -1 si no
+var _va_a := Vector3.ZERO       ## hacia dónde vuela en el remate
+var _cruzados := {}             ## a quién ha cruzado con el dash, y cuándo
+var _eco := -1.0                ## lo que falta para que el reflejo repita el remate
+var _eco_en := Transform3D.IDENTITY
 var _enfrente: Criatura         ## a quién mira mientras se cubre
 
 @onready var cuerpo: CuerpoHeroe = $Cuerpo
@@ -122,6 +131,10 @@ func reponer() -> void:
 	contra = 0.0
 	carga = 0.0
 	_aprieta = 0.0
+	_rematando = -1.0
+	_salto_de_remate = false
+	_rematable = 0.0
+	_eco = -1.0
 	cuerpo.enfundar(true, true)
 	if desarmado:
 		sin_espada(false)
@@ -251,11 +264,13 @@ func _physics_process(delta: float) -> void:
 	parando -= delta
 	intento -= delta
 	contra -= delta
+	_rematable -= delta
+	_seguir_eco(delta)
 	if not vivo:
 		mueve = Vector2.ZERO
 	var quiere := Basis(Vector3.UP, Juego.giro) * Vector3(mueve.x, 0, mueve.y)
 	faena.avanzar(delta, mueve.length() > 0.2 or orden.golpe or orden.esquiva or orden.bloquea or orden.salta)
-	var ocupado := faena.activa() or esquivando > 0.0 or aturdido > 0.0 or derribado > 0.0 or not vivo
+	var ocupado := faena.activa() or esquivando > 0.0 or aturdido > 0.0 or derribado > 0.0 or not vivo or _rematando >= 0.0
 	_quiere_esquiva = 0.18 if orden.esquiva else _quiere_esquiva - delta
 	_quiere_salto = 0.13 if orden.salta else _quiere_salto - delta
 	_sube = _sube and orden.sube
@@ -281,8 +296,12 @@ func _physics_process(delta: float) -> void:
 	corriendo = orden.corre and not bloqueando and not sigilo and carga <= 0.0
 	if _quiere_esquiva > 0.0 and Partida.sabe(&"dash") and not ocupado and _espera_esquiva <= 0.0 and not (_dash_aire and not is_on_floor()):
 		_esquivar(quiere)
-	elif _quiere_salto > 0.0 and not ocupado and _golpe.is_empty() and _puede_saltar():
+	elif _quiere_salto > 0.0 and not ocupado and (_golpe.is_empty() or _rematable > 0.0) and _puede_saltar():
+		_salto_de_remate = _rematable > 0.0 and _saltos == 0 and _aire <= ajustes.salto_perdon
+		_golpe = {}
 		_saltar()
+	elif _quiere_golpe > 0.0 and not ocupado and _salto_de_remate and _aire > 0.05:
+		_rematar(atan2(quiere.x, quiere.z) if quiere.length() > 0.1 else rumbo)
 	elif _quiere_golpe > 0.0 and not ocupado and (_golpe.is_empty() or _golpe.t > ajustes.golpe_tiempo * 0.8):
 		_quiere_golpe = 0.0
 		_atacar(atan2(quiere.x, quiere.z) if quiere.length() > 0.1 else rumbo)
@@ -291,11 +310,22 @@ func _physics_process(delta: float) -> void:
 	_moviendo = quiere.length() > 0.1 and not ocupado and _golpe.is_empty()
 	if esquivando > 0.0:
 		esquivando -= delta
+		if Partida.sabe(&"sombra"):
+			_atravesar()
 		plano = adelante() * ajustes.esquiva_velocidad * (0.45 + 0.55 * esquivando / ajustes.esquiva_tiempo)
 		_fantasma -= delta
 		if _fantasma <= 0.0:
 			_fantasma = 0.045
 			Efectos.fantasma(cuerpo.foto(), cuerpo.global_transform)
+	elif _rematando >= 0.0:
+		_rematando += delta
+		plano = _va_a
+		if Remate.tiene("reina_cripta"):
+			invulnerable = maxf(invulnerable, 0.12)
+			_fantasma -= delta
+			if _fantasma <= 0.0:
+				_fantasma = 0.06
+				Efectos.fantasma(cuerpo.foto(), cuerpo.global_transform)
 	elif not _golpe.is_empty():
 		_golpe.t += delta
 		plano = adelante() * (ajustes.golpe_avance if _golpe.t < 0.16 else 0.5)
@@ -397,11 +427,12 @@ func _mover(plano: Vector3, delta: float) -> void:
 		_aire = 0.0
 		_saltos = 0
 		_dash_aire = false
+		_salto_de_remate = false
 	else:
 		_aire += delta
-	if velocity.y > 0.0 and _saltos > 0 and not _sube: # tecla suelta: salto corto
+	if velocity.y > 0.0 and _saltos > 0 and not _sube and _rematando < 0.0: # tecla suelta: salto corto
 		velocity.y = minf(velocity.y, ajustes.salto * ajustes.salto_corto)
-	velocity.y = maxf(velocity.y, 0.0) if en_suelo and velocity.y <= 0.0 else velocity.y - ajustes.gravedad * delta
+	velocity.y = maxf(velocity.y, 0.0) if en_suelo and velocity.y <= 0.0 else velocity.y - ajustes.gravedad * delta * (ajustes.remate_peso if _rematando >= 0.0 else 1.0)
 	if esquivando > 0.0 and not en_suelo:
 		velocity.y = 0.0 # el dash no pierde altura: cruza huecos
 		_dash_aire = true
@@ -414,6 +445,11 @@ func _mover(plano: Vector3, delta: float) -> void:
 		_cae = 0.16
 		Efectos.polvo(global_position, 9 if caida < -7.5 else 5, 0.7, 0.55 if caida < -7.5 else 0.4)
 		Sonido.tocar("cae", 1.0 if caida < -7.5 else 0.6)
+	if _rematando >= 0.0:
+		if aturdido > 0.0 or derribado > 0.0 or not vivo or _rematando > 1.5 or _sobre:
+			_rematando = -1.0
+		elif is_on_floor() and _rematando > 0.05:
+			_caer_rematando()
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
@@ -539,6 +575,103 @@ func _atacar(hacia: float, cargado := false) -> void:
 	empieza_golpe.emit()
 
 
+## Con el dash de la Reina, cruzar a un monstruo lo hiere y le abre la guardia. A los jefes no les hace nada.
+func _atravesar() -> void:
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		if not c is Bicho or not c.viva() or not c.despierta() or _t - _cruzados.get(c.get_instance_id(), -9.0) < ajustes.sombra_cada:
+			continue
+		var d := c.global_position - global_position
+		if Vector2(d.x, d.z).length() > c.radio + 0.5 or absf(d.y) > 1.2:
+			continue
+		_cruzados[c.get_instance_id()] = _t
+		if not c.descolocar(ajustes.sombra_abre):
+			continue
+		var donde := c.global_position + Vector3.UP * 0.9
+		Efectos.chispas(donde, 24, Color(0.6, 0.75, 1), 7.0, adelante())
+		Efectos.destello(donde, Color(0.5, 0.7, 1), 3.5, 0.25)
+		Sonido.tocar("golpe", 0.7)
+		(c as Bicho).herir(ajustes.sombra_dano * _filo(), global_position)
+		atravesado.emit(c)
+
+
+## Remate en salto: gira en el aire, va hacia quien tenga delante y cae con todo el peso.
+func _rematar(hacia: float) -> void:
+	_quiere_golpe = 0.0
+	_salto_de_remate = false
+	_rematando = 0.0
+	var alcance := ajustes.remate_lejos_reina if Remate.tiene("reina_cripta") else ajustes.remate_lejos
+	var tope := ajustes.remate_rapidez_reina if Remate.tiene("reina_cripta") else ajustes.remate_rapidez
+	var cerca := alcance + 0.01
+	rumbo = hacia
+	velocity.y = ajustes.remate_impulso
+	_va_a = adelante() * 1.5
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		var d := (c.global_position - global_position) * Vector3(1, 0, 1)
+		var hueco := d.length() - c.radio
+		if c.viva() and hueco < cerca and absf(c.global_position.y - global_position.y) < 2.0 and absf(angle_difference(hacia, atan2(d.x, d.z))) < 1.3:
+			cerca = hueco
+			rumbo = atan2(d.x, d.z)
+			_va_a = d.normalized() * clampf((hueco - 0.7) / 0.4, 0.0, tope) # se queda a un paso, no encima
+	voltereta = 0.0
+	_fantasma = 0.0
+	Sonido.tocar("espada_templada" if Partida.espada == "templada" else "espada", 1.1)
+	Efectos.chispas(global_position + Vector3.UP, 12, Color(1.0, 0.8, 0.45), 4.0)
+
+
+func _caer_rematando() -> void:
+	_rematando = -1.0
+	_combo = 2
+	_encadena = 0.0
+	_rematable = 0.0
+	_golpe = {"t": ajustes.golpe_momento, "hecho": true, "cargado": true, "remate": true, "contra": false}
+	empieza_golpe.emit()
+	_dar_golpe()
+	var p := global_position + adelante()
+	Sonido.tocar("cae", 1.0)
+	Efectos.polvo(p, 12, 0.9, 0.6)
+	if Remate.tiene("bestia_claro"):
+		_temblor(p, ajustes.remate_onda, ajustes.remate_onda_dano)
+	if Remate.tiene("caballero_mina"):
+		_eco = ajustes.remate_eco
+		_eco_en = global_transform
+		_eco_en.basis = Basis(Vector3.UP, rumbo)
+	rematado.emit()
+
+
+## Hiere a todos los que pisan cerca, los tenga delante o no.
+func _temblor(p: Vector3, radio: float, dano: float) -> void:
+	Efectos.anillo(p + Vector3.UP * 0.05, Color(1.6, 1.15, 0.5), radio)
+	Efectos.grava(p, 10, 5.0)
+	Juego.sacudir(0.45)
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		var d := (c.pies() - p) * Vector3(1, 0, 1)
+		if c.viva() and d.length() - c.radio < radio and absf(c.pies().y - p.y) < 1.2:
+			c.recibir_espada(dano * _filo(), p)
+
+
+## El reflejo repite el remate donde cayó.
+func _seguir_eco(delta: float) -> void:
+	if _eco < 0.0:
+		return
+	_eco -= delta
+	if _eco >= 0.0:
+		return
+	var p := _eco_en.origin + _eco_en.basis.z
+	Efectos.fantasma(cuerpo.foto(), _eco_en)
+	Efectos.tajo(_eco_en.origin + Vector3.UP * 0.95, _eco_en.basis.get_euler().y, {"radio": 2.9, "ancho": 1.3, "dura": 0.35, "ladea": 0.75,
+		"colores": [Vector3(1.3, 1.5, 1.7), Vector3(0.5, 0.8, 1.2), Vector3(0.1, 0.2, 0.6)]})
+	Efectos.destello(p + Vector3.UP, Color(0.7, 0.9, 1), 4.0, 0.3)
+	Sonido.tocar("parada", 0.6)
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		var d := (c.pies() - p) * Vector3(1, 0, 1)
+		if c.viva() and d.length() - c.radio < 1.9 and absf(c.pies().y - p.y) < 1.7:
+			c.recibir_espada(ajustes.remate_eco_dano * _filo(), _eco_en.origin)
+
+
+func _filo() -> float:
+	return 1.6 if Partida.espada == "templada" else 1.0
+
+
 func _dar_golpe() -> void:
 	var f := adelante()
 	if desarmado: # con los puños: corto y sin filo
@@ -547,6 +680,8 @@ func _dar_golpe() -> void:
 			_golpear_criatura(c, f, false)
 		return
 	var grande := _combo == 2
+	if grande and not _golpe.cargado and Partida.sabe(&"remate"):
+		_rematable = ajustes.remate_ventana
 	var lado := -1.0 if _combo == 1 else 1.0
 	var centro := global_position + f * 0.25 + Vector3.UP * 0.95
 	var op := {"radio": 2.5 if grande else 2.1, "ancho": 1.05 if grande else 0.8, "desde": -1.7 * lado, "hasta": 1.7 * lado,
@@ -619,10 +754,10 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 	if lejos - c.radio > ajustes.golpe_alcance * (0.62 if desarmado else 1.0) or n.dot(f) < ajustes.golpe_arco or absf(c.pies().y - global_position.y) > 1.7:
 		return
 	var donde := Vector3(c.global_position.x, c.global_position.y + 0.1, c.global_position.z) - n * minf(1.4, c.radio)
-	var dano := (0.5 if desarmado else 1.6 if grande else 1.0) * (1.6 if Partida.espada == "templada" else 1.0)
+	var dano := (0.5 if desarmado else 1.6 if grande else 1.0) * _filo()
 	var cargado: bool = _golpe.get("cargado", false)
 	if cargado:
-		dano *= ajustes.carga_dano / 1.6
+		dano *= (ajustes.remate_dano if _golpe.get("remate", false) else ajustes.carga_dano) / 1.6
 	if _golpe.get("contra", false):
 		dano *= ajustes.contra_dano
 	var r := c.recibir_espada(dano, global_position)
@@ -712,6 +847,8 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0, dano := 1) -> StringName:
 			Efectos.destello(global_position + Vector3.UP * 1.6, Color(0.5, 0.72, 1), 3.0, 0.4)
 		return &"esquiva"
 	corazones = maxi(0, corazones - dano)
+	if corazones == 0 and Patio.perdona():
+		corazones = 1
 	if corazones == 0 and Juego.en_mundo and Trofeos.salva():
 		corazones = 1
 		Sonido.tocar("reina_va")
@@ -768,6 +905,6 @@ func _process(delta: float) -> void:
 	_rojo = maxf(0.0, _rojo - delta)
 	_piel.set_shader_parameter(&"golpe", _rojo * 2.5)
 	_tela.set_shader_parameter(&"golpe", _rojo * 2.5)
-	cuerpo.visible = not (invulnerable > 0.0 and esquivando <= 0.0 and derribado <= 0.0 and vivo and corazones < maximo() and int(_t * 14.0) % 2 == 1)
+	cuerpo.visible = not (invulnerable > 0.0 and esquivando <= 0.0 and derribado <= 0.0 and _rematando < 0.0 and vivo and corazones < maximo() and int(_t * 14.0) % 2 == 1)
 	cuerpo.capa.visible = cuerpo.visible
 	$Luz.global_position = global_position + Basis(Vector3.UP, Juego.giro) * Vector3(0, 1.7, 1.2)

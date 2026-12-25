@@ -20,6 +20,9 @@ extends Resource
 @export var esquiva_tiempo := 0.3
 @export var esquiva_invulnerable := 0.27
 @export var esquiva_espera := 0.5
+@export var sombra_dano := 0.8       ## lo que hiere cruzar a un monstruo, con lo aprendido de la Reina
+@export var sombra_abre := 0.6       ## y lo que lo deja sin guardia
+@export var sombra_cada := 1.6       ## al mismo no se le hiere otra vez hasta pasado esto
 @export var doble_toque := 0.28     ## segundos entre dos toques de la misma dirección para que sea un dash
 @export_group("Paso ligero")
 @export var ligero_tiempo := 3.0     ## segundos que aguanta corriendo sobre el agua
@@ -44,6 +47,19 @@ extends Resource
 @export var carga_dano := 3.0
 @export var carga_guardia := 0.35    ## aguante que gasta soltarlo
 @export var carga_aturde := 0.7      ## a quien se cubría, le abre la guardia este tiempo
+@export_group("Remate en salto")
+@export var remate_ventana := 0.6    ## segundos tras el tercer golpe en que saltar abre el remate
+@export var remate_dano := 3.4       ## el golpe cargado hace 3
+@export var remate_impulso := 4.5    ## lo que sube antes de caer
+@export var remate_peso := 1.5       ## cae más deprisa que en un salto normal
+@export var remate_rapidez := 6.0    ## tope al ir hacia el enemigo
+@export var remate_lejos := 2.6      ## a qué distancia lo busca
+@export var remate_lejos_reina := 5.5 ## y con lo aprendido de la Reina
+@export var remate_rapidez_reina := 10.0
+@export var remate_onda := 3.4       ## radio del temblor aprendido del Que Escucha
+@export var remate_onda_dano := 1.6
+@export var remate_eco := 0.45       ## lo que tarda el reflejo aprendido del Caballero
+@export var remate_eco_dano := 1.6
 @export_group("Espada")
 @export var golpe_tiempo := 0.3
 @export var golpe_momento := 0.1    ## cuándo hace daño dentro del gesto

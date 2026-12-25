@@ -9,6 +9,7 @@ const REPITE := 0.95               ## dos golpes más seguidos que esto y ya te 
 const ATAQUES := [&"aviso", &"carga", &"alza", &"tajo", &"pinza", &"pica", &"salta", &"abraza", &"sale", &"apunta", &"empuja", &"gira", &"cruza"]
 
 var nivel := 0                     ## jefes vencidos: lo que ha aprendido (peligro.gd)
+var regala := true                ## suelta algo al caer; en el patio de práctica, no
 var pega := 1                     ## corazones que quita cada golpe suyo
 var _vendida := 0.0               ## segundos que sigue abierta tras fallar contra la guardia
 var voz := ""                     ## con qué nombre empiezan sus sonidos: voz_dolor, voz_muere...
@@ -360,8 +361,9 @@ func morir() -> void:
 	collision_layer = 0
 	Efectos.polvo(global_position, 9, 0.6, 0.6)
 	derrotada.emit(self)
-	soltar()
-	Botin.monedas(Recursos.monedas_de(vida_maxima), global_position)
+	if regala:
+		soltar()
+		Botin.monedas(Recursos.monedas_de(vida_maxima), global_position)
 
 
 func soltar() -> void:
