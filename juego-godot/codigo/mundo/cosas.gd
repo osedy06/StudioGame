@@ -156,7 +156,9 @@ class Escala extends Interactivo:
 			for i in int(alto / 0.32):
 				var y := abajo.y - global_position.y + 0.2 + i * 0.32
 				m.caja(Vector3(-0.42, y, 0.25), Vector3(0.42, y + 0.09, 0.39), Vector2(1.5, 0.27))
-		else: # enrollada en el borde
+		else: # enrollada en el borde, con un cabo que cuelga donde no se llega
+			m.caja(Vector3(0.18, arriba.y - global_position.y - 0.75, 0.3), Vector3(0.25, arriba.y - global_position.y + 0.1, 0.37), Vector2(1.5, 0.27))
+			m.caja(Vector3(0.18, arriba.y - global_position.y + 0.04, -0.1), Vector3(0.25, arriba.y - global_position.y + 0.1, 0.37), Vector2(1.5, 0.27))
 			for i in 4:
 				m.caja(Vector3(-0.45, arriba.y - global_position.y + i * 0.11, -0.35 + i * 0.05), Vector3(0.45, arriba.y - global_position.y + 0.1 + i * 0.11, 0.05 - i * 0.05), Vector2(1.5, 0.27))
 		_cuerda.mesh = m.terminar(load("res://materiales/tabla.tres"))
@@ -166,10 +168,13 @@ class Escala extends Interactivo:
 
 	func disponible(quien: Node3D) -> bool:
 		var sube := _en(quien, arriba)
-		accion = "Bajar" if sube and suelta() else "Soltar la escala" if sube else "Subir"
-		return sube or (suelta() and _en(quien, abajo))
+		accion = "Bajar" if sube and suelta() else "Soltar la escala" if sube else "Subir" if suelta() else "Mirar arriba"
+		return sube or _en(quien, abajo)
 
 	func usar() -> void:
+		if not suelta() and not _en(Juego.heroe, arriba):
+			Juego.conversar("", ["Arriba, en el borde, hay una escala enrollada. Desde aquí no llegas a ella."], null, Callable(), false)
+			return
 		if not suelta():
 			Partida.marcar("escala_" + id)
 			Sonido.tocar("madera")
