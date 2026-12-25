@@ -1,13 +1,16 @@
 """Modela a los siete vecinos con fórmulas, a partir de las láminas de cuatro vistas de Edu. Mismo método y huesos que modelar_heroe.py.
-Uso: python3 herramientas/modelar_vecinos.py [nombre...]
+Uso: python3 herramientas/modelar_vecinos.py [nombre...]      (los siete con lámina propia necesitan LAMINAS=<carpeta flow-6>)
 después: xvfb-run -a godot --path . -s res://codigo/nucleo/hornear_vecinos.gd
 Postura base: brazos en cruz, mirando a +z, su mano derecha en -x. Se modela a 1,85 m y se reduce a la altura de cada uno."""
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+from PIL import Image
+from scipy import ndimage
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIXEL = 1 / 80.0                    # tamaño real de cada punto de color
 CELDA = .0190
+LAMINAS = os.environ.get('LAMINAS', '/mnt/project-files/arte/flow-6')
 
 
 def rampa(*h): return np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in h], float)
@@ -68,6 +71,8 @@ class Cuerpo:
     barriga = 0.0
     brazo, pierna = 1.0, 1.0       # grosor
     alto = 1.80
+    lamina = None                  # con lámina propia: columna de la nariz, y filas de ojos, suelas, hombros y puntas de los dedos
+    pecho = 0.0                    # medio ancho del pecho en la lámina, donde las mangas lo tapan
     def huesos(s):
         H = [('cadera', -1, (0, s.cad, 0)), ('pecho', 0, (0, s.pec, 0)), ('cabeza', 1, (0, s.cue, 0))]
         for n, l in (('d', -1), ('i', 1)): H += [('brazo_' + n, 1, (l * s.hx, s.hom, 0)), ('antebrazo_' + n, 0, (l * s.cx, s.hom, 0)), ('mano_' + n, 0, (l * s.mx, s.hom, 0))]
@@ -123,6 +128,17 @@ class Cuerpo:
         b = smin(b, eli(m, (q + .004, .052, .045), (.056, .056, punta)), .035)
         if vuelta: b = np.minimum(b, np.maximum(np.abs(np.hypot(m[..., 0] - q, p[..., 2] + .012) - r * 1.35 - (p[..., 1] - alto) * .15) - .013, np.abs(p[..., 1] - alto) - vuelta) - .003)
         return np.maximum(b, -p[..., 1])
+
+    def bota(s, p, alto, r=.060, punta=.135, vuelta=.0):
+        """Bota ancha con el pantalón remetido por encima."""
+        m = espejo(p); q = s.sep * 1.02; b = s.zapato(p, alto, r, punta)
+        if vuelta: b = np.minimum(b, np.maximum(np.hypot(m[..., 0] - q, p[..., 2] + .012) - r * 1.32, np.abs(p[..., 1] - alto - .02) - vuelta) - .004)
+        return b
+
+    def cruzada(s, p, a, b, ancho, sale):
+        """Lo que se lleva terciado, del hombro derecho a la cadera izquierda, igual por delante que por detrás."""
+        a, b = np.array(a), np.array(b); d = (b - a) / np.linalg.norm(b - a); u = p[..., :2] - a
+        return np.maximum(s.torso(p) - sale, np.maximum(np.abs(u[..., 0] * d[1] - u[..., 1] * d[0]) - ancho, np.maximum(-(u @ d) - .03, u @ d - np.linalg.norm(b - a) - .02)))
 
     def cinto(s, p, y, g=.017, alto=.028, dy=0.0):
         q = p.copy(); q[..., 1] = p[..., 1] - p[..., 0] * dy
@@ -348,7 +364,11 @@ class Encapuchado(Cuerpo):
 
 # ---- Otros tres vecinos, con el cuerpo de los anteriores y su propia ropa ------------------------------------------------
 class Rosa(Tabernera):
-    nombre = 'rosa'; alto = 1.64; ancho, fondo = 1.14, 1.24
+    nombre = 'rosa'; alto = 1.64; cabeza = 1.12; ancho, fondo = 1.30, 1.36; hx = .19; brazo = 1.30; sep = .115; lamina = (431, 264, 1413, 454, 928); pecho = .185
+    def cuerpo(s, p):
+        c = [(.0, 1.44, .125), (.03, 1.435, .125), (-.03, 1.435, .125), (.058, 1.45, .115), (-.058, 1.45, .115), (.08, 1.475, .10), (-.08, 1.475, .10)]
+        return Tabernera.cuerpo(s, p) + [('cuero', s.bota(p, .22, .062, .135)), ('madera', np.min([eli(p, (x, y - .03, z + .02), (.020,) * 3) for x, y, z in c], 0))]
+    def ropa(s, p): return falda_de(p, .22, .355, .185, .195, .39)
     R = {**Tabernera.R, 'pelo': rampa('4a4642', '6e6963', '938d85', 'b5afa6'), 'tela': rampa('203a3a', '2f5553', '43716c', '5f8f88'), 'corpino': rampa('1c3020', '2c4a30', '416843', '5b8558'), 'falda': rampa('2c2634', '40384c', '584d66', '706480')}
     def cosa(s, p):                 # una cesta con manzanas
         q = s.en_mano(p) - np.array([-.02, -.17, 0]); r = np.hypot(q[..., 0], q[..., 2] * .8); y = q[..., 1]
@@ -359,25 +379,43 @@ Rosa.R['fruta'] = rampa('7a1a16', 'b02f22', 'd8543a')
 
 
 class Ines(Tabernera):
-    nombre = 'ines'; alto = 1.62; ancho, fondo = .90, .98; cabeza = 1.05
-    R = {**Tabernera.R, 'pelo': rampa('3b1a0c', '652c14', '8e4320', 'b0602f'), 'tela': rampa('4a2440', '6c385c', '8e517b', 'ad6f98'), 'corpino': rampa('2b2438', '423852', '5d5070', '796b8c'), 'falda': rampa('20303c', '304655', '466173', '5f7d8f')}
+    nombre = 'ines'; alto = 1.62; ancho, fondo = .94, 1.0; cabeza = 1.12; brazo = 1.12; sep = .105; lamina = (425, 235, 1446, 440, 901); pecho = .125
+    def cuerpo(s, p):
+        tr = np.min([eli(p, (.105 + .006 * k * (k < 4), 1.56 - k * .046, .035 + .085 * min(k / 3, 1)), (.036 - .002 * k, .034, .032)) for k in range(7)], 0)
+        return Tabernera.cuerpo(s, p) + [('cuero', s.bota(p, .23, .056, .130)), ('pelo', tr), ('espuma', eli(p, (-.085, 1.33, .135), (.040, .032, .020)))]
+    def ropa(s, p): return falda_de(p, .285, .305, .145, .155, .375)
+    R = {**Tabernera.R, 'pelo': rampa('4a1c0c', '84381a', 'b05427', 'cf733c'), 'tela': rampa('4a2440', '6c385c', '8e517b', 'ad6f98'), 'corpino': rampa('2b2438', '423852', '5d5070', '796b8c'), 'falda': rampa('20303c', '304655', '466173', '5f7d8f')}
     def cosa(s, p): return []
 
 
 class Tomas(Joven):
-    nombre = 'tomas'; alto = 1.86; ancho, fondo = 1.14, 1.12; hx = .195; brazo = 1.18; pierna = 1.1; sep = .11
+    nombre = 'tomas'; alto = 1.86; cabeza = 1.08; ancho, fondo = 1.22, 1.18; hx = .195; brazo = 1.28; pierna = 1.18; sep = .13; lamina = (429, 265, 1436, 470, 953); pecho = .185
     R = {**Joven.R, 'pelo': rampa('1a120d', '2f211a', '463326', '5f4836'), 'tunica': rampa('2c1014', '49191f', '69272c', '8a3a3b'), 'bufanda': rampa('23262b', '3a3f46', '555c65', '737b85'), 'zapato': rampa('21140e', '38241a', '503527', '6a4833'),
          'acero': rampa('2a2f36', '474f59', '6c7682', '98a3ae'), 'palo': rampa('4a3421', '6f5135', '94714c')}
     def cuerpo(s, p):
         q = s.hp(p); h = q[..., 1]; r = np.hypot(q[..., 0], q[..., 2] + .01)
         casco = np.maximum(smin(eli(q, (0, 1.76, -.01), (.146, .135, .152)), cap(q, (0, 1.88, -.01), (0, 1.93, -.01), .018, .008), .02), 1.735 - h)
-        ala = np.maximum(np.abs(h - 1.742 + np.maximum(r - .14, 0) * .35) - .012, np.maximum(r - .188, .11 - r)) - .004
-        nasal = caja(q, (0, 1.70, .142), (.012, .05, .010), .005)
-        return Joven.cuerpo(s, p) + [('acero', np.minimum(np.minimum(casco, ala), nasal) * s.cabeza)]
+        ala = np.maximum(np.abs(h - 1.742 + np.maximum(r - .14, 0) * .55) - .012, np.maximum(r - .192, .11 - r)) - .004
+        orejera = cap(espejo(q), (.112, 1.70, .01), (.095, 1.58, .03), .026, .020)
+        return [(m, np.maximum(d, h - 1.745) if m == 'pelo' else d) for m, d in Joven.cuerpo(s, p)] + [('acero', np.minimum(casco, ala) * s.cabeza), ('zapato', orejera * s.cabeza), ('zapato', s.bota(p, .30, .064, .140, .035)), ('pantalon', s.pierna_(p, .34, .092, .080, .076))]
+    def ropa(s, p):
+        m = espejo(p); f = campana(p, 1.05, .70, .182, .225, 1.12, 7, .025, .006)
+        return [('tunica', f), ('zapato', s.cinto(p, 1.0, .030, .026) - .006), ('zapato', caja(m, (.165, .93, .125), (.050, .055, .034), .016)), ('zapato', cap(p, (.0, 1.0, .175), (.015, .82, .205), .014, .012))]
     def cosa(s, p):
         q = s.en_mano(p); y = q[..., 1]
         punta = np.maximum(np.abs(q[..., 0]) / .012 + np.abs(q[..., 2]) / np.maximum(.040 * np.clip((y + 1.36) / .16, 0, 1) * np.clip((-1.10 - y) / .04, 0, 1), 1e-3) - 1, 0 * y) * .010 - .002
         return [('palo', cap(q, (0, .42, 0), (0, -1.12, 0), .015, .015)), ('acero', np.maximum(punta, np.maximum(-1.35 - y, y + 1.08)))]
+
+
+def falda_de(p, bajo, vuelo, talle, peto, mandil=0.0):
+    """Falda con el faldón del corpiño y, si lleva, el mandil y su lazo por detrás."""
+    ang = np.abs(np.arctan2(p[..., 0], p[..., 2])); y = p[..., 1]
+    o = [('falda', campana(p, 1.05, bajo, talle, vuelo, 1.10, 13, .035, .004)), ('corpino', campana(p, 1.07, .955, peto, peto + .030, 1.10, 11, .03))]
+    if mandil:
+        z = -talle / 1.10
+        lazo = np.minimum(np.minimum(cap(p, (0, 1.03, z), (-.07, 1.045, z - .03), .016, .022), cap(p, (0, 1.03, z), (.07, 1.045, z - .03), .016, .022)), np.minimum(cap(p, (0, 1.03, z - .01), (-.03, .83, z - .07), .013, .016), cap(p, (0, 1.03, z - .01), (.035, .85, z - .065), .013, .016)))
+        o += [('delantal', np.maximum(np.maximum(campana(p, 1.04, mandil, talle + .014, talle + (vuelo - talle) * ((1.05 - mandil) / (1.05 - bajo)) ** .8 + .012, 1.10, 13, .030), (ang - 1.05) * .2), -p[..., 2])), ('delantal', lazo)]
+    return o
 
 
 Rosa.ojos = lambda s: dict(iris='4a3a2a', ceja='6e6963', boca='a85a4c', arruga=True)
@@ -475,23 +513,56 @@ FRIA = rampa('6f6a72', '9a9698', 'bdb8b4', 'd8d3cb')
 
 
 class Ubalda(Tabernera):
-    nombre = 'ubalda'; alto = 1.76; ancho, fondo = 1.06, 1.10
+    nombre = 'ubalda'; alto = 1.76; ancho, fondo = 1.02, 1.08; brazo = 1.12; lamina = (431, 234, 1450, 430, 907); pecho = .150
+    def cuerpo(s, p):
+        q = s.hp(p); m = espejo(q); T = s.torso(p); y, z = p[..., 1], p[..., 2]
+        T = smin(T, eli(espejo(p), (.070, 1.285, .080), (.070, .070, .058)), .045)
+        velo = smin(eli(q, (0, 1.745, -.03), (.138, .130, .142)), cap(q, (0, 1.68, -.07), (0, 1.36, -.115), .125, .150), .06)
+        velo = np.maximum(velo, z - np.clip((q[..., 1] - 1.66) * .55, -.035, .10)); velo = np.maximum(velo, 1.315 - y + .02 * np.cos(p[..., 0] * 14))
+        pelo = s.pelo(p, [((-.02, 1.82, .075), (-.108, 1.69, .070), .028), ((.02, 1.82, .075), (.108, 1.69, .070), .028)])
+        campana_ = np.minimum(cap(p, (0, 1.425, .118), (0, 1.385, .132), .014, .026), eli(p, (0, 1.365, .135), (.010, .010, .010)))
+        return [('piel', s.cara(p, .95, True, .9)), ('pelo', pelo), ('tela', velo), ('corpino', T - .010), ('corpino', cap(p, (0, 1.42, -.005), (0, 1.525, .0), .074, .064)), ('corpino', smin(s.manga(p, .165, .24, .078, .062), s.manga(p, .24, s.cx, .060, .054), .03)),
+                ('corpino', smin(s.manga(p, s.cx, s.mx - .12, .054, .060), s.manga(p, s.mx - .12, s.mx - .08, .060, .046), .02)), ('hierro', s.puno(p, s.mx - .055, .043, .026)), ('piel', s.mano(p, .9)), ('cuero', s.bota(p, .26, .058, .130)), ('hierro', campana_)]
+    def ropa(s, p): return falda_de(p, .24, .325, .152, .150)
     R = {**Tabernera.R, 'piel': FRIA, 'pelo': rampa('3a3d42', '5a5f64', '80868a', 'a6abad'), 'tela': rampa('1d2a33', '2c3f4a', '415a66', '5b7783'), 'corpino': rampa('231c2b', '372d44', '4f4260', '6b5b7e'), 'falda': rampa('16211f', '22332f', '334a43', '48635a')}
     def cosa(s, p): return []
 
 
 class Cosme(Pescador):
-    nombre = 'cosme'; alto = 1.80; ancho, fondo = 1.06, 1.06
+    nombre = 'cosme'; alto = 1.80; ancho, fondo = 1.12, 1.10; brazo = 1.25; pierna = 1.18; sep = .13; lamina = (485, 233, 1441, 440, 931); pecho = .190
+    def cuerpo(s, p):
+        nudo = eli(p, (-.115, 1.475, .085), (.035, .032, .028))
+        q = s.hp(p) + np.array([0, .018, 0]); r = np.hypot(q[..., 0], q[..., 2] + .01); h = q[..., 1]
+        copa = np.maximum(r - .142 + (h - 1.74) * .20, np.abs(h - 1.80) - .075) - .008
+        ala = np.maximum(np.abs(h - 1.750 + np.maximum(r - .12, 0) * .45) - .015, np.maximum(r - .215, .10 - r)) - .004
+        return [(m, d) for m, d in Pescador.cuerpo(s, p) if m != 'sombrero'] + [('sombrero', np.minimum(copa, ala) * s.cabeza), ('bota', s.bota(p, .31, .066, .145, .035)), ('hilo', s.cruzada(p, (-.16, 1.49), (.18, 1.15), .058, .052)), ('hilo', nudo)]
+    def ropa(s, p): return [('abrigo', campana(p, 1.08, .713, .186, .222, 1.10, 6, .02, .004)), ('abrigo', caja(espejo(p), (.115, .86, .185), (.055, .055, .014), .012))]
     R = {**Pescador.R, 'piel': FRIA, 'pelo': rampa('2a2622', '453f38', '655d52', '877d6f'), 'sombrero': rampa('2a2418', '423a28', '5e533a', '7b6e4f'), 'abrigo': rampa('182018', '253226', '374a38', '4d644d', '66805f')}
 
 
 class Vera(Nina):
-    nombre = 'vera'; alto = 1.30
+    nombre = 'vera'; alto = 1.30; lamina = (441, 347, 1408, 575, 983)
+    def cuerpo(s, p):
+        q = s.hp(p); capucha = smin(eli(q, (0, 1.730, -.025), (.182, .160, .165)), eli(q, (0, 1.60, -.03), (.165, .120, .150)), .05)
+        capucha = smin(capucha, cap(q, (0, 1.83, -.09), (0, 1.80, -.20), .06, .015), .06)
+        capucha = np.maximum(capucha, -np.minimum(eli(q, (0, 1.665, .14), (.118, .155, .150)), eli(q, (0, 1.70, .0), (.128, .130, .130))))
+        return Nina.cuerpo(s, p) + [('capa', capucha * s.cabeza), ('zapato', s.bota(p, .21, .058, .125))]
+    def ropa(s, p):
+        _, _, esc, lazo = Nina.ropa(s, p); z = p[..., 2]; x, y = p[..., 0], p[..., 1]
+        esc = campana(p, 1.36, .975, .11, .315, 1.20, 9, .02); esc = np.maximum(esc, np.maximum(-(esc + .055), np.where(z > 0, .010 - np.abs(x) + (1.30 - y) * .10, -1)))
+        return [('vestido', campana(p, .99, .41, .140, .275, 1.1, 11, .03)), ('capa', esc), lazo]
     R = {**Nina.R, 'piel': FRIA, 'pelo': rampa('1c1a22', '2e2b38', '454152', '5f5a6e'), 'capa': rampa('16232c', '233743', '35505e', '4b6b7a'), 'vestido': rampa('383a38', '535651', '71746c', '8f9288')}
 
 
 class Fermin(Anciano):
-    nombre = 'fermin'; alto = 1.70; ancho, fondo = 1.0, 1.0
+    nombre = 'fermin'; alto = 1.70; cabeza = 1.08; ancho, fondo = 1.10, 1.06; brazo = 1.18; pierna = 1.12; sep = .13; lamina = (443, 234, 1431, 454, 943); pecho = .195
+    def cuerpo(s, p):
+        c = Anciano.cuerpo(s, p); c = [(m, d) for m, d in c if m not in ('zapato', 'pantalon', 'cuerda')]
+        return c + [('pantalon', s.pierna_(p, .27, .090, .076, .072)), ('zapato', s.bota(p, .25, .064, .140, .035)), ('cuerda', s.cruzada(p, (-.128, 1.46), (.20, 1.09), .030, .042)), ('cuerda', eli(p, (-.085, 1.41, .135), (.040, .036, .026))), ('zapato', s.cinto(p, .955, .012, .020))]
+    def ropa(s, p):
+        abre = np.where(p[..., 2] > 0, .052 - np.abs(p[..., 0]) + (1.05 - p[..., 1]) * .05, -1)
+        d = campana(p, 1.10, .872, .182, .208, 1.14, 6, .015, .004)
+        return [('chaleco', np.maximum(d, abre))]
     R = {**Anciano.R, 'lino': rampa('5a3020', '7f4830', 'a36446', 'c08462'), 'chaleco': rampa('26301e', '3b4a2e', '536640', '6d8256'), 'pantalon': rampa('2a2a2e', '414147', '5b5b62', '75757c')}
     def cosa(s, p):                 # un remo
         q = s.en_mano(p); y = q[..., 1]
@@ -505,26 +576,127 @@ Vera.ojos = lambda s: dict(iris='8fb0b8', ceja='2e2b38', boca='7a6a72', arruga=F
 Fermin.ojos = lambda s: dict(iris='5a4426', ceja='e4e2da', boca='985c4c', arruga=True)
 
 
+# ---- El color de la lámina: cada punto del modelo lo coge del dibujo ------------------------------------------------------
+class Lamina:
+    """Vistas de frente, de lado (mirando a la derecha) y de espalda, reducidas a un punto de dibujo por cubito."""
+    def __init__(l, s, pix):
+        im = Image.open(os.path.join(LAMINAS, 'vecino-%s-4-vistas.jpeg' % s.nombre)).convert('RGB'); cx, ojos, suela, hombro, dedos = s.lamina
+        l.y_ojos = s.cue + (1.66 - 1.52) * s.cabeza; l.pecho = s.pecho; l.k = (suela - ojos) / l.y_ojos      # puntos de lámina por metro de modelo
+        r = 1 / (l.k * pix); im = im.resize((round(im.width * r), round(im.height * r)), Image.LANCZOS); l.a = np.asarray(im).astype(float); l.k *= r
+        l.suela, l.hombro, l.dedos, cx = suela * r, hombro * r, dedos * r, cx * r
+        g = np.abs(l.a - np.median(l.a[:8].reshape(-1, 3), 0)).max(-1) > 34; g = ndimage.binary_opening(g); l.g = g
+        e, n = ndimage.label(np.convolve(g.any(0), np.ones(5), 'same') > 0); v = [q[0] for q in ndimage.find_objects(e) if q[0].stop - q[0].start > 30][:3]
+        dentro = ndimage.binary_erosion(g, iterations=3); i = ndimage.distance_transform_edt(~dentro, return_distances=False, return_indices=True); l.a = l.a[tuple(i)]     # sin contorno ni fondo
+        pies = g[int(l.suela - 25 * r * 4):int(l.suela)][:, v[2]].any(0); q = np.flatnonzero(pies)
+        l.vistas = [(v[0], cx), (v[1], 0), (v[2], v[2].start + (q[0] + q[-1]) / 2)]
+        l.torso, l.brazo = zip(*[l.medir(*l.vistas[j]) for j in (0, 2)])
+        F = np.arange(g.shape[0]); b = g[:, v[1]]; hay = b.any(1)
+        l.lado = np.stack([np.interp(F, F[hay], v[1].start + b[hay].argmax(1)), np.interp(F, F[hay], v[1].stop - 1 - b[hay][:, ::-1].argmax(1))], 1)
+
+    def medir(l, v, cx):
+        """Por filas: medio ancho del cuerpo sin los brazos, y centro y medio grosor de cada brazo."""
+        n = l.g.shape[0]; W = np.full(n, np.nan); B = np.full((2, n, 2), np.nan); primera = None
+        for y in range(n):
+            e, k = ndimage.label(l.g[y, v]); t = [(q[0].start + v.start, q[0].stop + v.start) for q in ndimage.find_objects(e) if q[0].stop - q[0].start > 2]
+            if not t: continue
+            if l.hombro < y < l.dedos:
+                if len(t) >= 3 and t[0][1] < cx and t[-1][0] > cx:
+                    for j, q in ((0, t[0]), (1, t[-1])): B[j, y] = ((q[0] + q[1]) / 2, (q[1] - q[0]) / 2)
+                    W[y] = (t[-2][1] - t[1][0]) / 2
+                elif not l.pecho and y < l.dedos - .25 * l.k: W[y] = (t[-1][1] - t[0][0]) / 2
+                elif l.pecho and l.hombro + .04 * l.k < y < l.hombro + .16 * l.k: W[y] = l.pecho * l.k
+            elif y <= l.hombro - .08 * l.k or y >= l.dedos + .06 * l.k: W[y] = (t[-1][1] - t[0][0]) / 2
+        F = np.arange(n); ok = ~np.isnan(W); W = ndimage.median_filter(np.interp(F, F[ok], W[ok]), 9); W[int(l.hombro):int(l.dedos + .06 * l.k)] *= .88      # lejos de la manga
+        W[int(l.hombro):] = ndimage.gaussian_filter1d(W[int(l.hombro):], 3)
+        for j in (0, 1):
+            ok = np.flatnonzero(~np.isnan(B[j, :, 0])); y0 = ok[0]; g = np.median(B[j, ok[:12], 1]) * 1.08
+            for y in range(int(l.hombro - .06 * l.k), y0):       # pegado al cuerpo: del borde de fuera hacia dentro
+                q = np.flatnonzero(l.g[y, v]) + v.start; B[j, y] = ((q[0] + g) if j == 0 else (q[-1] - g), g)
+            for c in (0, 1): ok = ~np.isnan(B[j, :, c]); B[j, :, c] = ndimage.gaussian_filter1d(np.interp(F, F[ok], B[j, ok, c]), 1.5)
+        return W, B
+
+    def color(l, y, x): return l.a[np.clip(y, 0, l.a.shape[0] - 1).astype(int), np.clip(x, 0, l.a.shape[1] - 1).astype(int)]
+
+
+def proyectar(s, l, c, col, D, nc, nr, med, mats=()):
+    """Sustituye el color de la rampa por el de la lámina en todo lo que no se lleva en la mano. med: medidas del modelo por alturas."""
+    x, y, z = c[..., 0], c[..., 1], c[..., 2]; cual = D.argmin(0); fila = l.suela - y * l.k; n = len(l.torso[0]); fi = np.clip(fila, 0, n - 1).astype(int)
+    j = np.clip(((y - med['y0']) / med['h']).astype(int), 0, len(med['w']) - 1); W, z0, z1 = med['w'][j], med['z0'][j], med['z1'][j]
+    zr = (z - (z0 + z1) / 2) / np.maximum((z1 - z0) / 2, .02); sale = col.copy(); detras = zr < 0
+    es_brazo = (np.abs(x) > s.hx + .012) & (np.abs(y - s.hom) < .135) & (cual < nc)
+    for v, atras in ((0, False), (1, True)):
+        sig = -1 if atras else 1; cx = l.vistas[0 if v == 0 else 2][1]; T = l.torso[v][fi]
+        k = np.clip(T / np.maximum(W * l.k, 1), .6, 1.6) * l.k; q = (detras == atras) & ~es_brazo
+        sale[q] = l.color(fila, cx + sig * np.clip(x, -W, W) * k * .93)[q]
+        t = (np.abs(x) - s.hx) / (s.mx + .115 - s.hx); fb = l.hombro + t * (l.dedos - l.hombro); fbi = np.clip(fb, 0, n - 1).astype(int)
+        for lado in (-1, 1):
+            B = l.brazo[v][0 if lado * sig < 0 else 1][fbi]; q = es_brazo & (detras_brazo(z) == atras) & (np.sign(x) == lado)
+            jx = np.clip((np.abs(x) / med['h']).astype(int), 0, len(med['r']) - 1); cruz = np.clip((y - s.hom) / np.maximum(med['r'][jx], .02), -1, 1)     # arriba, en cruz, es fuera con el brazo bajado
+            sale[q] = l.color(fb, B[..., 0] + sig * lado * cruz * B[..., 1] * .85)[q]
+    cab = y > s.cue - .01; vale = cab & ~es_brazo
+    q = vale & (np.abs(x) / np.maximum(W, .02) > np.abs(zr) * 1.05 + .10); L = l.lado[fi]
+    sale[q] = l.color(fila, (L[..., 0] + L[..., 1]) / 2 + zr * (L[..., 1] - L[..., 0]) / 2 * .97)[q]
+    for i, m in enumerate(mats[:nc + nr]):                      # en la cabeza y en los costados no vale el color de lo de al lado
+        if m in s.R:
+            q = (cual == i) & (cab | (es_brazo & (m != 'piel')) | ((np.abs(x) > W * .55) & ~es_brazo & (y > .9 * s.cad)))
+            if m in ('piel', 'pelo'): lejos = q & cab
+            else: lejos = q; lejos[q] = np.abs(sale[q][:, None] - s.R[m][None]).max(-1).min(-1) > 34
+            sale[lejos] = col[lejos]
+    q = cual < nc + nr; col[q] = sale[q]
+    return col
+
+
+def tonos(s, l, g, med):
+    """Saca de la lámina los colores de cada material: lo que más se repite donde toca, de lo oscuro a lo claro."""
+    P = g[::2, ::2, ::2].reshape(-1, 3); C, R = s.cuerpo(P), s.ropa(P); D = np.stack([d for _, d in C + R]); q = np.abs(D.min(0)) < .012; P, D = P[q], D[:, q]
+    col = proyectar(s, l, P, np.zeros((len(P), 3)), D, len(C), len(R), med); mats = np.array([m for m, _ in C + R])[D.argmin(0)]; s.R = dict(s.R)
+    y, x, e = l.suela - l.y_ojos * l.k, l.vistas[0][1], .055 * s.cabeza * l.k; piel = l.a[int(y + .25 * e):int(y + 1.1 * e), int(x - e):int(x + e)].reshape(-1, 3); col = np.concatenate([col, piel])
+    mats[mats == 'piel'] = ''; mats = np.concatenate([mats, np.full(len(piel), 'piel', mats.dtype if mats.dtype.itemsize > 16 else 'U12')])      # la piel, de las mejillas
+    for m in set(mats) - {'', 'pelo'} - {m for m, _ in s.cosa(P[:2])}:        # el pelo y lo que lleva en la mano, con los suyos
+        c = col[mats == m]
+        if len(c) < 40: continue
+        for _ in range(6): med_ = np.median(c, 0); c = c[np.abs(c - med_).max(1) < 60]
+        c = c[np.argsort(c @ [.3, .59, .11])]; n = len(s.R[m]); s.R[m] = np.array([c[int(f * (len(c) - 1))] for f in np.linspace(.06, .92, n)])
+
+
+def detras_brazo(z): return z < -.004
+
+
+def medidas(s, g):
+    """Cuánto ocupa el modelo a cada altura (sin brazos) y cuánto abulta el brazo a lo largo."""
+    h = .02; n = 105; m = dict(y0=-.03, h=h, w=np.full(n, .02), z0=np.full(n, -.02), z1=np.full(n, .02), r=np.full(60, .03))
+    P = g[::2, ::2, ::2].reshape(-1, 3); C = np.min([d for _, d in s.cuerpo(P)], 0); R = np.min([d for _, d in s.ropa(P)], 0); x = np.abs(P[:, 0]); brazo = (x > s.hx + .012) & (np.abs(P[:, 1] - s.hom) < .135) & (R > 0)
+    q = (np.minimum(C, R) < 0) & ~brazo; j = np.clip(((P[:, 1] + .03) / h).astype(int), 0, n - 1)
+    np.maximum.at(m['w'], j[q], x[q]); np.minimum.at(m['z0'], j[q], P[q, 2]); np.maximum.at(m['z1'], j[q], P[q, 2])
+    q = (C < 0) & brazo; np.maximum.at(m['r'], np.clip((x[q] / h).astype(int), 0, 59), np.abs(P[q, 1] - s.hom))
+    for k in ('w', 'z0', 'z1'): m[k] = ndimage.gaussian_filter1d(m[k], 2)
+    return m
+
+
 def hacer(cls):
-    s = cls(); rng = np.random.default_rng(5); esc = s.alto / 1.85; pix = PIXEL / esc; Ps, Ns, Ts, Ws = [], [], [], []; base = 0
+    s = cls(); rng = np.random.default_rng(5); esc = s.alto / 1.85; pixel = PIXEL if not s.lamina else 1 / 110.0; pix = pixel / esc; Ps, Ns, Ts, Ws = [], [], [], []; base = 0
     x1 = s.mx + .16; zonas = {'cuerpo': ((-x1, -.02, -.36), (x1, 2.0, .30)), 'ropa': ((-.42, .2, -.36), (.42, 1.5, .36)), 'cosa': ((-x1 - .14, .0, -.24), (-s.mx + .14, 1.95, .28))}
     lo, hi = np.array([-x1 - .02, -.03, -.36]), np.array([x1, 2.0, .36])
     for que, (a, b) in zonas.items():
         fs = getattr(s, que)
         if que == 'cosa' and not fs(np.zeros((2, 3))): continue
         f = lambda p: np.min(np.stack([d for _, d in fs(p)]), 0)
-        P, N, T = redes(f, a, b, CELDA / esc if que != 'cosa' else .009 / esc)
+        P, N, T = redes(f, a, b, (CELDA if not s.lamina else .0155) / esc if que != 'cosa' else .009 / esc)
         Ps.append(P); Ns.append(N); Ts.append(T + base); Ws.append(pesos(s, P, que)); base += len(P)
         lo = np.minimum(lo, P.min(0) - .02); hi = np.maximum(hi, P.max(0) + .02)
     P, N, T, W = np.concatenate(Ps), np.concatenate(Ns), np.concatenate(Ts), np.concatenate(Ws)
     orden = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, orden, 1); w4 /= np.maximum(w4.sum(1, keepdims=True), 1e-6)
     n = np.ceil((hi - lo) / pix).astype(int)
     g = np.stack(np.meshgrid(*[(np.floor(lo[i] / pix) + np.arange(n[i]) + .5 * (i == 2)) * pix for i in range(3)], indexing='ij'), -1)
-    col = np.concatenate([np.clip(pintar(s, s.cuerpo(t) + s.ropa(t) + s.cosa(t), t, rng), 0, 255).astype(np.uint8) for t in np.array_split(g, 6)])
+    if s.lamina: l = Lamina(s, pix); med = medidas(s, g); tonos(s, l, g, med)
+    def tinta(t):
+        C, R, O = s.cuerpo(t), s.ropa(t), s.cosa(t); col = pintar(s, C + R + O, t, rng)
+        return proyectar(s, l, t, col, np.stack([d for _, d in C + R + O]), len(C), len(R), med, [m for m, _ in C + R]) if s.lamina else col
+    col = np.concatenate([np.clip(tinta(t), 0, 255).astype(np.uint8) for t in np.array_split(g, 12)])
     ini = [float(np.floor(lo[0] / pix) - .5), float(np.floor(lo[1] / pix) - .5), float(np.floor(lo[2] / pix))]
     sal = os.path.join(RAIZ, 'herramientas', 'vecino_' + s.nombre)
     json.dump({'p': np.round(P * esc, 4).ravel().tolist(), 'n': np.round(N, 3).ravel().tolist(), 'i': T.ravel().tolist(), 'h': orden.ravel().tolist(), 'w': np.round(w4, 3).ravel().tolist(),
-               'huesos': [[a, b, [v * esc for v in c]] for a, b, c in s.huesos()], 'tam': n.tolist(), 'origen': ini, 'pixel': PIXEL}, open(sal + '.json', 'w'))
+               'huesos': [[a, b, [v * esc for v in c]] for a, b, c in s.huesos()], 'tam': n.tolist(), 'origen': ini, 'pixel': pixel}, open(sal + '.json', 'w'))
     open(sal + '.bin', 'wb').write(col.transpose(2, 1, 0, 3).tobytes())
     return '%s: %d puntos, %d caras, color %s' % (s.nombre, len(P), len(T), n)
 

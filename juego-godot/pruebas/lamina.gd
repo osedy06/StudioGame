@@ -30,8 +30,8 @@ func _ready() -> void:
 	var giros: Array = a.slice(3) if a.size() > 3 else ["0", "90", "180", "35"]
 	var ancho := cam.size * get_viewport().get_visible_rect().size.aspect() / giros.size()
 	for i in giros.size():
-		if a[1].ends_with(".gd"): # el cuerpo entero, con sus movimientos
-			var c: CuerpoJefe = load(a[1]).new()
+		if a[1].ends_with(".gd") or "/vecinos/" in a[1]: # el cuerpo entero, con sus movimientos
+			var c: Node3D = CuerpoVecino.nuevo(a[1].get_file().get_basename()) if "/vecinos/" in a[1] else load(a[1]).new()
 			c.position.x = (i - (giros.size() - 1) / 2.0) * ancho
 			c.rotation.y = deg_to_rad(float(giros[i]))
 			add_child(c)

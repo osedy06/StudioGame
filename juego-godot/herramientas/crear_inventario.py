@@ -16,6 +16,10 @@ PLATA = [(214, 238, 255), (150, 194, 232), (88, 128, 182), (255, 255, 255)]
 ORO = [(250, 204, 96), (204, 144, 48), (138, 86, 28), (255, 240, 176)]
 
 
+# estos salen de las láminas pintadas de Edu (preparar_flow6.py) y no se pisan
+PINTADOS = {'espada_vieja', 'espada_templada', 'hacha1', 'hacha2', 'hacha3', 'pico1', 'pico2', 'pico3', 'diapason', 'ojo', 'traje_viaje', 'traje_montero', 'traje_luto', 'traje_guarda'}
+
+
 class Lienzo:
     """Medidas en puntos del icono, con el centro en (0, 0)."""
     def __init__(self, dx=0, dy=0, escala=1.0):
@@ -44,6 +48,7 @@ class Lienzo:
         self.cara([(x + medio * .4, y0), (x + medio, y0), (x + medio, y1), (x + medio * .4, y1)], o)
 
     def guardar(self, nombre, giro=0.0, grano=0.0):
+        if nombre in PINTADOS: return
         im = self.im.rotate(giro, Image.BICUBIC)
         a = np.asarray(im).astype(np.float32)
         al = a[..., 3:] / 255

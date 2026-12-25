@@ -22,6 +22,8 @@ CON_ROPA = {}
 
 # de frente: ojo izquierdo, ojo derecho, altura de los ojos y altura de la boca, en la lámina
 OJOS = {'herrero_f': (199, 222, 130, 158), 'tabernera_f': (186, 214, 117, 145), 'pescador_f': (197, 222, 131, 160), 'joven_f': (196, 223, 117, 146), 'nina_f': (198, 236, 185, 215), 'anciano_f': (185, 216, 127, 161)}
+# lo mismo en las láminas de flow-6, que son el doble de grandes: x de los dos ojos, altura de los ojos y de la boca
+OJOS6 = {'rosa': (397, 466, 264, 326), 'ines': (394, 457, 235, 295), 'tomas': (396, 460, 265, 337), 'fermin': (410, 477, 234, 306), 'ubalda': (393, 462, 234, 299), 'cosme': (456, 517, 233, 298), 'vera': (390, 491, 347, 429)}
 CARA = (72, 80)                   # puntos; en el modelo, 19,2 x 21,3 cm
 
 
@@ -165,7 +167,7 @@ def hacer(L):
     return {n: np.dstack([a, ALFA[q]])[:, ::-1 if gira else 1] for n, (a, q, gira) in todos.items()}
 
 
-def caras(L):
+def caras(L, nuevas=''):
     """La cara de frente, recortada en óvalo y con los ojos y la boca donde los tiene el modelo."""
     v = lambda n: recorte(L, n)
     nada = rampa('2b2a2c', 'e4e0d8')
@@ -181,7 +183,11 @@ def caras(L):
         f, cx, cy = VISTAS[q]; i, d, oy, by = OJOS[q]
         k = (by - oy) / 29.0; ex = (d - i) / (32.0 if q == 'nina_f' else 27.6)       # puntos de lámina por punto de cara
         x0 = (i + d) / 2 - (cx - ANCHO // 2) - ex * w / 2; y0 = oy - cy - k * 26
-        im = Image.fromarray(a.clip(0, 255).astype(np.uint8)).transform((w, h), Image.AFFINE, (ex, 0, x0, 0, k, y0), Image.BICUBIC)
+        im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); suya = os.path.join(nuevas, 'vecino-%s-4-vistas.jpeg' % n)
+        if n in OJOS6 and os.path.exists(suya):
+            i, d, oy, by = OJOS6[n]; k = (by - oy) / 29.0; ex = (d - i) / (32.0 if n == 'vera' else 27.6); x0 = (i + d) / 2 - ex * w / 2; y0 = oy - k * 26
+            im = Image.open(suya).convert('RGB').filter(ImageFilter.GaussianBlur(max(k, ex) * .35))
+        im = im.transform((w, h), Image.AFFINE, (ex, 0, x0, 0, k, y0), Image.BICUBIC)
         os.makedirs(os.path.join(RAIZ, 'arte', 'caras'), exist_ok=True)
         Image.fromarray(np.dstack([np.asarray(im), ovalo]).astype(np.uint8)).save(os.path.join(RAIZ, 'arte', 'caras', n + '.png'))
 
@@ -202,5 +208,5 @@ if __name__ == '__main__':
             suyo = os.path.join(nuevos, 'retrato-%s.%s' % (n, f))
             if nuevos and os.path.exists(suyo): a = encuadre(Image.open(suyo).convert('RGB'))
         Image.fromarray(np.ascontiguousarray(a.clip(0, 255).astype(np.uint8))).save(os.path.join(RAIZ, 'arte', 'retratos', n + '.png'))
-    caras(sys.argv[1])
+    caras(sys.argv[1], nuevos)
     print(len(todos), 'retratos')

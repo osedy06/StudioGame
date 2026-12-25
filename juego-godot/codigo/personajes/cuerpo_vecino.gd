@@ -22,8 +22,8 @@ const MANERAS := {
 
 ## Medidas del modelo (modelar_vecinos.py) para poner la cara dibujada en su sitio: alto, cuello y tamaño de la cabeza.
 const CABEZAS := {"bruno": [1.90, 1.52, 0.98], "marta": [1.70, 1.52, 1.04], "nico": [1.78, 1.52, 0.98], "emi": [1.72, 1.52, 1.02], "lia": [1.27, 1.355, 1.30],
-	"tobias": [1.74, 1.52, 1.0], "rosa": [1.64, 1.52, 1.04], "ines": [1.62, 1.52, 1.05], "tomas": [1.86, 1.52, 1.02], "ubalda": [1.76, 1.52, 1.04],
-	"cosme": [1.80, 1.52, 0.98], "vera": [1.30, 1.355, 1.30], "fermin": [1.70, 1.52, 1.0]}
+	"tobias": [1.74, 1.52, 1.0], "rosa": [1.64, 1.52, 1.12], "ines": [1.62, 1.52, 1.12], "tomas": [1.86, 1.52, 1.08], "ubalda": [1.76, 1.52, 1.04],
+	"cosme": [1.80, 1.52, 0.98], "vera": [1.30, 1.355, 1.30], "fermin": [1.70, 1.52, 1.08]}
 
 var velocidad := 0.0         ## a cuánto anda; con cero, se queda en su sitio
 var mira := 0.0              ## giro de la cabeza hacia quien se acerca
