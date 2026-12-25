@@ -19,3 +19,5 @@
 ## Vecinos con acabado de dibujo (Rosa, Inés, Tomás, Fermín, Ubalda, Cosme y Vera)
 
 `python3 herramientas/esculpir_vecino.py <carpeta flow-6> <nombres>`, importar, y `codigo/nucleo/hornear_vecinos.gd`. Las medidas de cada uno van en `herramientas/fichas/<nombre>.py`, y lo común en `comun.py`; la malla es lisa y la textura es la propia lámina (`arte/vecinos/<nombre>_lamina.png`). Para verla de cerca y andando: `pruebas/ver_dialogos.tscn -- <carpeta> +ines` (PASO=24 para tres imágenes).
+
+El protagonista (`heroe` y `heroina`) se hace igual, siempre los dos juntos porque comparten la piel de huesos (`modelos/heroe_piel.res`). Añade tres cosas: `arte/heroe/<cuerpo>_zonas.png` dice qué se tiñe (rojo piel, verde pantalón, azul botas, amarillo camisa, magenta ribete; negro, el color de la lámina); el número de parte de cada punto deja que un traje quite el pelo o una hombrera (`con`/`sin` en `trajes.gd`); y `<cuerpo>_ligera.res` es la silueta de la estela del dash.

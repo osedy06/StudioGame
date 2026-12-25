@@ -116,7 +116,7 @@ func _en_partida() -> void:
 	await _pasos(3)
 	_ver("un traje manda en la camisa", _color(&"color_tela") == Trajes.TODOS.guarda.tela)
 	_ver("pero no en piel, pantalón y botas", _color(&"color_pantalon") == Aspecto.elegido(Partida.aspecto, "pantalon")[2] and _color(&"color_piel") == Aspecto.elegido(Partida.aspecto, "piel")[2])
-	_ver("el uniforme va sin capa y con sus dos hombreras", not c.capa.visible and c._prendas.get_child_count() == 2 and _color(&"sin_hombrera") == true)
+	_ver("el uniforme va sin capa y con sus dos hombreras", not c.capa.visible and _color(&"dos_hombreras") == true and _color(&"sin_hombrera") == false)
 	await _foto("mundo_guarda", true)
 	Partida.traje = "luto"
 	await _pasos(3)
@@ -148,7 +148,7 @@ func _en_partida() -> void:
 	_ver("queda guardado", Partida.aspecto.get("cuerpo") == "hombre" and Partida.aspecto.get("camisa") == "rio")
 	Partida.aspecto = {}
 	await _pasos(3)
-	_ver("una partida de antes sigue como siempre", c._entera == load("res://modelos/heroe.res") and _color(&"color_tela") == Color.BLACK and _color(&"color_pantalon") == Color.BLACK)
+	_ver("una partida de antes sigue como siempre", c._entera == load("res://modelos/heroe.res") and _color(&"color_tela") == Aspecto.elegido({}, "camisa")[2] and _color(&"color_pantalon") == Color.BLACK)
 
 
 func _textos() -> void:

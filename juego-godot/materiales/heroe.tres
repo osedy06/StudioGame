@@ -1,10 +1,10 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://sombreadores/heroe_silueta.gdshader" id="1_ume5y"]
-[ext_resource type="Shader" path="res://sombreadores/heroe_contorno.gdshader" id="2_r60mp"]
-[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="3_3jern"]
-[ext_resource type="ImageTexture3D" path="res://modelos/heroe_color.res" id="4_x8tg5"]
-[ext_resource type="ImageTexture3D" path="res://modelos/heroe_zonas.res" id="5_104e6"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_linea.gdshader" id="2_r60mp"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_lamina.gdshader" id="3_3jern"]
+[ext_resource type="Texture2D" path="res://arte/heroe/heroe_lamina.png" id="4_x8tg5"]
+[ext_resource type="Texture2D" path="res://arte/heroe/heroe_zonas.png" id="5_104e6"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4ubb4"]
 render_priority = 0
@@ -14,22 +14,25 @@ shader = ExtResource("1_ume5y")
 render_priority = 0
 next_pass = SubResource("ShaderMaterial_4ubb4")
 shader = ExtResource("2_r60mp")
-shader_parameter/grosor = 0.014
+shader_parameter/grosor = 0.005
+shader_parameter/capucha = false
+shader_parameter/sin_hombrera = false
+shader_parameter/dos_hombreras = false
 
 [resource]
 render_priority = 0
 next_pass = SubResource("ShaderMaterial_cvkac")
 shader = ExtResource("3_3jern")
-shader_parameter/color_cubos = ExtResource("4_x8tg5")
-shader_parameter/origen = Vector3(-70.5, -2.5, -28)
-shader_parameter/pixel = 0.0125
+shader_parameter/lamina = ExtResource("4_x8tg5")
 shader_parameter/golpe = 0.0
 shader_parameter/aura = Vector3(0, 0, 0)
-shader_parameter/ardor = 0.0
-shader_parameter/cara_sitio = Vector3(0, 0, 0)
-shader_parameter/color_tela = Color(0, 0, 0, 1)
-shader_parameter/color_ribete = Color(0, 0, 0, 1)
+shader_parameter/propia = 0.1
+shader_parameter/capucha = false
+shader_parameter/sin_hombrera = false
+shader_parameter/dos_hombreras = false
 shader_parameter/zonas = ExtResource("5_104e6")
 shader_parameter/color_piel = Color(0, 0, 0, 1)
+shader_parameter/color_tela = Color(0, 0, 0, 1)
+shader_parameter/color_ribete = Color(0, 0, 0, 1)
 shader_parameter/color_pantalon = Color(0, 0, 0, 1)
 shader_parameter/color_botas = Color(0, 0, 0, 1)

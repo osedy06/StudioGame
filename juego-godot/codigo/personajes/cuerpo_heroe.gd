@@ -83,50 +83,39 @@ func vestir(material: Material) -> void:
 func foto() -> Mesh:
 	if DisplayServer.get_name() == "headless":
 		return ArrayMesh.new() # sin pantalla no hay malla que copiar
-	return malla.bake_mesh_from_current_skeleton_pose()
+	if not _silueta:
+		_silueta = MeshInstance3D.new()
+		_silueta.visible = false
+		_silueta.skin = malla.skin
+		_esqueleto.add_child(_silueta)
+		_silueta.skeleton = _silueta.get_path_to(_esqueleto)
+	_silueta.mesh = _partidas[_entera][2 if malla.mesh == _entera else 3]
+	return _silueta.bake_mesh_from_current_skeleton_pose()
 
 
-static var _partidas := {}         ## por cada malla: el cuerpo sin espada, y la espada sola
+var _silueta: MeshInstance3D       ## copia con pocos puntos, solo para las fotos
+static var _partidas := {}         ## por cada malla: el cuerpo sin espada, la espada sola, y la silueta con espada y sin ella
 
 
-## Separa la espada del cuerpo. En reposo cuelga de la mano derecha: hoja hacia abajo, a 78 cm del centro.
+## Separa la espada del cuerpo: es la segunda superficie de la malla. En reposo cuelga de la mano derecha: hoja hacia abajo, a 78 cm del centro.
 func _partir() -> void:
 	if _partidas.has(_entera):
 		return
-	var a: Array = (_entera as ArrayMesh).surface_get_arrays(0)
-	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	# los puntos van de un lado al otro del cuerpo; donde vuelven a empezar, empieza la espada
-	var corte := p.size() - 1
-	while p[corte].x - p[corte - 1].x > -1.0:
-		corte -= 1
-	var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var cambio := t.size()
-	while t[cambio - 1] >= corte:
-		cambio -= 3
-	var formato := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	var sin_ella := a.duplicate()
-	sin_ella[Mesh.ARRAY_INDEX] = t.slice(0, cambio)
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sin_ella, [], {}, formato)
-	m.custom_aabb = _entera.custom_aabb
-	var sola := a.duplicate()
-	for i in range(corte, p.size()): # el puño en el origen y la hoja hacia +z
-		p[i] = Vector3(p[i].x + 0.785, p[i].z, 1.42 - p[i].y)
-		n[i] = Vector3(n[i].x, n[i].z, -n[i].y)
-	var suyos := t.slice(cambio)
-	for i in suyos.size():
-		suyos[i] -= corte
-	sola[Mesh.ARRAY_VERTEX] = p.slice(corte)
-	sola[Mesh.ARRAY_NORMAL] = n.slice(corte)
-	sola[Mesh.ARRAY_CUSTOM0] = (a[Mesh.ARRAY_CUSTOM0] as PackedFloat32Array).slice(corte * 3)
-	sola[Mesh.ARRAY_TANGENT] = null
-	sola[Mesh.ARRAY_BONES] = null
-	sola[Mesh.ARRAY_WEIGHTS] = null
-	sola[Mesh.ARRAY_INDEX] = suyos
+	var m: ArrayMesh = _entera.duplicate()
+	m.surface_remove(1)
+	var a: Array = _entera.surface_get_arrays(1)
+	for q: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]: # el puño en el origen y la hoja hacia +z
+		var o := Vector3(0.785, 0, 1.42) if q == Mesh.ARRAY_VERTEX else Vector3.ZERO
+		for i in a[q].size():
+			a[q][i] = Vector3(a[q][i].x, a[q][i].z, -a[q][i].y) + o
+	for q: int in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		a[q] = null
 	var e := ArrayMesh.new()
-	e.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sola, [], {}, formato)
-	_partidas[_entera] = [m, e]
+	e.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var ligera: ArrayMesh = load(_entera.resource_path.replace(".res", "_ligera.res"))
+	var sola: ArrayMesh = ligera.duplicate()
+	sola.surface_remove(1)
+	_partidas[_entera] = [m, e, ligera, sola]
 
 
 # ---- Dónde está la espada: en la mano, en la funda, o en manos de otro ------------------------------------------
