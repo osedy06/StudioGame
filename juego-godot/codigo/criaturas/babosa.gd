@@ -15,7 +15,8 @@ func _preparar() -> void:
 	vida_maxima = 4.0 if grande else 2.0
 	vida = vida_maxima
 	radio = 0.65 if grande else 0.45
-	vestir("criaturas/babosa", 1.25 if grande else 0.8)
+	encarnar("babosa", 1.25 if grande else 0.8)
+	_blando = true
 	_espera = Juego.uno_de(0.4, 1.6)
 
 

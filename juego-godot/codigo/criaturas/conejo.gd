@@ -7,6 +7,7 @@ var _cerca := 0.0
 var _de := Vector3.ZERO
 var _a := Vector3.ZERO
 var _saltos := 0
+var _anda := 0.0                  ## sigue botando un momento después de pararse
 
 
 func _preparar() -> void:
@@ -16,7 +17,7 @@ func _preparar() -> void:
 	vida_maxima = 0.5
 	vida = vida_maxima
 	correa = 14.0
-	vestir("criaturas/conejo", 0.85)
+	encarnar("conejo", 0.85)
 
 
 func despierta() -> bool:
@@ -38,7 +39,7 @@ func herir(dano: float, desde: Vector3) -> void:
 
 
 func _descubrirse() -> void:
-	vestir("criaturas/bestia_palida", 2.7)
+	encarnar("palida", 0.9)
 	radio = 1.0
 	alto_brazos = 3.4
 	peso_camara = 0.45
@@ -58,7 +59,7 @@ func calmarse() -> void:
 		return
 	radio = 0.35
 	voz = "conejo"
-	vestir("criaturas/conejo", 0.85)
+	encarnar("conejo", 0.85)
 	ir(&"vuelve")
 
 
@@ -76,6 +77,17 @@ func leido() -> StringName: # harta de golpes, salta ya
 func _agacharse() -> void:
 	ir(&"agacha")
 	suena("grune")
+
+
+func _gesto() -> String:
+	match estado:
+		&"quieto", &"vaga":
+			return "mira" if bestia else "corre" if _anda > 0.0 else "reposo"
+		&"vuelve":
+			return "corre"
+		&"anda":
+			return "andar"
+	return estado
 
 
 func _piensa(delta: float, d: float) -> void:
@@ -152,10 +164,13 @@ func _piensa(delta: float, d: float) -> void:
 				ir(&"anda")
 
 
-func _tras_dibujar(_delta: float) -> void:
+func _tras_dibujar(delta: float) -> void:
+	_anda = 0.15 if aire > 0.05 else maxf(0.0, _anda - delta)
+	if cuerpo is CuerpoConejo:
+		cuerpo.brinco = clampf(aire / 0.3, 0.0, 1.0)
 	# de vez en cuando, un brillo rojo en el ojo
 	if bestia and estado in [&"quieto", &"vaga"]:
-		_mat.set_shader_parameter(&"golpe", 0.25 if fmod(_reloj, 3.7) < 0.09 or (_cerca > 0.7 and fmod(_reloj, 0.3) < 0.1) else 0.0)
+		_piel.set_shader_parameter(&"golpe", 0.25 if fmod(_reloj, 3.7) < 0.09 or (_cerca > 0.7 and fmod(_reloj, 0.3) < 0.1) else 0.0)
 
 
 func soltar() -> void:

@@ -28,7 +28,8 @@ func despierta() -> bool:
 
 
 func _abrir_ojos() -> void:
-	vestir("criaturas/tocon_vivo", 1.65)
+	mirar(hacia_heroe())
+	encarnar("tocon")
 	suena("despierta")
 	Efectos.grava(global_position, 10, 4.0, Color(0.45, 0.3, 0.2))
 	ir(&"nace")
@@ -47,6 +48,10 @@ func al_herir() -> void:
 	if _golpes.size() >= 2 and estado != &"mareado":
 		_golpes.clear()
 		ir(&"cierra")
+
+
+func _gesto() -> String:
+	return {&"anda": "andar", &"vuelve": "andar", &"zumba": "cierra"}.get(estado, estado)
 
 
 func _piensa(delta: float, d: float) -> void:

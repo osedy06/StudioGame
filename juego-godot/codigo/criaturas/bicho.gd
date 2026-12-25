@@ -43,6 +43,9 @@ var _avisado := false
 var cuerpo: CuerpoJefe             ## el cuerpo en 3D, si lo tiene; entonces el dibujo no se ve
 var _piel: ShaderMaterial
 var _tamano := 1.0
+var _talla_ahora := 1.0            ## crece o mengua poco a poco hasta _tamano
+var _blando := false               ## el estirón del dibujo también deforma el cuerpo en 3D
+var _encarnado := ""
 var _frente := Vector3.BACK        ## hacia dónde mira el cuerpo
 var _antes := Vector3.INF
 var _cuerpo_sombra: CuerpoJefe     ## solo se ve su sombra
@@ -87,6 +90,7 @@ func _preparar() -> void:
 
 ## Cambia el dibujo. alto en metros.
 func vestir(que: String, alto: float, voltea := false) -> void:
+	_descarnar()
 	_poner(_dibujo, _mat, que, alto)
 	_mueble = Muebles.de_dibujo(load("res://arte/%s.png" % que))
 	if _mueble != "": # se disfraza de un objeto con volumen: tiene que ser idéntico
@@ -106,16 +110,30 @@ func _poner(m: MeshInstance3D, mat: ShaderMaterial, que: String, alto: float) ->
 	m.mesh = q
 
 
-## Le da un cuerpo en 3D en lugar del dibujo. tamano: 1 es el de la lámina.
+## Le da un cuerpo en 3D en lugar del dibujo, o cambia el que tenía. tamano: 1 es el de la lámina.
 func encarnar(que: String, tamano := 1.0) -> void:
 	_tamano = tamano
 	_alto = tamano
+	if cuerpo and _encarnado == que:
+		return
+	_descarnar()
+	_encarnado = que
+	_talla_ahora = tamano
 	cuerpo = load("res://escenas/criaturas/cuerpo_%s.tscn" % que).instantiate()
 	add_child(cuerpo)
 	cuerpo.scale = Vector3.ONE * tamano
+	cuerpo.rotation.y = atan2(_frente.x, _frente.z)
 	_piel = cuerpo.modelo.material.duplicate()  # cada uno se enciende por su cuenta al recibir un golpe
 	cuerpo.malla.material_override = _piel
 	_dibujo.visible = false
+	Capas.separar_vivo(cuerpo, true)
+
+
+func _descarnar() -> void:
+	if cuerpo:
+		cuerpo.queue_free()
+		cuerpo = null
+		_dibujo.visible = true
 
 
 ## Con cuerpo en 3D, la sombra puede ser la de otro.
@@ -445,8 +463,12 @@ func _mover_cuerpo(delta: float) -> void:
 	cuerpo.rotation.y = lerp_angle(ahora, atan2(_frente.x, _frente.z), 1.0 - exp(-14.0 * delta))
 	var encoge := clampf((1.25 - _muere) / 0.35, 0.02, 1.0)
 	var k := _aterriza / 0.16
-	var talla := lerpf(cuerpo.scale.y / maxf(0.01, 1.0 - 0.14 * k), _tamano, 1.0 - exp(-9.0 * delta)) if _muere <= 0.0 else _tamano * encoge
-	cuerpo.scale = Vector3(talla * (1.0 + 0.1 * k), talla * (1.0 - 0.14 * k), talla * (1.0 + 0.1 * k))
+	_talla_ahora = lerpf(_talla_ahora, _tamano, 1.0 - exp(-9.0 * delta))
+	var talla := _talla_ahora * (encoge if _muere > 0.0 else 1.0)
+	var estira := Vector2(1.0 + 0.1 * k, 1.0 - 0.14 * k)
+	if _blando:
+		estira = (_ancho + Vector2(0.3, -0.28) * k + (Vector2(0.14, -0.12) if _blanco > 0.0 else Vector2.ZERO)).max(Vector2(0.05, 0.05))
+	cuerpo.scale = Vector3(estira.x, estira.y, estira.x) * talla
 	cuerpo.position = _frente * _corre.x * mira + Vector3.UP * aire
 	var rapidez := _avance(paso) / maxf(delta, 0.001) / _tamano
 	for c: CuerpoJefe in [cuerpo, _cuerpo_sombra]:

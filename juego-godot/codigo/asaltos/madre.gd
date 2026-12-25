@@ -24,7 +24,8 @@ func _preparar() -> void:
 
 
 func _talla() -> void:
-	vestir("criaturas/madre", 1.1 + masa * 0.32)
+	encarnar("babosa", 1.1 + masa * 0.32)
+	_blando = true
 	radio = 0.6 + masa * 0.11
 	alto_brazos = 2.0 + masa * 0.4
 
@@ -177,7 +178,8 @@ class Cria extends Bicho:
 		vida_maxima = 0.5
 		vida = vida_maxima
 		radio = 0.5
-		vestir("criaturas/babosa", 0.85)
+		encarnar("babosa", 0.85)
+		_blando = true
 		_rodeo = Juego.uno_de(0.9, 2.2)
 		_gira = 1.0 if Juego.azar.randf() < 0.5 else -1.0
 		ir(&"sale")

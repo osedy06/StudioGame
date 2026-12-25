@@ -7,7 +7,8 @@ const TALLAS := {
 	"puesto": [3.1, Vector2(2.3, 1.15)], "banco": [1.35, Vector2(1.6, 0.55)], "cartel": [1.6], "farol": [3.3], "columna": [3.4],
 	"tumba": [1.3, Vector2(1.3, 0.8)], "ataud": [1.5, Vector2(1.6, 0.75)], "ataud_abierto": [1.5, Vector2(1.6, 0.75)],
 	"trono": [3.6, Vector2(2.3, 1.9)], "estatua": [2.6], "estandarte": [2.6], "cofre": [1.0], "cofre_abierto": [1.0], "antorcha": [1.5],
-	"verja": [3.3], "rocas": [1.5], "hoguera": [0.95], "muneco": [1.9]}
+	"verja": [3.3], "rocas": [1.5], "hoguera": [0.95], "muneco": [1.9],
+	"tocon": [0.8]}
 
 const TABLA := Color("a8743f")
 const TABLON := Color("80522e")
@@ -20,7 +21,7 @@ static var _hechas := {}
 
 ## El mueble que corresponde a un dibujo, o "" si sigue siendo un dibujo.
 static func de_dibujo(dibujo: Texture2D) -> String:
-	if not dibujo or not dibujo.resource_path.begins_with("res://arte/objetos/"):
+	if not dibujo or not (dibujo.resource_path.begins_with("res://arte/objetos/") or dibujo.resource_path == "res://arte/criaturas/tocon.png"):
 		return ""
 	var n := dibujo.resource_path.get_file().get_basename()
 	return n if n in TALLAS else ""
@@ -35,6 +36,10 @@ static func planta(nombre: String) -> Vector2:
 
 
 static func malla(nombre: String) -> ArrayMesh:
+	if nombre == "tocon" and nombre not in _hechas: # viene modelado, como las criaturas
+		var modelo: ModeloJefe = load("res://modelos/jefes/tocon.tres")
+		_hechas[nombre] = modelo.malla.duplicate()
+		_hechas[nombre].surface_set_material(0, modelo.material)
 	if nombre not in _hechas:
 		var o := Carpintero.new()
 		match nombre:

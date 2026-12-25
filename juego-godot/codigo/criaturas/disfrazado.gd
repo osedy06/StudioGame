@@ -8,7 +8,7 @@ func _preparar() -> void:
 	vida = 99.0
 	radio = 0.9
 	alto_brazos = 3.0
-	vestir("criaturas/disfrazado", 2.9)
+	encarnar("disfraz")
 	if Partida.bandera("disfrazado_visto_%d" % Partida.vida):
 		queue_free()
 
@@ -21,7 +21,7 @@ func recibir_espada(_dano: float, _desde: Vector3) -> StringName:
 	if estado in [&"descubierto", &"huye"]:
 		return &"nada"
 	_blanco = 0.14
-	vestir("criaturas/disfrazado_descubierto", 1.7)
+	encarnar("disfraz", 0.6)
 	Efectos.polvo(global_position, 24, 1.2, 0.8, 1.2, Color(0.6, 0.5, 0.35))
 	Partida.marcar("disfrazado_visto_%d" % Partida.vida)
 	Sonido.en("prado_chilla", global_position)
@@ -31,6 +31,10 @@ func recibir_espada(_dano: float, _desde: Vector3) -> StringName:
 
 func herir(dano: float, desde: Vector3) -> void:
 	recibir_espada(dano, desde)
+
+
+func _gesto() -> String:
+	return "reposo" if estado == &"quieto" else String(estado)
 
 
 func _piensa(delta: float, d: float) -> void:

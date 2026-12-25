@@ -39,17 +39,30 @@ func _ready() -> void:
 ## Todos los gestos de cada uno existen, y al morir desaparece.
 func _cuerpos() -> void:
 	var h := Juego.heroe
-	for clase: GDScript in [Esqueleto, Lobo, Murcielago, Ahogado, Sudario, Cangrejo]:
+	var conejos := 0
+	for clase: GDScript in [Esqueleto, Lobo, Murcielago, Ahogado, Sudario, Cangrejo, Babosa, Tocon, Conejo, Conejo, Disfrazado]:
 		h.colocar(Transform3D(Basis(), Juego.zona.punto(0, 15) + Vector3.UP * 0.1))
 		var c: Bicho = Juego.zona.criatura(clase, 0, 12.4)
+		if c is Conejo:
+			conejos += 1
+			c.bestia = conejos == 2
+			c._cerca = 1.0
 		var gestos := {}
 		for i in 60:
 			h.curar(99)
 			await _segundos(0.1)
 			if not is_instance_valid(c):
 				break
-			gestos[c.cuerpo.movimiento] = true
-		var bien := is_instance_valid(c) and c.cuerpo.is_visible_in_tree() or clase in [Ahogado, Sudario]
+			if c is Conejo and c.bestia and c.estado == &"quieto":
+				h.colocar(Transform3D(Basis(), c.global_position + Vector3(0, 0.1, 1.2)))
+			if c is Disfrazado and i == 40:
+				for oye in Juego.conversacion.get_connections(): # sin abrir el diálogo, que para el mundo
+					Juego.conversacion.disconnect(oye.callable)
+				c.recibir_espada(1.0, h.global_position)
+			if c is Tocon and i == 5:
+				c.recibir_espada(1.0, h.global_position)
+			gestos[c.cuerpo.movimiento if c.cuerpo else "dibujo"] = true
+		var bien := is_instance_valid(c) and (c.cuerpo and c.cuerpo.is_visible_in_tree()) or clase in [Ahogado, Sudario, Disfrazado]
 		if is_instance_valid(c):
 			c.morir()
 			await _segundos(2.0)
