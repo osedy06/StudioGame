@@ -452,7 +452,7 @@ func _pensar(delta: float) -> void:
 			if t > 4.4 and not _marca:
 				_marca = true
 				Sonido.tocar("victoria")
-				Juego.conversar(nombre, ["Mi reflejo... por fin... roto.", "(Dentro de la armadura no hay nadie. Entre los pedazos solo queda la espada, clavada en el suelo.)"])
+				Juego.conversar(nombre, ["Mi reflejo... por fin... roto.", "(Dentro de la armadura no hay nadie. Entre los pedazos solo queda la espada, clavada en el suelo.)"], load("res://arte/retratos/caballero.png"))
 
 
 ## Hasta dónde puede lanzarse sin salirse de la sala.

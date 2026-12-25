@@ -1,6 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="Script" path="res://pruebas/retrato_ladron.gd" id="1"]
-
-[node name="RetratoLadron" type="Node"]
-script = ExtResource("1")

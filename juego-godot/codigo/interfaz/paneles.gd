@@ -11,11 +11,9 @@ var _pagina := 0
 var _letras := 0.0
 var _al_acabar := Callable()
 var _nombre: Label
-var _etiqueta: PanelContainer     ## el nombre de quien habla, encima del cuadro
+var _etiqueta: Control            ## el nombre de quien habla, encima del cuadro
 var _texto: Label
-var _sigue: Label
-var _retrato: TextureRect
-var _dialogo: Control
+var _dialogo: TarjetaDialogo
 var _listo := 0.0
 var _mapa: MapaDibujado
 var _al_escribir := Callable()
@@ -117,50 +115,12 @@ func _cerrar() -> void:
 # ---- Conversación ------------------------------------------------------------------------------------
 
 func _hacer_dialogo() -> void:
-	_dialogo = Control.new()
-	_dialogo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_dialogo.mouse_filter = MOUSE_FILTER_IGNORE
+	_dialogo = TarjetaDialogo.new()
 	_dialogo.visible = false
 	add_child(_dialogo)
-	_retrato = TextureRect.new()
-	_retrato.texture_filter = TEXTURE_FILTER_NEAREST
-	_retrato.stretch_mode = TextureRect.STRETCH_SCALE
-	_dialogo.add_child(_retrato)
-	var p := PanelContainer.new()
-	p.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	p.offset_left = 210
-	p.offset_right = -210
-	p.offset_top = -290
-	p.offset_bottom = -56
-	_dialogo.add_child(p)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	p.add_child(v)
-	_texto = _letrero("", 32)
-	_texto.size_flags_vertical = SIZE_EXPAND_FILL
-	_texto.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
-	v.add_child(_texto)
-	_sigue = _letrero("▼", 24, Color(1, 0.83, 0.42))
-	_sigue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	v.add_child(_sigue)
-	_etiqueta = PanelContainer.new()
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.35, 0.13, 0.1)
-	s.border_color = Color(1, 0.88, 0.65)
-	s.set_border_width_all(3)
-	s.content_margin_left = 26
-	s.content_margin_right = 26
-	s.content_margin_top = 6
-	s.content_margin_bottom = 8
-	_etiqueta.add_theme_stylebox_override("panel", s)
-	_etiqueta.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
-	_etiqueta.grow_vertical = GROW_DIRECTION_BEGIN
-	_etiqueta.offset_left = 240
-	_etiqueta.offset_bottom = -272 # monta un poco sobre el borde del cuadro
-	_dialogo.add_child(_etiqueta)
-	_nombre = _letrero("", 30, Color(1, 0.9, 0.68))
-	_nombre.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_etiqueta.add_child(_nombre)
+	_texto = _dialogo.texto
+	_nombre = _dialogo.nombre
+	_etiqueta = _dialogo.etiqueta
 
 
 func _conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D, al_acabar: Callable) -> void:
@@ -170,17 +130,8 @@ func _conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D, a
 	_pagina = 0
 	_letras = 0.0
 	_al_acabar = al_acabar
-	_nombre.text = quien
-	_etiqueta.visible = quien != ""
-	_etiqueta.reset_size()
-	_texto.text = Controles.en_texto(paginas[0])
-	_retrato.texture = retrato
-	_retrato.visible = retrato != null
-	if retrato: # cada punto del dibujo ocupa puntos enteros de pantalla: así queda nítido
-		var k := maxi(1, int(440.0 / retrato.get_height()))
-		_retrato.size = retrato.get_size() * k
-		_retrato.position = Vector2(260, 1080 - 290 - _retrato.size.y)
-	_dialogo.visible = true
+	_dialogo.presentar(quien, retrato)
+	_dialogo.escribir(Controles.en_texto(paginas[0]))
 	_abrir(_dialogo)
 
 
@@ -191,7 +142,7 @@ func _pasar() -> void:
 	_pagina += 1
 	_letras = 0.0
 	if _pagina < _paginas.size():
-		_texto.text = Controles.en_texto(_paginas[_pagina])
+		_dialogo.escribir(Controles.en_texto(_paginas[_pagina]))
 		Sonido.tocar("hablar", 0.7)
 		return
 	var sigue := _al_acabar
@@ -429,8 +380,7 @@ func _process(delta: float) -> void:
 	if _abierto == _dialogo and _dialogo.visible:
 		_letras += real * 62.0
 		_texto.visible_characters = int(_letras)
-		_sigue.text = "%s · %s  ▼" % [Controles.aceptar() if Controles.con_mando else Controles.nombre(&"hablar"), "Seguir" if _pagina < _paginas.size() - 1 else "Terminar"]
-		_sigue.modulate.a = 1.0 if _letras >= _texto.text.length() else 0.45
+		_dialogo.seguir(_letras < _texto.text.length(), _pagina, _paginas.size(), real)
 
 
 func _input(e: InputEvent) -> void:
