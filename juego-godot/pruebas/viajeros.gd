@@ -25,7 +25,7 @@ func _solo_a(id: String) -> Viajero:
 	var s: Dictionary = Viajeros.SITIOS[id]
 	var p: Vector2 = s.get("alli", s.por[-1])
 	await _ir(s.get("en", &"robleda"), p + Vector2(0, 1.4))
-	await _pasos(60)
+	await _pasos(80)
 	var v: Viajero = _v().cuerpos.get(id)
 	_ver("%s está en su sitio y se le puede hablar" % id, v != null and v.se_puede_hablar(Juego.heroe))
 	return v
@@ -45,7 +45,7 @@ func _llegadas() -> void:
 	var vistos := {}
 	for i in 40:
 		Partida.tiempo += 100.0
-		await _pasos(40)
+		await _pasos(80)
 		tope = maxi(tope, _v()._de_paso())
 		for id: String in Viajeros.todo().estan:
 			vistos[id] = true
@@ -54,7 +54,7 @@ func _llegadas() -> void:
 	Asaltos.al_dia().erase("gobierno")
 	await _ir(&"robleda", Vector2(56, 7.4))
 	Viajeros.todo().proximo = Partida.tiempo + 99999.0
-	await _pasos(40)
+	await _pasos(80)
 	_v().llega("mercader")
 	_v().llega("rastreadora")
 	await _pasos(120)
@@ -111,7 +111,7 @@ func _herborista() -> void:
 	await _pulsa(_tiene("Las traeré"))
 	for cual: String in ["bosque", "pantano"]:
 		await _ir(Papeles.PLANTAS[cual].zona, Papeles.PLANTAS[cual].en[0])
-		await _pasos(40)
+		await _pasos(80)
 		var hay := get_tree().get_nodes_in_group(&"interactivos").filter(func(n: Node) -> bool: return n is Papeles.Planta)
 		_ver("%s: hay 5 plantas" % cual, hay.size() == 5)
 		if cual == "bosque":
@@ -122,7 +122,7 @@ func _herborista() -> void:
 		await _pasos(5)
 		_ver("   con tres basta y las demás desaparecen", get_tree().get_nodes_in_group(&"interactivos").all(func(n: Node) -> bool: return not n is Papeles.Planta))
 		await _ir(&"robleda", Viajeros.SITIOS.herborista.por[-1] + Vector2(0, 1.4))
-		await _pasos(40)
+		await _pasos(80)
 		v = _v().cuerpos.herborista
 		var que := "unguento" if cual == "bosque" else "infusion"
 		Partida.comida = {}
@@ -159,9 +159,9 @@ func _romeria() -> void:
 		_ver("   sola no anda", v.position.distance_to(antes) < 0.6)
 		if modo == "la deja":
 			await _ir(&"bosque", Vector2(3, 50))
-			await _pasos(40)
+			await _pasos(80)
 			await _ir(&"robleda", Vector2(4, 11))
-			await _pasos(40)
+			await _pasos(80)
 			_ver("   si te marchas, vuelve a esperar en la plaza", not Romeria.con("peregrina") and is_instance_valid(_v().cuerpos.get("peregrina")))
 			continue
 		await _hasta(func() -> bool:
@@ -169,7 +169,7 @@ func _romeria() -> void:
 			return not v.visible, 60.0)
 		_ver("   sale del pueblo", Viajeros.de("peregrina").get("sale", false))
 		await _ir(&"cementerio", Vector2(0, 17))
-		await _pasos(40)
+		await _pasos(80)
 		var r := Romeria.actual
 		_ver("   sigue en el cementerio", is_instance_valid(r) and r.fuera)
 		await _hasta(func() -> bool:
@@ -179,7 +179,7 @@ func _romeria() -> void:
 		await _pasos(30)
 		await _foto("romeria")
 		antes = r.ella.position
-		await _pasos(60)
+		await _pasos(80)
 		_ver("   y ella no sigue", r.ella.position.distance_to(antes) < 0.1)
 		for c in r.monstruos.duplicate():
 			c.herir(999.0, Juego.heroe.global_position)
@@ -198,7 +198,7 @@ func _rastreadora() -> void:
 	await _contestar(0)
 	var c := Asaltos.al_dia()
 	c.proximo = Partida.tiempo + 60.0
-	await _pasos(60)
+	await _pasos(80)
 	_ver("ve venir el ataque y dice por dónde", c.has("previsto") and v._globo.text.contains(Papeles.LADO[c.previsto.sitio]))
 	await _foto("rastreadora")
 	v.hablar()
@@ -307,7 +307,7 @@ func _encapuchado() -> void:
 	_vecino("capa").hablar()
 	await _pulsa(_tiene("Sí"))
 	await _ir(&"cementerio", Encapuchado.TUMBA + Vector2(0, 1.0))
-	await _pasos(40)
+	await _pasos(80)
 	_cerca("Encender la vela").usar()
 	await _contestar(0)
 	_ver("de día la vela no vale", not Partida.bandera("capa_hecho_2"))
@@ -319,14 +319,14 @@ func _encapuchado() -> void:
 	_ver("de noche sí", Partida.bandera("capa_hecho_2"))
 	Partida.hora = 0.4
 	await _ir(&"robleda", Vector2(-41.5, 11.2))
-	await _pasos(40)
+	await _pasos(80)
 	_vecino("capa").hablar()
 	await _pulsa(_tiene("Sí"))
 	Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(46, -3.9) + Vector3.UP * 0.1))
 	await _pasos(120 * 5)
 	_ver("en el mirador hay que esperar", not Partida.bandera("capa_hecho_3"))
 	_ver("y alguien saluda", await _hasta(func() -> bool: return Partida.bandera("capa_hecho_3"), 10.0))
-	await _pasos(60)
+	await _pasos(80)
 	await _foto("saluda")
 	await _pasos(120 * 4)
 	_ver("y ya no está", get_tree().get_nodes_in_group(&"vecinos").filter(func(v: Vecino) -> bool: return v.modelo == "capa").size() == 1)
@@ -394,7 +394,7 @@ func _gobierno() -> void:
 				await _contestar(0)
 				if id == "bruno":
 					await _ir(&"robleda", Viajeros.SITIOS.enviado.por[-1] + Vector2(0, 1.4))
-					await _pasos(40)
+					await _pasos(80)
 					v = _v().cuerpos.enviado
 				v.hablar()
 			await _contestar(0)
