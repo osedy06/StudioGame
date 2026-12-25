@@ -28,6 +28,10 @@ var _espera := 2.0
 var _figura: CuerpoVecino
 var _rumbo := 0.0
 var _antes := Vector3.ZERO
+var _globo: Label3D
+var _globo_t := 0.0
+var _calla := 3.0              ## segundos hasta que vuelva a decir algo al verte pasar
+var _escucha: Heroe            ## el héroe al que ya está atento
 
 
 func _ready() -> void:
@@ -44,6 +48,8 @@ func _ready() -> void:
 	add_to_group(&"vecinos")
 	add_to_group(&"reponibles")
 	Juego.pelea_empezada.connect(func() -> void: _huye = true)
+	if id != "":
+		Memoria.enterarse()
 
 
 func _process(delta: float) -> void:
@@ -64,6 +70,59 @@ func _process(delta: float) -> void:
 		_malla.scale.y = 1.0 + sin(_t * 2.4 + _casa.x) * 0.012
 	if _figura and visible:
 		_mover_cuerpo(delta)
+	if id != "":
+		_atender(delta)
+
+
+## Saluda a quien pasa, y se aparta si alguien saca la espada a su lado.
+func _atender(delta: float) -> void:
+	if _globo and _globo_t > 0.0:
+		_globo_t -= delta
+		_globo.modulate.a = clampf(_globo_t * 3.0, 0.0, 1.0)
+		_globo.outline_modulate.a = _globo.modulate.a
+		_globo.visible = _globo_t > 0.0 and visible and not _huye
+	_calla -= delta
+	if not Juego.en_mundo or not is_instance_valid(Juego.heroe) or _huye or not visible:
+		return
+	if _escucha != Juego.heroe:
+		_escucha = Juego.heroe
+		_escucha.empieza_golpe.connect(_ve_espada)
+	if _calla <= 0.0 and Juego.modo == Juego.Modo.JUGANDO and Juego.heroe.global_position.distance_to(global_position) < 4.2:
+		_calla = 75.0
+		_decir_al_aire(Memoria.al_pasar(id))
+		if _figura:
+			_figura.saludar()
+
+
+func _ve_espada() -> void:
+	if not visible or _huye or Juego.en_pelea() or Juego.heroe.global_position.distance_to(global_position) > 2.6:
+		return
+	Memoria.apuntar(id, "espada")
+	if _globo_t <= 0.0:
+		_calla = 30.0
+		_decir_al_aire(Charlas.SE_ASUSTA[Juego.azar.randi() % Charlas.SE_ASUSTA.size()])
+		if _figura:
+			_figura.asustar()
+
+
+func _decir_al_aire(texto: String) -> void:
+	if texto == "":
+		return
+	if not _globo:
+		_globo = Label3D.new()
+		_globo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_globo.no_depth_test = true
+		_globo.render_priority = 10
+		_globo.outline_render_priority = 9
+		_globo.font_size = 44
+		_globo.outline_size = 16
+		_globo.pixel_size = 0.0055
+		_globo.modulate = Color(1, 0.95, 0.84)
+		_globo.outline_modulate = Color(0.09, 0.05, 0.08)
+		add_child(_globo)
+	_globo.position.y = alto + 0.42
+	_globo.text = texto
+	_globo_t = 3.2
 
 
 ## Anda hacia donde va; parado mira al sur, y si el héroe se acerca se vuelve hacia él.
@@ -148,6 +207,8 @@ func retrato() -> Texture2D:
 
 
 func hablar() -> void:
+	_calla = 75.0
+	_globo_t = minf(_globo_t, 0.01)
 	Sonido.tocar("hablar")
 	if id != "":
 		Dialogos.hablar(id, self)

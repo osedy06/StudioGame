@@ -36,4 +36,4 @@ static func _hecho(frase: String) -> void:
 	Partida.guardar()
 	Sonido.tocar("bloqueo")
 	Sonido.tocar("aprender")
-	Juego.conversar("Bruno", [frase], null, Callable(), false)
+	Juego.conversar("Bruno, el herrero", [frase], load("res://arte/retratos/bruno.png"), Callable(), false)

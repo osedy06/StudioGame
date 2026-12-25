@@ -507,7 +507,7 @@ func _pensar(delta: float) -> void:
 func _despedirse() -> void:
 	var o: Array = hechas.map(func(c: String) -> String: return NOMBRES[c])
 	Juego.conversar(nombre, ["%s, %s, %s... y %s. Así fue." % [o[0][0].to_upper() + o[0].substr(1), o[1], o[2], o[3]],
-		"Tantos vinieron a golpearme. Tú viniste a escuchar.", "Ya puedo descansar."])
+		"Tantos vinieron a golpearme. Tú viniste a escuchar.", "Ya puedo descansar."], load("res://arte/retratos/reina.png"))
 
 
 ## Ronda por la sala sin acercarse del todo, siempre de cara al héroe.

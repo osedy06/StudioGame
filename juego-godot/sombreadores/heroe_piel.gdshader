@@ -2,4 +2,5 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 #define ROPA
+#define CARA
 #include "piel_cubos.gdshaderinc"

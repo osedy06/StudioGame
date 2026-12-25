@@ -15,6 +15,7 @@ static func hablar(id: String, v: Vecino) -> void:
 	var noche := Ambiente.es_de_noche()
 	var paginas: PackedStringArray = []
 	var al_acabar := Callable()
+	var clave := ""           # lo que repite si no tiene nada nuevo que contar
 	match id:
 		"marta":
 			if otra:
@@ -22,11 +23,12 @@ static func hablar(id: String, v: Vecino) -> void:
 			else:
 				paginas = ["¡%s! Así que te vas de aventura porque %s. Ten cuidado ahí fuera." % [yo, MOTIVOS[Partida.motivo].dicho],
 					"Dicen que a la Reina de la cripta no se la vence a espadazos. Hay que entender su historia."]
-			paginas.append(m.pista_reina.marta)
+			clave = m.pista_reina.marta
+			paginas.append(clave)
 			if Partida.bandera("bestia_plaza"):
 				paginas.append("Y gracias por lo de las ruinas. Aún encuentro piedras en la sopa.")
 		"bruno":
-			paginas = ["Tú otra vez... ¿o es la primera? Juraría que ayer forjé algo para ti." if otra else "Si me traes hierro y cristal, te templo esa espada. Tal como está, corta el aire y poco más."]
+			paginas = ["Tú otra vez... ¿o es la primera? Juraría que ayer forjé algo para ti." if otra else "Si me traes hierro y cristal, te templo esa espada. Tal como está, corta el aire y poco más." if Partida.espada != "templada" else "Esa hoja ya lleva mi marca. Trátala bien."]
 			if Recursos.nivel("pico") == 0:
 				paginas.append("En la forja, al lado del yunque, tengo un pico viejo muerto de risa. Si lo quieres, es tuyo.")
 			elif not Recursos.almacen_abierto():
@@ -37,10 +39,12 @@ static func hablar(id: String, v: Vecino) -> void:
 					Partida.marcar("bruno_maestro")
 			elif not Partida.bandera("reto_visto"):
 				paginas.append("Mi maestro bajó a la mina y no subió. Veinte años hace. Hay quien dice que, si te quedas callado, aún se le oye picar.")
-			paginas.append(m.pista_reina.bruno)
+			clave = m.pista_reina.bruno
+			paginas.append(clave)
 			al_acabar = Taller.abrir
 		"tobias":
 			paginas = ["Barro y barro, y la plaza nunca está igual que ayer." if otra else "Llevo setenta años barriendo esta plaza. La historia de la Reina me la sé de memoria.", m.pista_reina.tobias]
+			clave = m.pista_reina.tobias
 			if noche:
 				paginas.append("De noche no barro por el cementerio. Lo que ensucia allí no se deja barrer.")
 		"lia":
@@ -51,8 +55,16 @@ static func hablar(id: String, v: Vecino) -> void:
 				paginas.append("¿Te has fijado en la sombra de las cosas? A mí me gusta más que las cosas.")
 		"nico":
 			paginas = ["Al norte hay un claro con cuatro campanas que nadie toca. Yo pesco lejos, y no silbo.", "¿Que por qué? Mi abuela me contaba una cosa...", m.pista_campana.nico]
+			clave = m.pista_campana.nico
+			if Partida.bandera("bestia_claro"):
+				paginas = ["El claro está en silencio, pero ahora es silencio del bueno.", "Mi abuela tenía razón en todo menos en una cosa: decía que no habría quien pudiera."]
+				clave = ""
 		"emi":
 			paginas = ["Las zarzas de este bosque cambian de sitio. Juro que ayer el camino era otro.", m.pista_campana.emi, "Si quieres descansar, mi hoguera es tuya."]
+			clave = m.pista_campana.emi
+			if Partida.bandera("bestia_claro"):
+				paginas = ["Las zarzas siguen cambiando de sitio. Entonces no era ella.", "La hoguera sigue siendo tuya, si quieres descansar."]
+				clave = paginas[1]
 		"capa":
 			paginas = ["..." if Partida.bandera("capa_vista") else "No me mires. Todavía no puedes verme bien."]
 			Partida.marcar("capa_vista")
@@ -119,10 +131,26 @@ static func hablar(id: String, v: Vecino) -> void:
 				paginas.append("Al sur del bosque hay un encapuchado con más brazos de los que tocan. Todo el que va a pegarle vuelve andando raro.")
 		"ines":
 			paginas = ["Mi abuelo está ahí enterrado. Y su abuelo. Y una lápida con un nombre que cambia.", "La puerta grande lleva cerrada desde antes que mi abuelo. Alguna noche se oye cantar detrás."]
+			if Partida.bandera("verja_cripta"):
+				paginas = ["Mi abuelo está ahí enterrado. Y su abuelo. Y una lápida con un nombre que cambia.", "La puerta grande está abierta. No la abrí yo, y las marcas del cerrojo son de dentro."]
 			if Partida.bandera("reina_cripta"):
 				paginas = ["Esta noche no ha cantado nadie. He dormido de un tirón por primera vez.", "No me digas qué has hecho ahí abajo. Dime solo que descansa."]
+	# lo que cambia algo (devolver una cosa, contar la verdad) se dice tal cual; lo demás depende de lo que recuerda
+	var normal := id != "capa" and (not al_acabar.is_valid() or id == "bruno")
+	var fijas := paginas
+	if normal:
+		if clave == "":
+			clave = paginas[-1]
+		if not Asaltos.al_dia().dicen.has(id):
+			al_acabar = Memoria.preguntar(id, v, al_acabar)
+		paginas = Memoria.charlar(id, paginas, clave)
+	var antes := paginas.size()
 	var tras := Asaltos.al_hablar(id, v, paginas, al_acabar) # si acaban de atacar, eso va primero
-	Juego.conversar(v.nombre, tras.paginas, v.retrato(), tras.al_acabar)
+	# al cuaderno va lo que puede servir, no la charla
+	for i in tras.paginas.size():
+		if i < tras.paginas.size() - antes or tras.paginas[i] in fijas:
+			Partida.apuntar(v.nombre, tras.paginas[i])
+	Juego.conversar(v.nombre, tras.paginas, v.retrato(), tras.al_acabar, false)
 
 
 static func _trae_zapato() -> bool:
