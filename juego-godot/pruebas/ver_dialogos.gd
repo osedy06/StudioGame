@@ -1,6 +1,7 @@
 extends Node
 ## Imágenes de la tarjeta de diálogo con quien se pida. Uso: xvfb-run -a godot --path . res://pruebas/ver_dialogos.tscn -- <carpeta> [id...]
-## Con un guion delante (-marta) se ve lo que dice al pasar, sin abrir la tarjeta; con un más (+ines), de cerca y andando alrededor.
+## Con un guion delante (-marta) se ve lo que dice al pasar, sin abrir la tarjeta; con un más (+ines), de cerca y andando alrededor;
+## con un igual (=lia), cuando viene a buscarte.
 
 const ZONA := {"nico": &"bosque", "emi": &"bosque", "ines": &"cementerio", "ubalda": &"pantano", "vera": &"pantano", "cosme": &"pantano", "fermin": &"pantano"}
 
@@ -16,7 +17,7 @@ func _ready() -> void:
 	add_child(e)
 	get_viewport().disable_3d = true
 	for que: String in a.slice(1):
-		var id := que.trim_prefix("-").trim_prefix("+")
+		var id := que.trim_prefix("-").trim_prefix("+").trim_prefix("=")
 		await _pasos(3)
 		if not Juego.zona or Juego.zona.id != ZONA.get(id, &"robleda"):
 			e._poner_zona(ZONA.get(id, &"robleda"))
@@ -35,6 +36,10 @@ func _ready() -> void:
 		if que.begins_with("-"):
 			e.camara._distancia = 6.0
 			v._calla = 0.0
+		elif que.begins_with("="):
+			e.camara._distancia = 8.0
+			Memoria.de(id).veces = 3
+			v.buscar(Memoria.llamar(id))
 		else:
 			v.hablar()
 			e.hud.paneles._letras = 9999.0

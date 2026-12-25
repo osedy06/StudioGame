@@ -26,7 +26,7 @@ const PESADO := {
 	"ines": "Aquí la gente suele hablar menos.", "nico": "Me espantas los peces.", "emi": "Tantas preguntas me ponen nervioso.",
 	"ubalda": "Insistes mucho. En Juncal no insistimos.", "cosme": "Chsss.", "vera": "Ya te lo he dicho. ¿O se lo dije a otro?", "fermin": "El río también repite, y nadie se queja."}
 
-## Conversación de cada uno. Se van diciendo de una en una y sin repetir. Con [bandera, texto], solo si eso ya ha pasado; con "!bandera", solo si no.
+## Conversación de cada uno. Se van diciendo de una en una y sin repetir. Las demás están en caracter.gd.
 const FONDO := {
 	"marta": ["El Jarro Torcido se llama así por el jarro. Lo hizo Bruno el día que se casó. No lo menciones.",
 		"Guardo un plato en la mesa del fondo. No es para nadie. Es por si acaso.",
@@ -169,7 +169,7 @@ const PREGUNTAS := {
 
 ## Lo que dicen al verte pasar, sin que te pares. [de día, de noche]
 const AL_PASAR := {
-	"marta": ["¡Hay caldo!", "¿Aún despierto?"], "bruno": ["¿Esa hoja aguanta?", "Buena noche para el hierro."], "tobias": ["¡No pises lo barrido!", "Limpia te la dejo."],
+	"marta": ["¡Hay caldo!", "¿Aún despiert{o|a}?"], "bruno": ["¿Esa hoja aguanta?", "Buena noche para el hierro."], "tobias": ["¡No pises lo barrido!", "Limpia te la dejo."],
 	"lia": ["¡Hola, hola!", ""], "rosa": ["¡Pan y castañas!", ""], "tomas": ["Todo tranquilo. Creo.", "¿Quién va?"], "ines": ["Buenos días. Bajito.", "No te quedes mucho."],
 	"nico": ["Chsss. Pican.", "Ten cuidado con la orilla."], "emi": ["¿Has oído eso?", "Hay sitio junto al fuego."], "ubalda": ["Bienvenid{o|a} a Juncal.", "Bienvenid{o|a} a Juncal."],
 	"cosme": ["Mañana será mejor.", "Mañana será mejor."], "vera": ["¿Juegas?", "Ven."], "fermin": ["Con calma, con calma.", "No mires mucho el agua."]}
