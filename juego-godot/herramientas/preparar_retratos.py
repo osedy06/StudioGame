@@ -201,7 +201,20 @@ def encuadre(im):
     return sin_fondo(np.asarray(im.resize((ANCHO, ALTO), Image.LANCZOS, (max(x, 0), max(y, 0), min(x + w, im.width), y + h))).astype(float), 13)
 
 
+# los viajeros, de la vista de tres cuartos de su lámina: centro de la cabeza y punto más alto
+VIAJEROS = {'herborista': ('viajera-herborista', 1163, 62), 'peregrina': ('viajera-peregrina', 1165, 70), 'rastreadora': ('viajera-rastreadora', 1153, 52), 'bardo': ('viajero-bardo', 1134, 57),
+    'forastero': ('viajero-herrero', 1164, 86), 'mensajero': ('viajero-mensajero', 1141, 60), 'mercader': ('viajero-mercader', 1158, 62), 'enviado': ('viajero-enviado-noble', 1145, 61)}
+
+
+def viajeros(carpeta):
+    """Solo sus retratos: python3 herramientas/preparar_retratos.py viajeros <carpeta flow-6>/viajeros"""
+    for n, (f, x, y) in VIAJEROS.items():
+        a = np.asarray(Image.open(os.path.join(carpeta, f + '-4-vistas.png')).convert('RGB')).astype(float)[y - 14:y - 14 + ALTO, x - ANCHO // 2:x + ANCHO // 2]
+        Image.fromarray(np.ascontiguousarray(sin_fondo(a).clip(0, 255).astype(np.uint8))).save(os.path.join(RAIZ, 'arte', 'retratos', n + '.png'))
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'viajeros': viajeros(sys.argv[2]); sys.exit()
     todos = hacer(sys.argv[1]); nuevos = sys.argv[2] if len(sys.argv) > 2 else ''
     for n, a in todos.items():
         for f in ('jpeg', 'png'):

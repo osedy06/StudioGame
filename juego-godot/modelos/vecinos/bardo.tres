@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/vecino_contorno.gdshader" id="1_todi6"]
+[ext_resource type="Shader" path="res://sombreadores/vecino_lamina.gdshader" id="2_epo10"]
+[ext_resource type="Texture2D" path="res://arte/vecinos/bardo_lamina.png" id="3_16485"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_s75i7"]
+render_priority = 0
+shader = ExtResource("1_todi6")
+shader_parameter/grosor = 0.005
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_s75i7")
+shader = ExtResource("2_epo10")
+shader_parameter/lamina = ExtResource("3_16485")
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/propia = 0.1

@@ -49,13 +49,14 @@ class Ficha:
         return {y: tuple(v) for y, v in zip(ys, ndimage.gaussian_filter1d(o, .8, axis=0))}
 
     # piezas
-    def t(s, nombre, tabla, p=2.3, bulto=None, bajo=None, ajusta=False, tapa=6.0, **k):
-        """Torneado, con el bajo {distancia al centro: fila} si es una prenda abierta por abajo."""
+    def t(s, nombre, tabla, p=2.3, bulto=None, bajo=None, detras=None, ajusta=False, tapa=6.0, **k):
+        """Torneado, con el bajo {distancia al centro: fila} si es una prenda abierta por abajo; detras, el bajo por la espalda si es otro."""
         if ajusta: tabla = s.ajusta(tabla)
-        if bajo: tabla = dict(tabla); y = max(tabla); tabla[max(bajo.values()) + 30] = tabla[y]
+        if bajo: tabla = dict(tabla); y = max(tabla); fondo = max([*bajo.values(), *(detras or bajo).values()]); tabla[fondo + 30] = tabla[y]
         campo, caja = torneado(tabla, p, bulto, tapa); k = {'paso': 7, **k}
         if bajo:
-            a = campo; b = curva(bajo); campo = lambda x, y, z: np.minimum(a(x, y, z), b(np.abs(x - s.CX))[..., 0] - y); caja = (caja[0], (caja[1][0], max(bajo.values())), caja[2])
+            a = campo; b = curva(bajo); c = curva(detras or bajo); w = lambda z: e((z - s.CZ), 0, 90)
+            campo = lambda x, y, z: np.minimum(a(x, y, z), b(np.abs(x - s.CX))[..., 0] * w(z) + c(np.abs(x - s.CX))[..., 0] * (1 - w(z)) - y); caja = (caja[0], (caja[1][0], fondo), caja[2])
         s.o.append(Pieza(nombre, campo, caja, **k))
 
     def dos(s, nombre, tabla, huesos, ajusta=True, **k):
@@ -82,6 +83,18 @@ class Ficha:
             def campo(x, y, z, q=q): v = np.stack([np.abs(x - q[0]) - r[0], np.abs(y - q[1]) - r[1], np.abs(z - q[2]) - r[2]]) + red; return red - np.linalg.norm(np.maximum(v, 0), axis=0) - np.minimum(v.max(0), 0)
             s.o.append(Pieza(nombre, campo, tuple((q[i] - r[i], q[i] + r[i]) for i in range(3)), **k))
 
+    def vara(s, nombre, a, b, ra, rb=None, **k):
+        """Un palo recto de a a b (distancia al centro, fila, z), de extremos planos."""
+        a, b = [np.array([s.CX + q[0], q[1], q[2]], float) for q in (a, b)]; rb = rb or ra; d = b - a; L = np.linalg.norm(d); d /= L
+        def campo(x, y, z): q = [x - a[0], y - a[1], z - a[2]]; t = q[0] * d[0] + q[1] * d[1] + q[2] * d[2]; r = np.sqrt(np.maximum(q[0] ** 2 + q[1] ** 2 + q[2] ** 2 - t * t, 0)); return np.minimum(ra + (rb - ra) * np.clip(t / L, 0, 1) - r, np.minimum(t, L - t))
+        m = max(ra, rb); s.o.append(Pieza(nombre, campo, tuple((min(a[i], b[i]) - m, max(a[i], b[i]) + m) for i in range(3)), **{'paso': 4, 'linea': .8, **k}))
+
+    def rollo(s, nombre, c, ry, rz, g, **k):
+        """Una cuerda enrollada, colgada al costado."""
+        q = (s.CX + c[0], c[1], c[2])
+        def campo(x, y, z): return g - np.hypot((np.hypot((y - q[1]) / ry, (z - q[2]) / rz) - 1) * min(ry, rz), x - q[0])
+        s.o.append(Pieza(nombre, campo, ((q[0] - g, q[0] + g), (q[1] - ry - 2 * g, q[1] + ry + 2 * g), (q[2] - rz - g, q[2] + rz + g)), **{'paso': 4, 'huesos': 'falda', 'linea': .7, **k}))
+
     def ala(s, cz, ax, az, y0, pend, sube, dentro_=.5, grueso=5, **k):
         """El ala de un sombrero: su borde, inclinado, y lo que sube hasta la copa."""
         def campo(x, y, z):
@@ -96,9 +109,9 @@ class Ficha:
         cerca = lambda y: np.interp(np.abs(y - ojos), [16, 34], [1, 0])
         s.t('cara', tabla, 2.45, bulto, **{'paso': 3.5, 'huesos': 'cabeza', 'linea': .7, 'lateral': lambda y: (.62 + .22 * cerca(y), .86 + .12 * cerca(y)), 'quita': [(2, ojo_lado)] if ojo_lado else [], 'vale': {v: f for v, f in ((0, tapa and (lambda t: ~tapa(t))), (2, cutis)) if f}, **k})
 
-    def manos(s, fin, lado, contorno=None, **k):
-        """Con la silueta de los dedos: la de frente es su derecha; lado, dónde está en la vista de lado; contorno, su dibujo ahí si no es toda piel."""
-        (wx, wy, wz), h = s.muneca, s.h; y0 = wy - 12; F = h.g.copy(); F[:int(y0)] = F[int(fin) + 8:] = False; e_, n = ndimage.label(F); F = e_ == np.bincount(e_[int(wy) + 15:int(fin) - 10, int(wx) - 45:int(wx) + 50].ravel())[1:].argmax() + 1
+    def manos(s, fin, lado, contorno=None, hasta=None, sobre=False, **k):
+        """Con la silueta de los dedos: la de frente es su derecha; lado, dónde está en la vista de lado; contorno, su dibujo ahí si no es toda piel; hasta, la columna donde acaba si toca la ropa; sobre, si detrás tiene tela y no fondo."""
+        (wx, wy, wz), h = s.muneca, s.h; y0 = wy - 12; F = h.g.copy(); F[:int(y0)] = F[int(fin) + 8:] = False; F[:, hasta or F.shape[1]:] = False; F &= ndimage.binary_dilation(s.piel(h.tono), iterations=3) if sobre else True; e_, n = ndimage.label(F); F = e_ == np.bincount(e_[int(wy) + 15:int(fin) - 10, int(wx) - 45:int(wx) + 50].ravel())[1:].argmax() + 1
         x0, x1 = np.flatnonzero(F.any(0))[[0, -1]]; za, zb = lado if not contorno else (min(p[0] for p in contorno), max(p[0] for p in contorno)); L = np.zeros_like(F); q = s.piel(h.tono[int(y0):int(fin) + 22, za:zb]); q = ndimage.binary_opening(q, iterations=1)
         e_, n = ndimage.label(ndimage.binary_dilation(q, iterations=2)); L[int(y0):int(fin) + 22, za:zb] = e_ == np.bincount(e_.ravel())[1:].argmax() + 1
         if contorno: L = dentro(contorno, F.shape)

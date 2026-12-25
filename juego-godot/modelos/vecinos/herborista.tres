@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/vecino_contorno.gdshader" id="1_jmv8s"]
+[ext_resource type="Shader" path="res://sombreadores/vecino_lamina.gdshader" id="2_bg32f"]
+[ext_resource type="Texture2D" path="res://arte/vecinos/herborista_lamina.png" id="3_fqpgo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5y0gx"]
+render_priority = 0
+shader = ExtResource("1_jmv8s")
+shader_parameter/grosor = 0.005
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_5y0gx")
+shader = ExtResource("2_bg32f")
+shader_parameter/lamina = ExtResource("3_fqpgo")
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/propia = 0.1
