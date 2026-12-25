@@ -9,7 +9,7 @@ func _init() -> void:
 	nombre = "La posada de Juncal"
 	fuera = &"pantano"
 	por = &"posada_juncal"
-	cartel = ["«La cama, %s. Déjala junto al fuego.» No hay nadie detrás del mostrador." % Recursos.lista(Recursos.ajustes.posada),
+	cartel = ["«La cama, %s. Déjalas en el mostrador.» No hay nadie detrás del mostrador." % Recursos.lista(Recursos.ajustes.posada),
 		"El libro de huéspedes tiene todas las páginas pegadas, como si se hubiera mojado."]
 	al_dormir = "La cama está hecha y las sábanas, un poco húmedas. Duermes sin soñar. Si caes, despertarás aquí."
 	al_echarte = "El fuego arde sin hacer ruido. Descansas a medias en el banco. Si caes, despertarás aquí."

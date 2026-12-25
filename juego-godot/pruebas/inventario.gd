@@ -62,13 +62,13 @@ func _reglas() -> void:
 		Partida.banderas[b] = true
 	for n in [1, 2, 3]:
 		Partida.herramientas = {"hacha": {"nivel": n, "uso": 0.0}, "pico": {"nivel": n, "uso": 0.0}}
-		_ver("con todo, nivel %d, salen las 18 cosas" % n, _ids().size() == 18)
+		_ver("con todo, nivel %d, salen las 19 cosas" % n, _ids().size() == 19)
 	Partida.robado["bloquear"] = true
 	_ver("lo que te han quitado no sale", not _ids().has("escudo"))
 	Partida.robado.clear()
 	Partida.materiales.madera = Recursos.ajustes.bolsa.madera
 	var bolsa: Array = Inventario.apartados()[2].cosas
-	_ver("se dice cuando no cabe más", bolsa[0].llena and not bolsa[1].llena)
+	_ver("se dice cuando no cabe más", not bolsa[0].llena and bolsa[1].llena and not bolsa[2].llena)
 
 
 ## Una partida guardada con la 0.10.1 no trae lo del inventario.

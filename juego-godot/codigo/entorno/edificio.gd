@@ -149,7 +149,13 @@ func rehacer() -> void:
 	var kr := (hw - we) / -ax
 	var F := P + 0.35
 	var R := -D / 2
-	_faldon(a, Vector3(x0 - O, we - O * kl, R), Vector3(x0 - O, we - O * kl, F), Vector3(ax, hw, F), Vector3(ax, hw, R))
+	# el vuelo del ala acaba donde se junta con el tejado grande: si siguiera, atravesaría el hastial de detrás
+	var baja := Vector2(ax - x0 + O, hw - we + O * kl).length() / tile_tejado.y
+	var xs := x0 + 0.1                            # por dentro de la pared, para que el canto no asome en ella
+	var ys := we + 0.1 * kl
+	var corte := baja * (ax - xs) / (ax - x0 + O)
+	_faldon(a, Vector3(xs, ys, R), Vector3(xs, ys, F), Vector3(ax, hw, F), Vector3(ax, hw, R), 0, corte)
+	_faldon(a, Vector3(x0 - O, we - O * kl, zb), Vector3(x0 - O, we - O * kl, F), Vector3(xs, ys, F), Vector3(xs, ys, zb), corte, baja)
 	_faldon(a, Vector3(O, we - O * kr, F), Vector3(O, we - O * kr, R), Vector3(ax, hw, R), Vector3(ax, hw, F))
 	a.terminar(_material(tejado, false), m)
 	if chimenea:
@@ -174,12 +180,16 @@ func _caja_choque(p0: Vector3, p1: Vector3) -> void:
 
 
 ## Una vertiente del tejado, con grosor. Esquinas: abajo-izquierda, abajo-derecha, arriba-derecha, arriba-izquierda.
-func _faldon(m: Malla, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+func _faldon(m: Malla, a: Vector3, b: Vector3, c: Vector3, d: Vector3, v0 := 0.0, v1 := -1.0) -> void:
 	var T := Vector3.UP * 0.16
 	var U := a.distance_to(b) / tile_tejado.x
 	var V := a.distance_to(d) / tile_tejado.y
-	m.cara(a + T, b + T, c + T, d + T, 0, V, U, 0)
-	m.cara(b, a, d, c, 0, V, U, 0)
+	var u0 := -a.distance_to(b) / tile_tejado.x  # se cuenta desde el borde de fuera, para que dos trozos casen
+	if v1 < 0.0:
+		v1 = V
+		u0 = 0.0
+	m.cara(a + T, b + T, c + T, d + T, u0, v1, u0 + U, v0)
+	m.cara(b, a, d, c, 0, v1, U, v0)
 	m.cara(a, b, b + T, a + T, 0, 1, U, 0.91)
 	m.cara(b, c, c + T, b + T, 0, 1, V, 0.91)
 	m.cara(d, a, a + T, d + T, 0, 1, V, 0.91)

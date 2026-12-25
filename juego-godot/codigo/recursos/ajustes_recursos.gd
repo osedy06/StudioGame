@@ -27,12 +27,20 @@ extends Resource
 @export var mejorar_pico: Array[Dictionary] = [{}, {"madera": 4, "hierro": 6}, {"madera": 6, "cristal": 4, "plata": 2}]
 @export var reparar: Array[Dictionary] = [{}, {"madera": 1, "hierro": 1}, {"madera": 1, "hierro": 2}, {"hierro": 2, "cristal": 1}]
 @export var espada := {"hierro": 4, "cristal": 2}
-@export var posada := {"madera": 3}   ## una cama: lo que da un árbol. El banco es gratis: nadie se queda sin curarse
+@export var posada := {"moneda": 5}   ## una cama. El banco es gratis: nadie se queda sin curarse
+@export_group("Monedas")
+## Monedas que da una criatura por cada punto de vida que tenía, redondeando hacia arriba. Con menos de un punto de vida, ninguna.
+@export var monedas_por_vida := 0.35
+@export var monedas_tope := 15
+@export var monedas_jefe := 30
+## Lo que se vende en los puestos: precio en monedas y corazones que recupera.
+@export var comida := {"pan": {"precio": 3, "cura": 1}, "castanas": {"precio": 5, "cura": 2}, "empanada": {"precio": 9, "cura": 4}}
+@export var comida_cabe := 5          ## raciones de cada clase que se pueden llevar
 @export_group("Guardar")
 ## Lo que cabe en la bolsa de cada material. Lo que no sale aquí no tiene límite.
 @export var bolsa := {"madera": 20, "hierro": 15, "cristal": 10, "plata": 8}
 ## Lo que se pierde de la bolsa al morir. La esencia y las llaves no se pueden guardar en el almacén: por eso no están aquí.
-@export var se_pierde: Array[String] = ["madera", "hierro", "cristal", "plata"]
+@export var se_pierde: Array[String] = ["madera", "hierro", "cristal", "plata", "moneda"]
 @export var arreglar_almacen := {"madera": 10}
 @export var reforzar_almacen := {"madera": 20, "hierro": 8, "plata": 1}
 @export var cabe_almacen := 60

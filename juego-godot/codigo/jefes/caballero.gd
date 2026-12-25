@@ -530,6 +530,7 @@ func _rendirse() -> void:
 	collision_layer = 0
 	for i in 6:
 		Botin.soltar("hierro" if i < 4 else "cristal", global_position)
+	Botin.monedas(Recursos.ajustes.monedas_jefe, global_position)
 	derrotada.emit(self)
 	Juego.terminar(true)
 

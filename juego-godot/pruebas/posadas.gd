@@ -43,23 +43,23 @@ func _probar(fuera: StringName, id: StringName) -> void:
 	h.control = {}
 	_ver("andando se llega a una cama", _cerca("Descansar") != null)
 	var tope: int = h.maximo()
-	Partida.materiales.madera = 2
+	Partida.materiales.moneda = 4
 	h.corazones = 1
 	Partida.hora = 0.75
 	await _elegir(0, false)
-	_ver("sin leña bastante no hay cama, y lo dice", _e.hud.paneles.ocupado() and Partida.materiales.madera == 2 and h.corazones == 1)
+	_ver("sin monedas bastantes no hay cama, y lo dice", _e.hud.paneles.ocupado() and Partida.materiales.moneda == 4 and h.corazones == 1)
 	_e.hud.paneles._cerrar()
 	await _segundos(0.3)
 	await _elegir(1)
-	_ver("el banco es gratis y cura hasta la mitad", Partida.materiales.madera == 2 and h.corazones == ceili(tope / 2.0) and not Ambiente.es_de_noche())
+	_ver("el banco es gratis y cura hasta la mitad", Partida.materiales.moneda == 4 and h.corazones == ceili(tope / 2.0) and not Ambiente.es_de_noche())
 	h.corazones = tope - 1
 	await _elegir(1)
 	_ver("el banco nunca quita corazones", h.corazones == tope - 1)
 	h.corazones = 1
-	Partida.materiales.madera = 5
+	Partida.materiales.moneda = 7
 	Partida.hora = 0.75
 	await _elegir(0)
-	_ver("la cama cuesta 3, cura entero y amanece", Partida.materiales.madera == 2 and h.corazones == tope and not Ambiente.es_de_noche())
+	_ver("la cama cuesta 5, cura entero y amanece", Partida.materiales.moneda == 2 and h.corazones == tope and not Ambiente.es_de_noche())
 	_ver("queda guardado dónde despertar", Partida.descanso.zona == String(id) and Partida.lugar.zona == String(id) and not Partida.mapas.has(String(id)))
 	_e.hud.paneles.abrir_mapa()
 	await _segundos(0.2)

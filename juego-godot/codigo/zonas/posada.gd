@@ -4,7 +4,7 @@ extends ZonaCueva
 ## Otra posada hereda de esta y cambia sus datos en _init(). Su puerta se pone en la zona de fuera con puerta().
 
 var por := &"posada"               ## entrada de la zona de fuera a la que se sale
-var cartel: PackedStringArray = ["«La cama, %s. La leña, junto a la chimenea.»" % Recursos.lista(Recursos.ajustes.posada),
+var cartel: PackedStringArray = ["«La cama, %s. En el mostrador, junto a la jarra.»" % Recursos.lista(Recursos.ajustes.posada),
 	"«Quien no traiga nada, que se eche en el banco. Aquí no se deja a nadie en la calle.» Firma Marta."]
 var al_dormir := "Duermes en una cama de verdad, con el fuego encendido. Si caes, despertarás aquí."
 var al_echarte := "El banco está duro, pero el fuego calienta. Descansas a medias. Si caes, despertarás aquí."
