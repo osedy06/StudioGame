@@ -224,6 +224,7 @@ func _claro() -> void:
 		_escucha = criatura(Escucha, 50, 12)
 		_escucha.derrotada.connect(func(_c: Criatura) -> void:
 			Partida.marcar("bestia_claro")
+			Remate.crecer("bestia_claro")
 			_cascabel(_escucha.global_position + Vector3(0, 0, 1.6))
 			_escucha = null
 			_vuelven())

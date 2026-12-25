@@ -7,7 +7,7 @@ const TALLAS := {
 	"puesto": [3.1, Vector2(2.3, 1.15)], "banco": [1.35, Vector2(1.6, 0.55)], "cartel": [1.6], "farol": [3.3], "columna": [3.4],
 	"tumba": [1.3, Vector2(1.3, 0.8)], "ataud": [1.5, Vector2(1.6, 0.75)], "ataud_abierto": [1.5, Vector2(1.6, 0.75)],
 	"trono": [3.6, Vector2(2.3, 1.9)], "estatua": [2.6], "estandarte": [2.6], "cofre": [1.0], "cofre_abierto": [1.0], "antorcha": [1.5],
-	"verja": [3.3], "rocas": [1.5], "hoguera": [0.95]}
+	"verja": [3.3], "rocas": [1.5], "hoguera": [0.95], "muneco": [1.9]}
 
 const TABLA := Color("a8743f")
 const TABLON := Color("80522e")
@@ -55,6 +55,7 @@ static func malla(nombre: String) -> ArrayMesh:
 			"verja": _verja(o)
 			"rocas": _rocas(o)
 			"hoguera": _hoguera(o)
+			"muneco": _muneco(o)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://sombreadores/mueble.gdshader")
 		_hechas[nombre] = o.terminar(m)
@@ -452,6 +453,29 @@ static func _rocas(o: Carpintero) -> void:
 	o.pedrusco(Vector3(-0.58, -0.05, 0.05), Vector3(0.33, 0.55, 0.34), 4)
 	o.pedrusco(Vector3(0.5, -0.05, 0.06), Vector3(0.42, 0.7, 0.38), 7)
 	o.pedrusco(Vector3(0.1, -0.05, 0.42), Vector3(0.27, 0.36, 0.24), 23)
+
+
+## Muñeco de práctica: poste, cuerpo de paja atado con cuerda, brazos de palo y cabeza de saco.
+static func _muneco(o: Carpintero) -> void:
+	var paja := Color("c9a659")
+	var cuerda := Color("6e4a2a")
+	o.de(TABLON, Carpintero.MADERA)
+	o.viga(Vector3(-0.42, 0.06, 0), Vector3(0.42, 0.06, 0), 0.12, 0.12)
+	o.viga(Vector3(0, 0.06, -0.42), Vector3(0, 0.06, 0.42), 0.12, 0.12)
+	o.tubo(Vector3(0, 0, 0), Vector3(0, 1.5, 0), 0.07, 0.06)
+	o.tubo(Vector3(-0.68, 1.2, 0), Vector3(0.68, 1.2, 0), 0.055, 0.055)
+	o.de(paja, Carpintero.TELA).torno([[0.0, 0.52], [0.24, 0.52], [0.27, 0.62], [0.2, 0.84], [0.28, 1.12], [0.25, 1.3], [0.08, 1.4], [0.0, 1.4]], 12, 0.8)
+	for s: float in [-1.0, 1.0]:
+		o.tubo(Vector3(s * 0.2, 1.2, 0), Vector3(s * 0.52, 1.2, 0), 0.1, 0.12)
+	o.bola(Vector3(0, 1.62, 0), Vector3(0.19, 0.22, 0.19), 12)
+	o.de(cuerda, Carpintero.TELA).torno([[0.21, 0.81], [0.225, 0.83], [0.225, 0.87], [0.21, 0.89]], 12, 0.8)
+	o.torno([[0.09, 1.4], [0.13, 1.41], [0.13, 1.46], [0.09, 1.47]], 12)
+	for s: float in [-1.0, 1.0]:
+		o.tubo(Vector3(s * 0.45, 1.2, 0), Vector3(s * 0.49, 1.2, 0), 0.125, 0.125)
+		o.viga(Vector3(s * 0.08 - 0.03, 1.62, 0.18), Vector3(s * 0.08 + 0.03, 1.7, 0.18), 0.02, 0.03) # ojos en aspa
+		o.viga(Vector3(s * 0.08 + 0.03, 1.62, 0.18), Vector3(s * 0.08 - 0.03, 1.7, 0.18), 0.02, 0.03)
+	o.de(Color("b0303a"), Carpintero.TELA).torno([[0.0, 0.0], [0.13, 0.0], [0.13, 0.02], [0.0, 0.02]], 12) # tapa del pie
+	o.viga(Vector3(0, 1.0, 0.2), Vector3(0, 1.14, 0.23), 0.14, 0.03) # la diana
 
 
 static func _hoguera(o: Carpintero) -> void:

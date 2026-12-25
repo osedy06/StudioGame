@@ -44,6 +44,9 @@ static func _di(paginas: PackedStringArray, luego := Callable()) -> void:
 static func hablar(l: Ladron) -> void:
 	var yo := Partida.nombre if Partida.nombre != "" else "viajero"
 	if Partida.bandera("ladron_amigo"):
+		if not Partida.habilidades.has("remate"): # amigos desde antes de que lo enseñara
+			_truco()
+			return
 		_di(["Mira quién viene. Enséñame las manos. Bien. Ahora mira las mías." if Juego.azar.randf() < 0.5 else "%s. Hoy no te he quitado nada. Cuéntalo si quieres." % yo], cambiar)
 		return
 	if not Partida.bandera("ladron_visto"):
@@ -104,7 +107,8 @@ static func _entregar(l: Ladron) -> void:
 				"Lo tuyo, lo prometido. Y no pongas esa cara: ahora somos dos los que no sabemos si hemos hecho bien."], func() -> void:
 					Cosas.dar("plata", 2, l.global_position)
 					Cosas.dar("cristal", 2, l.global_position)
-					Cosas.dar("hierro", 4, l.global_position))},
+					Cosas.dar("hierro", 4, l.global_position)
+					_truco())},
 		{"texto": "Todavía no", "puede": true, "pega": "", "hace": func() -> void:
 			_di(["Tarda lo que quieras. Pesa más cada hora, ¿a que sí?"])}])
 
@@ -132,7 +136,14 @@ static func _corazon(l: Ladron) -> void:
 	Juego.heroe.corazones_cambiados.emit(Juego.heroe.corazones)
 	Sonido.tocar("cofre")
 	Efectos.chispas(l.global_position + Vector3.UP * 1.2, 30, Color(1, 0.4, 0.4), 5.0)
-	Juego.conversar("", ["Un corazón de cristal que late como el tuyo. Te sientes más entero."], null, Callable(), false)
+	Juego.conversar("", ["Un corazón de cristal que late como el tuyo. Te sientes más entero."], null, _truco, false)
+
+
+## Quien se lo gana de palabra aprende lo mismo que quien le vence.
+static func _truco() -> void:
+	if Partida.habilidades.has("remate"):
+		return
+	_di(["Espera. Ya que no me vas a pegar, mira cómo se pega.", "Uno, dos, tres. Todos esperan el cuarto en el suelo. Pues no: salta."], Remate.ensenar)
 
 
 # ---- Convencerlo ----------------------------------------------------------------------------------------------
@@ -232,7 +243,8 @@ static func vencido(l: Ladron) -> void:
 				Botin.soltar(["cristal", "cristal", "hierro", "hierro", "hierro", "esencia", "esencia"][i], l.global_position)
 			Botin.monedas(Recursos.ajustes.monedas_jefe, l.global_position)
 			Trofeos.poner(Juego.zona as ZonaMapa, "saco", 59, 90)
-			l.marcharse())
+			l.marcharse()
+			Remate.ensenar())
 
 
 # ---- Lo que hay que robar y lo que hay que encontrar -------------------------------------------------------------------

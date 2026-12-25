@@ -194,6 +194,7 @@ func _reina() -> void:
 	_reina_viva = criatura(Reina, 0, -19)
 	_reina_viva.derrotada.connect(func(_c: Criatura) -> void:
 		Partida.marcar("reina_cripta")
+		Remate.crecer("reina_cripta")
 		Trofeos.poner(self, "vela", 3, -20))
 
 

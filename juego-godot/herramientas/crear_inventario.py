@@ -192,6 +192,23 @@ def doble():
     l.guardar('doble')
 
 
+def remate():
+    l = Lienzo(); c, m, o, b = ORO
+    for k in range(9):  # la vuelta en el aire, cada vez más ancha, y la hoja que cae
+        a, g = np.radians(150 + k * 26), 1.2 + k * .32
+        a2 = np.radians(150 + (k + 1) * 26 + 2)
+        p = lambda t, r: (-3 + np.cos(t) * r, -3 + np.sin(t) * r)
+        l.cara([p(a, 14 + g), p(a2, 14 + g + .3), p(a2, 14 - g - .3), p(a, 14 - g)], c if k > 5 else m if k > 2 else o)
+    c, m, o, b = PLATA
+    l.cara([(-6, -10), (-2, -14), (13, 7), (16, 16), (7, 12)], m)
+    l.cara([(-6, -10), (-4, -12), (14.4, 12), (16, 16), (7, 12)], c)
+    l.cara([(-10, -7), (1, -17), (3, -15), (-8, -5)], ORO[1])
+    l.cara([(-11, -18), (-8, -20), (-3, -13), (-6, -11)], MADERA[1])
+    l.raya([(3, 18), (9, 15.5)], ORO[3], 1.6)
+    l.raya([(18, 6), (18.6, 12)], ORO[3], 1.6)
+    l.guardar('remate')
+
+
 def diapason():
     l = Lienzo(); c, m, o, b = PLATA
     l.barra(0, 5, 18, 1.8, PLATA)
@@ -346,7 +363,7 @@ if __name__ == '__main__':
     for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):
         hacha(n, metal, g)
         pico(n, metal, g)
-    dash(); ligero(); balanza(); cascabel(); doble(); diapason(); ojo()
+    dash(); ligero(); balanza(); cascabel(); doble(); remate(); diapason(); ojo()
     traje('viaje', (228, 218, 196), (163, 32, 48))
     traje('montero', (86, 128, 66), (204, 134, 44), cuello=(146, 106, 66))
     traje('luto', (76, 64, 104), (146, 92, 206), cuello=(58, 44, 84))

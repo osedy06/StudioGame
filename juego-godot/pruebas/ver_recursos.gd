@@ -1,7 +1,7 @@
 extends Node
 ## Imágenes de talar, picar, el almacén y el taller. Uso (con pantalla):
 ## godot --path . res://pruebas/ver_recursos.tscn -- <carpeta> [toma ...]
-## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo, caida, puesto, comida, monedas, trofeos
+## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo, caida, puesto, comida, monedas, trofeos, patio
 
 var _e: Node
 var _carpeta := ""
@@ -278,3 +278,38 @@ func _toma_trofeos() -> void:
 	await _pasos(12)
 	await _foto("trofeos_inventario")
 	_e.hud.paneles._cerrar()
+
+
+## El patio de práctica y el remate en salto, con todo lo que le añaden los jefes.
+func _toma_patio() -> void:
+	Partida.habilidades = ["dash", "doble", "remate"]
+	for b: String in Remate.MEJORAS:
+		Partida.banderas[b] = true
+	var h := Juego.heroe
+	var p: Patio = Juego.zona.find_children("*", "Patio", true, false)[0]
+	var m := p.muneco.global_position
+	await _poner(p.global_position.x, p.global_position.z + 1.4)
+	await _foto("patio")
+	await _poner(m.x + 1.9, m.z + 0.6)
+	h.rumbo = -PI / 2
+	h.control = {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false}
+	for i in 3:
+		h.control.golpe = true
+		await _pasos(32)
+	h.control.salta = true
+	await _pasos(20)
+	h.control.golpe = true
+	for q: Array in [["giro", 22], ["cae", 0], ["eco", 0]]:
+		if q[0] == "cae":
+			await h.rematado
+			await _pasos(5)
+		elif q[0] == "eco":
+			while h._eco > 0.0:
+				await _pasos(1)
+			await _pasos(5)
+		else:
+			await _pasos(q[1])
+		await _foto("remate_" + q[0])
+	h.control = {}
+	_e.hud.paneles.abrir_inventario()
+	await _foto("remate_inventario")

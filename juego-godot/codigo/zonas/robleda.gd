@@ -16,6 +16,7 @@ const RADIO := 11.0
 const RUINAS := Vector3(-26, 0, 25)
 const ARENA_BESTIA := Rect2(-40.4, 15.8, 28.8, 20.8)
 const FORJA := Vector2(30, 1)
+const PATIO := Vector2(-14.4, 29)      ## el patio de práctica, en las ruinas cuando ya no duerme nadie
 ## Por dónde anda cada vecino; en cada vida les toca un sitio, menos a Bruno, que está siempre en su yunque.
 const CASAS := [Vector2(-6.2, -5.6), Vector2(4.6, -5.2), Vector2(-12.2, 9.4), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(17, 20.4)]
 ## Lo que en aquella escena era de la plaza y no de las ruinas: dónde va ahora y con qué giro.
@@ -168,6 +169,7 @@ func _plaza() -> void:
 	if Partida.bandera("bestia_plaza"):
 		_bestia.free()
 		_bestia = null
+		_patio()
 	else:
 		add_child(_bestia)
 		_bestia.collision_mask |= Capas.ARENA
@@ -207,6 +209,12 @@ func despejar_para_el_titulo() -> void:
 			delante = absf(p.x) < 13.0 and p.z > 1.5 and p.z < 27.0
 		if delante:
 			n.queue_free()
+
+
+func _patio() -> void:
+	var p := Patio.new()
+	p.arena = ARENA_BESTIA
+	cosa(p, PATIO.x, PATIO.y, "patio de práctica")
 
 
 func _cercar() -> void:
@@ -395,6 +403,7 @@ func _process(delta: float) -> void:
 		_calma_t -= delta
 		if _calma_t <= 0.0:
 			_vuelven()
+			_patio()
 	# si el héroe se marcha, la bestia vuelve a dormirse en su ruina
 	if is_instance_valid(_bestia) and _bestia.viva() and _bestia.despierta() and is_instance_valid(Juego.heroe):
 		var p := Juego.heroe.global_position
