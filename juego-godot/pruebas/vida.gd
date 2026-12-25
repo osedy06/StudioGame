@@ -107,6 +107,7 @@ func _ready() -> void:
 	Memoria.de("tomas").erase("espada")
 	Juego.heroe.empieza_golpe.emit()
 	_ver("si sacas la espada a su lado, se asusta", v._globo_t > 0.0 and Memoria.de("tomas").get("espada", false))
+	await _caracter()
 	if _lee:
 		_leer()
 	print("VIDA: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
@@ -122,7 +123,10 @@ func _textos() -> void:
 		t.escribir(s)
 		if t.texto.get_line_count() * t.texto.get_line_height() > 158:
 			largos.append(s)
-	var todos := [Charlas.SALUDOS, Charlas.PESADO, Charlas.FONDO, Charlas.NOTICIAS, Charlas.NOTAN, Charlas.PREGUNTAS]
+	var todos := [Charlas.SALUDOS, Charlas.PESADO, Charlas.FONDO, Charlas.NOTICIAS, Charlas.NOTAN, Charlas.PREGUNTAS, Caracter.SALUDA, Caracter.CUENTA, Caracter.VIVIDO]
+	for id: String in Caracter.HOY: # la combinación más larga de cada uno
+		var largo := func(l: Array) -> String: return l.reduce(func(a: String, b: String) -> String: return a if a.length() > b.length() else b)
+		mira.call(largo.call(Caracter.HOY[id][0]) + " " + largo.call(Caracter.HOY[id][1]))
 	while not todos.is_empty():
 		var x: Variant = todos.pop_back()
 		if x is String:
@@ -151,13 +155,99 @@ func _textos() -> void:
 	tj.escribir("palabra ".repeat(40))
 	_ver("tras un letrero, el texto no se sale del cuadro", tj.texto.position.x + tj.texto.size.x <= TarjetaDialogo.CUADRO.end.x - 50)
 	tj.queue_free()
-	var faltan := Charlas.SALUDOS.keys().filter(func(id: String) -> bool: return not (Charlas.FONDO.has(id) and Charlas.PESADO.has(id) and Charlas.AL_PASAR.has(id) and ResourceLoader.exists("res://arte/retratos/%s.png" % id)))
+	var faltan := Charlas.SALUDOS.keys().filter(func(id: String) -> bool: return not (Caracter.GENIO.has(id) and Caracter.BUSCA.has(id) and Caracter.SALUDA.has(id) and Caracter.CUENTA.has(id) and Caracter.HOY.has(id) and Charlas.FONDO.has(id) and Charlas.PESADO.has(id) and Charlas.AL_PASAR.has(id) and ResourceLoader.exists("res://arte/retratos/%s.png" % id)))
 	_ver("nadie se queda sin palabras ni sin retrato", faltan.is_empty())
+
+
+## Cada uno a su manera: no se repiten, el trato cambia con lo que haces y te buscan sin atravesar nada.
+func _caracter() -> void:
+	Partida.vida += 1
+	Asaltos.al_dia()
+	Partida.ciudad.terco = ""
+	Partida.ciudad.aprecio.marta = 0
+	var visto := {}
+	var repes := 0
+	for i in 40: # con más, las parejas de HOY se acaban y empiezan otra vez
+		Partida.tiempo += 300.0
+		var t := " | ".join(_habla("marta"))
+		if visto.has(t):
+			repes += 1
+			print("   repetida en la %d: %s" % [i, t])
+		visto[t] = true
+	_ver("cuarenta charlas con Marta, ninguna igual (%d repetidas)" % repes, repes == 0)
+	Partida.ciudad.aprecio.marta = -3
+	Partida.tiempo += 300.0
+	_ver("si le caes mal, te recibe seca", Caracter.SALUDA.marta.frio.has(_habla("marta")[0]))
+	_ver("y no va a buscarte", not Memoria.quiere_hablar("marta") or Asaltos.al_dia().dicen.has("marta"))
+	Partida.ciudad.aprecio.marta = 3
+	Partida.tiempo += 300.0
+	_ver("si le caes bien, te cuenta lo que no cuenta a otros", Array(_habla("marta")).any(func(t: String) -> bool: return Caracter.CUENTA.marta.confia.has(t)))
+	Asaltos.apuntar("salvada")
+	_ver("se acuerda de que defendiste el pueblo", _dice("rosa", Caracter.VIVIDO.defendio.rosa))
+	_ver("nadie habla de zonas que no has pisado", not _dice("bruno", Caracter.VIVIDO.zona_mina.bruno))
+	# venir a buscarte
+	for id: String in ["marta", "lia", "tobias", "tomas"]:
+		await _que_venga(id)
+	var b := Vecino.new()
+	b.id = "bruno"
+	Juego.zona.add_child(b)
+	b.position = _vecino("marta").position
+	b.buscar("Hm.")
+	_ver("Bruno llama, pero no deja el yunque", not b._va and b._globo_t > 0.0)
+	b.queue_free()
+
+
+func _dice(id: String, texto: String) -> bool:
+	for i in 14:
+		Partida.tiempo += 300.0
+		if Aspecto.concordar(texto) in _habla(id):
+			return true
+	return false
+
+
+func _que_venga(id: String) -> void:
+	var v := _vecino(id)
+	Partida.hora = 0.3
+	Partida.tiempo += 2000.0
+	if Partida.ciudad.aprecio[id] < 0:
+		Partida.ciudad.aprecio[id] = 0
+	v.reponer()
+	v.visible = true
+	var hueco := Vector3.INF
+	for i in 24:
+		var p := v.position + Vector3(sin(i * TAU / 24), 0, cos(i * TAU / 24)) * 4.2
+		if v.cabe(v.position, p):
+			hueco = p
+			break
+	if hueco == Vector3.INF:
+		return _ver("%s tiene por dónde salir" % id, false)
+	Juego.heroe.colocar(Transform3D(Basis(), hueco + Vector3(0, 0.1, 0)))
+	Juego.modo = Juego.Modo.JUGANDO
+	Vecino._turno = 0.0
+	v._mira_en = 0.0
+	v._calla = 99.0
+	var limpio := true
+	var fue := false
+	var t := 0.0
+	while t < 26.0 and not (fue and not v._va and not v._vuelve):
+		Juego.heroe.colocar(Transform3D(Basis(), hueco + Vector3(0, 0.1, 0)))
+		var antes := v.position
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if not fue and t > 0.5 and not v._va:
+			break
+		fue = fue or v._va
+		if v.position != antes and not v.cabe(v.position, v.position + Vector3(0.01, 0, 0)):
+			limpio = false
+		if v._llego:
+			v._aguanta = minf(v._aguanta, 0.3)
+	_ver("%s viene a buscarte y vuelve a su sitio" % id, fue and v.position.distance_to(v._casa) <= v.paseo + 0.2 and not v._vuelve)
+	_ver("  sin meterse en ninguna pared", limpio)
 
 
 func _leer() -> void:
 	Partida.vida += 1
-	for id: String in ["marta", "bruno", "lia", "rosa", "tomas"]:
+	for id: String in Caracter.GENIO.keys():
 		print("\n== ", id)
 		for i in 5:
 			print("  ", i + 1, ". ", " | ".join(_habla(id)))

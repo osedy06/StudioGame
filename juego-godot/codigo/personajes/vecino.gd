@@ -16,6 +16,8 @@ extends Figura
 ## Hacia dónde huye, respecto a donde está (solo en la sala suelta de la plaza).
 @export var refugio := Vector3(0, 0, -2)
 
+const CERCA := 1.9             ## a esta distancia se para quien viene a hablarte
+
 ## No huye: se queda en su puesto aunque haya pelea.
 var valiente := false
 
@@ -36,6 +38,13 @@ var _antes := Vector3.ZERO
 var _globo: Label3D
 var _globo_t := 0.0
 var _calla := 3.0              ## segundos hasta que vuelva a decir algo al verte pasar
+var _va := false               ## anda hacia el héroe para hablarle
+var _llego := false            ## ya está a tu lado
+var _mira_en := 1.0
+var _vuelve := false           ## vuelve a su sitio por donde vino
+var _rastro: Array[Vector3] = []
+var _aguanta := 0.0            ## segundos que le quedan de ir detrás, o de esperar a que le hables
+static var _turno := 20.0      ## segundos hasta que otro vecino pueda buscar al héroe: de uno en uno
 var _escucha: Heroe            ## el héroe al que ya está atento
 
 
@@ -55,6 +64,9 @@ func _ready() -> void:
 	Juego.pelea_empezada.connect(func() -> void:
 		if not _huye:
 			_huye = true
+			_va = false
+			_vuelve = false
+			_rastro.clear()
 			_meta = Vector3.INF
 			_espera = 0.0
 			_corrido = 0.0)
@@ -76,6 +88,8 @@ func _process(delta: float) -> void:
 		_malla.position.y = absf(sin(_t * 13.0)) * 0.12
 		if position.distance_to(_casa + refugio) < 0.05:
 			visible = false
+	elif _va or _vuelve:
+		_buscar(delta)
 	elif paseo > 0.0 and _pasear(delta):
 		_malla.position.y = absf(sin(_t * 8.0)) * 0.06
 	else:
@@ -100,11 +114,89 @@ func _atender(delta: float) -> void:
 	if _escucha != Juego.heroe:
 		_escucha = Juego.heroe
 		_escucha.empieza_golpe.connect(_ve_espada)
-	if _calla <= 0.0 and Juego.modo == Juego.Modo.JUGANDO and Juego.heroe.global_position.distance_to(global_position) < 4.2:
+	if _quiza_busca(delta):
+		return
+	if _calla <= 0.0 and not _va and Juego.modo == Juego.Modo.JUGANDO and Juego.heroe.global_position.distance_to(global_position) < 4.2:
 		_calla = 75.0
 		_decir_al_aire(Memoria.al_pasar(id))
 		if _figura:
 			_figura.saludar()
+
+
+## Si le apetece, llama al héroe y, si es de los que se mueven, va hacia él.
+func _quiza_busca(delta: float) -> bool:
+	if Juego.modo != Juego.Modo.JUGANDO or not Caracter.GENIO.has(id):
+		return false
+	_mira_en -= delta
+	if _mira_en > 0.0 or _va or _vuelve or not Juego.zona is ZonaMapa:
+		return false
+	_mira_en = 0.5
+	if Partida.tiempo < _turno and Partida.tiempo > _turno - 200.0: # si se ha cargado otra partida, el turno viejo no vale
+		return false
+	var g: Dictionary = Caracter.GENIO[id]
+	var d := Juego.heroe.global_position.distance_to(global_position)
+	if d > g.ve or not Memoria.quiere_hablar(id) or not puede_buscar():
+		return false
+	buscar(Memoria.llamar(id))
+	return true
+
+
+## ¿Puede ir ahora a por el héroe? No en plena pelea ni ataque, ni si hay algo en medio.
+func puede_buscar() -> bool:
+	if not visible or _huye or _va or _vuelve or Juego.en_pelea() or not Asaltos.al_dia().activo.is_empty() or not is_instance_valid(Juego.heroe):
+		return false
+	return Caracter.GENIO[id].viene <= 0.0 or cabe(global_position, Juego.heroe.global_position)
+
+
+## Llama al héroe con este texto y, si es de los que se mueven, va hacia él. Antes, preguntar puede_buscar().
+func buscar(texto: String) -> void:
+	_turno = Partida.tiempo + 75.0
+	_calla = 75.0
+	_decir_al_aire(texto)
+	if _figura:
+		_figura.saludar()
+	if Caracter.GENIO[id].viene > 0.0:
+		_va = true
+		_llego = false
+		_aguanta = 9.0
+		_rastro = [position]
+
+
+## Va hacia el héroe mientras pueda ir en línea recta y no se aleje de más; llega, espera un poco por si le hablan y se vuelve.
+func _buscar(delta: float) -> void:
+	var g: Dictionary = Caracter.GENIO[id]
+	_aguanta -= delta
+	if _va:
+		var h := Juego.heroe.global_position if is_instance_valid(Juego.heroe) else position
+		var d := Vector2(h.x - position.x, h.z - position.z).length()
+		if _aguanta <= 0.0 or d > g.ve + 3.0 or Juego.en_pelea():
+			_va = false
+			_vuelve = true
+			return
+		if d <= CERCA:
+			if not _llego:
+				_llego = true
+				_aguanta = 7.0
+			return
+		var sigue := position.move_toward(Vector3(h.x, position.y, h.z), delta * float(g.anda))
+		if _llego and d < CERCA + 0.8:
+			return
+		if sigue.distance_to(_casa) > g.viene + paseo or not cabe(position, position + (h - position).normalized() * 0.5):
+			_aguanta = minf(_aguanta, 3.0) # hasta aquí llega: espera un momento, mirándote
+			return
+		position = sigue
+		if position.distance_to(_rastro[-1]) > 0.8:
+			_rastro.append(position)
+		return
+	_llego = false
+	if _rastro.is_empty():
+		_vuelve = false
+		_espera = Juego.uno_de(1.5, 4.0)
+		_meta = Vector3.INF
+		return
+	position = position.move_toward(_rastro[-1], delta * minf(float(g.anda), 1.4))
+	if position.distance_to(_rastro[-1]) < 0.05:
+		_rastro.pop_back()
 
 
 func _ve_espada() -> void:
@@ -134,7 +226,7 @@ func _decir_al_aire(texto: String) -> void:
 		_globo.outline_modulate = Color(0.09, 0.05, 0.08)
 		add_child(_globo)
 	_globo.position.y = alto + 0.42
-	_globo.text = texto
+	_globo.text = Aspecto.concordar(texto)
 	_globo_t = 3.2
 
 
@@ -274,6 +366,7 @@ func retrato() -> Texture2D:
 
 func hablar() -> void:
 	_calla = 75.0
+	_aguanta = minf(_aguanta, 2.5)
 	_globo_t = minf(_globo_t, 0.01)
 	Sonido.tocar("hablar")
 	if id != "":
@@ -286,6 +379,10 @@ func hablar() -> void:
 func reponer() -> void:
 	_huye = false
 	_puerta = false
+	_va = false
+	_vuelve = false
+	_llego = false
+	_rastro.clear()
 	_meta = Vector3.INF
 	visible = true
 	position = _casa
