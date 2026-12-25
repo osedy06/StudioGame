@@ -109,7 +109,8 @@ func empezar() -> void:
 		var r := _sitio_de(z)
 		if z not in HONDAS:
 			claros.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
-		_hojas[z] = _hoja_de(z)
+		_hojas[z] = hoja(z)
+		add_child(_hojas[z])
 	_bruma.set_shader_parameter(&"cuantos", claros.size())
 	while claros.size() < 8:
 		claros.append(Vector4.ZERO)
@@ -119,18 +120,13 @@ func empezar() -> void:
 	_encajar()
 
 
-## Lo visto de una región, a color; lo de otra vida, en sepia.
-func _hoja_de(z: String) -> TextureRect:
-	var d: Dictionary = Partida.mapas[z]
+## Lo visto de una región, a color; lo de otra vida, en sepia. La usa también el minimapa.
+static func hoja(z: String) -> TextureRect:
 	var tinta := ShaderMaterial.new()
 	tinta.shader = load("res://sombreadores/mapa.gdshader")
 	tinta.set_shader_parameter(&"celdas", _cargar(z, "_celdas.png"))
 	tinta.set_shader_parameter(&"metros", lienzo(_marco_de(z)))
-	var w := int(ceil(d.ancho / float(d.celda)))
-	var datos: PackedByteArray = d.visto.to_ascii_buffer()
-	for n in datos.size():
-		datos[n] -= 48
-	tinta.set_shader_parameter(&"visto", ImageTexture.create_from_image(Image.create_from_data(w, datos.size() / w, false, Image.FORMAT_R8, datos)))
+	tinta.set_shader_parameter(&"visto", lo_visto(z))
 	var h := TextureRect.new()
 	h.texture = _cargar(z, ".webp")
 	h.material = tinta
@@ -138,8 +134,17 @@ func _hoja_de(z: String) -> TextureRect:
 	h.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	h.show_behind_parent = true
 	h.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(h)
 	return h
+
+
+## Las casillas ya pisadas, como imagen: 0 nada, 1 en otra vida, 2 en esta.
+static func lo_visto(z: String) -> ImageTexture:
+	var d: Dictionary = Partida.mapas[z]
+	var w := int(ceil(d.ancho / float(d.celda)))
+	var datos: PackedByteArray = d.visto.to_ascii_buffer()
+	for n in datos.size():
+		datos[n] -= 48
+	return ImageTexture.create_from_image(Image.create_from_data(w, datos.size() / w, false, Image.FORMAT_R8, datos))
 
 
 # ---- Moverse por él ------------------------------------------------------------------------------------------

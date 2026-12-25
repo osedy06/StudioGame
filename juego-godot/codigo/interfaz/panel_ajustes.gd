@@ -158,6 +158,7 @@ func _camara() -> void:
 
 func _juego() -> void:
 	_opcion("Modo paseo", func() -> String: return _si(Juego.paseo), func() -> void: Juego.paseo = not Juego.paseo)
+	_opcion("Minimapa", func() -> String: return _si(Minimapa.puesto()), Minimapa.alternar)
 
 
 func _imagen() -> void:

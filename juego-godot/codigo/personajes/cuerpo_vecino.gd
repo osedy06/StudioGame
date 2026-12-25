@@ -22,6 +22,9 @@ const MANERAS := {
 
 var velocidad := 0.0         ## a cuánto anda; con cero, se queda en su sitio
 var mira := 0.0              ## giro de la cabeza hacia quien se acerca
+var martilla := false        ## da tandas de martillazos en el yunque y descansa
+var martillazo := false      ## acaba de caer uno; lo apaga quien lo mira
+var _tanda := 0.0
 var _m := {}
 var _mira := 0.0
 
@@ -58,10 +61,29 @@ func _quieto() -> PackedVector3Array:
 	return p
 
 
+## Tres golpes y una pausa larga: que se oiga al herrero, no un repique sin fin.
+func _martillar(p: PackedVector3Array, delta: float) -> void:
+	var antes := _tanda
+	_tanda = fposmod(_tanda + delta, 8.5)
+	if _tanda > 3.0:
+		return
+	var k := fmod(_tanda, 1.0)
+	if fmod(antes, 1.0) < 0.62 and k >= 0.62:
+		martillazo = true
+	var sube := smoothstep(0.0, 0.42, k) * (1.0 - smoothstep(0.5, 0.62, k))
+	p[MANO_D] = Vector3(-0.10, -0.60, 0.62).lerp(Vector3(-0.34, 0.18, 0.40), sube)
+	p[HOJA] = Vector3(0.12, -0.32, 0.94).lerp(Vector3(-0.1, 0.95, -0.2), sube)
+	p[MANO_I] = Vector3(0.10, -0.62, 0.58)
+	p[PECHO_R] = Vector3(0.22 - sube * 0.2, sube * -0.12, 0)
+	p[CABEZA_R] = Vector3(0.12, 0, 0)
+
+
 func seguir(delta: float) -> void:
 	_t += delta
 	_mira = lerpf(_mira, mira, 1.0 - exp(-5.0 * delta))
 	var quiere := _quieto()
+	if martilla:
+		_martillar(quiere, delta)
 	if velocidad > 0.05:
 		var corre := clampf((velocidad - 2.0) / 2.5, 0.0, 1.0)
 		fase = fposmod(fase + velocidad * delta / (2.0 * lerpf(0.48, 0.64, corre) * _pierna * minf(1.0, 0.45 + velocidad * 0.3) / lerpf(0.6, 0.36, corre)), 1.0)
@@ -76,5 +98,5 @@ func seguir(delta: float) -> void:
 		anda[CABEZA_R].x -= _m.encorva * 0.8
 		quiere = anda
 	for i in TOTAL:
-		pose[i] = pose[i].lerp(quiere[i], 1.0 - exp(-11.0 * delta))
+		pose[i] = pose[i].lerp(quiere[i], 1.0 - exp((-22.0 if martilla else -11.0) * delta))
 	_doblar(delta, null)

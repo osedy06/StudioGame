@@ -484,6 +484,14 @@ func _process(delta: float) -> void:
 				_visto[i + j * w] = 50
 
 
+## ¿Está ya dibujado en el mapa este sitio?
+func pisado(p: Vector3) -> bool:
+	var c := Vector2i(((Vector2(p.x, p.z) - Vector2(_util.position)) / CELDA_MAPA).floor())
+	var w := int(ceil(_util.size.x / float(CELDA_MAPA)))
+	var n := c.x + c.y * w
+	return c.x >= 0 and c.x < w and n >= 0 and n < _visto.size() and _visto[n] > 48
+
+
 func guardar_mapa() -> void:
 	Partida.mapas[String(id)] = {"x": _util.position.x, "z": _util.position.y, "ancho": _util.size.x, "fondo": _util.size.y,
 		"celda": CELDA_MAPA, "visto": _visto.get_string_from_ascii()}

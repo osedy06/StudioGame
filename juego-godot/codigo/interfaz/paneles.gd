@@ -95,6 +95,8 @@ func en_dialogo() -> bool:
 
 
 func _abrir(c: Control) -> void:
+	if _abierto and _abierto != _dialogo and _abierto != c: # el que hubiera se quita: si no, se queda debajo para siempre
+		_abierto.queue_free()
 	_abierto = c
 	_listo = 0.12
 	if Juego.modo == Juego.Modo.JUGANDO:

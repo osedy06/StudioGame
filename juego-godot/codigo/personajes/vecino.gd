@@ -16,6 +16,9 @@ extends Figura
 ## Hacia dónde huye, respecto a donde está.
 @export var refugio := Vector3(0, 0, -2)
 
+## Dónde golpea si es herrero (en el mundo). Sin él, no trabaja.
+var yunque := Vector3.INF
+
 var _siguiente := 0
 var _casa := Vector3.ZERO
 var _huye := false
@@ -81,6 +84,11 @@ func _mover_cuerpo(delta: float) -> void:
 			var hacia := atan2(d.x, d.z)
 			_figura.mira = clampf(wrapf(hacia - _rumbo, -PI, PI), -0.9, 0.9)
 			quiere = hacia if Vector2(d.x, d.z).length() < 2.8 else _rumbo
+	_figura.martilla = yunque != Vector3.INF and v < 0.1 and _figura.mira == 0.0 and not _huye
+	if _figura.martillazo:
+		_figura.martillazo = false
+		Efectos.chispas(yunque, 7, Color(1, 0.7, 0.25), 3.2)
+		Sonido.en("bloqueo", yunque, 0.2, 13.0, 0.05)
 	_rumbo = lerp_angle(_rumbo, quiere, 1.0 - exp(-7.0 * delta))
 	_figura.rotation.y = _rumbo
 	var c := get_viewport().get_camera_3d()

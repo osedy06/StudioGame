@@ -46,7 +46,7 @@ func poblar() -> void:
 
 ## La tapia baja, con su puerta al este. Al sur es más baja: si no, taparía a quien pasa.
 func _tapia() -> void:
-	for t: Array in [[-12.2, 26.7, 0.6, 9.4], [-12.2, 38.6, 0.6, 7.6]]:
+	for t: Array in [[-12.2, 26.7, 0.6, 9.4], [-12.2, 38.6, 0.6, 7.5]]:
 		bloque(t[0], 1.3, t[1], Vector3(t[2], 1.4, t[3]), "muro", "losa", 0.2)
 	bloque(-28.1, 0.6, 42.3, Vector3(32.4, 0.7, 0.6), "muro", "losa", 0.2)
 	bloque(-44.2, 1.3, 32.2, Vector3(0.6, 1.4, 20.4), "muro", "losa", 0.2)
@@ -91,7 +91,7 @@ func _tumbas() -> void:
 		figura("objetos/tumba", 1.25, f[0], f[1], 0.42)
 	cosa(Cosas.Letrero.nuevo("Lápida", ["«%s». La fecha está borrada. La piedra parece recién tallada." % (Partida.nombre if Partida.nombre != "" else "Aquí yace nadie")], ""), -38, 35.7, "lápida")
 	cosa(Cosas.Letrero.nuevo("Lápida", ["«Barrió esta plaza setenta años. Descanse.»"], ""), -21.8, 31.7)
-	figura("objetos/calaveras", 0.7, -40, 24.6)
+	figura("objetos/calaveras", 0.7, -39.7, 24.9)
 	figura("objetos/ataud_abierto", 1.6, -16.6, 24.4, 0.5)
 	entrada(&"ataud", -16.6, 26.4, 0)
 	cosa(Pasos.Bajada.nueva("Mirar dentro del ataúd", &"cripta", &"ataud"), -16.6, 25.4, "ataúd")

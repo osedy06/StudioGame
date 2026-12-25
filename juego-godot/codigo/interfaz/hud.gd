@@ -26,6 +26,7 @@ var _ayuda := Label.new()         ## qué se pulsa en los menús, abajo
 var _seguro := false
 var _monedas := HBoxContainer.new()
 var _cuantas := Label.new()
+var minimapa := Minimapa.new()
 var _aguante := ColorRect.new()
 var _aguante_lleno := ColorRect.new()
 
@@ -100,6 +101,7 @@ func _ready() -> void:
 	_aguante_lleno.position = Vector2(3, 3)
 	_aguante.add_child(_aguante_lleno)
 	juego.add_child(_aguante)
+	juego.add_child(minimapa)
 	_hacer_monedas()
 	_modo(Juego.modo)
 
@@ -159,6 +161,7 @@ func _ver_monedas() -> void:
 	var n := int(Partida.materiales.moneda)
 	_monedas.visible = Juego.en_mundo and (n > 0 or not Inventario.es_nuevo("moneda"))
 	_cuantas.text = str(n)
+	_monedas.position.y = 24.0 + (Minimapa.LADO + 34.0 if minimapa.visible else 0.0) # debajo del minimapa
 
 
 ## El aguante sale bajo los corazones solo mientras no está entero. En rojo, agotado: no se puede cubrir.

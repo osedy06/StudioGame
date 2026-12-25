@@ -58,8 +58,9 @@ func _preparar(n: int) -> void:
 		if todo_unido(c):
 			cerrados = c
 	var sitios := range(8) if n == 0 else _barajar(range(8))
-	for i in 4:
-		casas[["marta", "bruno", "tobias", "lia"][i]] = sitios[i]
+	sitios.erase(7) # uno menos que antes, y el azar de lo demás no cambia
+	for i in 3:
+		casas[["marta", "tobias", "lia"][i]] = sitios[i]
 	for i in 6:
 		mienten["lobo%d" % i] = i % 2 == 0 if n == 0 else _r.randf() < 0.5
 		mienten["conejo%d" % i] = i % 2 == 0 if n == 0 else _r.randf() < 0.5

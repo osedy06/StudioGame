@@ -44,7 +44,7 @@ func rehacer() -> void:
 		borde.paredes(Vector3(p0.x, -remate, p0.z) - o, Vector3(p1.x, 0.03, p1.z) + o, Vector2(2.818, 0.4318))
 		borde.terminar(material_remate if material_remate else material_lado, m)
 		var cinta := Malla.new()
-		var a := 0.42
+		var a := minf(0.42, tamano.z / 2)
 		cinta.tapa(Vector3(p0.x - 0.08, 0, p1.z - a), Vector3(p1.x + 0.08, 0, p1.z + 0.08), 0.03, Vector2(2.818, 0.4545))
 		cinta.tapa(Vector3(p0.x - 0.08, 0, p0.z - 0.08), Vector3(p1.x + 0.08, 0, p0.z + a), 0.03, Vector2(2.818, 0.4545))
 		cinta.terminar(material_remate if material_remate else material_lado, m)

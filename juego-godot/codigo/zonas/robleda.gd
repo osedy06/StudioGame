@@ -16,7 +16,8 @@ const RADIO := 11.0
 const RUINAS := Vector3(-26, 0, 25)
 const ARENA_BESTIA := Rect2(-40.4, 15.8, 28.8, 20.8)
 const FORJA := Vector2(30, 1)
-const CASAS := [Vector2(-6.2, -5.6), Vector2(26.6, 3.6), Vector2(4.6, -5.2), Vector2(-12.2, 9.4), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(17, 20.4)]
+## Por dónde anda cada vecino; en cada vida les toca un sitio, menos a Bruno, que está siempre en su yunque.
+const CASAS := [Vector2(-6.2, -5.6), Vector2(4.6, -5.2), Vector2(-12.2, 9.4), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(17, 20.4)]
 ## Lo que en aquella escena era de la plaza y no de las ruinas: dónde va ahora y con qué giro.
 const DE_LA_PLAZA := {
 	"Taberna": [Vector3(-7.6, 0, -9.3), 0.0], "Cabana": [Vector3(8.6, 0, -9.3), 0.0], "CasaAbandonada": [Vector3(-15.2, 0, 12.2), PI / 2],
@@ -74,6 +75,7 @@ func trazar() -> void:
 	# --- camino del este, forja y huertas
 	rect(8, 4, 64, 8, {"t": E})
 	rect(22, 0, 36, 5, {"t": E})
+	rect(25, -3, 35, 2, {"t": LOSA})   # la solera de la herrería
 	camino([Vector2(21, 8), Vector2(21, 26), Vector2(34, 26)], 2.6, {"t": TIERRA})
 	camino([Vector2(2, 24), Vector2(21, 24)], 2.6, {"t": TIERRA})
 	camino([Vector2(48, 8), Vector2(48, 25), Vector2(41.6, 25.2), Vector2(34, 26)], 2.4, {"t": TIERRA}) # rodea el almacén
@@ -287,6 +289,9 @@ func _oeste() -> void:
 
 func _este() -> void:
 	add_child(Forja.new().en(punto(FORJA.x, FORJA.y)))
+	var humo: Node3D = get_node("Humo").duplicate()
+	humo.position = punto(FORJA.x, FORJA.y) + Vector3(-2.3, 6.0, -2.55)
+	add_child(humo)
 	_casa("cabana", 31, 22.0, &"casa_este_1")
 	_almacen(43.6, 22.4)
 	# puerta del bosque
@@ -328,7 +333,7 @@ func _almacen(x: float, z: float) -> void:
 		"frente": load("res://arte/casas/taberna_frente.png"), "ala": load("res://arte/casas/taberna_ala.png")})
 	cosa(Almacen.nuevo(casa), x - 1.95, z + 2.1, "almacén")
 	cosa(HerramientaSuelta.nueva("hacha"), x - 5.6, z + 1.6, "hacha vieja")
-	cosa(HerramientaSuelta.nueva("pico"), FORJA.x + 3.9, FORJA.y + 0.9, "pico viejo")
+	cosa(HerramientaSuelta.nueva("pico"), FORJA.x + 2.7, FORJA.y + 1.5, "pico viejo")
 
 
 ## Lo que tiene que ver con el encargo del Ladrón. Ver trato_ladron.gd.
@@ -363,7 +368,7 @@ func _defensa() -> void:
 func _vecinos() -> void:
 	var c := Mundo.actual.casas
 	vecino("marta", "Marta, la tabernera", "marta", 1.72, CASAS[c.marta], 1.2)
-	vecino("bruno", "Bruno, el herrero", "bruno", 1.9, CASAS[c.bruno], 0.8)
+	vecino("bruno", "Bruno, el herrero", "bruno", 1.9, FORJA + Forja.PUESTO, 0.0).yunque = punto(FORJA.x, FORJA.y) + Forja.YUNQUE
 	vecino("tobias", "Tobías, el anciano", "tobias", 1.78, CASAS[c.tobias], 3.0)
 	vecino("lia", "Lía", "lia", 1.25, CASAS[c.lia], 4.0, true)
 	vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
