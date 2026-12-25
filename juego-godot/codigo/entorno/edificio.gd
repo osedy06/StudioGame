@@ -116,6 +116,7 @@ func rehacer() -> void:
 	var we := hw * (1.0 - alero)
 	var cumbre := hm + D * 0.525
 	var ax := x0 + pico * ww
+	var k := (cumbre - hm) / (D / 2)              # cuánto cae el tejado de detrás
 	var luz := estado in [Estado.ENTERO, Estado.RECONSTRUIDO, Estado.REFORZADO]
 	var m := ArrayMesh.new()
 
@@ -129,16 +130,21 @@ func rehacer() -> void:
 	a = Malla.new()
 	a.cara(Vector3(wm, 0, 0), Vector3(wm, 0, -D), Vector3(wm, hm, -D), Vector3(wm, hm, 0))
 	a.cara(Vector3(0, 0, P), Vector3(0, 0, 0), Vector3(0, we, 0), Vector3(0, we, P), 0, 1, 0.3, 0)
-	a.cara(Vector3(x0, 0, -D), Vector3(x0, 0, P), Vector3(x0, we, P), Vector3(x0, we, -D))
+	# el costado del ala sube hasta el tejado de detrás: sin este hastial se veía el campo a través de la casa
+	var zb := -(we - hm) / k                      # aquí el tejado de detrás alcanza el alto del ala
+	a.cara(Vector3(x0, 0, -D), Vector3(x0, 0, P), Vector3(x0, hm, P), Vector3(x0, hm, -D), 0, 1, 1, 1.0 - hm / we)
+	a.cara(Vector3(x0, hm, 0), Vector3(x0, hm, P), Vector3(x0, we, P), Vector3(x0, we, 0), D / (D + P), 1.0 - hm / we, 1, 0)
+	a.triangulo(Vector3(x0, we, zb), Vector3(x0, hm, 0), Vector3(x0, we, 0), Vector2((D + zb) / (D + P), 0), Vector2(D / (D + P), 1.0 - hm / we), Vector2(D / (D + P), 0))
+	a.triangulo(Vector3(x0, hm, -D), Vector3(x0, hm, 0), Vector3(x0, cumbre, -D / 2), Vector2(0, 0.45), Vector2(1, 0.45), Vector2(0.5, 0))
 	a.cara(Vector3(wm, 0, -D), Vector3(x0, 0, -D), Vector3(x0, hm, -D), Vector3(wm, hm, -D), 0, 1, 2, 0)
 	a.triangulo(Vector3(wm, hm, 0), Vector3(wm, hm, -D), Vector3(wm, cumbre, -D / 2), Vector2(0, 0.45), Vector2(1, 0.45), Vector2(0.5, 0))
 	a.terminar(_material(lado, false), m)
 
 	a = Malla.new()
 	var O := 0.45
-	var k := (cumbre - hm) / (D / 2)
 	_faldon(a, Vector3(x0 + 0.2, hm - O * k, O), Vector3(wm + O, hm - O * k, O), Vector3(wm + O, cumbre, -D / 2), Vector3(x0 + 0.2, cumbre, -D / 2))
-	_faldon(a, Vector3(wm + O, hm - O * k, -D - O), Vector3(x0 + 0.2, hm - O * k, -D - O), Vector3(x0 + 0.2, cumbre, -D / 2), Vector3(wm + O, cumbre, -D / 2))
+	_faldon(a, Vector3(wm + O, hm - O * k, -D - O), Vector3(x0 - 0.3, hm - O * k, -D - O), Vector3(x0 - 0.3, cumbre, -D / 2), Vector3(wm + O, cumbre, -D / 2))
+	_faldon(a, Vector3(x0 - 0.3, we, zb), Vector3(x0 + 0.2, we, zb), Vector3(x0 + 0.2, cumbre, -D / 2), Vector3(x0 - 0.3, cumbre, -D / 2))
 	var kl := (hw - we) / (ax - x0)
 	var kr := (hw - we) / -ax
 	var F := P + 0.35

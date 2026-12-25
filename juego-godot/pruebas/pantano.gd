@@ -104,7 +104,9 @@ func _ahogado() -> void:
 	var antes := h.corazones
 	var golpes := 0
 	var fuera := 0
+	var minimo := antes
 	for i in 900:
+		minimo = mini(minimo, h.corazones)
 		h.curar(99) if h.corazones < 3 else null
 		await _segundos(0.1)
 		if not a.viva():
@@ -115,7 +117,7 @@ func _ahogado() -> void:
 				golpes += 1
 	_ver("sale a por el héroe (%d veces a tiro)" % fuera, fuera > 0)
 	_ver("fuera del agua se le vence (%d golpes)" % golpes, not a.viva() and golpes > 0)
-	_ver("y su agarrón hace daño si no se esquiva", h.corazones < antes or h.corazones < h.maximo())
+	_ver("y su agarrón hace daño si no se esquiva", minimo < antes) # se cura por el camino: cuenta lo más bajo que llegó
 	await _segundos(1.0)
 
 
@@ -133,7 +135,7 @@ func _estacas() -> void:
 			if Juego.zona.terreno.h(e.position.x, e.position.z + d) > -1.0:
 				_ver("la estaca de %s tiene agua delante" % e.sitio, false)
 	var h := Juego.heroe
-	var sitios := [Vector2(35.6, 36), Vector2(112, 23.4), Vector2(97.2, 40), Vector2(56, 61.0), Vector2(59.4, 19.6), Vector2(30, 27.8)]
+	var sitios := [Vector2(37.9, 36), Vector2(112, 23.4), Vector2(97.2, 40), Vector2(56, 61.0), Vector2(59.4, 19.6), Vector2(30, 27.8)]
 	for i in 6:
 		_poner(sitios[i].x, sitios[i].y)
 		h.global_position.y = 0.3 # sobre las tablas, no debajo
@@ -214,6 +216,19 @@ func _juncal() -> void:
 	await _segundos(1.0)
 	await _andar(Vector2(0, 1), 2.6, true)
 	_ver("con el paso ligero el barro ya no lo agarra (z %.1f)" % _z(), _z() > 41.0)
+	_poner(62.6, 71.4)
+	for n in get_tree().get_nodes_in_group(&"interactivos"):
+		if n is Cosas.Hallazgo and n.id == "zapato":
+			_ver("en el islote de en medio hay algo que recoger", n.disponible(Juego.heroe))
+			n.usar()
+	await _charla()
+	var plata: int = Partida.materiales.plata
+	_vecino("vera").hablar()
+	await _charla()
+	_ver("su dueña lo reconoce y lo agradece", Partida.bandera("zapato_devuelto") and Partida.materiales.plata == plata + 2)
+	_vecino("vera").hablar()
+	await _charla()
+	_ver("y solo una vez", Partida.materiales.plata == plata + 2)
 	for callar: bool in [true, false]:
 		Partida.banderas.erase("juncal_callado")
 		var extra: int = Partida.corazones_extra

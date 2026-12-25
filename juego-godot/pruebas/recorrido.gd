@@ -7,7 +7,7 @@ const PASO := 0.5
 const NECESITAN_DASH := ["cofre muralla", "cofre río", "eco_vuelta", "cofre capilla", "cofre lago"]
 ## Se llega solo corriendo sobre el agua. La prueba da 14,5 m de carrera; el héroe aguanta unos 16.
 const NECESITAN_DOBLE := ["cofre peña oeste", "cofre peña este"]
-const NECESITAN_LIGERO := ["cofre orilla", "cofre estanque", "cofre torre", "pretil", "cofre islote", "islote", "palanca del desagüe", "subida del desagüe", "plata hondo", "los de abajo", "cofre hondo", "entrada desague"]
+const NECESITAN_LIGERO := ["zapato", "cofre orilla", "cofre estanque", "cofre torre", "pretil", "cofre islote", "islote", "palanca del desagüe", "subida del desagüe", "plata hondo", "los de abajo", "cofre hondo", "entrada desague"]
 var _ligero := false
 var _salta := false
 var _doble := false
@@ -124,6 +124,10 @@ func _comprobar(a: PackedStringArray, raiz: int) -> void:
 		if cerca <= 1.9 and not _ligero and pide_agua:
 			fallos += int(not _doble) # con el segundo salto hay otra manera, y vale
 			print("  SE LLEGA SIN PASO LIGERO a ", q)
+		if q.begins_with("estaca "): # se mira desde la orilla, a un brazo largo
+			print("  ", q, " a ", snappedf(cerca, 0.1), " m")
+			fallos += int(cerca > 2.4)
+			continue
 		if q in NECESITAN_DOBLE:
 			if (cerca <= 1.2) != _doble:
 				fallos += 1

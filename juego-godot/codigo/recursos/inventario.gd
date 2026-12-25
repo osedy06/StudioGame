@@ -54,6 +54,8 @@ static func _equipo() -> Array:
 		c.append(_cosa("carta", OBJETOS % "carta", "Carta sin enviar", _carta()))
 	if Partida.bandera("hallazgo_ojo"):
 		c.append(_cosa("ojo", ICONOS % "ojo", "Flotador de vidrio", "De los que cuelgan de las redes. Dentro hay agua, y siempre está en calma. Lo que va por debajo no se le esconde."))
+	if Partida.bandera("hallazgo_zapato") and not Partida.bandera("zapato_devuelto"):
+		c.append(_cosa("zapato", ICONOS % "zapato", "Zapato de niña", "Es de alguien muy pequeño. Está mojado, y no se seca."))
 	if Partida.bandera("balanza"):
 		c.append(_cosa("balanza", ICONOS % "balanza", "Balanza de Rosa", "No es tuya."))
 	if Partida.bandera("cascabel"):

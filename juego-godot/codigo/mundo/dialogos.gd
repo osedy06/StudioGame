@@ -83,11 +83,21 @@ static func hablar(id: String, v: Vecino) -> void:
 			paginas = ["Mi madre no me deja asomarme a la alberca. Dice que me voy a asustar.", "Una luz me dijo que la siguiera. Era muy bonita. No me acuerdo de lo que pasó después."]
 			if Juego.azar.randf() < 0.5:
 				paginas = ["He perdido un zapato. El otro lo tengo guardado, por si vuelve.", "¿Tú duermes? Yo antes dormía."]
+			if _trae_zapato():
+				paginas = ["¡Mi zapato! Creía que se lo había llevado el agua. Lo perdí el día que me quitaron la bola de vidrio.",
+					"Era mía, la saqué yo de la red. La encerraron en la otra orilla, donde acaba la pasarela más larga. Dijeron que era por mi bien.",
+					"Toma. Esto también salió en la red, y a ti no te lo van a quitar."]
+				al_acabar = _devolver_zapato.bind(v)
 		"cosme":
 			paginas = ["Echo la red y sale vacía. La echo otra vez y sale vacía. Mañana será mejor.", "El vado del este tiene buena pesca. Algo tira de la red desde abajo, así que pesca hay."]
 		"fermin":
 			if Partida.bandera("juncal_en_paz"):
 				paginas = ["Esta mañana he puesto cuatro platos, por costumbre.", "Has hecho lo que yo no me atreví en veinte años. No sé si darte las gracias."]
+				if _trae_zapato(): # Vera ya no está para recogerlo
+					paginas = ["Ese zapato era de Vera. Lo buscó hasta el último día. Trae, lo pondré con el otro.",
+						"Lo perdió cuando le quitaron su bola de vidrio. La encerraron en la otra orilla, donde acaba la pasarela más larga.",
+						"Ella guardaba esto. Creo que te lo habría dado."]
+					al_acabar = _devolver_zapato.bind(v)
 			else:
 				paginas = ["Llegué a Juncal el día después de la riada. No me dejaron marcharme. Son buena gente.", "Al barro no le gusta la prisa. A mí me ha soltado siempre, y ya ves lo que corro yo."]
 				paginas.append("Mi hermano se echó a descansar en un barro que no respiraba. A los tres días me saludó desde debajo del agua." if noche or Juego.azar.randf() < 0.6 else "De las luces, me fío de las que se miran en el agua. Como la gente.")
@@ -113,6 +123,16 @@ static func hablar(id: String, v: Vecino) -> void:
 				paginas = ["Esta noche no ha cantado nadie. He dormido de un tirón por primera vez.", "No me digas qué has hecho ahí abajo. Dime solo que descansa."]
 	var tras := Asaltos.al_hablar(id, v, paginas, al_acabar) # si acaban de atacar, eso va primero
 	Juego.conversar(v.nombre, tras.paginas, v.retrato(), tras.al_acabar)
+
+
+static func _trae_zapato() -> bool:
+	return Partida.bandera("hallazgo_zapato") and not Partida.bandera("zapato_devuelto")
+
+
+static func _devolver_zapato(v: Vecino) -> void:
+	Partida.marcar("zapato_devuelto")
+	Cosas.dar("esencia", 2, v.global_position)
+	Cosas.dar("plata", 2, v.global_position)
 
 
 ## Aviso: aquí se ve el secreto de Juncal. Las dos respuestas tienen su precio, y no se dice cuál.

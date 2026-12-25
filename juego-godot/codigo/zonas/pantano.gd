@@ -10,8 +10,8 @@ const Y := -0.35
 const VADO := {"h": -0.45, "t": Terreno.TIERRA}
 const VERDE := {"h": 0.0, "t": Terreno.HIERBA}
 const TIERRA := {"h": 0.0, "t": Terreno.TIERRA}
-const VADO_OESTE := [Vector2(54, 17), Vector2(46, 23), Vector2(45, 32), Vector2(52, 40)]
-const VADO_ESTE := [Vector2(66, 17), Vector2(74, 23), Vector2(75, 32), Vector2(68, 40)]
+const VADO_OESTE := [Vector2(54, 17), Vector2(46, 23), Vector2(45, 32), Vector2(49.8, 40.6)]
+const VADO_ESTE := [Vector2(66, 17), Vector2(74, 23), Vector2(75, 32), Vector2(71.6, 41)]
 
 var _gente: Array[Vecino] = []
 var _refleja := {}                ## vecino -> su reflejo
@@ -48,6 +48,7 @@ func trazar() -> void:
 	elipse(60, 12, 9.5, 6.2, VERDE.merged(libre_))
 	camino([Vector2(60, 0), Vector2(60, 13)], 3.6, TIERRA.merged(libre_))
 	elipse(60, 50, 19, 12, VERDE)
+	elipse(47, 49, 8.5, 8.5, VERDE)             # sitio para la posada, con paso por detrás
 	elipse(60, 52, 12, 7, TIERRA)
 	elipse(60, 54, 5.4, 2.6, VADO)              # la alberca de Juncal
 	elipse(24, 22, 10.5, 7.6, VERDE.merged(libre_))
@@ -139,7 +140,7 @@ func _embarcadero() -> void:
 	poner("entorno/caja", 53.6, 11, 0.3)
 	# lo que queda de la pasarela que iba derecha al pueblo
 	pasarela(Vector2(60, 17.4), Vector2(60, 21.2), 2.6)
-	pasarela(Vector2(60, 34.4), Vector2(60, 38.6), 2.6)
+	pasarela(Vector2(61.2, 34.4), Vector2(61.2, 38.8), 2.6)
 	var oeste := bueno_es_oeste(Mundo.actual.vida)
 	for v: Array in [[VADO_OESTE, oeste], [VADO_ESTE, not oeste]]:
 		var ruta := PackedVector3Array()
@@ -157,11 +158,11 @@ func _embarcadero() -> void:
 ## El pueblo se ahogó una noche entera, y nadie se lo ha dicho. Solo Fermín, que llegó después, sigue vivo.
 ## Donde hay agua se nota: ellos no se reflejan. Con el farol encendido, no están.
 func _juncal() -> void:
-	for c: Array in [["cabana", 47.4, 47.4, &"juncal_1"], ["cabana", 66.6, 46.6, &"juncal_2"], ["casa_abandonada", 57, 43.6, &"juncal_3"]]:
+	for c: Array in [["cabana", 46.6, 49, &"juncal_1"], ["cabana", 66.6, 46.6, &"juncal_2"], ["casa_abandonada", 55.2, 46, &"juncal_3"]]:
 		poner("entorno/" + c[0], c[1], c[2], 0.0, {"id": c[3]})
 	for p: Vector2 in [Vector2(53, 49), Vector2(66.4, 57.6), Vector2(52, 58.4)]:
 		_farol(p.x, p.y)
-	Posada.puerta(self, 45.7, 49.1, &"posada_juncal", "Juncal recibe a todo el mundo.", 2.6)
+	Posada.puerta(self, 44.9, 50.7, &"posada_juncal", "Juncal recibe a todo el mundo.", 2.6)
 	figura("objetos/hoguera", 0.95, 49.4, 53.6, 0.55, {"brillo": 1.6})
 	var l := OmniLight3D.new()
 	l.light_color = Color(1, 0.62, 0.3)
@@ -181,7 +182,7 @@ func _juncal() -> void:
 	if not ya:
 		_vecino("ubalda", "Ubalda, la Regidora", 1.76, Vector2(58.2, 50.4))
 		_vecino("vera", "Vera", 1.3, Vector2(63.4, 50.6))
-		_vecino("cosme", "Cosme, el de las redes", 1.8, Vector2(43.6, 50.4), 1.0)
+		_vecino("cosme", "Cosme, el de las redes", 1.8, Vector2(42.2, 53.4), 1.0)
 	_vecino("fermin", "Fermín, el barquero", 1.7, Vector2(60.6, 50.4))
 	var r := Reflejo.nuevo(load("res://arte/vecinos/fermin_reflejo.png"), 1.8, Y, 0.62)
 	add_child(r)
@@ -215,7 +216,7 @@ func despedir() -> void:
 # ---- Alrededor ------------------------------------------------------------------------------------------
 
 func _oeste() -> void:
-	pasarela(Vector2(42.2, 47.4), Vector2(31.6, 27.4), 2.4)
+	pasarela(Vector2(43.4, 41.8), Vector2(30.6, 26.2), 2.4)
 	_farol(29.6, 25.4)
 	_seco(17.4, 19.4)
 	for p: Vector2 in [Vector2(20.4, 25.6), Vector2(29.4, 18.4)]:
@@ -275,7 +276,7 @@ func _este() -> void:
 # ---- Las estacas: la cuenta está tallada dos veces, y la que miente no se refleja --------------------------
 
 const SIGNOS := ["pez", "garza", "luna"]
-const ESTACAS := [[Vector2(34.2, 36), "pez", "junto a la pasarela del oeste"], [Vector2(112, 24.9), "pez", "junto a la calzada"],
+const ESTACAS := [[Vector2(36.4, 36), "pez", "junto a la pasarela del oeste"], [Vector2(112, 24.9), "pez", "junto a la calzada"],
 	[Vector2(96.2, 40), "garza", "junto a la pasarela larga"], [Vector2(56, 62.7), "garza", "detrás de Juncal"],
 	[Vector2(58.1, 19.6), "luna", "junto al embarcadero"], [Vector2(30, 29.1), "luna", "junto a los juncos"]]
 var _ruedas: Array[Estacas.Rueda] = []
@@ -300,6 +301,7 @@ func _estacas() -> void:
 		var e := Estacas.Estaca.nueva(ESTACAS[i][1], ESTACAS[i][2], c[i][0], c[i][1], Y)
 		var p: Vector2 = ESTACAS[i][0]
 		e.position = Vector3(p.x, Y, p.y)
+		puntos["estaca " + ESTACAS[i][2]] = Vector3(p.x, 0.0, p.y)
 		add_child(e)
 	_jaula = Estacas.Jaula.new()
 	anadir(_jaula, 103, 58.4)
@@ -348,6 +350,10 @@ func muro_rompible_cerrado(x: float, z: float) -> void:
 
 
 func _sur() -> void:
+	# el islote de en medio: lo que el agua dejó allí es de alguien del pueblo
+	figura("objetos/arbol_seco", 2.6, 64.0, 69.4, 0.2)
+	cosa(Cosas.Hallazgo.nuevo("zapato", "objetos/zapato", func() -> void:
+		Juego.conversar("Zapato de niña", ["Un zapato rojo muy pequeño, enganchado en una rama.", "Está mojado, pero hace días que aquí no llega el agua. Alguien lo estará echando en falta."])), 62.6, 70.5, "zapato")
 	miradores.append(Rect2(53, 80, 10, 6))
 	escalera(58, 94.4, 3.0, 6.0, 0.0, 0.42)
 	for x: float in [53.8, 62.2]:
