@@ -70,6 +70,8 @@ func _ready() -> void:
 	add_child(w)
 	_sol.shadow_enabled = true
 	_sol.shadow_blur = 0.7
+	_sol.shadow_bias = 0.05           # con los de fábrica, la sombra se despega de los pies al mirar desde el norte
+	_sol.shadow_normal_bias = 0.8
 	_sol.light_specular = 0.0
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sol.directional_shadow_max_distance = 52.0

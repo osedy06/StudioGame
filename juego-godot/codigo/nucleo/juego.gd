@@ -20,6 +20,8 @@ enum Modo { PORTADA, JUGANDO, PAUSA, FIN, LEYENDO }  ## LEYENDO: diálogo, mapa,
 
 var modo := Modo.PORTADA:
 	set(v):
+		if v == Modo.JUGANDO and modo != v:
+			_volvio = Time.get_ticks_msec()
 		modo = v
 		modo_cambiado.emit(v)
 var heroe: Heroe
@@ -32,6 +34,7 @@ var azar := RandomNumberGenerator.new()
 var temblor := 0.0
 var acercar := 0.0
 var _congelado := 0.0
+var _volvio := -1000
 var _lento := 0.0
 var _viento := 0.0
 
@@ -71,6 +74,11 @@ func _physics_process(_delta: float) -> void:
 			nota = lejos
 			mejor = c
 	criatura = mejor
+
+
+## Se acaba de cerrar un diálogo o un menú: la pulsación que lo cerró no debe volver a hablar, ni atacar, ni saltar.
+func recien_vuelto() -> bool:
+	return Time.get_ticks_msec() - _volvio < 150
 
 
 func congelar(segundos: float) -> void:

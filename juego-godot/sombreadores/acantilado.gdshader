@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 #include "res://sombreadores/pixel_nitido.gdshaderinc"
+#include "res://sombreadores/claro.gdshaderinc"
 uniform sampler2D dibujo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 metros = vec2(1.5, 1.35);
@@ -30,6 +31,7 @@ void vertex() {
 	BINORMAL = vec3(0, 1, 0);
 }
 void fragment() {
+	if (!IN_SHADOW_PASS && en_claro(mundo, VERTEX, VIEW_MATRIX)) discard;
 	if (deshace > 0.0 && azar(floor(vec2(UV.x, mundo.y) * 12.0) + 3.0) < deshace) discard;
 	vec2 u = (cueva ? vec2(UV.x, -mundo.y) : UV) / metros;
 	vec3 c = leer_nitido(dibujo, u).rgb;

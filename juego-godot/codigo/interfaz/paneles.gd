@@ -24,20 +24,7 @@ var _inventario := false      ## abierto; en los demás menús, Tab sirve para p
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for a: Array in [["mapa", KEY_M, JOY_BUTTON_BACK], ["cuaderno", KEY_C, JOY_BUTTON_DPAD_UP], ["pluma", KEY_V, JOY_BUTTON_DPAD_DOWN], ["inventario", KEY_I, JOY_BUTTON_RIGHT_STICK]]:
-		if not InputMap.has_action(a[0]):
-			InputMap.add_action(a[0])
-			var t := InputEventKey.new()
-			t.physical_keycode = a[1]
-			InputMap.action_add_event(a[0], t)
-			var j := InputEventJoypadButton.new()
-			j.button_index = a[2]
-			InputMap.action_add_event(a[0], j)
 	_hacer_dialogo()
-	var tab := InputEventKey.new()
-	tab.physical_keycode = KEY_TAB
-	if not InputMap.action_has_event("inventario", tab):
-		InputMap.action_add_event("inventario", tab)
 	Juego.conversacion.connect(_conversar)
 	Juego.eleccion.connect(_elegir)
 	Juego.almacen_abierto.connect(abrir_almacen)

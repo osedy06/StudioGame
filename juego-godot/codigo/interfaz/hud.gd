@@ -19,6 +19,7 @@ var _fin_t := 0.0
 @onready var mensaje: Label = $Juego/Mensaje
 
 var paneles := Paneles.new()
+var ajustes := PanelAjustes.new()
 var _nueva := Button.new()
 var _velo := ColorRect.new()
 var _seguro := false
@@ -37,22 +38,7 @@ func _ready() -> void:
 		alternar_pausa()
 		paneles.abrir_inventario())
 	$Pausa/Caja/Repetir.pressed.connect(func() -> void: repetir.emit())
-	$Pausa/Caja/Paseo.pressed.connect(_alternar_paseo)
-	$Pausa/Caja/Calidad.pressed.connect(_cambiar_calidad)
-	$Pausa/Caja/Pantalla.pressed.connect(_cambiar_pantalla)
-	_boton_ambiente = $Pausa/Caja/Calidad.duplicate(0)
-	_boton_ambiente.name = "Ambiente"
-	$Pausa/Caja/Calidad.add_sibling(_boton_ambiente)
-	_boton_ambiente.pressed.connect(func() -> void:
-		Sonido.ambiente = (Sonido.ambiente + 2) % 3
-		_etiqueta_ambiente())
-	_boton_musica = _boton_ambiente.duplicate(0)
-	_boton_musica.name = "Musica"
-	_boton_ambiente.add_sibling(_boton_musica)
-	_boton_musica.pressed.connect(func() -> void:
-		Sonido.musica = (Sonido.musica + 2) % 3
-		_etiqueta_ambiente())
-	_etiqueta_ambiente()
+	$Pausa/Caja/Ajustes.pressed.connect(_ver_ajustes)
 	$Pausa/Caja/Creditos.pressed.connect(_ver_creditos)
 	$Pausa/Caja/Salir.pressed.connect(func() -> void: salir.emit())
 	$Creditos/Caja/Volver.pressed.connect(_cerrar_creditos)
@@ -71,9 +57,15 @@ func _ready() -> void:
 	$Creditos/Caja/Rollo/Texto.text = texto + "\n\nLicencia de Godot Engine\n\n" + Engine.get_license_text()
 	# La versión y la fecha salen de project.godot; las pone herramientas/entregar.sh en cada entrega.
 	$Version.text = "Versión %s · %s (Bogotá)" % [ProjectSettings.get_setting("application/config/version"), ProjectSettings.get_setting("application/config/compilado", "sin fecha")]
-	_etiqueta_calidad()
 	paneles.theme = $Portada.theme
 	add_child(paneles)
+	add_child(ajustes)
+	ajustes.cerrado.connect(_cerrar_ajustes)
+	var entrada: Button = $Portada/Caja/Creditos.duplicate(0)
+	entrada.name = "Ajustes"
+	entrada.text = "Configuración"
+	$Portada/Caja/Empezar.add_sibling(entrada)
+	entrada.pressed.connect(_ver_ajustes)
 	paneles.comenzar.connect(func(n: String, m: int) -> void: comenzar.emit(n, m))
 	_nueva.text = "Nueva partida"
 	_nueva.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -96,7 +88,6 @@ func portada_del_mundo() -> void:
 	$Portada/Caja/Empezar.text = "Continuar" if Partida.hay() else "Empezar"
 	_nueva.visible = Partida.hay()
 	$Pausa/Caja/Repetir.visible = false
-	_poner_controles()
 	$Pausa/Caja/Salir.text = "Guardar y salir"
 
 
@@ -171,13 +162,14 @@ func _hablar_cerca() -> void:
 				cerca = i.global_position.distance_to(h.global_position)
 				mejor = i
 	$Juego/Hablar.visible = mejor != null
+	var usa := Input.is_action_just_pressed("hablar") and not Juego.recien_vuelto()
 	if mejor is Vecino:
-		$Juego/Hablar.text = "F · Hablar con %s" % mejor.nombre
-		if Input.is_action_just_pressed("hablar"):
+		$Juego/Hablar.text = "%s · Hablar con %s" % [Controles.nombre(&"hablar"), mejor.nombre]
+		if usa:
 			mejor.hablar()
 	elif mejor:
-		$Juego/Hablar.text = "F · %s" % mejor.accion
-		if Input.is_action_just_pressed("hablar"):
+		$Juego/Hablar.text = "%s · %s" % [Controles.nombre(&"hablar"), mejor.accion]
+		if usa:
 			mejor.usar()
 
 
@@ -198,24 +190,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			alternar_pausa()
 
 
-## Solo se nombra lo que ya se sabe hacer.
-func _poner_controles() -> void:
-	var t := "WASD o flechas: moverte · Shift: correr · Ctrl: sigilo · Espacio: saltar · Clic o J: espada\n"
-	if Partida.sabe(&"bloquear"):
-		t += "Clic derecho o L (mantener): bloquear   "
-	if Partida.sabe(&"dash"):
-		t += "Doble toque de dirección o K: dash"
-	if Farol.lo_tiene():
-		t += "   R: farol"
-	if not t.ends_with("\n"):
-		t += "\n"
-	$Pausa/Caja/Controles.text = t + "F: hablar, leer, abrir%s \nI o Tab: inventario · M: mapa · C: cuaderno · V: clavar una pluma\nQ y E: girar la vista · Esc: pausa" % (", talar y picar (mantener)" if Recursos.nivel("hacha") + Recursos.nivel("pico") > 0 else "")
-
-
 func alternar_pausa() -> void:
 	_boton_inventario.visible = Juego.en_mundo and not Juego.en_pelea()
-	if Juego.en_mundo:
-		_poner_controles()
 	if Juego.modo == Juego.Modo.JUGANDO:
 		get_tree().paused = true
 		Juego.modo = Juego.Modo.PAUSA
@@ -236,30 +212,16 @@ func _cerrar_creditos() -> void:
 	(($Portada/Caja/Creditos if portada.visible else $Pausa/Caja/Creditos) as Button).grab_focus()
 
 
-func _alternar_paseo() -> void:
-	Juego.paseo = not Juego.paseo
-	$Pausa/Caja/Paseo.text = "Modo paseo: %s" % ("sí" if Juego.paseo else "no")
+func _ver_ajustes() -> void:
+	portada.visible = false
+	pausa.visible = false
+	ajustes.abrir()
 
 
-func _cambiar_calidad() -> void:
-	Calidad.siguiente()
-	_etiqueta_calidad()
+func _cerrar_ajustes() -> void:
+	portada.visible = Juego.modo == Juego.Modo.PORTADA
+	pausa.visible = Juego.modo == Juego.Modo.PAUSA
+	(($Portada/Caja/Ajustes if portada.visible else $Pausa/Caja/Ajustes) as Button).grab_focus()
 
 
-func _etiqueta_calidad() -> void:
-	$Pausa/Caja/Calidad.text = "Efectos de luz: %s" % ["bajos", "medios", "altos"][Calidad.nivel]
-
-
-var _boton_ambiente: Button
-var _boton_musica: Button
 var _boton_inventario: Button
-
-
-func _etiqueta_ambiente() -> void:
-	_boton_ambiente.text = "Sonido de ambiente: %s" % ["no", "bajo", "normal"][Sonido.ambiente]
-	_boton_musica.text = "Música: %s" % ["no", "baja", "normal"][Sonido.musica]
-
-
-func _cambiar_pantalla() -> void:
-	var completa := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if completa else DisplayServer.WINDOW_MODE_FULLSCREEN)

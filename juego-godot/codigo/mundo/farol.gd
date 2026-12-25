@@ -27,14 +27,6 @@ static func encendido() -> bool:
 
 func _ready() -> void:
 	fuerza = 0.0
-	if not InputMap.has_action(&"farol"):
-		InputMap.add_action(&"farol")
-		var t := InputEventKey.new()
-		t.physical_keycode = KEY_R
-		InputMap.action_add_event(&"farol", t)
-		var j := InputEventJoypadButton.new()
-		j.button_index = JOY_BUTTON_LEFT_STICK
-		InputMap.action_add_event(&"farol", j)
 	_luz.light_color = Color(0.72, 0.88, 1.0)
 	_luz.light_specular = 0.0
 	_luz.omni_range = 12.0

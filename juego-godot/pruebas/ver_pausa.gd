@@ -1,26 +1,190 @@
 extends Node
-## Comprueba el botón del sonido de ambiente y guarda una imagen de la pausa: -- <salida.png>
+## Prueba la pausa, la configuración y el cierre de los diálogos, con pulsaciones de verdad: -- [carpeta para las imágenes]
+
+var _e: Node
+var _fallos := 0
+var _carpeta := ""
+
 
 func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	var a := OS.get_cmdline_user_args()
+	_carpeta = a[0] if not a.is_empty() else ""
+	get_viewport().disable_3d = true
+	Calidad.automatico = false
 	Partida.ruta = "user://partida_prueba.json"
 	Partida.nueva("Prueba", 3)
-	process_mode = PROCESS_MODE_ALWAYS
-	var e: Node = load("res://escenas/principal.tscn").instantiate()
-	add_child(e)
-	for i in 5:
-		await get_tree().process_frame
-	e._poner_zona(&"robleda")
+	Controles.de_fabrica()
+	_e = load("res://escenas/principal.tscn").instantiate()
+	add_child(_e)
+	await _pasos(5)
+	_e._poner_zona(&"robleda")
+	_e._colocar(Juego.zona.entradas[&"inicio"])
 	Juego.modo = Juego.Modo.JUGANDO
-	Juego.en_mundo = true
-	e.hud.portada.visible = false
-	await get_tree().create_timer(3.0).timeout
-	var antes := Sonido.ambiente
-	e.hud.alternar_pausa()
-	var b: Button = e.hud._boton_ambiente
-	for i in 3:
-		b.pressed.emit()
+	_e.camara.colocar_en_heroe()
+	await _pasos(20)
+	await _dialogo()
+	await _controles()
+	_sonido()
+	await _giro()
+	await _imagenes()
+	Controles.de_fabrica()
+	for b: StringName in [&"Musica", &"Efectos"]:
+		Sonido.poner_nivel(b, Sonido.NORMAL)
+	print("PAUSA: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
+	get_tree().quit(_fallos)
+
+
+func _dialogo() -> void:
+	for boton: String in ["k:70", "b:3"]:
+		var v: Vecino = get_tree().get_nodes_in_group(&"vecinos").filter(func(x: Vecino) -> bool: return x.id != "" and x.visible)[0]
+		v.paseo = 0.0
+		Juego.heroe.colocar(Transform3D(Basis(), v.global_position + Vector3(0, 0.1, 1.2)))
+		await _pasos(30)
+		_ver("%s: hay con quién hablar" % boton, _e.hud.get_node("Juego/Hablar").visible)
+		await _pulsa(boton)
+		_ver("%s: se abre el diálogo" % boton, _e.hud.paneles.ocupado())
+		for i in 60:
+			if not _e.hud.paneles.ocupado():
+				break
+			await get_tree().create_timer(0.15).timeout
+			await _pulsa(boton)
+		await _pasos(20)
+		_ver("%s: al terminar se cierra y no vuelve a empezar" % boton, not _e.hud.paneles.ocupado() and Juego.modo == Juego.Modo.JUGANDO)
 		await get_tree().create_timer(0.3).timeout
-		print("AMBIENTE ", b.text, " | suena ", e._fondo.playing, " a ", e._fondo.volume_db, " dB")
-	print("AMBIENTE vuelve a lo de antes: ", Sonido.ambiente == antes)
-	get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0])
-	get_tree().quit()
+		await _pulsa(boton)
+		_ver("%s: se le puede volver a hablar" % boton, _e.hud.paneles.ocupado())
+		_e.hud.paneles._cerrar()
+		await get_tree().create_timer(0.3).timeout
+
+
+func _controles() -> void:
+	var p: PanelAjustes = _e.hud.ajustes
+	await _pulsa("b:6")
+	_ver("Start abre la pausa", _e.hud.pausa.visible)
+	_e.hud._ver_ajustes()
+	p._ver(1)
+	await _pasos(3)
+	_ver("no nombra lo que no se ha encontrado", not _textos(p).contains("Farol") and not _textos(p).contains("Dash"))
+	await _cambia(p, &"atacar", true, "b:1")
+	_ver("atacar pasa a B", Controles.botones(&"atacar", true) == ["b:1"])
+	_ver("lo que estaba en B se queda con X", Controles.botones(&"esquivar", true) == ["b:2"])
+	_ver("el teclado no cambia", Controles.nombre(&"atacar", false) == "J / Clic izquierdo")
+	await _cambia(p, &"atacar", true, "a:5:1")
+	_ver("vale un gatillo", Controles.botones(&"atacar", true) == ["a:5:1"] and Controles.botones(&"correr", true) == ["b:1"])
+	await _cambia(p, &"saltar", false, "k:71")
+	_ver("saltar pasa a G", Controles.nombre(&"saltar", false) == "G")
+	await _cambia(p, &"mapa", false, Controles.ESC)
+	_ver("Esc no cambia nada", Controles.nombre(&"mapa", false) == "M" and p.visible)
+	await _cambia(p, &"pausa", false, "k:79")
+	_ver("Esc sigue abriendo la pausa", Controles.botones(&"pausa", false) == [Controles.ESC, "k:79"])
+	var todos := []
+	for a: Array in Controles.ACCIONES:
+		for c: String in Controles._todos(a[0]):
+			_ver("%s solo hace una cosa" % c, not c in todos)
+			todos.append(c)
+		_ver("%s tiene botón" % a[0], not Controles.botones(a[0], true).is_empty() and not Controles.botones(a[0], false).is_empty())
+	# como si se volviera a abrir el juego
+	for a: StringName in Controles._fabrica:
+		Controles._escribir(a, Controles._fabrica[a])
+	Controles.leer()
+	_ver("se guarda", Controles.botones(&"atacar", true) == ["a:5:1"] and Controles.nombre(&"saltar", false) == "G")
+	Controles.de_fabrica()
+	_ver("y se puede volver a lo de fábrica", Controles.botones(&"atacar", true) == ["b:2"] and Controles.nombre(&"saltar", false) == "Espacio")
+	await _pulsa(Controles.ESC)
+	_ver("Esc vuelve a la pausa", not p.visible and _e.hud.pausa.visible)
+	await _pulsa(Controles.ESC)
+	_ver("y otra vez, al juego", Juego.modo == Juego.Modo.JUGANDO)
+
+
+func _cambia(p: PanelAjustes, accion: StringName, mando: bool, c: String) -> void:
+	var b: Button = p._huecos().filter(func(x: Button) -> bool: return x.get_meta(&"hueco") == [accion, mando])[0]
+	b.pressed.emit()
+	await _pasos(2)
+	await _pulsa(c)
+	await get_tree().create_timer(0.35).timeout
+
+
+func _sonido() -> void:
+	Sonido.poner_nivel(&"Musica", 0.0)
+	Sonido.poner_nivel(&"Efectos", 1.0)
+	_ver("la barra a cero calla la música", AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Musica")))
+	_ver("por encima de lo normal suena más", AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Efectos")) > 3.0)
+	Sonido._niveles[&"Musica"] = 0.5
+	Sonido._leer()
+	_ver("el volumen se guarda", Sonido.nivel(&"Musica") == 0.0 and Sonido.nivel(&"Efectos") == 1.0)
+
+
+## Con la tecla mantenida se da la vuelta entera sin topes ni saltos, y arriba en la pantalla es siempre lejos de la cámara.
+func _giro() -> void:
+	var e := Controles._evento("k:69")
+	e.pressed = true
+	Input.parse_input_event(e)
+	var dado := 0.0
+	var salto := 0.0
+	var antes := Juego.giro
+	for i in 2000:
+		await get_tree().process_frame
+		var d := angle_difference(antes, Juego.giro)
+		dado += d
+		salto = maxf(salto, absf(d))
+		antes = Juego.giro
+		if dado > TAU * 1.2:
+			break
+	e = Controles._evento("k:69")
+	e.pressed = false
+	Input.parse_input_event(e)
+	_ver("la cámara da la vuelta entera (%.1f rad)" % dado, dado > TAU)
+	_ver("sin saltos (%.2f)" % salto, salto < 0.6)
+	await get_tree().create_timer(1.0).timeout
+	await _pulsa("k:90")
+	await get_tree().create_timer(1.5).timeout
+	_ver("vuelve a su sitio", absf(angle_difference(Juego.giro, _e.camara.giro_inicial)) < 0.03)
+
+
+func _imagenes() -> void:
+	if _carpeta == "":
+		return
+	_e.hud.alternar_pausa()
+	get_viewport().disable_3d = false
+	await _foto("pausa")
+	_e.hud._ver_ajustes()
+	for i in 4:
+		_e.hud.ajustes._ver(i)
+		_e.hud.ajustes._fichas[i].grab_focus()
+		await _foto("ajustes_%d" % i)
+	_e.hud.ajustes.cerrar()
+
+
+func _foto(como: String) -> void:
+	await _pasos(3)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_carpeta.path_join(como + ".png"))
+
+
+func _textos(n: Node) -> String:
+	return " ".join(n.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+
+
+func _pulsa(c: String) -> void:
+	for abajo: bool in [true, false]:
+		var e := Controles._evento(c)
+		e.device = 0
+		if e is InputEventJoypadMotion:
+			e.axis_value = e.axis_value if abajo else 0.0
+		else:
+			e.pressed = abajo
+		Input.parse_input_event(e)
+		await _pasos(3)
+
+
+func _ver(que: String, bien: bool) -> void:
+	if not bien:
+		_fallos += 1
+	if not bien or not que.contains("solo hace") and not que.contains("tiene botón"):
+		print("  bien  " if bien else "  MAL   ", que)
+
+
+func _pasos(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame

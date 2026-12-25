@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 #include "res://sombreadores/pixel_nitido.gdshaderinc"
+#include "res://sombreadores/claro.gdshaderinc"
 uniform sampler2D plano : filter_nearest, repeat_disable;
 uniform vec2 plano_origen;
 uniform sampler2D empedrado : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -56,6 +57,7 @@ int tipo_suave(vec2 q) {
 bool verde(int t) { return t == 0 || t == 5; }
 void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	if (!IN_SHADOW_PASS && en_claro(mundo, VERTEX, VIEW_MATRIX)) discard;
 	if (deshace > 0.0 && azar(floor(mundo.xz * 12.0) + 3.0) < deshace) discard;
 	vec2 q = mundo.xz;
 	int t = tipo_suave(q);

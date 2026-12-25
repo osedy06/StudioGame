@@ -5,7 +5,6 @@ extends Camera3D
 @export var cerca := 15.0
 @export var lejos := 21.5
 @export var giro_inicial := 0.12
-@export var giro_maximo := 0.7
 
 ## Portada: dónde está la cámara y a dónde mira, contando desde el héroe.
 const PORTADA_SITIO := Vector3(-2.1, 2.0, 9.9)
@@ -16,6 +15,10 @@ var _distancia := 20.0
 var _giro_deseado := 0.12
 var _t := 0.0
 var _inclinacion := 0.61      ## la de siempre; en los miradores baja
+var _alza := 0.0              ## cuánto se empina para mirar por encima de una pared que taparía al héroe
+var _alza_deseada := 0.0
+var _t_mira := 0.0
+var _base := 0.61             ## la inclinación sin contar lo que se empina
 var _hueco := 0.0             ## metros que se abre el plano para no cortar los brazos en alto de la criatura
 
 
@@ -23,11 +26,15 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	_giro_deseado = giro_inicial
 	_inclinacion = inclinacion
+	_base = inclinacion
 
 
-func colocar_en_heroe() -> void:
+## Con `de_frente` vuelve a mirar al norte; sin él, sigue mirando hacia donde miraba.
+func colocar_en_heroe(de_frente := true) -> void:
 	_foco = Juego.heroe.global_position + Vector3.UP
-	_giro_deseado = giro_inicial
+	if de_frente:
+		_giro_deseado = giro_inicial
+		Juego.giro = giro_inicial
 	_distancia = lejos
 
 
@@ -38,8 +45,14 @@ func _process(delta: float) -> void:
 		_portada()
 		return
 	if Juego.modo != Juego.Modo.PAUSA:
-		_giro_deseado = clampf(_giro_deseado + Input.get_axis("girar_izquierda", "girar_derecha") * real * 1.3, -giro_maximo, giro_maximo)
+		_girar(Input.get_axis("girar_izquierda", "girar_derecha") * real * 1.9)
+		if Input.is_action_just_pressed("centrar"):
+			_giro_deseado = Juego.giro + angle_difference(Juego.giro, giro_inicial)
 	Juego.giro = _suave(Juego.giro, _giro_deseado, 7.0, real)
+	if absf(Juego.giro) > PI: # la vuelta entera: los dos números saltan juntos y no se nota
+		var vuelta := TAU * signf(Juego.giro)
+		Juego.giro -= vuelta
+		_giro_deseado -= vuelta
 	var h := Juego.heroe
 	if not h:
 		return
@@ -52,7 +65,13 @@ func _process(delta: float) -> void:
 		meta = meta.lerp(c.pies() + Vector3.UP, k)
 		d = lerpf(8.0, d, c.peso_camara) if c.enfocada() else 8.0
 	var alto: bool = Juego.zona is ZonaMapa and Juego.zona.en_mirador(h.global_position)
-	inclinacion = _suave(inclinacion, 0.1 if alto else _inclinacion, 1.6, real)
+	_t_mira -= real
+	if _t_mira <= 0.0:
+		_t_mira = 0.08
+		_alza_deseada = _cuanto_empinar(h.global_position + Vector3.UP * 1.2, 0.1 if alto else _inclinacion)
+	_alza = _suave(_alza, _alza_deseada, 5.0 if _alza_deseada > _alza else 2.0, real)
+	_base = _suave(_base, 0.1 if alto else _inclinacion, 1.6, real)
+	inclinacion = _base + _alza
 	if alto:
 		meta.y += 1.6
 	_foco = _foco.lerp(meta, 1.0 - exp(-5.0 * real))
@@ -69,6 +88,38 @@ func _process(delta: float) -> void:
 		var s := Juego.temblor * 0.3
 		global_position += Vector3(sin(_t * 71.0), sin(_t * 93.0 + 1.0), 0) * s
 		rotate_object_local(Vector3.BACK, sin(_t * 57.0) * s * 0.035)
+
+
+func _girar(cuanto: float) -> void:
+	_giro_deseado += cuanto * Controles.velocidad_camara * (-1.0 if Controles.invertir_camara else 1.0)
+
+
+## Con la rueda del ratón pulsada, arrastrar gira la vista.
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_MIDDLE and Juego.modo == Juego.Modo.JUGANDO:
+		_girar(-e.relative.x * 0.005)
+
+
+## Lo que hay que subir la cámara para que una pared o una casa no se ponga delante del héroe. Lo estrecho (postes,
+## barriles) no cuenta: solo lo que tapa tres líneas a la vez.
+func _cuanto_empinar(p: Vector3, base: float) -> float:
+	var fuera: Array[RID] = []
+	for c: CollisionObject3D in get_tree().get_nodes_in_group(&"invisible"):
+		fuera.append(c.get_rid())
+	var lado := Vector3(cos(_giro_deseado), 0, -sin(_giro_deseado)) * 0.7
+	var espacio := get_world_3d().direct_space_state
+	for alza: float in [0.0, 0.15, 0.3, 0.45, 0.6]:
+		var i := base + alza
+		var atras := Vector3(sin(_giro_deseado) * cos(i), sin(i), cos(_giro_deseado) * cos(i)) * _distancia
+		var tapa := true
+		for k: float in [0.0, -1.0, 1.0]:
+			var rayo := PhysicsRayQueryParameters3D.create(p + lado * k, p + lado * k + atras, Capas.SUELO | Capas.SOLIDO, fuera)
+			if espacio.intersect_ray(rayo).is_empty():
+				tapa = false
+				break
+		if not tapa:
+			return alza
+	return 0.75
 
 
 ## Cuántos metros se sale un punto por arriba de la pantalla con el plano de siempre.

@@ -283,7 +283,7 @@ func _espesura() -> void:
 				var b := Vector3(r.x, y0 + 12.0, r.y)
 				for v: Vector3 in [a, Vector3(r.x, y0, r.y), Vector3(p.x, y0, p.y), a, b, Vector3(r.x, y0, r.y)]:
 					choque.append(v)
-	_cuerpo(choque, Capas.SOLIDO)
+	_cuerpo(choque, Capas.SOLIDO).add_to_group(&"invisible")
 
 
 func _mezcla(m: PackedFloat32Array, q: int, W: int) -> bool:
@@ -291,7 +291,7 @@ func _mezcla(m: PackedFloat32Array, q: int, W: int) -> bool:
 	return n > 0 and n < 4
 
 
-func _cuerpo(caras: PackedVector3Array, capa: int) -> void:
+func _cuerpo(caras: PackedVector3Array, capa: int) -> StaticBody3D:
 	var cuerpo := StaticBody3D.new()
 	cuerpo.collision_layer = capa
 	cuerpo.collision_mask = 0
@@ -302,6 +302,7 @@ func _cuerpo(caras: PackedVector3Array, capa: int) -> void:
 	forma.shape = malla
 	cuerpo.add_child(forma)
 	add_child(cuerpo)
+	return cuerpo
 
 
 ## Imagen de un pixel por metro con el tipo de suelo, que el sombreador agranda con bordes irregulares.

@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 #include "res://sombreadores/pixel_nitido.gdshaderinc"
+#include "res://sombreadores/claro.gdshaderinc"
 uniform sampler2D dibujo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 mundo;
 varying vec3 mira;
@@ -14,6 +15,7 @@ void vertex() {
 	tono = COLOR;
 }
 void fragment() {
+	if (!IN_SHADOW_PASS && en_claro(mundo, VERTEX, VIEW_MATRIX)) discard;
 	vec3 n = abs(mira);
 	vec2 u = n.y > 0.62 ? mundo.xz : n.x > n.z ? mundo.zy : mundo.xy;
 	vec3 c = leer_nitido(dibujo, u / 5.12 + 0.21).rgb;

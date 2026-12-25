@@ -25,10 +25,13 @@ Versión 0.18.0: Robleda, el Bosque de las Campanas, la cripta, la Mina del Espe
 | Mapa | M | Select |
 | Cuaderno | C | Cruceta arriba |
 | Clavar una pluma con una nota en el mapa | V | Cruceta abajo |
-| Girar la vista | Q y E | Palanca derecha |
+| Girar la vista (vuelta entera) | Q y E, o arrastrar con la rueda pulsada | Palanca derecha |
+| Cámara a su sitio | Z | Cruceta izquierda |
 | Pausa | Esc o P | Start |
 
-En la pausa hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza con calma.
+Todos los botones se cambian en **Pausa > Configuración > Controles**, y el volumen, con barras, en **Sonido**.
+
+En **Configuración > Juego** hay un **modo paseo** (la bestia solo te sigue) para mirar la plaza con calma.
 
 ## Dónde está cada cosa
 

@@ -20,7 +20,6 @@ func _ready() -> void:
 	Partida.ruta = "user://partida_musica.json"
 	Partida.nueva("Prueba", 0)
 	_archivos()
-	Sonido.musica = 2
 	_e = load("res://escenas/principal.tscn").instantiate()
 	add_child(_e)
 	_m = _e.find_children("*", "Musica", true, false)[0]
@@ -69,10 +68,10 @@ func _ready() -> void:
 	await _espera(0.3)
 	_di("al terminar la pieza hay un rato sin música", _m._puesta == "" and _m._calla > 30.0)
 	_m._calla = 0.0
-	Sonido.musica = 0
+	Sonido.poner_nivel(&"Musica", 0.0)
 	await _espera(2.2)
 	_di("se puede quitar", _m._puesta == "")
-	Sonido.musica = 2
+	Sonido.poner_nivel(&"Musica", Sonido.NORMAL)
 	print("MUSICA: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
 

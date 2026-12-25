@@ -67,6 +67,7 @@ static func _sonar(que: String, donde: Vector3, volumen: float) -> void:
 		return
 	Sonido.suena.emit(que)
 	var a := AudioStreamPlayer3D.new()
+	a.bus = &"Efectos"
 	a.stream = load("res://sonidos/%s.wav" % que)
 	a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED # se oye en todas partes, pero de su lado
 	a.panning_strength = 2.0

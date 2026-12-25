@@ -1,6 +1,8 @@
 extends Node
 ## Ajusta los efectos de luz al ordenador. En equipos lentos quita brillos y sombras finas, nunca nitidez.
 
+const AJUSTES := "user://imagen.cfg"
+
 var nivel := 2
 var automatico := true
 var _lentos := 0.0
@@ -9,6 +11,13 @@ var _espera := 5.0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	var c := ConfigFile.new()
+	if c.load(AJUSTES) == OK:
+		if c.has_section_key("imagen", "nivel"):
+			automatico = false
+			nivel = clampi(c.get_value("imagen", "nivel"), 0, 2)
+		if not c.get_value("imagen", "completa", true):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	aplicar.call_deferred()
 
 
@@ -16,6 +25,24 @@ func siguiente() -> void:
 	automatico = false
 	nivel = (nivel + 2) % 3
 	aplicar()
+	_recordar()
+
+
+func completa() -> bool:
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+func cambiar_pantalla() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if completa() else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	_recordar()
+
+
+func _recordar() -> void:
+	var c := ConfigFile.new()
+	if not automatico: # si lo ajusta solo el juego, que siga haciéndolo
+		c.set_value("imagen", "nivel", nivel)
+	c.set_value("imagen", "completa", completa())
+	c.save(AJUSTES)
 
 
 func _process(delta: float) -> void:

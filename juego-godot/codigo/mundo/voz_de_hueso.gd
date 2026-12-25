@@ -47,5 +47,5 @@ func usar() -> void:
 	Efectos.destello(p + Vector3.UP * 0.5, Color(0.7, 0.85, 1), 6.0, 0.8)
 	Juego.sacudir(0.2)
 	Juego.conversar("", ["Es un cascabel de hueso, todavía tibio. No tiene nada dentro, y aun así suena.",
-		"Cuando saltas, suena también debajo de ti, como si el aire tuviera un escalón. (Segundo salto: en el aire, pulsa otra vez Espacio; en el mando, A.)"], null, Callable(), false)
+		"Cuando saltas, suena también debajo de ti, como si el aire tuviera un escalón. (Segundo salto: en el aire, pulsa otra vez %s.)" % Controles.texto(&"saltar")], null, Callable(), false)
 	queue_free()

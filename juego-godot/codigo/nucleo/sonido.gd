@@ -1,40 +1,29 @@
 extends Node
 ## Reproduce los sonidos de la carpeta sonidos/ por su nombre: Sonido.tocar("golpe").
 
-signal ambiente_cambiado
 signal suena(nombre: String)       ## algo acaba de sonar; la música lo usa para apartarse
 
 const AJUSTES := "user://sonido.cfg"
+const NORMAL := 0.7                ## donde empiezan las barras: por encima suena más fuerte que de fábrica
 const JUNTOS := 45                 ## milisegundos: el mismo sonido repetido antes de esto solo suma volumen, no se oye mejor
 
 ## Los que tienen varias versiones: se elige una al azar, nunca la misma dos veces seguidas.
 const VARIAS := {"espada": 3, "golpe": 3, "golpe_duro": 3, "paso_tierra": 4, "paso_hierba": 4, "paso_piedra": 4, "paso_barro": 4}
 
 var silencio := false
-var ambiente := 2:                 ## sonido de fondo: 0 apagado, 1 bajo, 2 normal
-	set(v):
-		ambiente = v
-		_recordar()
-		ambiente_cambiado.emit()
-var musica := 2:                   ## igual que el ambiente
-	set(v):
-		musica = v
-		_recordar()
 var _voces: Array[AudioStreamPlayer] = []
 var _cargados := {}
 var _otras: Array[AudioStreamPlayer3D] = []
 var _salio := {}                   ## nombre -> qué versión sonó la última vez
-var _leyendo := false
+var _niveles := {&"Master": 1.0, &"Musica": NORMAL, &"Ambiente": NORMAL, &"Efectos": NORMAL}
 var _ultima := {}                  ## nombre -> [cuándo sonó, voz, volumen]
 
 
 func _ready() -> void:
-	var c := ConfigFile.new()
-	if c.load(AJUSTES) == OK:
-		_leyendo = true
-		ambiente = clampi(c.get_value("sonido", "ambiente", 2), 0, 2)
-		musica = clampi(c.get_value("sonido", "musica", 2), 0, 2)
-		_leyendo = false
+	for bus: StringName in [&"Musica", &"Ambiente", &"Efectos"]:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	_leer()
 	# en una pelea suenan muchas cosas a la vez: sin este tope la suma se pasa de volumen y se oye rota
 	var tope := AudioEffectHardLimiter.new()
 	tope.ceiling_db = -1.0
@@ -42,10 +31,12 @@ func _ready() -> void:
 	AudioServer.add_bus_effect(0, tope)
 	for i in 24:
 		var voz := AudioStreamPlayer.new()
+		voz.bus = &"Efectos"
 		add_child(voz)
 		_voces.append(voz)
 	for i in 16:
 		var voz := AudioStreamPlayer3D.new()
+		voz.bus = &"Efectos"
 		voz.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED # el volumen se calcula desde el héroe; esto solo da el lado
 		voz.attenuation_filter_cutoff_hz = 20500.0
 		voz.panning_strength = 0.8
@@ -53,13 +44,37 @@ func _ready() -> void:
 		_otras.append(voz)
 
 
-func _recordar() -> void:
-	if _leyendo:
-		return
+## Volumen elegido, de 0 a 1, para &"Master" (todo), &"Musica", &"Ambiente" o &"Efectos".
+func nivel(bus: StringName) -> float:
+	return _niveles[bus]
+
+
+func poner_nivel(bus: StringName, v: float) -> void:
+	_niveles[bus] = clampf(v, 0.0, 1.0)
+	_aplicar(bus)
 	var c := ConfigFile.new()
-	c.set_value("sonido", "ambiente", ambiente)
-	c.set_value("sonido", "musica", musica)
+	for b: StringName in _niveles:
+		c.set_value("volumen", b, _niveles[b])
 	c.save(AJUSTES)
+
+
+func _aplicar(bus: StringName) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	var v: float = _niveles[bus] / (1.0 if bus == &"Master" else NORMAL)
+	AudioServer.set_bus_mute(i, v <= 0.0)
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, v * v)))
+
+
+func _leer() -> void:
+	var c := ConfigFile.new()
+	if c.load(AJUSTES) == OK:
+		for bus: StringName in _niveles:
+			_niveles[bus] = clampf(c.get_value("volumen", bus, _niveles[bus]), 0.0, 1.0)
+		if c.has_section("sonido"): # hasta la 0.18.0 solo había no, bajo y normal
+			_niveles[&"Musica"] = [0.0, 0.4, NORMAL][clampi(c.get_value("sonido", "musica", 2), 0, 2)]
+			_niveles[&"Ambiente"] = [0.0, 0.4, NORMAL][clampi(c.get_value("sonido", "ambiente", 2), 0, 2)]
+	for bus: StringName in _niveles:
+		_aplicar(bus)
 
 
 ## El archivo de ese sonido; si tiene varias versiones, otra que la de antes.

@@ -16,8 +16,8 @@ void sky() {
 	float k = floor(smoothstep(-0.05, 0.55, y) * 9.0) / 9.0;
 	vec3 c = mix(bajo, alto, k);
 	if (horizonte) {
-		// el dibujo mira al norte; a los lados se repite en espejo
-		float a = atan(EYEDIR.x, -EYEDIR.z) * 0.67 + 0.5;
+		// el dibujo mira al norte; a los lados se repite en espejo (2/PI: cierra sin junta al sur)
+		float a = atan(EYEDIR.x, -EYEDIR.z) * 0.63662 + 0.5;
 		vec2 u = vec2(1.0 - abs(mod(a, 2.0) - 1.0), clamp((440.0 - EYEDIR.y * 1000.0) / 580.0, 0.002, 0.998));
 		COLOR = texture(dia, u).rgb * peso.x + mix(texture(atardecer, u).rgb, texture(alba, u).rgb, es_alba) * peso.y + texture(noche, u).rgb * peso.z;
 		COLOR = mix(COLOR, bajo * 0.45, floor(smoothstep(0.06, 0.14, -EYEDIR.y) * 6.0) / 6.0); // más abajo del dibujo, bruma

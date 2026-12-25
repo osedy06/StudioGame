@@ -41,8 +41,8 @@ func _ready() -> void:
 	Juego.pelea_terminada.connect(_fin_de_pelea)
 	Partida.habilidad_aprendida.connect(func(_id: StringName) -> void: Sonido.tocar("aprender"))
 	_fondo.process_mode = PROCESS_MODE_ALWAYS
+	_fondo.bus = &"Ambiente"
 	add_child(_fondo)
-	Sonido.ambiente_cambiado.connect(_volumen_fondo)
 	var h: Heroe = load("res://escenas/personajes/heroe.tscn").instantiate()
 	add_child(h)
 	_atar_heroe()
@@ -283,7 +283,7 @@ func _cruzar(donde: Transform3D) -> void:
 	Juego.modo = Juego.Modo.LEYENDO
 	await hud.velo(1.0, 0.22)
 	_colocar(donde)
-	camara.colocar_en_heroe()
+	camara.colocar_en_heroe(false)
 	Juego.modo = Juego.Modo.JUGANDO
 	_cambiando = false
 	await hud.velo(0.0, 0.3)
@@ -331,7 +331,7 @@ func _al_agua() -> void:
 		h.corazones -= 1
 		h.corazones_cambiados.emit(h.corazones)
 	h.invulnerable = 1.5
-	camara.colocar_en_heroe()
+	camara.colocar_en_heroe(false)
 	Juego.modo = Juego.Modo.JUGANDO
 	_cambiando = false
 	await hud.velo(0.0, 0.3)
@@ -343,9 +343,9 @@ var _suena := ""
 var _cambio_fondo: Tween
 
 
-## El sonido de fondo entra y sale despacio al cambiar de zona, de día a noche o de volumen.
+## El sonido de fondo entra y sale despacio al cambiar de zona, de día a noche.
 func _sonar_fondo() -> void:
-	var cual := "%s %d" % [Juego.zona.sonido_fondo(), Sonido.ambiente]
+	var cual: String = Juego.zona.sonido_fondo()
 	if cual == _suena or Sonido.silencio:
 		return
 	_suena = cual
@@ -354,24 +354,11 @@ func _sonar_fondo() -> void:
 	_cambio_fondo = create_tween()
 	if _fondo.playing:
 		_cambio_fondo.tween_property(_fondo, "volume_db", -50.0, 0.8)
-	_cambio_fondo.tween_callback(_poner_fondo.bind(Juego.zona.sonido_fondo()))
-	if Sonido.ambiente > 0:
-		_cambio_fondo.tween_property(_fondo, "volume_db", [-60.0, -15.0, -6.0][Sonido.ambiente], 1.5)
-
-
-## Desde la pausa se oye el cambio al momento.
-func _volumen_fondo() -> void:
-	if _cambio_fondo:
-		_cambio_fondo.kill()
-	_poner_fondo(Juego.zona.sonido_fondo())
-	_fondo.volume_db = [-60.0, -15.0, -6.0][Sonido.ambiente]
-	_suena = "%s %d" % [Juego.zona.sonido_fondo(), Sonido.ambiente]
+	_cambio_fondo.tween_callback(_poner_fondo.bind(cual))
+	_cambio_fondo.tween_property(_fondo, "volume_db", -6.0, 1.5)
 
 
 func _poner_fondo(cual: String) -> void:
-	if Sonido.ambiente == 0:
-		_fondo.stop()
-		return
 	var s: AudioStreamOggVorbis = load("res://sonidos/%s.ogg" % cual)
 	s.loop = true
 	_fondo.volume_db = -50.0

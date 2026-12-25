@@ -4,7 +4,7 @@ extends Node
 ## Nunca suena todo el rato: cada pieza acaba, deja un silencio y vuelve. Al salir de una zona se recuerda por dónde iba.
 ## Se aparta cuando el oído hace falta: campanas, acertijos de notas y avisos de los ataques.
 
-const VOLUMEN := [-60.0, -17.0, -9.0]      ## no, baja, normal
+const VOLUMEN := -9.0
 const PELEA := 2.0                         ## decibelios de más en una pelea
 const SILENCIO := Vector2(35.0, 70.0)      ## segundos callada entre una vez y la siguiente
 const RESPIRO := 9.0                       ## tras una pelea
@@ -24,6 +24,7 @@ var _peleaba := false
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	_voz.bus = &"Musica"
 	add_child(_voz)
 	_voz.finished.connect(_acaba)
 	Sonido.suena.connect(_apartar)
@@ -68,7 +69,7 @@ func _apartar(que: String) -> void:
 func _process(delta: float) -> void:
 	delta /= maxf(Engine.time_scale, 0.001)    # la cámara lenta no frena la música
 	delta = minf(delta, 0.1)
-	var quiere := "" if Sonido.silencio or Sonido.musica == 0 else toca()
+	var quiere := "" if Sonido.silencio or Sonido.nivel(&"Musica") == 0.0 else toca()
 	var pelea := is_instance_valid(Juego.zona) and _pelea() != ""
 	if _peleaba and not pelea:
 		_calla = maxf(_calla, RESPIRO)
@@ -89,7 +90,7 @@ func _process(delta: float) -> void:
 		_entra = move_toward(_entra, 1.0, delta / (0.4 if pelea else 2.5))
 	if _voz.playing:
 		var pausa := -7.0 if Juego.modo == Juego.Modo.PAUSA else 0.0
-		_voz.volume_db = VOLUMEN[Sonido.musica] + (PELEA if pelea else 0.0) + _baja + pausa + linear_to_db(maxf(_entra, 0.001))
+		_voz.volume_db = VOLUMEN + (PELEA if pelea else 0.0) + _baja + pausa + linear_to_db(maxf(_entra, 0.001))
 
 
 func _misma_zona(a: String, b: String) -> bool:

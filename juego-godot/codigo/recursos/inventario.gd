@@ -13,7 +13,7 @@ const MATERIAL := {
 	"esencia": "Lo que queda de algo que ya no está. Está tibia.",
 	"llave": "Una llave vieja y pesada. Alguna cerradura la echa de menos.",
 }
-const PICAR := {"hacha": "Talar: F junto a un árbol. Mantener para seguir.", "pico": "Picar: F junto a una piedra con mineral. Mantener para seguir."}
+const PICAR := {"hacha": "Talar junto a un árbol: %s. Mantener para seguir.", "pico": "Picar junto a una piedra con mineral: %s. Mantener para seguir."}
 
 
 ## Los apartados con lo que hay en cada uno. Cada cosa: id, dibujo, nombre, texto y, si hace falta, uso, cuantos y llena.
@@ -36,18 +36,18 @@ static func _mayuscula(t: String) -> String:
 static func _equipo() -> Array:
 	var c := []
 	if Partida.espada == "templada":
-		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: clic o J. En el mando, X."))
+		c.append(_cosa("espada_templada", ICONOS % "espada_templada", "Espada templada", "Bruno la templó con cristal. Ahora sí corta.", "Atacar: %s." % Controles.texto(&"atacar")))
 	else:
-		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: clic o J. En el mando, X."))
+		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: %s." % Controles.texto(&"atacar")))
 	if Partida.tiene_escudo() and Partida.sabe(&"bloquear"): # si se lo han robado, no lo lleva
-		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear: mantén clic derecho o L. En el mando, L1 o el gatillo izquierdo."))
+		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear (mantener): %s." % Controles.texto(&"bloquear")))
 	for que: String in Recursos.HERRAMIENTAS:
 		var n := Recursos.nivel(que)
 		if n > 0:
 			c.append(_cosa("%s%d" % [que, n], ICONOS % ("%s%d" % [que, n]), _mayuscula(Recursos.HERRAMIENTAS[que][n]),
-				"Está %s." % Recursos.estado(que), PICAR[que]))
+				"Está %s." % Recursos.estado(que), PICAR[que] % Controles.texto(&"hablar")))
 	if Farol.lo_tiene():
-		c.append(_cosa("farol", OBJETOS % "farol_mano", "Farol del espejo", "Un farol de cristal frío. Su luz no calienta.", "Encender y apagar: R. En el mando, pulsa el joystick izquierdo."))
+		c.append(_cosa("farol", OBJETOS % "farol_mano", "Farol del espejo", "Un farol de cristal frío. Su luz no calienta.", "Encender y apagar: %s." % Controles.texto(&"farol")))
 	if Partida.bandera("cofre_jardin"):
 		c.append(_cosa("diapason", ICONOS % "diapason", "Hierro de dos puntas", "Tiembla él solo delante de algunas cosas. A saber qué tienen en común."))
 	if Partida.bandera("cofre_salas"):
@@ -70,9 +70,9 @@ static func _carta() -> String:
 static func _aprendido() -> Array:
 	var c := []
 	if Partida.sabe(&"dash"):
-		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: dos toques seguidos hacia donde quieras ir, o K. En el mando, B."))
+		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: dos toques seguidos hacia donde quieras ir, o %s." % Controles.texto(&"esquivar")))
 	if Partida.sabe(&"doble"):
-		c.append(_cosa("doble", ICONOS % "doble", "Paso en el aire", "Algo que sonaba dentro de la bestia ahora suena bajo tus pies.", "En el aire, salta otra vez: Espacio. En el mando, A."))
+		c.append(_cosa("doble", ICONOS % "doble", "Paso en el aire", "Algo que sonaba dentro de la bestia ahora suena bajo tus pies.", "En el aire, salta otra vez: %s." % Controles.texto(&"saltar")))
 	if Partida.sabe(&"ligero"):
 		c.append(_cosa("ligero", ICONOS % "ligero", "Pies ligeros", "Tus pies han aprendido a no pesar.", "Corre sobre el agua o el barro, y no te pares. Aguanta poco."))
 	return c

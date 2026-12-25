@@ -210,14 +210,15 @@ func _leer() -> Dictionary:
 	if Juego.modo != Juego.Modo.JUGANDO:
 		_tocada = &""
 		return {"mueve": Vector2.ZERO, "golpe": false, "esquiva": false, "corre": false, "bloquea": false, "salta": false, "sube": false}
+	var toca := not Juego.recien_vuelto()
 	return {"mueve": Input.get_vector("izquierda", "derecha", "arriba", "abajo"),
-		"golpe": Input.is_action_just_pressed("atacar"), "esquiva": Input.is_action_just_pressed("esquivar") or _doble_toque(),
+		"golpe": toca and Input.is_action_just_pressed("atacar"), "esquiva": (toca and Input.is_action_just_pressed("esquivar")) or _doble_toque(),
 		"corre": Input.is_action_pressed("correr"), "bloquea": Input.is_action_pressed("bloquear"),
 		"sigilo": Input.is_action_pressed("sigilo"),
-		"salta": Input.is_action_just_pressed("saltar"), "sube": Input.is_action_pressed("saltar")}
+		"salta": toca and Input.is_action_just_pressed("saltar"), "sube": Input.is_action_pressed("saltar")}
 
 
-## Pulsar dos veces seguidas la misma dirección es un dash hacia ella. La palanca del mando no cuenta: para eso tiene la B.
+## Pulsar dos veces seguidas la misma dirección es un dash hacia ella. La palanca del mando no cuenta: para eso tiene su botón.
 func _doble_toque() -> bool:
 	for d: StringName in [&"izquierda", &"derecha", &"arriba", &"abajo"]:
 		if Input.is_action_just_pressed(d) and Input.get_action_strength(d) > 0.95:

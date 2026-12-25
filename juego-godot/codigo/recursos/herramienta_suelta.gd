@@ -39,6 +39,6 @@ func usar() -> void:
 	Efectos.chispas(global_position + Vector3.UP * 0.8, 24, Color(1, 0.9, 0.6), 5.0)
 	Partida.guardar()
 	if que == "hacha":
-		Juego.conversar("Hacha vieja", ["Tiene más óxido que filo, pero el mango aguanta. La guardas en el inventario.", "(Talar: F junto a un árbol al que puedas dar la vuelta. Si la mantienes pulsada, sigues golpeando.)"], null, Callable(), false)
+		Juego.conversar("Hacha vieja", ["Tiene más óxido que filo, pero el mango aguanta. La guardas en el inventario.", "(Talar: %s, junto a un árbol al que puedas dar la vuelta. Si lo mantienes pulsado, sigues golpeando.)" % Controles.texto(&"hablar")], null, Callable(), false)
 	else:
-		Juego.conversar("Pico viejo", ["Pesa lo suyo y está romo. Algo morderá. Lo guardas en el inventario.", "(Picar: F junto a una piedra con mineral. Si la mantienes pulsada, sigues golpeando.)"], null, Callable(), false)
+		Juego.conversar("Pico viejo", ["Pesa lo suyo y está romo. Algo morderá. Lo guardas en el inventario.", "(Picar: %s, junto a una piedra con mineral. Si lo mantienes pulsado, sigues golpeando.)" % Controles.texto(&"hablar")], null, Callable(), false)
