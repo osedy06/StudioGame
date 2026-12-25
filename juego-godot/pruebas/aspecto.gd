@@ -107,6 +107,15 @@ func _crear() -> void:
 	_ver("y esos colores", _color(&"color_piel") == Aspecto.elegido(Partida.aspecto, "piel")[2] and _color(&"color_botas") == Color("26242a"))
 	_ver("la espada va en la funda", c.enfundada and c.malla.mesh != c._entera and c._guardada.mesh.get_surface_count() == 1)
 	await _foto("mundo_mujer", true)
+	Juego.heroe.rumbo = 0.0   # de cara: con la cámara del juego se le tienen que ver los ojos
+	await _pasos(30)
+	await _foto("mundo_mujer_cara", true)
+	Partida.aspecto.cuerpo = "hombre"
+	await _pasos(3)
+	await _foto("mundo_hombre_cara", true)
+	Partida.aspecto.cuerpo = "mujer"
+	Juego.heroe.rumbo = PI
+	await _pasos(30)
 
 
 func _en_partida() -> void:

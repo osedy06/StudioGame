@@ -5,6 +5,7 @@ extends Node3D
 ## Mira hacia +z. Las medidas de brazos y piernas salen del modelo: con otro modelo sigue funcionando.
 
 enum { CADERA, CADERA_R, PECHO_R, CABEZA_R, MANO_D, MANO_I, HOJA, PIE_D, PIE_I, PUNTAS, RAIZ, TOTAL }
+const ALZA := -0.2   ## la cabeza siempre algo levantada: la cámara mira desde arriba y así se le ve la cara
 
 @export var malla: MeshInstance3D
 @export var capa: CapaHeroe
@@ -589,7 +590,7 @@ func _doblar(delta: float, h: Heroe) -> void:
 	g.resize(15)
 	g[0] = raiz * Transform3D(Basis.from_euler(pose[CADERA_R]), _j[0] + pose[CADERA] * _pierna + Vector3(0, _hunde, 0))
 	g[1] = g[0] * Transform3D(Basis.from_euler(pose[PECHO_R]), _j[1] - _j[0])
-	g[2] = g[1] * Transform3D(Basis.from_euler(pose[CABEZA_R]), _j[2] - _j[1])
+	g[2] = g[1] * Transform3D(Basis.from_euler(pose[CABEZA_R] + Vector3(ALZA, 0, 0)), _j[2] - _j[1])
 	for s in 2:
 		var lado := -1.0 if s == 0 else 1.0
 		var b := 3 + s * 3

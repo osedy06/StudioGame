@@ -45,12 +45,12 @@ class Heroe(Ficha):
     nudillo = staticmethod(lambda largo: .068)
     PIERNA = (.065, .036)          # cuánto se juntan el tobillo y la rodilla: en la lámina están muy abiertos
     # pelo: el casco pegado a la cabeza, hasta dónde llega por delante, y los mechones que salen de él
-    CASCO = {118: (355, 445, 950, 1062), 135: (320, 480, 915, 1096), 160: (298, 500, 896, 1118), 200: (290, 505, 889, 1138), 240: (289, 505, 889, 1142), 280: (291, 503, 896, 1134), 320: (294, 500, 906, 1112), 368: (300, 495, 916, 1092)}
+    CASCO = {118: (355, 445, 950, 1062), 135: (320, 480, 915, 1096), 160: (298, 500, 896, 1118), 200: (290, 505, 889, 1124), 240: (289, 505, 889, 1116), 280: (291, 503, 896, 1114), 320: (294, 500, 906, 1106), 368: (300, 495, 916, 1092)}
     NUCA = ([185, 215, 262, 368], [1200, 1070, 968, 958]); CEJAS = 300; CENTRO = 1012; SIEN = ([215, 262], [1200, 1064])
     PUNTAS = [((350, 92, 976), (398, 158, 1030), 30), ((412, 104, 1048), (424, 158, 1062), 19), ((270, 122, 965), (345, 160, 995), 28), ((365, 122, 892), (385, 165, 965), 30), ((508, 147, 1020), (440, 165, 1030), 24), ((420, 168, 1145), (412, 175, 1085), 20), ((380, 252, 1158), (385, 190, 1120), 20)]
     # filas de mechones: alto y alcance (x, z) de la punta; alto, alcance y grueso de la raíz; hacia dónde (0, delante; 90, a los lados)
     FILAS = [(202, 170, 156, 172, 70, 34, (88, -88, 128, -128, 172)), (309, 211, 192, 225, 62, 50, (92, -92, 134, -134, 178)), (315, 154, 141, 262, 72, 30, (74, -74, 112, -112, 153, -153)), (350, 107, 107, 285, 78, 24, (84, -84, 106, -106, 128, -128, 150, -150)), (374, 88, 98, 300, 74, 26, (168, -168, 180))]
-    MELENA = []
+    MELENA = []; MECHONES = []     # los mechones no se recortan con la silueta de la lámina
     CARA = {190: (350, 446, 975, 1092), 215: (342, 454, 965, 1103), 245: (337, 458, 962, 1107), 273: (337, 458, 965, 1106), 295: (338, 457, 972, 1110), 315: (342, 453, 985, 1112), 330: (350, 445, 1005, 1111), 345: (364, 431, 1035, 1111), 357: (381, 414, 1062, 1107), 364: (390, 405, 1080, 1100)}
     RASGOS = dict(ojos=273, nariz=318, boca=332, sale=20, ancho=12, sep=33)
     OREJA = ((78, 288, 1002), (11, 25, 14))
@@ -119,10 +119,12 @@ class Heroe(Ficha):
         def campo(x, y, z):
             q = casco(x, y, z); v = curva(s.CASCO)(y); w = np.clip((np.abs(x - s.CX) - 44) / 12, 0, 1); dela = np.clip((z - s.CENTRO + 40) / 20, 0, 1)
             m = np.minimum(F[0](x, y), np.minimum(F[1](z, y), np.interp(y, *s.SIEN) - z) * w + 40 * (1 - w)) * dela + 40 * (1 - dela); piel = np.minimum(np.minimum(q, 24 + 26 * w - q), m); o = np.maximum(piel, np.minimum(q - 3, np.interp(y, *s.NUCA) - z)); P = np.stack([x, y, z], -1)
-            for t, r, g in C:
-                t, r = np.array(t, float), np.array(r, float); d = t - r; k = np.clip(((P - r) @ d) / (d @ d), 0, 1); p = P - r - k[..., None] * d; e = g * (1 - k) ** .95 + 2.5 - np.linalg.norm(p, axis=-1); j = np.maximum(9 - np.abs(o - e), 0); o = np.maximum(o, e) + j * j / 60
-            return np.minimum(np.minimum(o, m - .5), np.minimum(fuera(x, y), lado(z, y)) + 2)
-        X = [np.array([p[i] for t, r, w in C for p in (t, r)]) for i in range(3)]; s.o.append(Pieza('pelo', campo, tuple((min(c[0], v.min() - 4), max(c[1], v.max() + 4)) for c, v in zip((cx, cy, cz), X)), paso=5.2, suave=.5, huesos='cabeza', linea=.65, parte=1, vale={0: lambda t: ~a & (pardo | alto), 1: lambda t: pardo | alto, 2: lambda t: ~b & (pardo | alto)}, lateral=(.6, .85)))
+            def junta(o, C):
+                for t, r, g in C:
+                    t, r = np.array(t, float), np.array(r, float); d = t - r; k = np.clip(((P - r) @ d) / (d @ d), 0, 1); p = P - r - k[..., None] * d; e = g * (1 - k) ** .95 + 2.5 - np.linalg.norm(p, axis=-1); j = np.maximum(9 - np.abs(o - e), 0); o = np.maximum(o, e) + j * j / 60
+                return o
+            return junta(np.minimum(np.minimum(junta(o, C), m - .5), np.minimum(fuera(x, y), lado(z, y)) + 2), s.MECHONES)
+        X = [np.array([p[i] for t, r, w in C + s.MECHONES for p in (t, r)]) for i in range(3)]; s.o.append(Pieza('pelo', campo, tuple((min(c[0], v.min() - 4), max(c[1], v.max() + 4)) for c, v in zip((cx, cy, cz), X)), paso=5.2, suave=.5, huesos='cabeza', linea=.65, parte=1, vale={0: lambda t: ~a & (pardo | alto), 1: lambda t: pardo | alto, 2: lambda t: ~b & (pardo | alto)}, lateral=(.6, .85)))
 
     def faldon(s):
         """Falda de la túnica: una tela con grueso, cortada por donde acaba en cada vista."""
