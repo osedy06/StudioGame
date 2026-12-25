@@ -212,6 +212,7 @@ func _antesala() -> void:
 		figura("objetos/columna", 3.6, x, -11.2, 0.5)
 	puntos["sala del Espejo"] = punto(78, 1)
 	if vencido:
+		Trofeos.poner(self, "esquirla", 81, -5)
 		haz(78, -4, 4.4, 9.0, Color(0.95, 0.9, 0.7))
 		cosa(Recuerdo.nuevo("Mirarse en el cristal", "Un cristal del suelo", ["Tu reflejo tarda en mirarte. Detrás de él, alguien levanta la mano antes que tú."],
 			func() -> Criatura:
@@ -219,7 +220,9 @@ func _antesala() -> void:
 				return _caballero), 78, -9.4, "cristal del recuerdo")
 	else:
 		_caballero = criatura(Caballero, 78, -4)
-		_caballero.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("caballero_mina"))
+		_caballero.derrotada.connect(func(_c: Criatura) -> void:
+			Partida.marcar("caballero_mina")
+			Trofeos.poner(self, "esquirla", 81, -5))
 	criatura(Esqueleto, 80, 20)
 	criatura(Murcielago, 72, 21)
 	criatura(Cangrejo, 73.4, 15.0)

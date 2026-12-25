@@ -8,6 +8,7 @@ const REPITE := 0.95               ## dos golpes más seguidos que esto y ya te 
 ## Estados en que está lanzando un golpe.
 const ATAQUES := [&"aviso", &"carga", &"alza", &"tajo", &"pinza", &"pica", &"salta", &"abraza", &"sale", &"apunta", &"empuja", &"gira", &"cruza"]
 
+var nivel := 0                     ## jefes vencidos: lo que ha aprendido (peligro.gd)
 var pega := 1                     ## corazones que quita cada golpe suyo
 var _vendida := 0.0               ## segundos que sigue abierta tras fallar contra la guardia
 var voz := ""                     ## con qué nombre empiezan sus sonidos: voz_dolor, voz_muere...
@@ -66,7 +67,17 @@ func _ready() -> void:
 	_dibujo.material_override = _mat
 	_dibujo.extra_cull_margin = 2.0
 	add_child(_dibujo)
+	if _crece():
+		nivel = Peligro.nivel()
 	_preparar()
+	if nivel > 0 and vida_maxima >= 4.0 and vida_maxima < 50.0: # a las que caen de un tajo no les cambia nada
+		vida_maxima *= 1.0 + Peligro.AGUANTE * nivel
+		vida = vida_maxima
+
+
+## ¿Se hace más difícil según avanza el jugador?
+func _crece() -> bool:
+	return true
 
 
 func _preparar() -> void:

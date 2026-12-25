@@ -1,7 +1,7 @@
 # Diseño del juego
 
 **Título:** ✅ *Nada es lo que parece*
-**Actualizado:** 22 de diciembre de 2026
+**Actualizado:** 25 de diciembre de 2026
 
 > **Cómo leerlo:** ✅ lo decidió Edu · 💡 es una propuesta sin confirmar, se puede cambiar.
 > Este documento no cuenta la solución de ningún acertijo.
@@ -45,7 +45,7 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 
 - ✅ Cada jefe se derrota con una mecánica distinta.
 - ✅ Los acertijos son lo principal para derrotarlos.
-- 💡 Sin resolver el acertijo, los golpes no bastan, tengas el nivel que tengas.
+- 💡 Sin resolver el acertijo, los golpes no bastan, vayas como vayas de equipado.
 - 💡 Los ataques avisan antes de golpear y se puede reintentar rápido.
 - 💡 Combate de acción en tiempo real: moverse, esquivar y atacar.
 
@@ -75,35 +75,16 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 - 💡 Cada engaño tiene un detalle que lo delata.
 - 💡 La mayoría de las cosas sí son lo que parecen, para que el engaño sorprenda.
 
-## 7. Experiencia, niveles y puntos
+## 7. Cómo creces y cómo crece el mundo
 
-- ✅ Hay experiencia y puntos de estado, y avanzar por las zonas depende de ellos.
-- ✅ Números ocultos: no sabes tu fuerza, ni el nivel o la fuerza de los enemigos y las zonas.
+- ✅ (Edu, 25-12-2026) Sin experiencia, niveles ni puntos de estado. Creces con lo que encuentras, aprendes y vences: corazones, habilidades, espada, ropa y lo que deja cada jefe.
+- ✅ (Edu, 25-12-2026) Los monstruos se endurecen según avanzas, como en Final Fantasy IV: con cada jefe vencido traen ataques nuevos y van en grupo.
+- 💡 (decidido por Claude) Cuentan la bestia del claro, la Reina y el Caballero. Las criaturas aguantan un 15 % más por cada uno; las que caen de un tajo, no. Los mini jefes que atacan Robleda no cambian.
+- ✅ (Edu, 25-12-2026) Cada jefe deja algo único.
+- 💡 (decidido por Claude) Quien vence al Ladrón también se lleva algo propio, para que pelear valga tanto como tratar con él. Quien ya venció a un jefe encuentra su premio esperando en la sala.
+- ✅ Números ocultos: no sabes tu fuerza, ni la de los enemigos y las zonas.
 - 💡 Ninguna zona se cierra, pero algunas te destrozan si llegas sin prepararte.
-- 💡 La experiencia viene sobre todo de explorar, descubrir y resolver. Matar enemigos da poca.
-- 💡 Nivel máximo 20, un punto por nivel y cada estado hasta 10.
-- 💡 Un personaje de nivel 20 aguanta más o menos el doble que uno de nivel 1.
-- 💡 Al subir de nivel eliges en qué crecer con frases, sin cifras.
 - 💡 Siempre queda claro cuándo estás a punto de morir.
-
-**Estados** 💡
-
-| Estado | Para qué sirve |
-|---|---|
-| Fuerza | Más daño y armas pesadas |
-| Agilidad | Esquivar mejor |
-| Resistencia | Aguantar golpes, frío o veneno |
-| Percepción | Notar huellas, mentiras y detalles |
-
-**Zonas** 💡 (el nivel ideal nunca se muestra en el juego)
-
-| Zona | Nivel ideal |
-|---|---|
-| Pueblo y alrededores | 1 a 4 |
-| Bosque | 5 a 8 |
-| Pantano | 9 a 12 |
-| Montañas | 13 a 16 |
-| Castillo final | 17 a 20 |
 
 ## 8. Equipo, materiales y fabricación
 
@@ -116,6 +97,7 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 - 💡 (decidido por Claude) La bolsa tiene límite. El almacén está en Robleda, en ruinas, y se arregla con madera; reforzado, cabe más. Bruno cobra también de lo guardado.
 - ✅ (Edu, 24-12-2026) Hay inventario: equipo, lo aprendido y la bolsa, con I o Tab. Solo enseña lo que ya tienes, sin cifras de fuerza. El escudo del centinela se conserva y se lleva en el brazo.
 - ✅ (Edu, 25-12-2026) Los monstruos sueltan monedas al caer. Con ellas se paga la cama de las posadas y la comida de los puestos, que recupera corazones. 💡 (decidido por Claude) Cuanto más dura la criatura, más monedas; las de la bolsa se pierden al morir y las del almacén no; la comida se compra, se lleva en la bolsa (cinco raciones de cada) y se come desde el inventario, no en plena pelea; el banco de la posada sigue siendo gratis.
+- 💡 (decidido por Claude) Con esencia de alma, Bruno refuerza la ropa que llevas puesta: lo que hacía, lo hace más.
 - 💡 Cada zona tiene sus propios materiales.
 - 💡 Las recetas se descubren con vecinos, libros o experimentando.
 - 💡 Lo fabricado da opciones nuevas, no solo más daño.
@@ -127,7 +109,7 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 - ✅ Todo cambia en el mundo y quedas más perdido.
 - ✅ (decidido por Claude con la autorización de Edu) Cambian las zarzas que cierran caminos del bosque, dónde está cada vecino y lo que sabe, el secreto de la Reina, el de la bestia del claro, el suelo del Caballero y qué criaturas engañan. Cada mundo se comprueba para que tenga una sola solución y todos los caminos sigan abiertos.
 - ✅ (Edu, 25-12-2026) Al morir pierdes los materiales de la bolsa, sin poder recuperarlos. Lo guardado en el almacén está a salvo. 💡 (decidido por Claude) La esencia y las llaves se conservan, porque no se pueden guardar.
-- ✅ (decidido por Claude) Conservas experiencia, equipo y cuaderno. Las notas viejas quedan marcadas como «de otra vida».
+- ✅ (decidido por Claude) Conservas lo aprendido, el equipo y el cuaderno. Las notas viejas quedan marcadas como «de otra vida».
 - ✅ (decidido por Claude) El mapa no se borra, pero lo que viste en otra vida queda sombreado en sepia: es un recuerdo y puede mentir. Las plumas se quedan, marcadas como de otra vida.
 - 💡 Siempre debe quedar una forma de ganar.
 - 💡 El gran misterio: por qué vuelves siempre, y si cambia el mundo o eres tú quien despierta en otro.

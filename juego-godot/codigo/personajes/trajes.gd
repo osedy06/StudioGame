@@ -6,11 +6,11 @@ class_name Trajes
 const TODOS := {
 	"viaje": {"nombre": "Ropa de viaje", "texto": "La que traías al llegar. Ya te conoce."},
 	"montero": {"nombre": "Jubón de montero", "texto": "Lana verde y cuello de piel. Con él las piernas pesan menos.",
-		"tela": Color(0.27, 0.42, 0.20), "ribete": Color(0.80, 0.52, 0.16), "capa": Color(0.36, 0.25, 0.14), "paso": 1.1},
+		"tela": Color(0.27, 0.42, 0.20), "ribete": Color(0.80, 0.52, 0.16), "capa": Color(0.36, 0.25, 0.14), "paso": 1.1, "cosido": 1.2},
 	"luto": {"nombre": "Ropa de luto", "texto": "Negra, de una boda que no fue. Cuesta fijarse en quien la lleva.",
-		"tela": Color(0.24, 0.20, 0.33), "ribete": Color(0.55, 0.34, 0.78), "capa": Color(0.17, 0.13, 0.27), "nota": 0.7},
+		"tela": Color(0.24, 0.20, 0.33), "ribete": Color(0.55, 0.34, 0.78), "capa": Color(0.17, 0.13, 0.27), "nota": 0.7, "cosido": 0.5},
 	"guarda": {"nombre": "Uniforme de guarda", "texto": "Azul, con hombreras de hierro. Hecho para no moverse del sitio.",
-		"tela": Color(0.20, 0.33, 0.55), "ribete": Color(0.92, 0.74, 0.30), "capa": Color(0.14, 0.22, 0.46), "guardia": 0.7},
+		"tela": Color(0.20, 0.33, 0.55), "ribete": Color(0.92, 0.74, 0.30), "capa": Color(0.14, 0.22, 0.46), "guardia": 0.7, "cosido": 0.5},
 }
 ## Cofres que guardan un traje. Quien los abrió antes de que hubiera trajes también lo recibe.
 const COFRES := {"cofre_pena_oeste": "montero", "cofre_capilla": "luto", "cofre_torre": "guarda"}
@@ -36,7 +36,13 @@ static func poner_al_dia() -> void:
 
 
 static func _suma(que: String) -> float:
-	return TODOS[Partida.traje].get(que, 1.0)
+	var t: Dictionary = TODOS[Partida.traje]
+	return t.cosido if t.has(que) and cosido(Partida.traje) else t.get(que, 1.0)
+
+
+## ¿Se lo ha reforzado Bruno con hilo de almas? Lo que hacía, lo hace más.
+static func cosido(id: String) -> bool:
+	return Partida.bandera("cosido_" + id)
 
 
 static func guardia() -> float:

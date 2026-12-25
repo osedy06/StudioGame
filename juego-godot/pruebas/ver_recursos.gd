@@ -1,7 +1,7 @@
 extends Node
 ## Imágenes de talar, picar, el almacén y el taller. Uso (con pantalla):
 ## godot --path . res://pruebas/ver_recursos.tscn -- <carpeta> [toma ...]
-## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo, caida, puesto, comida, monedas
+## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo, caida, puesto, comida, monedas, trofeos
 
 var _e: Node
 var _carpeta := ""
@@ -260,3 +260,21 @@ func _toma_monedas() -> void:
 	Botin.monedas(6, Juego.zona.punto(36.6, 7.6))
 	await _pasos(70)
 	await _foto("monedas")
+
+
+## Lo que deja cada jefe, esperando en su sala, y en el inventario.
+func _toma_trofeos() -> void:
+	Partida.hora = 0.25
+	for p: Array in [["cripta", "reina_cripta", 3.0, -20.0], ["mina", "caballero_mina", 81.0, -5.0], ["bosque", "ladron_vencido", 59.0, 90.0]]:
+		Partida.banderas[p[1]] = true
+		Partida.banderas["susurro_" + p[0]] = true
+		_e._poner_zona(StringName(p[0]))
+		Juego.modo = Juego.Modo.JUGANDO
+		await _poner(p[2] - 1.2, p[3] + 1.0)
+		await _foto("trofeo_" + p[0])
+	for t: String in Trofeos.TODOS:
+		Partida.banderas["hallazgo_" + t] = true
+	_e.hud.paneles.abrir_inventario()
+	await _pasos(12)
+	await _foto("trofeos_inventario")
+	_e.hud.paneles._cerrar()

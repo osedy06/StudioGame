@@ -83,7 +83,7 @@ func calmarse() -> void:
 func _avisar(dura: float) -> void:
 	_dura = dura
 	_veces += 1
-	_amago = _veces % 3 == 0       # a la tercera, engaña
+	_amago = _veces % (2 if nivel >= 2 else 3) == 0 # a la tercera, engaña; más adelante, una de cada dos
 	suena("abre")
 	ir(&"aviso")
 

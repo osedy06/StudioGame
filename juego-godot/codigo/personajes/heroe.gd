@@ -690,7 +690,9 @@ func _abrir_contra(desde: Vector3) -> void:
 		var d := (c.pies() - desde) * Vector3(1, 0, 1)
 		if c.viva() and d.length() < maxf(1.0, c.radio) and c.global_position.distance_to(global_position) < 5.0:
 			_enfrente = c
-			c.descolocar(ajustes.contra_tiempo)
+			if c.descolocar(ajustes.contra_tiempo) and c is Bicho and Trofeos.tiene("esquirla"):
+				Efectos.chispas(c.global_position + Vector3.UP, 26, Color(0.7, 0.9, 1.0), 8.0)
+				c.herir.call_deferred(ajustes.esquirla_dano, global_position) # cuando haya acabado de encajar el rechazo
 			return
 
 
@@ -710,6 +712,11 @@ func recibir_golpe(desde: Vector3, fuerza := 1.0, dano := 1) -> StringName:
 			Efectos.destello(global_position + Vector3.UP * 1.6, Color(0.5, 0.72, 1), 3.0, 0.4)
 		return &"esquiva"
 	corazones = maxi(0, corazones - dano)
+	if corazones == 0 and Juego.en_mundo and Trofeos.salva():
+		corazones = 1
+		Sonido.tocar("reina_va")
+		Efectos.destello(global_position + Vector3.UP * 1.4, Color(1.0, 0.8, 0.45), 7.0, 0.8)
+		Efectos.chispas(global_position + Vector3.UP, 40, Color(1.0, 0.75, 0.35), 5.0)
 	invulnerable = ajustes.invulnerable_tras_golpe
 	_rojo = 0.35
 	aturdido = ajustes.aturdido

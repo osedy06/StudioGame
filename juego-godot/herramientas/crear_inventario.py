@@ -278,9 +278,53 @@ def empanada():
     l.guardar('empanada', 0, .04)
 
 
+def _al_mundo(nombre):
+    """Lo que además se ve en el suelo lleva relieve y va con los objetos."""
+    from crear_recursos import OBJ, abombado
+    f = os.path.join(SALIDA, nombre + '.png')
+    im = Image.open(f); im = im.crop(im.getbbox()); os.remove(f)
+    im.save(os.path.join(OBJ, nombre + '.png')); abombado(im).save(os.path.join(OBJ, nombre + '_relieve.png'))
+
+
+def vela():
+    l = Lienzo(); c, m, o, b = PLATA
+    l.cara([(-11, 14), (11, 14), (8, 19), (-8, 19)], m)
+    l.cara([(-11, 14), (11, 14), (10.4, 15.6), (-10.4, 15.6)], b)
+    l.barra(0, -4, 14, 5, [(250, 240, 220), (226, 206, 178), (170, 144, 122)])
+    l.bola(0, -4, 5, 1.8, (255, 250, 236))
+    l.cara([(2, -4), (5, -4), (5, 4), (3.6, 6), (2.4, 3)], (250, 240, 220))
+    l.raya([(0, -4), (0, -8)], (60, 40, 40), 1.2)
+    l.cara([(0, -21), (3.4, -14), (4, -10), (0, -6), (-4, -10), (-2.6, -15)], (110, 160, 250))
+    l.cara([(0, -17), (2, -12), (0, -7.4), (-2, -11)], (232, 246, 255))
+    l.guardar('vela'); _al_mundo('vela')
+
+
+def esquirla():
+    l = Lienzo(); c, m, o, b = PLATA
+    l.cara([(-3, -20), (8, -9), (11, 3), (2, 20), (-7, 9), (-10, -5)], m)
+    l.cara([(-3, -20), (0, -4), (-7, 9), (-10, -5)], c)
+    l.cara([(8, -9), (11, 3), (2, 20), (0, -4)], o)
+    l.cara([(-3, -20), (8, -9), (0, -4)], b)
+    l.raya([(-6, -3), (-3, 5)], b, 1.4)
+    l.bola(3.6, 3, 1.4, 1.8, (232, 72, 72))
+    l.guardar('esquirla'); _al_mundo('esquirla')
+
+
+def saco():
+    l = Lienzo(); c, m, o = (196, 154, 98), (150, 110, 66), (98, 68, 42)
+    l.bola(0, 7, 16, 12.5, o)
+    l.bola(-1, 6, 15, 11.6, m)
+    l.bola(-4, 3, 9, 7.4, c)
+    l.cara([(-9, 0), (-5, -9), (5, -9), (9, 0)], m)
+    l.cara([(-5, -9), (-10, -17), (-3, -15), (0, -19), (4, -15), (10, -17), (5, -9)], c)
+    l.cara([(-3, -11), (-6, -15), (0, -14), (6, -15), (3, -11)], (28, 16, 34))
+    l.raya([(-6, -8.6), (6, -8.6)], ORO[1], 2.4)
+    l.cara([(4, 5), (11, 4), (11.6, 10), (5, 11)], (112, 78, 122))
+    l.guardar('saco', 0, .04); _al_mundo('saco')
+
+
 def moneda():
     """Con una campana acuñada. Es una cosa del mundo: lleva relieve y va con los objetos."""
-    from crear_recursos import OBJ, abombado
     l = Lienzo(); c, m, o, b = ORO
     l.bola(1.2, 0, 17, 18, o)
     l.bola(-.8, 0, 16.4, 17.6, c)
@@ -291,15 +335,12 @@ def moneda():
     l.cara(campana, b)
     l.bola(-1, 7.6, 2.2, 2.0, b)
     l.raya([(-12, -9), (-6, -14)], (255, 250, 220), 1.6)
-    l.guardar('moneda')
-    f = os.path.join(SALIDA, 'moneda.png')
-    im = Image.open(f); im = im.crop(im.getbbox()); os.remove(f)
-    im.save(os.path.join(OBJ, 'moneda.png')); abombado(im).save(os.path.join(OBJ, 'moneda_relieve.png'))
+    l.guardar('moneda'); _al_mundo('moneda')
 
 
 if __name__ == '__main__':
     os.makedirs(SALIDA, exist_ok=True)
-    pan(); castanas(); empanada(); moneda()
+    pan(); castanas(); empanada(); moneda(); vela(); esquirla(); saco()
     espada('espada_vieja', HIERRO, VIEJO, grano=.05)
     espada('espada_templada', PLATA, ORO, (70, 190, 255))
     for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):

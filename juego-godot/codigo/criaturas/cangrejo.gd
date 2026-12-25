@@ -11,6 +11,7 @@ var rumbo := 0.0
 var _lado := 1.0
 var _guardados := 0
 var _amago := false
+var _dobla := false                ## no se le clava la pinza a la primera: la baja otra vez
 var _cristal := 1.0                ## cuánto cristal lleva encima
 var _brillo := 0.0
 
@@ -149,6 +150,7 @@ func _piensa(delta: float, d: float) -> void:
 				_lado = -_lado
 			if d < 2.3 and t > 0.8 and absf(angle_difference(rumbo, quiere)) < 0.45:
 				_amago = Juego.azar.randf() < 0.3
+				_dobla = nivel >= 2 and Juego.azar.randf() < 0.4
 				suena("alza")
 				ir(&"aviso")
 			elif t > 2.2:
@@ -166,7 +168,13 @@ func _piensa(delta: float, d: float) -> void:
 				_pinza(quiere)
 		&"pinza":
 			if t > 0.14:
-				ir(&"clavada")
+				if _dobla:
+					_dobla = false
+					suena("alza", 1.2)
+					ir(&"aviso")
+					t = 0.2
+				else:
+					ir(&"clavada")
 		&"clavada":
 			if t > 1.25:
 				Efectos.grava(global_position + f * 1.1, 6, 3.0)

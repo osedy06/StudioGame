@@ -184,6 +184,7 @@ func _reina() -> void:
 	anadir(_verja_reina, 0, -8.2)
 	_verja_reina.quitar()
 	if Partida.bandera("reina_cripta"):
+		Trofeos.poner(self, "vela", 3, -20)
 		haz(0, -19, 5.0, 9.0, Color(0.95, 0.9, 0.7)) # por primera vez entra luz de verdad
 		cosa(Recuerdo.nuevo("Sentarse en el trono", "El trono", ["Está frío. Cierras los ojos y alguien empieza a cantar muy bajo, otra vez, desde el principio."],
 			func() -> Criatura:
@@ -191,7 +192,9 @@ func _reina() -> void:
 				return _reina_viva), 0, -23.8, "trono del recuerdo")
 		return
 	_reina_viva = criatura(Reina, 0, -19)
-	_reina_viva.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("reina_cripta"))
+	_reina_viva.derrotada.connect(func(_c: Criatura) -> void:
+		Partida.marcar("reina_cripta")
+		Trofeos.poner(self, "vela", 3, -20))
 
 
 func _process(delta: float) -> void:

@@ -223,6 +223,7 @@ func _descansar(donde: Node3D) -> void:
 		var dormido := fposmod(0.04 - Partida.hora, 1.0) * Ambiente.MINUTOS * 60.0
 		Partida.tiempo += dormido
 		Partida.hora = 0.04
+	Trofeos.descansar()
 	var hasta := ceili(Juego.heroe.maximo() / 2.0) if donde.get("a_medias") == true else Juego.heroe.maximo()
 	Juego.heroe.curar(maxi(0, hasta - Juego.heroe.corazones))
 	guardar()
@@ -265,6 +266,7 @@ func repetir() -> void:
 	# Se despierta en otra vida: el mundo se baraja, el mapa visto se vuelve sepia y se conserva lo aprendido.
 	Juego.zona.guardar_mapa()
 	Partida.vida += 1
+	Trofeos.descansar()
 	Partida.agotados = {}   # en la otra vida, el bosque está entero
 	for z: String in Partida.mapas:
 		Partida.mapas[z].visto = Partida.mapas[z].visto.replace("2", "1")

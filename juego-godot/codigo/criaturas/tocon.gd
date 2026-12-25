@@ -92,7 +92,7 @@ func _piensa(delta: float, d: float) -> void:
 				_hacia = _hacia.rotated(Vector3.UP, 2.3)
 				suena("dolor", 0.7)
 			tocar_heroe(1.25)
-			if t > 1.0:
+			if t > (1.0 if nivel < 2 else 1.7):
 				ir(&"mareado")
 		&"mareado":
 			_ladeo = sin(t * 6.0) * 0.22

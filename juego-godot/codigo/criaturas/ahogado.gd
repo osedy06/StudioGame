@@ -97,7 +97,8 @@ func _piensa(delta: float, d: float) -> void:
 			_onda = 0.0
 			if fmod(t, 0.12) < delta:
 				Efectos.chispas(Vector3(global_position.x, Y, global_position.z) + Vector3(Juego.uno_de(-0.4, 0.4), 0, Juego.uno_de(-0.4, 0.4)), 2, Color(0.55, 0.8, 0.75), 2.5)
-			if t > (0.7 if _veces % 3 != 2 else 1.15): # cada tercera vez se hace esperar
+			var cada := 3 if nivel < 2 else 2 # cada tercera vez se hace esperar; más adelante, una de cada dos
+			if t > (0.7 if _veces % cada != cada - 1 else 1.15):
 				_veces += 1
 				Sonido.en("salpicar", global_position, 0.8)
 				suena("agarra")

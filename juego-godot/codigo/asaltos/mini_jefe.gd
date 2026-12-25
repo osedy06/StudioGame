@@ -24,6 +24,11 @@ func _ready() -> void:
 	duerme_lejos = 999.0   # la casa cae aunque el héroe esté en la otra punta
 
 
+## Sus trucos ya están medidos: no crece.
+func _crece() -> bool:
+	return false
+
+
 func despierta() -> bool:
 	return viva() and not estado in TRANQUILOS
 

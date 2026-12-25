@@ -7,6 +7,7 @@ var rumbo := 0.0
 var maestro := false               ## el de la torre: más duro, enseña algo a quien lo observa
 var _choques := 0
 var _amago := false
+var _dobla := false                ## encadena otro tajo sin jadear: vuelve a alzar la espada
 
 
 func _preparar() -> void:
@@ -73,6 +74,7 @@ func _piensa(delta: float, d: float) -> void:
 				andar(f.rotated(Vector3.UP, 1.5), 1.3, delta)
 			elif t > 0.35:
 				_amago = Juego.azar.randf() < 0.3
+				_dobla = nivel > 0 and Juego.azar.randf() < 0.2 + 0.12 * nivel
 				suena("alza")
 				ir(&"aviso")
 		&"aviso":
@@ -97,7 +99,13 @@ func _piensa(delta: float, d: float) -> void:
 			_corre.x = mira * 0.35 * k
 			_ladeo = mira * 0.22 * k
 			if t > 0.3:
-				ir(&"jadea")
+				if _dobla:
+					_dobla = false
+					suena("alza", 1.2)
+					ir(&"aviso")
+					t = 0.2
+				else:
+					ir(&"jadea")
 		&"jadea":
 			_ancho.y = 0.92 + sin(t * 14.0) * 0.04
 			_ladeo = mira * 0.14
@@ -129,6 +137,7 @@ func _otro_ataca() -> bool:
 
 func rechazada() -> void:
 	super()
+	_dobla = false
 	ir(&"jadea")
 
 

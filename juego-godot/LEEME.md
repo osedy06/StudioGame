@@ -41,6 +41,7 @@ En **Configuración > Juego** hay un **modo paseo** (la bestia solo te sigue) pa
 | Vida, velocidad y golpes del héroe | `datos/ajustes_heroe.tres` (se edita en el panel Inspector) |
 | Tiempos, daño y carácter de la bestia | `datos/ajustes_bestia.tres` |
 | Golpes, precios, desgaste, lo que cabe y lo que tarda en renacer cada material | `datos/ajustes_recursos.tres` |
+| Cuánto se endurecen los monstruos por jefe vencido y cuáles se suman | `codigo/criaturas/peligro.gd` |
 | Cada cuánto atacan Robleda, cuánto aguanta una casa y qué regala cada vecino | `datos/ajustes_asaltos.tres` |
 | Ritmo de las rocas y las tablas en el reto de saltos de la mina | `datos/ajustes_reto.tres` |
 | Mover casas, muros, barriles y vecinos | `escenas/zonas/plaza_robleda.tscn` |
@@ -52,7 +53,7 @@ En **Configuración > Juego** hay un **modo paseo** (la bestia solo te sigue) pa
 
 - `codigo/nucleo`: reglas generales, cámara, efectos, sonido y guardado.
 - `codigo/zonas`: Robleda, el bosque, el pantano y las demás, hechas con guion (alturas, caminos, cosas). **Ojo: ahí se leen los secretos.**
-- `codigo/mundo`: terreno, horizonte, cofres, campanas, forja, diálogos.
+- `codigo/mundo`: terreno, horizonte, cofres, premios de los jefes (`trofeos.gd`), campanas, forja, diálogos.
 - `codigo/asaltos`: ataques a Robleda, mini jefes, señales en cada mapa y premios de los vecinos. **Ojo: ahí se lee cómo se los vence.**
 - `codigo/recursos`: árboles y minerales, herramientas, taller de Bruno y almacén.
 - `codigo/entorno`: muros que se rompen, escombros, casas, barriles.

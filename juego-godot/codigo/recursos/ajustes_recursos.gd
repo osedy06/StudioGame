@@ -27,6 +27,7 @@ extends Resource
 @export var mejorar_pico: Array[Dictionary] = [{}, {"madera": 4, "hierro": 6}, {"madera": 6, "cristal": 4, "plata": 2}]
 @export var reparar: Array[Dictionary] = [{}, {"madera": 1, "hierro": 1}, {"madera": 1, "hierro": 2}, {"hierro": 2, "cristal": 1}]
 @export var espada := {"hierro": 4, "cristal": 2}
+@export var coser := {"esencia": 10, "cristal": 2} ## reforzar el traje que se lleva puesto
 @export var posada := {"moneda": 5}   ## una cama. El banco es gratis: nadie se queda sin curarse
 @export_group("Monedas")
 ## Monedas que da una criatura por cada punto de vida que tenía, redondeando hacia arriba. Con menos de un punto de vida, ninguna.

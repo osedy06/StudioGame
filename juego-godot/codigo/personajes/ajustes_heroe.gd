@@ -38,6 +38,7 @@ extends Resource
 @export_group("Contragolpe")
 @export var contra_tiempo := 0.75    ## segundos para devolver el golpe tras parar justo a tiempo
 @export var contra_dano := 1.6
+@export var esquirla_dano := 1.5     ## lo que devuelve la esquirla del espejo al parar justo a tiempo
 @export_group("Golpe cargado")
 @export var carga_tiempo := 0.65     ## segundos con el ataque pulsado hasta que está listo
 @export var carga_dano := 3.0

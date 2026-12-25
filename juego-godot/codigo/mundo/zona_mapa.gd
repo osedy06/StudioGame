@@ -43,6 +43,7 @@ func _ready() -> void:
 	preparar_ambiente()
 	add_child(ambiente)
 	poblar()
+	Peligro.reforzar(self)
 	for m: Monton in _montones.values():
 		m.terminar()
 	_cargar_mapa()

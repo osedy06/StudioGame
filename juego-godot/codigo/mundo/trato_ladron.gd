@@ -230,6 +230,8 @@ static func vencido(l: Ladron) -> void:
 			Partida.marcar("ladron_visto")
 			for i in 7:
 				Botin.soltar(["cristal", "cristal", "hierro", "hierro", "hierro", "esencia", "esencia"][i], l.global_position)
+			Botin.monedas(Recursos.ajustes.monedas_jefe, l.global_position)
+			Trofeos.poner(Juego.zona as ZonaMapa, "saco", 59, 90)
 			l.marcharse())
 
 

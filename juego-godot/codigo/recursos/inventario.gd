@@ -62,6 +62,12 @@ static func _equipo() -> Array:
 		c.append(_cosa("balanza", ICONOS % "balanza", "Balanza de Rosa", "No es tuya."))
 	if Partida.bandera("cascabel"):
 		c.append(_cosa("cascabel", ICONOS % "cascabel", "Cascabel", "Pequeño, de los que se cosen a la ropa de un niño."))
+	if Trofeos.tiene("vela"):
+		c.append(_cosa("vela", OBJETOS % "vela", Trofeos.TODOS.vela.nombre, "No deja que se apague lo que está a punto de apagarse.", "Se ha apagado. Volverá a prender cuando descanses." if Partida.bandera("vela_gastada") else "Está encendida."))
+	if Trofeos.tiene("esquirla"):
+		c.append(_cosa("esquirla", OBJETOS % "esquirla", Trofeos.TODOS.esquirla.nombre, "Lo que pares justo a tiempo le duele también a quien lo lanzó."))
+	if Trofeos.tiene("saco"):
+		c.append(_cosa("saco", OBJETOS % "saco", Trofeos.TODOS.saco.nombre, "Cabe el doble de todo. No está claro dónde."))
 	return c + _ropa()
 
 
@@ -77,7 +83,7 @@ static func _ropa() -> Array:
 	if Partida.trajes.size() > 1:
 		for id: String in Partida.trajes:
 			var t: Dictionary = Trajes.TODOS[id]
-			var q := _cosa("traje_" + id, ICONOS % ("traje_" + id), t.nombre, t.texto, "La llevas puesta." if Partida.traje == id else "Pulsa para ponértela.")
+			var q := _cosa("traje_" + id, ICONOS % ("traje_" + id), t.nombre, t.texto + (" Bruno le cosió unas almas." if Trajes.cosido(id) else ""), "La llevas puesta." if Partida.traje == id else "Pulsa para ponértela.")
 			q.puesta = Partida.traje == id
 			q.usar = Trajes.poner.bind(id)
 			c.append(q)

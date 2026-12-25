@@ -6,6 +6,7 @@ var grande := false
 var charco := false
 var _espera := 1.0
 var _hacia := Vector3.ZERO
+var _plomo := false                ## salto cargado: tiembla antes, y al caer salpica alrededor
 
 
 func _preparar() -> void:
@@ -37,6 +38,9 @@ func leido() -> StringName:
 func _brinca(dir: Vector3, espera: float) -> void:
 	_hacia = dir
 	_espera = espera
+	_plomo = grande and nivel >= 2 and despierta() and Juego.azar.randf() < 0.35
+	if _plomo:
+		_espera += 0.4
 	ir(&"encoge")
 
 
@@ -56,7 +60,9 @@ func _piensa(delta: float, d: float) -> void:
 				_brinca(_hacia, 0.25)
 		&"encoge":
 			var k := clampf(t / maxf(0.05, _espera), 0, 1)
-			_ancho = Vector2(1 + 0.3 * k, 1 - 0.34 * k)
+			_ancho = Vector2(1 + 0.3 * k, 1 - (0.5 if _plomo else 0.34) * k)
+			if _plomo:
+				_corre.x = sin(t * 80.0) * 0.05 * k
 			if t > _espera:
 				suena("salta", 1.0 if grande else 0.7)
 				mirar(_hacia)
@@ -64,13 +70,18 @@ func _piensa(delta: float, d: float) -> void:
 		&"salta":
 			var k := t / 0.42
 			mover(_hacia * (5.2 if grande else 4.6) * delta, true)
-			aire = sin(minf(1.0, k) * PI) * (1.0 if grande else 0.7)
+			aire = sin(minf(1.0, k) * PI) * (1.6 if _plomo else 1.0 if grande else 0.7)
 			_ancho = Vector2(0.8, 1.25) if k < 0.5 else Vector2(0.94, 1.08)
 			if aire < 0.5:
 				tocar_heroe(radio + 0.35)
 			if k >= 1.0:
 				aire = 0.0
 				salto_polvo()
+				if _plomo:
+					_plomo = false
+					Efectos.polvo(global_position, 22, 1.8, 0.7, 0.9, Color(0.5, 0.75, 0.4))
+					Juego.sacudir(0.25)
+					tocar_heroe(2.1)
 				suena("cae", 1.0 if grande else 0.6)
 				_espera = Juego.uno_de(0.45, 1.3)
 				ir(&"descansa")

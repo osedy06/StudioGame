@@ -5,6 +5,8 @@ extends Bicho
 var _pica := Vector3.ZERO
 var _calma := 0.0
 var _fase := 0.0
+var _remonta := false
+var _otra := false                 ## remonta y se vuelve a tirar en lugar de caer aturdido
 
 
 func _preparar() -> void:
@@ -57,6 +59,7 @@ func _piensa(delta: float, d: float) -> void:
 			aire = lerpf(aire, 1.9, 1.0 - exp(-4.0 * delta))
 			if _calma <= 0.0 and d < 4.5 and t > 0.8:
 				suena("chilla")
+				_otra = nivel > 0 and Juego.azar.randf() < 0.2 + 0.1 * nivel
 				ir(&"apunta")
 			elif d > 11.0:
 				ir(&"quieto")
@@ -64,10 +67,11 @@ func _piensa(delta: float, d: float) -> void:
 			aire = lerpf(aire, 2.6, 1.0 - exp(-6.0 * delta))
 			mirar(hacia_heroe())
 			if t > 0.45:
-				if Juego.azar.randf() < 0.25: # se lo piensa mejor
+				if not _remonta and Juego.azar.randf() < 0.25: # se lo piensa mejor
 					_calma = 0.5
 					ir(&"ronda")
 					return
+				_remonta = false
 				_pica = hacia_heroe()
 				suena("pica")
 				ir(&"pica")
@@ -79,6 +83,12 @@ func _piensa(delta: float, d: float) -> void:
 			if aire < 1.5:
 				tocar_heroe(0.8)
 			if t > 0.5:
+				if _otra:
+					_otra = false
+					_remonta = true
+					suena("chilla", 1.2)
+					ir(&"apunta")
+					return
 				salto_polvo()
 				ir(&"aturdido")
 		&"aturdido":

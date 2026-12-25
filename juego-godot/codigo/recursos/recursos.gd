@@ -83,7 +83,7 @@ static func reparar(que: String) -> bool:
 
 ## Cuánto más cabe en la bolsa. Lo que da un cofre se acepta siempre, aunque se pase.
 static func hueco(material: String) -> int:
-	return maxi(0, ajustes.bolsa[material] - int(Partida.materiales[material])) if ajustes.bolsa.has(material) else 9999
+	return maxi(0, ajustes.bolsa[material] * Trofeos.bolsa() - int(Partida.materiales[material])) if ajustes.bolsa.has(material) else 9999
 
 
 static func almacen_abierto() -> bool:

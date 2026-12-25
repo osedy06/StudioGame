@@ -113,7 +113,9 @@ func _piensa(delta: float, d: float) -> void:
 			elif t > _piensa_t:
 				_piensa_t = Juego.uno_de(0.7, 1.9)
 				_finge = Juego.azar.randf() < 0.3
-				_seguida = 1 if Juego.azar.randf() < 0.35 else 0
+				_seguida = 1 if Juego.azar.randf() < 0.35 + 0.1 * nivel else 0
+				if nivel >= 2 and _seguida == 1 and Juego.azar.randf() < 0.5: # hasta tres cargas seguidas
+					_seguida = 2
 				suena("grune")
 				ir(&"aviso")
 		&"aviso":
