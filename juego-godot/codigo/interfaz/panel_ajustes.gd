@@ -4,7 +4,7 @@ extends Control
 
 signal cerrado
 
-const PESTANAS := ["Sonido", "Controles", "Juego", "Imagen"]
+const PESTANAS := ["Sonido", "Controles", "Cámara", "Juego", "Imagen"]
 const CREMA := Color(1, 0.95, 0.85)
 const ORO := Color(1, 0.83, 0.42)
 const ESPERA := 6.0               ## segundos para pulsar el botón nuevo
@@ -100,8 +100,9 @@ func _ver(cual: int) -> void:
 	match cual:
 		0: _sonido()
 		1: _controles()
-		2: _juego()
-		3: _imagen()
+		2: _camara()
+		3: _juego()
+		4: _imagen()
 
 
 # ---- Hojas ------------------------------------------------------------------------------------------------
@@ -147,12 +148,16 @@ func _controles() -> void:
 	_nota.text = "Elige un hueco y pulsa el botón que quieras. Se guarda solo."
 
 
-func _juego() -> void:
-	_barra("Velocidad al girar la cámara", Controles.velocidad_camara * 100.0, 30, 200, 10, func(x: float) -> String: return "%d %%" % x,
+func _camara() -> void:
+	_barra("Velocidad", Controles.velocidad_camara * 100.0, 30, 200, 10, func(x: float) -> String: return "%d %%" % x,
 		func(x: float) -> void: Controles.velocidad_camara = x / 100.0)
-	_opcion("Invertir el giro de la cámara", func() -> String: return _si(Controles.invertir_camara), func() -> void: Controles.invertir_camara = not Controles.invertir_camara)
+	_opcion("Invertir izquierda y derecha", func() -> String: return _si(Controles.invertir_camara), func() -> void: Controles.invertir_camara = not Controles.invertir_camara)
+	_opcion("Invertir arriba y abajo", func() -> String: return _si(Controles.invertir_vertical), func() -> void: Controles.invertir_vertical = not Controles.invertir_vertical)
+	_nota.text = "Girar: %s y %s. Mirar a lo lejos: %s. Acercar: %s." % [Controles.nombre(&"girar_izquierda"), Controles.nombre(&"girar_derecha"), Controles.nombre(&"mirar_arriba"), Controles.nombre(&"acercar")]
+
+
+func _juego() -> void:
 	_opcion("Modo paseo", func() -> String: return _si(Juego.paseo), func() -> void: Juego.paseo = not Juego.paseo)
-	_nota.text = "La cámara gira con %s y %s, o arrastrando con la rueda del ratón pulsada." % [Controles.nombre(&"girar_izquierda"), Controles.nombre(&"girar_derecha")]
 
 
 func _imagen() -> void:

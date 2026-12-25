@@ -180,7 +180,7 @@ func _coger_farol() -> void:
 	Partida.marcar("farol_encendido")
 	Efectos.destello(Juego.heroe.global_position + Vector3.UP * 1.4, Color(0.7, 0.9, 1.0), 6.0, 0.8)
 	Sonido.tocar("aprender")
-	Juego.conversar("Farol del espejo", ["Un farol de cristal frío. Su luz no calienta, y no es como la de una antorcha.", "Bajo ella, tu sombra tarda un instante en seguirte. (Encender y apagar: R, o el joystick izquierdo.)"])
+	Juego.conversar("Farol del espejo", ["Un farol de cristal frío. Su luz no calienta, y no es como la de una antorcha.", "Bajo ella, tu sombra tarda un instante en seguirte. (Encender y apagar: {farol}.)"])
 
 
 func _antesala() -> void:

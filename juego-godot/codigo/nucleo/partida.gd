@@ -33,7 +33,7 @@ var descanso := {}            ## {zona, x, y, z} donde se despierta al caer
 var lugar := {}               ## {zona, x, y, z} donde se guardó
 var mapas := {}               ## por zona, lo ya visto (0 nada, 1 en otra vida, 2 en esta)
 var plumas := []              ## {zona, x, y, z, texto, vida}
-var notas := []               ## {quien, texto, vida}
+var notas := []               ## {quien, texto, vida, zona}
 var ciudad := {}              ## ataques a Robleda y lo que cada vecino piensa del héroe: lo lleva asaltos.gd
 var inventario_visto := ["espada_vieja"]     ## lo que ya ha mirado en el inventario; lo demás sale como nuevo
 var robado := {}              ## habilidades que alguien le ha quitado por un rato; no se guarda
@@ -80,7 +80,7 @@ func apuntar(quien: String, texto: String) -> void:
 	for n: Dictionary in notas:
 		if n.quien == quien and n.texto == texto and int(n.vida) == vida:
 			return
-	notas.append({"quien": quien, "texto": texto, "vida": vida})
+	notas.append({"quien": quien, "texto": texto, "vida": vida, "zona": String(Juego.zona.id) if Juego.zona is ZonaMapa else "robleda"})
 
 
 func estado_edificio(id: StringName, por_defecto: int) -> int:

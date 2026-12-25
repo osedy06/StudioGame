@@ -1,6 +1,6 @@
 extends Node
 ## Mira unos sitios de una zona desde los cuatro lados, con la cámara del juego, y los junta en una imagen (una fila por sitio).
-## -- <zona> <salida.png> <x,z> [x,z]...
+## -- <zona> <salida.png> <x,z> [x,z]... [baja]   (con «baja», con la cámara acercada y mirando al horizonte)
 
 const LADO := Vector2i(640, 360)
 
@@ -22,7 +22,8 @@ func _ready() -> void:
 	e._poner_zona(StringName(a[0]))
 	Juego.modo = Juego.Modo.JUGANDO
 	e.hud.visible = false
-	var sitios := a.slice(2)
+	var baja := a[-1] == "baja"
+	var sitios := a.slice(2, -1 if baja else a.size())
 	var hoja := Image.create(LADO.x * 4, LADO.y * sitios.size(), false, Image.FORMAT_RGB8)
 	for i in sitios.size():
 		var x := float(sitios[i].get_slice(",", 0))
@@ -32,6 +33,7 @@ func _ready() -> void:
 		for k in 4:
 			var giro: float = 0.12 + k * PI / 2
 			e.camara._giro_deseado = giro
+			e.camara._cae = -1.0 if baja else 0.0
 			Juego.giro = giro
 			await get_tree().create_timer(1.6).timeout
 			get_viewport().disable_3d = false

@@ -50,8 +50,7 @@ class Cofre extends Interactivo:
 
 	func _abierto() -> void:
 		if Partida.bandera("cofre_" + id):
-			_f._malla.material_override.set_shader_parameter(&"color_golpe", Color.BLACK)
-			_f.scale = Vector3(1, 0.72, 1)
+			_f.mostrar("cofre_abierto")
 
 	func disponible(quien: Node3D) -> bool:
 		return super(quien) and not Partida.bandera("cofre_" + id)

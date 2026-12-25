@@ -190,7 +190,7 @@ func _process(delta: float) -> void:
 ## El menú que hay delante, si hay alguno. Los diálogos llevan su propio aviso.
 func _menu() -> Control:
 	if paneles.ocupado():
-		return null if paneles.en_dialogo() else paneles
+		return null if paneles.en_dialogo() or paneles.en_cuaderno() else paneles
 	for m: Control in [ajustes, creditos, pausa, final, portada]:
 		if m.visible:
 			return m
