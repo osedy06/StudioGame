@@ -1,13 +1,13 @@
 class_name Aspecto
 ## Cómo es el héroe: cuerpo, piel y colores de la ropa. Se elige al empezar y se cambia desde el inventario.
-## Partida.aspecto guarda parte -> id. Lo primero de cada lista es lo de siempre y no lleva color: queda el del dibujo.
+## Partida.aspecto guarda parte -> id. Lo primero de cada lista es lo de siempre; sin color, queda el de la lámina (la camisa sí lo lleva: en la lámina es la azul de guarda).
 
 const CUERPOS := {"hombre": "heroe", "mujer": "heroina"}
 const PARTES := {
 	"cuerpo": {"nombre": "Cuerpo", "hay": [["hombre", "Hombre"], ["mujer", "Mujer"]]},
 	"piel": {"nombre": "Piel", "dibujado": Color("ecb68c"), "hay": [["clara", "Clara"], ["porcelana", "Porcelana", Color("f0c6a8")], ["triguena", "Trigueña", Color("d69a6b")],
 		["canela", "Canela", Color("b87a4e")], ["morena", "Morena", Color("8f5a3a")], ["ebano", "Ébano", Color("5f3a28")]]},
-	"camisa": {"nombre": "Camisa", "dibujado": Color("cbbea6"), "hay": [["lino", "Lino"], ["nieve", "Nieve", Color("e6e8ee")], ["carbon", "Carbón", Color("3c3c46")], ["granate", "Granate", Color("8c2f3a")],
+	"camisa": {"nombre": "Camisa", "dibujado": Color("cbbea6"), "hay": [["lino", "Lino", Color("cbbea6")], ["nieve", "Nieve", Color("e6e8ee")], ["carbon", "Carbón", Color("3c3c46")], ["granate", "Granate", Color("8c2f3a")],
 		["mostaza", "Mostaza", Color("c8932f")], ["bosque", "Bosque", Color("3f7a48")], ["rio", "Río", Color("2f7f8c")], ["cielo", "Cielo", Color("4a78b8")], ["ciruela", "Ciruela", Color("74478f")]]},
 	"pantalon": {"nombre": "Pantalón", "dibujado": Color("39383c"), "hay": [["pizarra", "Pizarra"], ["arena", "Arena", Color("a08a66")], ["nuez", "Nuez", Color("65452e")], ["granate", "Granate", Color("63242e")],
 		["musgo", "Musgo", Color("47562f")], ["petroleo", "Petróleo", Color("23505a")], ["marino", "Marino", Color("2c3c66")], ["uva", "Uva", Color("4c3360")], ["ceniza", "Ceniza", Color("85858c")]]},
@@ -29,8 +29,8 @@ static func elegido(a: Dictionary, parte: String) -> Array:
 static func dar_cuerpo(c: CuerpoHeroe, a: Dictionary) -> void:
 	var cual: String = CUERPOS[elegido(a, "cuerpo")[0]]
 	c.malla.mesh = load("res://modelos/%s.res" % cual)
-	c.malla.material_override.set_shader_parameter(&"color_cubos", load("res://modelos/%s_color.res" % cual))
-	c.malla.material_override.set_shader_parameter(&"zonas", load("res://modelos/%s_zonas.res" % cual))
+	c.malla.material_override.set_shader_parameter(&"lamina", load("res://arte/heroe/%s_lamina.png" % cual))
+	c.malla.material_override.set_shader_parameter(&"zonas", load("res://arte/heroe/%s_zonas.png" % cual))
 
 
 static func tenir(c: CuerpoHeroe, a: Dictionary) -> void:

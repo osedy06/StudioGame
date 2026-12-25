@@ -11,8 +11,9 @@ const TODOS := {
 		"tela": Color(0.20, 0.17, 0.19), "ribete": Color(0.46, 0.28, 0.68), "capa": Color(0.27, 0.225, 0.235), "forro": Color(0.36, 0.18, 0.56),
 		"jirones": 0.30, "vuelo": [1.06, 1.12, 0.92], "sin": ["capucha", "sin_hombrera"], "nota": 0.7, "cosido": 0.5},
 	"guarda": {"nombre": "Uniforme de guarda", "texto": "Azul, con hombreras de hierro. Hecho para no moverse del sitio.",
-		"tela": Color(0.17, 0.32, 0.60), "ribete": Color(0.86, 0.66, 0.24), "sin": ["capa", "sin_hombrera"], "guardia": 0.7, "cosido": 0.5},
+		"tela": Color("3e5f87"), "ribete": Color("cbaa6b"), "sin": ["capa"], "con": ["dos_hombreras"], "guardia": 0.7, "cosido": 0.5},
 }
+const RIBETE := Color("a32030")    ## el rojo de la ropa de viaje, como su capa
 ## Cofres que guardan un traje. Quien los abrió antes de que hubiera trajes también lo recibe.
 const COFRES := {"cofre_pena_oeste": "montero", "cofre_capilla": "luto", "cofre_torre": "guarda"}
 
@@ -64,7 +65,7 @@ static func vestir(c: CuerpoHeroe) -> Node3D:
 	Aspecto.tenir(c, Partida.aspecto) # piel, pantalón y botas son suyos; la camisa se ve con la ropa de viaje
 	if t.has("tela"):
 		c.malla.material_override.set_shader_parameter(&"color_tela", t.tela)
-	c.malla.material_override.set_shader_parameter(&"color_ribete", t.get("ribete", Color.BLACK))
+	c.malla.material_override.set_shader_parameter(&"color_ribete", t.get("ribete", RIBETE))
 	c.capa.material_override.set_shader_parameter(&"color_tela", t.get("capa", Color.BLACK))
 	c.capa.material_override.set_shader_parameter(&"color_forro", t.get("forro", Color.BLACK))
 	c.capa.material_override.set_shader_parameter(&"jirones", t.get("jirones", 0.0))
@@ -78,6 +79,7 @@ static func vestir(c: CuerpoHeroe) -> Node3D:
 	for m: ShaderMaterial in [c.malla.material_override, c.malla.material_override.next_pass]:
 		m.set_shader_parameter(&"capucha", sin.has("capucha"))
 		m.set_shader_parameter(&"sin_hombrera", sin.has("sin_hombrera"))
+		m.set_shader_parameter(&"dos_hombreras", t.get("con", []).has("dos_hombreras"))
 	var todo := Node3D.new()
 	c._esqueleto.add_child(todo)
 	match Partida.traje:
@@ -87,14 +89,11 @@ static func vestir(c: CuerpoHeroe) -> Node3D:
 			_coser(c, todo, 1, Herramienta.manto(), Vector3.ZERO)
 			_coser(c, todo, 2, Herramienta.capucha(), Vector3.ZERO)
 			_coser(c, todo, 2, Herramienta.ojos_de_capucha(), Vector3.ZERO)
-		"guarda":
-			for lado: float in [-1.0, 1.0]:
-				_coser(c, todo, 3 if lado < 0.0 else 6, Herramienta.hombrera(), Vector3(lado * 0.225, 1.425, 0.0), lado)
 	return todo
 
 
 ## "donde" es en el cuerpo en reposo, que es como se dibujó el modelo.
-static func _coser(c: CuerpoHeroe, todo: Node3D, hueso: int, malla: Mesh, donde: Vector3, lado := 1.0) -> void:
+static func _coser(c: CuerpoHeroe, todo: Node3D, hueso: int, malla: Mesh, donde: Vector3) -> void:
 	var sujeto := BoneAttachment3D.new()
 	todo.add_child(sujeto)
 	sujeto.set_use_external_skeleton(true)
@@ -103,5 +102,4 @@ static func _coser(c: CuerpoHeroe, todo: Node3D, hueso: int, malla: Mesh, donde:
 	var m := MeshInstance3D.new()
 	m.mesh = malla
 	m.position = donde - c._j[hueso]
-	m.rotation.y = 0.0 if lado > 0.0 else PI
 	sujeto.add_child(m)

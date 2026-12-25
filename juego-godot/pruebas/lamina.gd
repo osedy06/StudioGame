@@ -1,7 +1,7 @@
 extends Node3D
 ## Un modelo en las mismas vistas que su lámina, para compararlos. Uso (con pantalla o xvfb):
 ## godot --path juego-godot res://pruebas/lamina.tscn -- <salida.png> <modelo.tres> <alto en metros> [giro en grados ...]
-## Vale para modelos/jefes/<nombre>.tres y para modelos/vecinos/<nombre>.res, y para un codigo/.../cuerpo_<nombre>.gd que cargue su modelo. Sin giros: frente, lado, espalda y tres cuartos.
+## Vale para modelos/heroe.res y heroina.res, modelos/jefes/<nombre>.tres y para modelos/vecinos/<nombre>.res, y para un codigo/.../cuerpo_<nombre>.gd que cargue su modelo. Sin giros: frente, lado, espalda y tres cuartos.
 
 
 func _ready() -> void:
@@ -24,19 +24,22 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = alto * 1.08
-	cam.position = Vector3(0, alto * 0.45, 40)
+	cam.position = Vector3(0, alto * 0.45, 8)
 	cam.far = 90
 	add_child(cam)
 	var giros: Array = a.slice(3) if a.size() > 3 else ["0", "90", "180", "35"]
 	var ancho := cam.size * get_viewport().get_visible_rect().size.aspect() / giros.size()
 	for i in giros.size():
-		if a[1].ends_with(".gd") or "/vecinos/" in a[1]: # el cuerpo entero, con sus movimientos
-			var c: Node3D = CuerpoVecino.nuevo(a[1].get_file().get_basename()) if "/vecinos/" in a[1] else load(a[1]).new()
+		if a[1].ends_with(".gd") or "/vecinos/" in a[1] or a[1].get_file().begins_with("hero"): # el cuerpo entero, con sus movimientos
+			var c: Node3D = _heroe(a[1]) if a[1].get_file().begins_with("hero") else CuerpoVecino.nuevo(a[1].get_file().get_basename()) if "/vecinos/" in a[1] else load(a[1]).new()
 			c.position.x = (i - (giros.size() - 1) / 2.0) * ancho
 			c.rotation.y = deg_to_rad(float(giros[i]))
 			add_child(c)
 			for k in 90:
 				c.seguir(1.0 / 60.0)
+			if a[1].get_file().begins_with("hero") and OS.has_environment("TRAJE"):
+				Partida.traje = OS.get_environment("TRAJE")
+				Trajes.vestir(c)
 			continue
 		var r := load(a[1])
 		var m := MeshInstance3D.new()
@@ -50,3 +53,10 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(a[0])
 	get_tree().quit()
+
+
+## TRAJE=viaje|montero|luto|guarda le pone esa ropa; sin él, sale con los colores de la lámina.
+func _heroe(ruta: String) -> CuerpoHeroe:
+	var c: CuerpoHeroe = load("res://escenas/personajes/cuerpo_heroe.tscn").instantiate()
+	Aspecto.dar_cuerpo(c, {"cuerpo": "mujer" if "heroina" in ruta else "hombre"})
+	return c

@@ -209,7 +209,7 @@ func _que_venga(id: String) -> void:
 	var v := _vecino(id)
 	Partida.hora = 0.3
 	Partida.tiempo += 2000.0
-	Asaltos.al_dia().proximo = Partida.tiempo + 9999.0   # que no lo interrumpa un ataque
+	Asaltos.al_dia().proximo = Partida.tiempo + 9999.0 # con el reloj adelantado, un ataque al pueblo cortaría la visita
 	if Partida.ciudad.aprecio[id] < 0:
 		Partida.ciudad.aprecio[id] = 0
 	v.reponer()

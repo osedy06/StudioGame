@@ -1,7 +1,3 @@
 
-# intermedios del modelo del héroe: los vuelve a crear herramientas/modelar_heroe.py
-herramientas/hero*_piezas.json
-herramientas/hero*_*.bin
-
 herramientas/vecino_*.json
 herramientas/vecino_*.bin

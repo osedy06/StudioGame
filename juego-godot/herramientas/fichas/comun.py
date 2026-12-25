@@ -14,8 +14,18 @@ def distancia(g):
     return lambda u, y: ndimage.map_coordinates(d, [np.clip(y - o[1], 0, d.shape[0] - 1), np.clip(u - o[0], 0, d.shape[1] - 1)], order=1)
 
 
+def pintada(partes, R, lo, hi, paso=.0085):
+    """Malla y textura de lo que lleva: partes(p) da [(material, distancia)] y R, la rampa de cada material, con vetas a lo largo."""
+    import modelar_vecinos as mv
+    P, N, T = mv.redes(lambda q: np.min(np.stack([d for _, d in partes(q)]), 0), lo, hi, paso); D = np.stack([d for _, d in partes(P)]); mats = [k for k, _ in partes(P[:2])]; que = D.argmin(0); rng = np.random.default_rng(3); tira = np.zeros((128, 2048, 3), np.uint8)
+    for i, k in enumerate(mats):
+        ruido = ndimage.gaussian_filter(rng.random((128, 256)), (14, 2), mode='wrap'); ruido = (ruido - ruido.min()) / np.ptp(ruido); r = R[k]; v = (.30 + .62 * ruido) * (len(r) - 1); a = np.clip(np.round(v * 2) / 2, 0, len(r) - 1); b = np.floor(a).astype(int); t = (a - b)[..., None]; tira[:, i * 256:i * 256 + 256] = r[b] * (1 - t) + r[np.minimum(b + 1, len(r) - 1)] * t
+    u = np.stack([(que + .1 + .8 * np.abs(np.arctan2(N[:, 0], N[:, 2])) / np.pi) / 8, .06 + .88 * np.abs((P[:, 1] * 1.3) % 2 - 1)], 1); return P, N, T, u, tira
+
+
 class Ficha:
     """alto en metros; cima y suela, filas; filas: caderas, pecho, cuello, rodillas y tobillos; brazo: hombro, codo y muñeca de su derecha."""
+    reflejo = False                # su brazo izquierdo toma el color del derecho (en la lámina lo tapa algo)
     agarra = None                  # cómo coge lo que lleva: giro de la muñeca (1 vara hacia arriba, -1 hacia abajo, 0 un asa) y radio
     def __init__(s, alto, cx, cxa, cz, cima, suela, filas, brazo, sep, piel):
         s.CX, s.CXA, s.CZ, s.SUELA, s.K = cx, cxa, cz, suela, (suela - cima) / alto; s.filas, s.sep, s.piel = filas, sep, piel; s.o = []
@@ -51,7 +61,7 @@ class Ficha:
     def dos(s, nombre, tabla, huesos, ajusta=True, **k):
         """La pieza y su reflejo al otro lado."""
         if ajusta: tabla = s.ajusta(tabla)
-        for l, d in (('d', -1), ('i', 1)): s.t(nombre, tabla if l == 'd' else {y: (2 * s.CX - v[1], 2 * s.CX - v[0], v[2], v[3]) for y, v in tabla.items()}, huesos=huesos + '_' + l, **k)
+        for l, d in (('d', -1), ('i', 1)): s.t(nombre, tabla if l == 'd' else {y: (2 * s.CX - v[1], 2 * s.CX - v[0], v[2], v[3]) for y, v in tabla.items()}, huesos=huesos + '_' + l, espejo=s.reflejo and l == 'i' and huesos == 'brazo', **{**k, 'parte': k.get('parte', 0) + (l == 'i' and k.get('parte', 0) > 0)})
 
     def sin_brazo(s, poli, tope):
         """La lámina con la tela que tapa el brazo en la vista de lado, repetida desde más abajo (hasta la fila tope)."""
@@ -86,15 +96,16 @@ class Ficha:
         cerca = lambda y: np.interp(np.abs(y - ojos), [16, 34], [1, 0])
         s.t('cara', tabla, 2.45, bulto, **{'paso': 3.5, 'huesos': 'cabeza', 'linea': .7, 'lateral': lambda y: (.62 + .22 * cerca(y), .86 + .12 * cerca(y)), 'quita': [(2, ojo_lado)] if ojo_lado else [], 'vale': {v: f for v, f in ((0, tapa and (lambda t: ~tapa(t))), (2, cutis)) if f}, **k})
 
-    def manos(s, fin, lado, agarra=None):
-        """Con la silueta de los dedos: la de frente es su derecha; lado, dónde está en la vista de lado."""
+    def manos(s, fin, lado, contorno=None, **k):
+        """Con la silueta de los dedos: la de frente es su derecha; lado, dónde está en la vista de lado; contorno, su dibujo ahí si no es toda piel."""
         (wx, wy, wz), h = s.muneca, s.h; y0 = wy - 12; F = h.g.copy(); F[:int(y0)] = F[int(fin) + 8:] = False; e_, n = ndimage.label(F); F = e_ == np.bincount(e_[int(wy) + 15:int(fin) - 10, int(wx) - 45:int(wx) + 50].ravel())[1:].argmax() + 1
-        x0, x1 = np.flatnonzero(F.any(0))[[0, -1]]; za, zb = lado; L = np.zeros_like(F); q = s.piel(h.tono[int(y0):int(fin) + 22, za:zb]); q = ndimage.binary_opening(q, iterations=1)
+        x0, x1 = np.flatnonzero(F.any(0))[[0, -1]]; za, zb = lado if not contorno else (min(p[0] for p in contorno), max(p[0] for p in contorno)); L = np.zeros_like(F); q = s.piel(h.tono[int(y0):int(fin) + 22, za:zb]); q = ndimage.binary_opening(q, iterations=1)
         e_, n = ndimage.label(ndimage.binary_dilation(q, iterations=2)); L[int(y0):int(fin) + 22, za:zb] = e_ == np.bincount(e_.ravel())[1:].argmax() + 1
+        if contorno: L = dentro(contorno, F.shape)
         dF, dL = distancia(F), distancia(L); y1 = np.flatnonzero(L.any(1) | F.any(1))[-1]; largo = s.largo = (fin - wy) / s.K
         for l, d in (('d', -1), ('i', 1)):
             def campo(x, y, z, d=d): a, b = dF(x if d < 0 else 2 * s.CX - x, y), dL(z, y); return np.minimum(a, b) - np.maximum(4 - np.abs(a - b), 0) ** 2 / 16
-            c = (x0, x1) if d < 0 else (2 * s.CX - x1, 2 * s.CX - x0); s.o.append(Pieza('mano', campo, (c, (y0, y1), (za, zb)), paso=3, huesos='brazo_' + l, linea=.5, suave=.7, lateral=(.45, .75), fuera=d, dobla=s.puno(largo) if d < 0 and s.agarra else None))
+            c = (x0, x1) if d < 0 else (2 * s.CX - x1, 2 * s.CX - x0); s.o.append(Pieza('mano', campo, (c, (y0, y1), (za, zb)), huesos='brazo_' + l, linea=.5, suave=.7, lateral=(.45, .75), fuera=d, espejo=s.reflejo and d > 0, dobla=s.puno(largo) if d < 0 and s.agarra else None, **{'paso': 3, **k}))
 
     def puno(s, largo):
         """La muñeca gira y los dedos rodean lo que lleva."""
@@ -103,9 +114,11 @@ class Ficha:
             o = J['mano_d']; q = V - o; u = -q[:, 0]; u0 = s.nudillo(largo); a = np.clip((u - u0) / R, 0, 4.0); r = R + q[:, 1]; resto = np.maximum(u - u0 - 4.0 * R, 0); k = a > 0
             c, n = np.cos(a), np.sin(a); X = np.where(k, u0 + r * n + resto * c, u); Y = np.where(k, -R + r * c - resto * n, q[:, 1]); M = -N[:, 0]
             nx, ny = np.where(k, M * c + N[:, 1] * n, M), np.where(k, -M * n + N[:, 1] * c, N[:, 1]); P = np.stack([-X, Y, q[:, 2]], 1); Q = np.stack([-nx, ny, N[:, 2]], 1); f = np.clip((u + .03) / .06, 0, 1) * giro * np.pi / 2; c, n = np.cos(f), np.sin(f)
+            if s.empuna is not None: o = o + np.clip((u + .03) / .06, 0, 1)[:, None] * (s.empuna - np.array([-u0, -R if giro == 0 else 0, -giro * R]))
             return np.stack([P[:, 0], P[:, 1] * c - P[:, 2] * n, P[:, 1] * n + P[:, 2] * c], 1) + o, np.stack([Q[:, 0], Q[:, 1] * c - Q[:, 2] * n, Q[:, 1] * n + Q[:, 2] * c], 1)
         return dobla
 
+    empuna = None                  # dónde queda lo que coge, desde la muñeca, si lo fija el juego
     nudillo = staticmethod(lambda largo: largo * .42)
     lleva = None                   # clase de modelar_vecinos.py cuya cosa lleva, giro en redondo y cuánto se mueve
 
@@ -114,11 +127,8 @@ class Ficha:
         if not s.lleva: return None
         def hacer(J):
             import modelar_vecinos as mv
-            cls, gira, mueve = s.lleva; c = getattr(mv, cls)(); esc = c.alto / 1.85; o = np.array([-(c.mx + .06), c.hom, 0]); f = lambda q: np.min(np.stack([d for _, d in c.cosa(q + o)]), 0)
-            P, N, T = mv.redes(f, (-.19, -1.45, -.19), (.19, .72, .19), .0085); D = np.stack([d for _, d in c.cosa(P + o)]); mats = [k for k, _ in c.cosa(P[:2] + o)]; que = D.argmin(0); rng = np.random.default_rng(3); tira = np.zeros((128, 2048, 3), np.uint8)
-            for i, k in enumerate(mats):       # cada material, su rampa con vetas a lo largo
-                ruido = ndimage.gaussian_filter(rng.random((128, 256)), (14, 2), mode='wrap'); ruido = (ruido - ruido.min()) / np.ptp(ruido); r = c.R[k]; v = (.30 + .62 * ruido) * (len(r) - 1); a = np.clip(np.round(v * 2) / 2, 0, len(r) - 1); b = np.floor(a).astype(int); t = (a - b)[..., None]; tira[:, i * 256:i * 256 + 256] = r[b] * (1 - t) + r[np.minimum(b + 1, len(r) - 1)] * t
-            u = np.stack([(que + .1 + .8 * np.abs(np.arctan2(N[:, 0], N[:, 2])) / np.pi) / 8, .06 + .88 * np.abs((P[:, 1] * 1.3) % 2 - 1)], 1); G, S = np.cos(gira), np.sin(gira); giro = lambda q: np.stack([q[:, 0] * G + q[:, 2] * S, q[:, 1], q[:, 2] * G - q[:, 0] * S], 1)
+            cls, gira, mueve = s.lleva; c = getattr(mv, cls)(); esc = c.alto / 1.85; o = np.array([-(c.mx + .06), c.hom, 0])
+            P, N, T, u, tira = pintada(lambda q: c.cosa(q + o), c.R, (-.19, -1.45, -.19), (.19, .72, .19)); G, S = np.cos(gira), np.sin(gira); giro = lambda q: np.stack([q[:, 0] * G + q[:, 2] * S, q[:, 1], q[:, 2] * G - q[:, 0] * S], 1)
             g, R = s.agarra; L = s.nudillo(s.largo); sitio = J['mano_d'] + [-L, -R if g == 0 else 0, -g * R]
             return giro(P + mueve) * esc + sitio, giro(N), T[:, ::-1] if s.reves else T, u, tira
         return hacer

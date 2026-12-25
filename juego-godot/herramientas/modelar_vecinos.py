@@ -1,4 +1,4 @@
-"""Modela a los siete vecinos con fórmulas, a partir de las láminas de cuatro vistas de Edu. Mismo método y huesos que modelar_heroe.py.
+"""Modela a los siete vecinos con fórmulas, a partir de las láminas de cuatro vistas de Edu. Mismos huesos que el héroe.
 Uso: python3 herramientas/modelar_vecinos.py [nombre...]      (los siete con lámina propia necesitan LAMINAS=<carpeta flow-6>)
 después: xvfb-run -a godot --path . -s res://codigo/nucleo/hornear_vecinos.gd
 Postura base: brazos en cruz, mirando a +z, su mano derecha en -x. Se modela a 1,85 m y se reduce a la altura de cada uno."""

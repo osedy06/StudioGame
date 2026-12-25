@@ -1,5 +1,6 @@
 extends SceneTree
-## Convierte lo que deja herramientas/modelar_vecinos.py en modelos/vecinos/<nombre>.res, _piel.res, _color.res y .tres. Uso:
+## Convierte lo que dejan herramientas/modelar_vecinos.py y esculpir_vecino.py en modelos/vecinos/<nombre>.res, _piel.res, _color.res y .tres.
+## El héroe y la heroína van a modelos/ y comparten piel y materiales/heroe.tres. Uso:
 ## xvfb-run -a godot --path . -s res://codigo/nucleo/hornear_vecinos.gd      (sin pantalla no se guarda el color)
 
 
@@ -13,7 +14,8 @@ func _init() -> void:
 
 func _hornear(nombre: String) -> void:
 	var raiz := ProjectSettings.globalize_path("res://herramientas/vecino_") + nombre
-	var sale := "res://modelos/vecinos/" + nombre
+	var es_heroe := nombre in ["heroe", "heroina"]
+	var sale := "res://modelos/" + ("" if es_heroe else "vecinos/") + nombre
 	var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(raiz + ".json"))
 	var p := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -26,14 +28,14 @@ func _hornear(nombre: String) -> void:
 	a[Mesh.ARRAY_VERTEX] = p
 	a[Mesh.ARRAY_NORMAL] = n
 	var formato := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	if q.has("uv"): # esculpido sobre su lámina (esculpir_vecino.py): nueve números por punto
+	if q.has("uv"): # esculpido sobre su lámina (esculpir_vecino.py): diez números por punto
 		var s0 := PackedFloat32Array()
 		var s1 := PackedFloat32Array()
 		var linea := PackedVector2Array()
-		for i in range(0, q.uv.size(), 9):
+		for i in range(0, q.uv.size(), 10):
 			s0.append_array(q.uv.slice(i, i + 4))
 			s1.append_array(q.uv.slice(i + 4, i + 8))
-			linea.append(Vector2(q.uv[i + 8], 0))
+			linea.append(Vector2(q.uv[i + 8], q.uv[i + 9]))
 		a[Mesh.ARRAY_CUSTOM0] = s0
 		a[Mesh.ARRAY_CUSTOM1] = s1
 		a[Mesh.ARRAY_TEX_UV2] = linea
@@ -46,6 +48,12 @@ func _hornear(nombre: String) -> void:
 	var m := ArrayMesh.new()
 	if q.has("uv"): # malla fina: con versiones más ligeras para cuando está lejos
 		var lejos := ImporterMesh.new()
+		if es_heroe: # la espada, en su propia superficie: el juego la quita y la pone
+			var todo: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			a[Mesh.ARRAY_INDEX] = todo.slice(0, q.corte)
+			lejos.add_surface(Mesh.PRIMITIVE_TRIANGLES, _solo_lo_usado(a), [], {}, null, "", formato)
+			a[Mesh.ARRAY_INDEX] = todo.slice(q.corte)
+			a = _solo_lo_usado(a)
 		lejos.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", formato)
 		lejos.generate_lods(60.0, 25.0, [])
 		m = lejos.get_mesh()
@@ -54,6 +62,10 @@ func _hornear(nombre: String) -> void:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, formato)
 	m.custom_aabb = AABB(Vector3(-1.6, -0.8, -1.6), Vector3(3.2, 3.6, 3.2))
 	ResourceSaver.save(m, sale + ".res", ResourceSaver.FLAG_COMPRESS)
+	if es_heroe:
+		_ligera(m, sale)
+	if nombre == "heroina":
+		return
 	var piel := Skin.new()
 	for i in q.huesos.size():
 		var j: Array = q.huesos[i][2]
@@ -62,11 +74,15 @@ func _hornear(nombre: String) -> void:
 	ResourceSaver.save(piel, sale + "_piel.res")
 	if q.has("uv"):
 		var tinta := ShaderMaterial.new()
-		tinta.shader = load("res://sombreadores/vecino_lamina.gdshader")
-		tinta.set_shader_parameter(&"lamina", load("res://arte/vecinos/%s_lamina.png" % nombre))
+		tinta.shader = load("res://sombreadores/%s_lamina.gdshader" % ("heroe" if es_heroe else "vecino"))
+		tinta.set_shader_parameter(&"lamina", load("res://arte/%s/%s_lamina.png" % ["heroe" if es_heroe else "vecinos", nombre]))
 		tinta.next_pass = ShaderMaterial.new()
-		tinta.next_pass.shader = load("res://sombreadores/vecino_contorno.gdshader")
-		ResourceSaver.save(tinta, sale + ".tres")
+		tinta.next_pass.shader = load("res://sombreadores/%s.gdshader" % ("heroe_linea" if es_heroe else "vecino_contorno"))
+		if es_heroe:
+			tinta.set_shader_parameter(&"zonas", load("res://arte/heroe/heroe_zonas.png"))
+			tinta.next_pass.next_pass = ShaderMaterial.new()
+			tinta.next_pass.next_pass.shader = load("res://sombreadores/heroe_silueta.gdshader")
+		ResourceSaver.save(tinta, "res://materiales/heroe.tres" if es_heroe else sale + ".tres")
 		print("%s: %d puntos, con su lámina" % [nombre, p.size()])
 		return
 	var datos := FileAccess.get_file_as_bytes(raiz + ".bin")
@@ -86,3 +102,53 @@ func _hornear(nombre: String) -> void:
 	mat.next_pass.shader = load("res://sombreadores/heroe_contorno.gdshader")
 	ResourceSaver.save(mat, sale + ".tres")
 	print("%s: %d puntos, color %s" % [nombre, p.size(), t])
+
+
+## La silueta para la estela del dash: pocos puntos, porque se copia en pleno movimiento. Con la espada aparte, como la entera.
+func _ligera(m: ArrayMesh, sale: String) -> void:
+	var o := ArrayMesh.new()
+	for s in m.get_surface_count():
+		var fina := ImporterMesh.from_mesh(m)
+		fina.generate_lods(60.0, 25.0, [])
+		var a := m.surface_get_arrays(s)
+		var caras := PackedInt32Array()
+		for k in fina.get_surface_lod_count(s):
+			caras = fina.get_surface_lod_indices(s, k)
+			if caras.size() < (24000 if s == 0 else 4500):
+				break
+		var nuevo := {}
+		var b := []
+		b.resize(Mesh.ARRAY_MAX)
+		b[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+		b[Mesh.ARRAY_BONES] = PackedInt32Array()
+		b[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array()
+		for k in caras.size():
+			var v := caras[k]
+			if not nuevo.has(v):
+				nuevo[v] = nuevo.size()
+				b[Mesh.ARRAY_VERTEX].append(a[Mesh.ARRAY_VERTEX][v])
+				b[Mesh.ARRAY_BONES].append_array(a[Mesh.ARRAY_BONES].slice(v * 4, v * 4 + 4))
+				b[Mesh.ARRAY_WEIGHTS].append_array(a[Mesh.ARRAY_WEIGHTS].slice(v * 4, v * 4 + 4))
+			caras[k] = nuevo[v]
+		b[Mesh.ARRAY_INDEX] = caras
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		print("  ligera: ", caras.size() / 3)
+	ResourceSaver.save(o, sale + "_ligera.res", ResourceSaver.FLAG_COMPRESS)
+
+
+## La misma superficie sin los puntos que sus caras no tocan.
+func _solo_lo_usado(a: Array) -> Array:
+	var i: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var de := i[0]
+	var hasta := i[0]
+	for k in i:
+		de = mini(de, k)
+		hasta = maxi(hasta, k)
+	var o := a.duplicate()
+	for q: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		var por: int = a[q].size() / a[Mesh.ARRAY_VERTEX].size()
+		o[q] = a[q].slice(de * por, (hasta + 1) * por)
+	for k in i.size():
+		i[k] -= de
+	o[Mesh.ARRAY_INDEX] = i
+	return o
