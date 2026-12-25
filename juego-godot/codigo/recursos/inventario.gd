@@ -48,11 +48,23 @@ static func _equipo() -> Array:
 				"Está %s." % Recursos.estado(que), PICAR[que]))
 	if Farol.lo_tiene():
 		c.append(_cosa("farol", OBJETOS % "farol_mano", "Farol del espejo", "Un farol de cristal frío. Su luz no calienta.", "Encender y apagar: R. En el mando, pulsa el joystick izquierdo."))
+	if Partida.bandera("cofre_jardin"):
+		c.append(_cosa("diapason", ICONOS % "diapason", "Hierro de dos puntas", "Tiembla él solo delante de algunas cosas. A saber qué tienen en común."))
+	if Partida.bandera("cofre_salas"):
+		c.append(_cosa("carta", OBJETOS % "carta", "Carta sin enviar", _carta()))
+	if Partida.bandera("hallazgo_ojo"):
+		c.append(_cosa("ojo", ICONOS % "ojo", "Flotador de vidrio", "De los que cuelgan de las redes. Dentro hay agua, y siempre está en calma. Lo que va por debajo no se le esconde."))
 	if Partida.bandera("balanza"):
 		c.append(_cosa("balanza", ICONOS % "balanza", "Balanza de Rosa", "No es tuya."))
 	if Partida.bandera("cascabel"):
 		c.append(_cosa("cascabel", ICONOS % "cascabel", "Cascabel", "Pequeño, de los que se cosen a la ropa de un niño."))
 	return c
+
+
+## La letra cambia en cada vida, como todo lo demás.
+static func _carta() -> String:
+	var o: Array = Mundo.actual.orden_reina.map(func(l: String) -> String: return Reina.NOMBRES[l])
+	return "«Primero me dejó %s. Después, %s. Cuando ya no esperaba nada, %s. Y al final, %s.» No tiene firma." % o
 
 
 static func _aprendido() -> Array:

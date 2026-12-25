@@ -10,6 +10,7 @@ var _otro: Reflejo
 var _veces := 0
 var _sitio := Vector3.ZERO
 var _onda := 0.0
+var _luz: OmniLight3D
 var _fuera := 0.0                      ## 0 bajo el agua, 1 de pie
 
 
@@ -143,7 +144,17 @@ func _tras_dibujar(delta: float) -> void:
 	var bajo := (1.0 - _fuera * 0.75) if viva() else 0.0
 	_reflejo.seguir(global_position, bajo)
 	_reflejo.voltear(mira < 0.0)
-	var finge: bool = viva() and _veces >= 1 and estado in [&"acecha", &"aviso"] and is_instance_valid(Juego.heroe)
+	var visto := viva() and Partida.bandera("hallazgo_ojo") # con el flotador de vidrio, el agua no lo esconde
+	if visto and not _luz:
+		_luz = OmniLight3D.new()
+		_luz.light_color = Color(0.4, 1.0, 0.85)
+		_luz.omni_range = 3.2
+		_luz.light_energy = 2.4
+		_luz.position.y = 0.7
+		add_child(_luz)
+	if _luz:
+		_luz.visible = visto
+	var finge: bool = viva() and not visto and _veces >= 1 and estado in [&"acecha", &"aviso"] and is_instance_valid(Juego.heroe)
 	if finge: # al otro lado del héroe, como en un espejo
 		var h := Juego.heroe.global_position
 		var p := h * 2.0 - global_position

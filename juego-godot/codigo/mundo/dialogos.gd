@@ -31,7 +31,7 @@ static func hablar(id: String, v: Vecino) -> void:
 				paginas.append("En la forja, al lado del yunque, tengo un pico viejo muerto de risa. Si lo quieres, es tuyo.")
 			elif not Recursos.almacen_abierto():
 				paginas.append("La casa de pizarra, la del camino del estanque, lleva años vacía. Unos maderos y volvería a servir para guardar trastos.")
-			if Partida.bandera("cofre_vertigo"):
+			if Partida.bandera("cofre_vertigo2"):
 				if not Partida.bandera("bruno_maestro"):
 					paginas.append("¿Y esa plata? Espera... La letra de la tapa. Así escribía mi maestro.")
 					Partida.marcar("bruno_maestro")

@@ -7,7 +7,7 @@ const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cri
 	"jardin": "Jardín de los Setos", "salas": "Las Salas Calladas",
 	"pantano": "Pantano de Juncal", "hondo": "Lo hondo"}
 ## Sitios que se marcan solos al descubrirlos: bandera que los enseña, bandera de hecho, nombre y dónde está su entrada.
-const SITIOS := {"mina": [["reto_visto", "cofre_vertigo", "Paso del Vértigo", Vector3(55, 4.2, 52)]]}
+const SITIOS := {"mina": [["reto_visto", "cofre_vertigo2", "Paso del Vértigo", Vector3(55, 4.2, 52)]]}
 ## El color de cada región: su título y el marco de su estampa.
 const COLORES := {"robleda": Color("b0452a"), "bosque": Color("3f7a2c"), "cripta": Color("7a3f8c"), "mina": Color("2a6a9c"),
 	"jardin": Color("5f8f2a"), "salas": Color("4a4f9c"),

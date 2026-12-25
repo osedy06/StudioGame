@@ -30,6 +30,7 @@ func _ready() -> void:
 # ---- Jardín ---------------------------------------------------------------------------------------------------
 
 func _jardin() -> void:
+	Partida.marcar("susurro_bosque") # aquí nadie interrumpe
 	await _viajar(&"bosque", &"robleda")
 	_quitar_criaturas()
 	_poner(40, 96)
@@ -134,6 +135,7 @@ func _contestar(p: Dictionary, bien: bool) -> void:
 # ---- Salas -----------------------------------------------------------------------------------------------------
 
 func _salas() -> void:
+	Partida.marcar("susurro_cripta")
 	await _viajar(&"cripta", &"inicio")
 	_quitar_criaturas()
 	_poner(-22.5, -3.2)

@@ -55,6 +55,9 @@ func poblar() -> void:
 	entrada(&"salas", -22.5, -3.0, 0)
 	entrada(&"mina", 30.6, -4.5, -PI / 2)
 	entrada(&"pozo", 26, -4.6, 0)
+	anadir(Susurro.nuevo("cripta", ["Todos rezan por la Reina. Nadie pregunta a quién escribía.",
+		"Una noche lo puso todo en un papel, sin tachar nada. Lo dobló cuatro veces y no lo mandó nunca.",
+		"Quien lo encontró no se atrevió a quemarlo. Prefirió mandar callar a las salas que lo guardan. Desde entonces, allí abajo solo contesta quien sabe escuchar."]), 0, 18)
 	salida(0, 27, Vector2(5, 1.2), &"robleda", &"cripta")
 	salida(34, -4.5, Vector2(1.6, 3), &"mina", &"cripta")
 	_nave()
@@ -91,6 +94,7 @@ func _nave() -> void:
 		figura("objetos/estandarte", 2.4, x * 1.75, -7.5)
 	var vencida := Partida.bandera("reina_cripta")
 	cosa(Cosas.Letrero.nuevo("La puerta de la Reina", ["Cuatro huecos con cera seca: un sol, una luna, una rosa, una corona.",
+		"Debajo, arañado con prisa: «Lo dejó escrito. Yo lo bajé donde nadie habla».",
 		"Al otro lado no se oye nada. Nada de nada." if vencida else "Al otro lado alguien canta muy bajo. Cuando acercas la mano, se calla."], ""), 2.6, -7.0, "puerta de la Reina")
 	cosa(Cosas.Hoguera.nueva("cripta", "El fuego no da humo. Alguien lo cuida. Si caes, despertarás aquí."), -5.0, -1.4, "hoguera cripta")
 	figura("objetos/tumba", 1.3, 5.6, -0.6, 0.42)
@@ -181,6 +185,10 @@ func _reina() -> void:
 	_verja_reina.quitar()
 	if Partida.bandera("reina_cripta"):
 		haz(0, -19, 5.0, 9.0, Color(0.95, 0.9, 0.7)) # por primera vez entra luz de verdad
+		cosa(Recuerdo.nuevo("Sentarse en el trono", "El trono", ["Está frío. Cierras los ojos y alguien empieza a cantar muy bajo, otra vez, desde el principio."],
+			func() -> Criatura:
+				_reina_viva = criatura(Reina, 0, -19)
+				return _reina_viva), 0, -23.8, "trono del recuerdo")
 		return
 	_reina_viva = criatura(Reina, 0, -19)
 	_reina_viva.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("reina_cripta"))

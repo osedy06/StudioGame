@@ -17,6 +17,7 @@ func _ready() -> void:
 	await _barro()
 	await _vados()
 	await _ahogado()
+	await _estacas()
 	await _hondo()
 	await _juncal()
 	await _bosque()
@@ -83,6 +84,49 @@ func _ahogado() -> void:
 	_ver("fuera del agua se le vence (%d golpes)" % golpes, not a.viva() and golpes > 0)
 	_ver("y su agarrón hace daño si no se esquiva", h.corazones < antes or h.corazones < h.maximo())
 	await _segundos(1.0)
+
+
+func _estacas() -> void:
+	_quitar_criaturas()
+	for v in 200:
+		var c := Pantano.cuentas(v)
+		for i in 3:
+			if c[i * 2][1] == c[i * 2 + 1][1] or c[i * 2][0] == c[i * 2 + 1][0]:
+				_ver("vida %d: de cada signo hay una cuenta buena y una mala" % v, false)
+	var es := Juego.zona.get_children().filter(func(n: Node) -> bool: return n is Estacas.Estaca)
+	_ver("hay seis estacas y solo tres se reflejan", es.size() == 6 and es.filter(func(e: Node) -> bool: return e.get_children().any(func(n: Node) -> bool: return n is Reflejo)).size() == 3)
+	for e: Node3D in es:
+		for d: float in [0.0, 0.6, 1.2, 1.8]:
+			if Juego.zona.terreno.h(e.position.x, e.position.z + d) > -1.0:
+				_ver("la estaca de %s tiene agua delante" % e.sitio, false)
+	var h := Juego.heroe
+	var sitios := [Vector2(35.6, 36), Vector2(112, 23.4), Vector2(97.2, 40), Vector2(56, 61.0), Vector2(59.4, 19.6), Vector2(30, 27.8)]
+	for i in 6:
+		_poner(sitios[i].x, sitios[i].y)
+		h.global_position.y = 0.3 # sobre las tablas, no debajo
+		await _segundos(0.4)
+		_ver("se llega con la mano a la estaca de %s (y %.1f)" % [es[i].sitio, h.global_position.y], es[i].disponible(h) and h.global_position.y > -0.6)
+	var ojo: Interactivo = Juego.zona._jaula.dentro
+	_poner(103, 59.6)
+	await _segundos(0.2)
+	_ver("con la jaula cerrada no se coge nada", not ojo.disponible(h))
+	var z: Pantano = Juego.zona
+	for mal: int in [1, 0]:
+		var c := Pantano.cuentas(0)
+		for i in 3:
+			var n: int = c[i * 2][0] if c[i * 2][1] else c[i * 2 + 1][0]
+			for k in (n + mal) % 6:
+				z._ruedas[i].usar()
+		z._probar()
+		_ver("con la cuenta %s, la jaula %s" % [["buena", "mala"][mal], ["se abre", "sigue cerrada"][mal]], Partida.bandera("estacas") == (mal == 0))
+	await _segundos(1.4)
+	_ver("y lo de dentro queda a mano", ojo.disponible(h))
+	ojo.usar()
+	await _charla()
+	var a: Ahogado = Juego.zona.criatura(Ahogado, 71.4, 29)
+	await _segundos(0.3)
+	_ver("con ello se ve lo que va por debajo", a._luz != null and a._luz.visible)
+	a.queue_free()
 
 
 func _hondo() -> void:

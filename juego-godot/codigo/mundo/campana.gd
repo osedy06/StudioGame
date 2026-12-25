@@ -6,6 +6,7 @@ var clase := "bronce"
 var _f: CuerpoCampana
 var _t := 9.0
 var _golpe_previo := 0.0
+var _tiembla := 0.0
 
 
 func _ready() -> void:
@@ -33,6 +34,19 @@ func _process(delta: float) -> void:
 		var d := global_position - h.global_position
 		if Vector2(d.x, d.z).length() < 2.3 and absf(d.y) < 1.5 and h.adelante().dot((d * Vector3(1, 0, 1)).normalized()) > 0.1:
 			sonar()
+	_diapason(delta)
+
+
+## El hierro de dos puntas del jardín tiembla cerca de las campanas que le duelen a la bestia.
+func _diapason(delta: float) -> void:
+	_tiembla -= delta
+	var h := Juego.heroe
+	if _tiembla > 0.0 or not Partida.bandera("cofre_jardin") or not is_instance_valid(h) or Juego.modo != Juego.Modo.JUGANDO:
+		return
+	if h.global_position.distance_to(global_position) < 4.5 and Juego.zona.id == &"bosque" and clase in Mundo.actual.campanas_buenas:
+		_tiembla = 0.9
+		Sonido.en("nota_4", h.global_position, 0.35)
+		Efectos.chispas(h.global_position + Vector3.UP * 1.0, 5, Color(0.7, 0.95, 1.0), 2.2)
 
 
 func sonar() -> void:

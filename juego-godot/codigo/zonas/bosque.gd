@@ -119,6 +119,9 @@ func poblar() -> void:
 	entrada(&"pantano", 100.2, 97, PI)
 	salida(100, 100.8, Vector2(7, 1.4), &"pantano", &"bosque")
 	salida(-3.0, 50, Vector2(1.6, 7), &"robleda", &"bosque")
+	anadir(Susurro.nuevo("bosque", ["Te hablarán de las campanas y de la bestia sin ojos. De quien las afinó, no.",
+		"Llevaba un hierro de dos puntas que temblaba solo delante de algunas cosas. Nunca quiso decir de cuáles.",
+		"Un día empezó a temblarle a él. Lo enterró, plantó setos encima y les enseñó a moverse. Los setos no han olvidado."]), 7, 50)
 	salida(40, 100.6, Vector2(6, 1.4), &"jardin", &"bosque")
 	_caminos()
 	_cruce()

@@ -11,6 +11,7 @@ func _ready() -> void:
 	Sonido.silencio = true
 	Partida.ruta = "user://partida_prueba_inventario.json"
 	Partida.nueva("Prueba", 0)
+	Mundo.crear(0)
 	_reglas()
 	_partida_de_antes()
 	Partida.nueva("Prueba", 0)
@@ -57,11 +58,11 @@ func _reglas() -> void:
 	Partida.espada = "templada"
 	for m: String in Partida.materiales:
 		Partida.materiales[m] = 1
-	for b: String in ["farol", "balanza", "cascabel"]:
+	for b: String in ["farol", "balanza", "cascabel", "cofre_jardin", "cofre_salas", "hallazgo_ojo"]:
 		Partida.banderas[b] = true
 	for n in [1, 2, 3]:
 		Partida.herramientas = {"hacha": {"nivel": n, "uso": 0.0}, "pico": {"nivel": n, "uso": 0.0}}
-		_ver("con todo, nivel %d, salen las 15 cosas" % n, _ids().size() == 15)
+		_ver("con todo, nivel %d, salen las 18 cosas" % n, _ids().size() == 18)
 	Partida.robado["bloquear"] = true
 	_ver("lo que te han quitado no sale", not _ids().has("escudo"))
 	Partida.robado.clear()

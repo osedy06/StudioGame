@@ -132,6 +132,7 @@ func _tesoro() -> void:
 	figura("objetos/estatua", 2.6, 22.6, -26.4, 0.5)
 	figura("objetos/estatua", 2.6, 29.4, -26.4, 0.5)
 	cosa(Cosas.Cofre.nuevo("salas", {"corazon": 1, "plata": 3, "esencia": 3}, ["Un corazón de cristal, plata y tres almas que se quejan de que las despierten.",
+		"También una carta doblada cuatro veces, sin sello ni nombre.",
 		"Y una hoja arrancada de un cuaderno. La letra es la tuya: «Quinta vez que llego hasta aquí. Esta vez me acordaré».", "Te sientes más entero."]), 26, -24, "cofre salas")
 	cosa(Pasos.Palanca.nueva("salas_tesoro"), 30.6, -18, "palanca del tesoro")
 	anadir(Pasos.Verja.nueva("salas_tesoro", 3.2, 3.6), 26.5, -8.4)

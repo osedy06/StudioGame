@@ -192,6 +192,31 @@ def doble():
     l.guardar('doble')
 
 
+def diapason():
+    l = Lienzo(); c, m, o, b = PLATA
+    l.barra(0, 5, 18, 1.8, PLATA)
+    l.bola(0, 18, 2.8, 2.8, m)
+    l.raya([(-6, -17), (-6, 0), (-4, 4), (0, 6), (4, 4), (6, 0), (6, -17)], m, 3.4)
+    l.raya([(-6.8, -17), (-6.8, 0), (-4.6, 4)], b, 1.0)
+    for lado in (-1, 1):
+        for x, y in ((12, 6), (16, 9)):
+            l.raya([(lado * x, -10 - y / 2), (lado * (x + 1.6), -10), (lado * x, -10 + y / 2)], c, 1.2)
+    l.guardar('diapason')
+
+
+def ojo():
+    l = Lienzo()
+    l.bola(0, 1, 16, 16, (28, 84, 78))
+    l.bola(-.8, 0, 14.4, 14.4, (58, 146, 128))
+    l.bola(-2.4, -2, 10, 10, (112, 204, 178))
+    l.cara([(-13.6, 5), (13.6, 5), (9, 12.4), (0, 15.6), (-9, 12.4)], (34, 104, 104))
+    l.bola(-6, -7, 3, 2.2, (232, 255, 246))
+    for a in ((-15, -4, 6, -14), (-6, 15, 15, -5), (-14, 8, 4, 16), (8, -13, 14, 8)):
+        l.raya([a[:2], a[2:]], (196, 168, 116), 1.4)
+    l.raya([(-3, -14), (0, -19), (3, -14)], (196, 168, 116), 1.8)
+    l.guardar('ojo')
+
+
 if __name__ == '__main__':
     os.makedirs(SALIDA, exist_ok=True)
     espada('espada_vieja', HIERRO, VIEJO, grano=.05)
@@ -199,4 +224,4 @@ if __name__ == '__main__':
     for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):
         hacha(n, metal, g)
         pico(n, metal, g)
-    dash(); ligero(); balanza(); cascabel(); doble()
+    dash(); ligero(); balanza(); cascabel(); doble(); diapason(); ojo()

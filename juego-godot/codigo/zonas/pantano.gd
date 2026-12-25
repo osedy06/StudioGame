@@ -76,6 +76,9 @@ func poblar() -> void:
 	entrada(&"bosque", 60.2, 5.4, 0)
 	entrada(&"inicio", 60.2, 5.4, 0)
 	entrada(&"raiz", 32.4, 73.6, 0)
+	anadir(Susurro.nuevo("pantano", ["Mira el agua. Más abajo. Eso que te mira no soy yo.",
+		"Una niña sacó una bola de vidrio en la red. Quien la llevaba veía lo que hay debajo, y no lo que flota. A los mayores no les gustó lo que vieron, y la encerraron.",
+		"Para no olvidar la cuenta la dejaron tallada en la madera. Bien, y también mal, por si alguien preguntaba. El agua sabe cuál es cuál."]), 60, 13)
 	salida(60, 1.2, Vector2(6, 1.4), &"bosque", &"pantano")
 	agua(Rect2(-26, -26, 178, 160), Y, Vector2.ZERO, {"verde": 1.0})
 	_embarcadero()
@@ -83,6 +86,7 @@ func poblar() -> void:
 	_oeste()
 	_este()
 	_sur()
+	_estacas()
 	_plantas()
 	arbolar()
 	hierbas(0.6, 0.02)
@@ -259,6 +263,68 @@ func _este() -> void:
 	_seco(98, 78.6, 6.6)
 	cosa(Cosas.Letrero.nuevo("El islote", ["La tierra está tibia. Pones la mano, y sube y baja muy despacio."], ""), 98, 81, "islote")
 	cosa(Cosas.Cofre.nuevo("islote", {"cristal": 3, "esencia": 2}, ["Cristal y almas. El cofre está atado a una raíz, para que no se resbale."]), 101.4, 80.6, "cofre islote")
+
+
+# ---- Las estacas: la cuenta está tallada dos veces, y la que miente no se refleja --------------------------
+
+const SIGNOS := ["pez", "garza", "luna"]
+const ESTACAS := [[Vector2(34.2, 36), "pez", "junto a la pasarela del oeste"], [Vector2(112, 24.9), "pez", "junto a la calzada"],
+	[Vector2(96.2, 40), "garza", "junto a la pasarela larga"], [Vector2(56, 62.7), "garza", "detrás de Juncal"],
+	[Vector2(58.1, 19.6), "luna", "junto al embarcadero"], [Vector2(30, 29.1), "luna", "junto a los juncos"]]
+var _ruedas: Array[Estacas.Rueda] = []
+var _jaula: Estacas.Jaula
+
+
+## Las seis cuentas de esta vida, en el orden de ESTACAS: [muescas, dice la verdad].
+static func cuentas(vida: int) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = vida * 977 + 5
+	var s := []
+	for i in 3:
+		var buena := r.randi_range(1, 5)
+		var mala := (buena + r.randi_range(0, 3)) % 5 + 1
+		s.append_array([[buena, true], [mala, false]] if r.randi() % 2 == 0 else [[mala, false], [buena, true]])
+	return s
+
+
+func _estacas() -> void:
+	var c := cuentas(Mundo.actual.vida)
+	for i in 6:
+		var e := Estacas.Estaca.nueva(ESTACAS[i][1], ESTACAS[i][2], c[i][0], c[i][1], Y)
+		var p: Vector2 = ESTACAS[i][0]
+		e.position = Vector3(p.x, Y, p.y)
+		add_child(e)
+	_jaula = Estacas.Jaula.new()
+	anadir(_jaula, 103, 58.4)
+	var ojo := Cosas.Hallazgo.nuevo("ojo", "objetos/flotador", func() -> void:
+		Sonido.tocar("aprender")
+		Juego.conversar("Flotador de vidrio", ["Una bola de vidrio verde, de las que cuelgan de las redes. Dentro hay agua, y no se mueve aunque la agites.",
+			"Al mirar el pantano a través de ella, el fondo deja de estar oscuro."]))
+	ojo.position = punto(103, 58.4) + Vector3.UP * 0.75
+	add_child(ojo)
+	_jaula.dentro = ojo
+	_jaula.abrir(Partida.bandera("estacas"), true)
+	for i in 3:
+		var r := Estacas.Rueda.new()
+		r.signo = SIGNOS[i]
+		cosa(r, 100.6 + i * 1.7, 62.2, "rueda " + SIGNOS[i])
+		_ruedas.append(r)
+	cosa(Piezas.Tirador.nuevo(_probar), 99.4, 59.6, "palanca de la jaula")
+
+
+func _probar() -> void:
+	if Partida.bandera("estacas"):
+		return
+	var c := cuentas(Mundo.actual.vida)
+	for i in 3:
+		var buena: int = c[i * 2][0] if c[i * 2][1] else c[i * 2 + 1][0]
+		if _ruedas[i].cuenta != buena:
+			Sonido.tocar("eco_sordo", 0.8)
+			for r in _ruedas:
+				r.poner(0)
+			return
+	Partida.marcar("estacas")
+	_jaula.abrir(true)
 
 
 ## Pared que no se ve, detrás de las piedras: por ahora la calzada acaba aquí.

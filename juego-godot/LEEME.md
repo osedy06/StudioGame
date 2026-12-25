@@ -80,6 +80,7 @@ Tiendas como Steam piden declarar que el juego usa imágenes hechas con intelige
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/comprobaciones.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recursos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/pantano.tscn
+godot --headless --fixed-fps 60 --path juego-godot res://pruebas/susurros.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/recorrido.tscn -- pantano 0 dash ligero
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/asaltos.tscn
 godot --headless --fixed-fps 60 --path juego-godot res://pruebas/jugadores.tscn -- aprende 10 1

@@ -44,8 +44,8 @@ func trazar() -> void:
 	sala(86, 40, 91, 43, 5.4)                   # cuarto escondido
 	sala(91, 38, 98, 45, 5.4)
 	sala(53, 46, 57, 62, 4.2, T)                # Paso del Vértigo: entrada, foso y final
-	sala(57, 55, 95, 62, 0.0, Terreno.SOMBRA)
-	sala(95, 55, 98, 62, 4.8)
+	sala(57, 55, 96, 62, 0.0, Terreno.SOMBRA)
+	sala(96, 55, 98, 62, 4.8)
 	esconder([Rect2(88, 40, 3, 3), Rect2(91, 38, 7, 7)])
 	levantar_roca()
 	for z in range(50, 62): # el tabique entre la boca y el Paso, bajo y parejo
@@ -67,6 +67,10 @@ func poblar() -> void:
 	entrada(&"cripta", 0.4, 40, PI / 2)
 	entrada(&"sima", 14, 17.6, 0)
 	salida(46, 59.6, Vector2(8, 1.4), &"bosque", &"mina")
+	anadir(Susurro.nuevo("mina", ["Esa luz que llevas... la conozco. A quien la tuvo antes le costó el resto de su vida.",
+		"No fue lo único que guardó. Pero el paso ya no es el que era, y desde entonces no ha vuelto nadie a contarlo."] if Farol.lo_tiene() else
+		["No te vuelvas. Casi nadie pregunta por el que bajó sin antorcha.", "Decía que el fuego enseña lo que uno quiere ver. Lo suyo alumbraba en frío, y enseñaba lo otro.",
+		"Los demás juraron que no existía, y que él tampoco. El día que cedió el suelo, siguió andando. Si te callas, aún trabaja."]), 45.5, 50)
 	salida(-3.6, 40, Vector2(1.6, 4), &"cripta", &"mina")
 	_vagonetas()
 	_lago()
@@ -157,10 +161,8 @@ func _farol() -> void:
 		figura("objetos/columna", 3.2, p.x, p.y, 0.5)
 	bloque(45, 7.2, 17, Vector3(2.2, 0.6, 1.6), "borde", "losa")
 	haz(45, 17, 3.0, 8.0)
-	var dibujo := Cosas.Hallazgo.nuevo("farol", "objetos/farol_mano", _coger_farol)
-	dibujo.position = punto(45, 17) + Vector3.UP * 0.6
-	add_child(dibujo)
-	puntos["farol"] = punto(45, 18.2)
+	cosa(Cosas.Letrero.nuevo("Pedestal vacío", ["En la piedra hay un hueco con la forma exacta de un farol. No tiene polvo: el polvo está alrededor.",
+		"Unas botas claveteadas salen de aquí. Junto a la derecha, un puntito a cada paso, como de alguien que se apoya en un pico."], ""), 45, 18.4, "pedestal")
 	cosa(Cosas.Letrero.nuevo("Grabado en la roca", ["«Bajo la luz verdadera, el suelo dice la verdad.»"], ""), 52.8, 18, "grabado 2")
 	cosa(Cosas.Veta.nueva("hierro"), 37.4, 24.6, "hierro farol")
 	criatura(Esqueleto, 41, 19)
@@ -211,6 +213,10 @@ func _antesala() -> void:
 	puntos["sala del Espejo"] = punto(78, 1)
 	if vencido:
 		haz(78, -4, 4.4, 9.0, Color(0.95, 0.9, 0.7))
+		cosa(Recuerdo.nuevo("Mirarse en el cristal", "Un cristal del suelo", ["Tu reflejo tarda en mirarte. Detrás de él, alguien levanta la mano antes que tú."],
+			func() -> Criatura:
+				_caballero = criatura(Caballero, 78, -4)
+				return _caballero), 78, -9.4, "cristal del recuerdo")
 	else:
 		_caballero = criatura(Caballero, 78, -4)
 		_caballero.derrotada.connect(func(_c: Criatura) -> void: Partida.marcar("caballero_mina"))
@@ -250,19 +256,26 @@ func _cristales() -> void:
 
 
 ## Opcional: quien quiera lo pasa, y quien no, se da la vuelta. Los números, en datos/ajustes_reto.tres.
+## Al otro lado del reto espera lo que hace falta para la sala del Espejo. Quien ya tenga el farol encuentra solo el cofre.
 func _vertigo() -> void:
 	add_child(RetoSaltos.nuevo(self))
 	var s := RetoSaltos.Senal.new()
 	s.titulo = "Tablón clavado en la entrada"
 	s.paginas = ["«PASO DEL VÉRTIGO. El filón bueno está al otro lado.»",
-		"«El techo se cae, pero cruje antes. Las tablas aguantan un suspiro. En cada descanso hay una cuerda para volver. No es vergüenza usarla.»"]
+		"«El techo se cae, pero cruje antes. Las tablas aguantan un suspiro. A mitad de camino hay una cuerda para volver. No es vergüenza usarla.»"]
 	cosa(s, 53.8, 50.4, "señal del Vértigo")
 	piezas.entibado(55, 48.6, 3.6)
 	piezas.candil(55, 48.9, 3.2)
 	piezas.trastos(56.0, 56.0, 31)
-	cosa(Cosas.Cofre.nuevo("vertigo", {"corazon": 1, "plata": 4, "esencia": 3}, ["Un corazón de cristal, y plata para llenar los bolsillos. Alguien grabó en la tapa: «Yo también crucé».", "Te sientes más entero."]), 96.9, 57.2)
+	cosa(Cosas.Cofre.nuevo("vertigo2", {"corazon": 1, "plata": 4, "esencia": 3}, ["Un corazón de cristal, y plata para llenar los bolsillos. Alguien grabó en la tapa: «Yo también crucé».", "Te sientes más entero."]), 97.2, 60.6)
+	if not Farol.lo_tiene():
+		bloque(97, 5.4, 57.0, Vector3(1.0, 0.6, 1.0), "borde", "losa")
+		haz(97, 57, 2.2, 6.0)
+		var farol := Cosas.Hallazgo.nuevo("farol", "objetos/farol_mano", _coger_farol)
+		farol.position = Vector3(97, 5.4, 57.0)
+		add_child(farol)
 	antorcha(97.2, 55.4)
-	for x: float in [62.0, 71.3, 78.6, 85.5, 91.5]:
+	for x: float in [60.0, 65.2, 70.4, 78.6, 84.6, 89.9, 94.0]:
 		luz(x, 56.4, 6.6, Color(1.0, 0.72, 0.46), 2.0, 8.5)
 	var fondo := Rocalla.new() # agujas en lo hondo del foso
 	add_child(fondo)
@@ -270,7 +283,7 @@ func _vertigo() -> void:
 	az.seed = 77
 	for i in 90:
 		var g := az.randf_range(0.25, 0.5)
-		fondo.poner(Rocalla.AGUJA, Vector3(az.randf_range(57.6, 94.4), -0.1, az.randf_range(55.6, 61.4)), Vector3(g, az.randf_range(0.4, 1.0), g), az.randf() * TAU, Color(0.5, 0.45, 0.6))
+		fondo.poner(Rocalla.AGUJA, Vector3(az.randf_range(57.6, 95.4), -0.1, az.randf_range(55.6, 61.4)), Vector3(g, az.randf_range(0.4, 1.0), g), az.randf() * TAU, Color(0.5, 0.45, 0.6))
 	fondo.terminar()
 
 
