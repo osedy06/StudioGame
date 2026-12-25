@@ -79,7 +79,7 @@ func _ready() -> void:
 	await _pasos(3)
 	(await _foto(Vector2i((tam * PUNTOS).round()))).save_webp("res://arte/mapas/%s.webp" % id, true, 0.92)
 	_celdas(zona, tam, "res://arte/mapas/%s_celdas.png" % id)
-	get_tree().quit()
+	OS.kill(OS.get_process_id()) # ya está todo guardado; al cerrar por las buenas, Vulkan se queda colgado a ratos sin pantalla real
 
 
 func _foto(tam: Vector2i) -> Image:

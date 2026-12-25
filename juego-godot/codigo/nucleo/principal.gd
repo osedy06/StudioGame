@@ -95,7 +95,7 @@ func empezar() -> void:
 		_colocar(Juego.zona.entradas[&"inicio"])
 	else:
 		_poner_zona(StringName(l.zona))
-		_colocar(Transform3D(Basis(), Vector3(l.x, l.y + 0.1, l.z)))
+		await _colocar_guardado(Vector3(l.x, l.y + 0.1, l.z))
 	_entrar()
 
 
@@ -141,6 +141,39 @@ func _colocar(donde: Transform3D) -> void:
 	Juego.heroe.rumbo = donde.basis.get_euler().y
 	Juego.heroe.colocar(Transform3D(Basis(), donde.origin))
 	_segura = Transform3D(Basis(), donde.origin)
+
+
+## Un sitio guardado puede haber quedado dentro de una pared si el mapa ha cambiado de una versión a otra:
+## entonces se aparece en el hueco libre más cercano.
+func _colocar_guardado(p: Vector3) -> void:
+	_colocar(Transform3D(Basis(), p))
+	for i in 2: # los choques de la zona nueva no existen hasta el paso siguiente
+		await get_tree().physics_frame
+	_colocar(Transform3D(Basis(), hueco_cerca(p)))
+
+
+## El punto libre más cercano a "p", a su misma altura; si no hay ninguno, "p".
+func hueco_cerca(p: Vector3) -> Vector3:
+	var cuerpo := CapsuleShape3D.new()
+	cuerpo.radius = 0.25
+	cuerpo.height = 1.2
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = cuerpo
+	consulta.collision_mask = Capas.SOLIDO | Capas.LIMITE
+	var espacio := Juego.heroe.get_world_3d().direct_space_state
+	for anillo in 17:
+		var radio := anillo * 0.5
+		for i in maxi(1, anillo * 6):
+			var q := p + Vector3(radio, 0, 0).rotated(Vector3.UP, TAU * i / maxi(1, anillo * 6))
+			consulta.transform.origin = q + Vector3.UP * 1.0
+			if not espacio.intersect_shape(consulta, 1).is_empty():
+				continue
+			if anillo == 0:
+				return p
+			var suelo := Juego.suelo_en(q.x, q.z, p.y + 1.2)
+			if absf(suelo - p.y) < 0.6 and suelo > Juego.zona.y_agua:
+				return Vector3(q.x, suelo + 0.1, q.z)
+	return p
 
 
 func viajar(a: StringName, entrada: StringName) -> void:
@@ -239,7 +272,10 @@ func repetir() -> void:
 	var d := Partida.descanso
 	Juego.modo = Juego.Modo.PORTADA
 	_poner_zona(&"robleda" if d.is_empty() else StringName(d.zona))
-	_colocar(Juego.zona.entradas[&"inicio"] if d.is_empty() else Transform3D(Basis(), Vector3(d.x, d.y + 0.1, d.z)))
+	if d.is_empty():
+		_colocar(Juego.zona.entradas[&"inicio"])
+	else:
+		await _colocar_guardado(Vector3(d.x, d.y + 0.1, d.z))
 	_cambiando = false
 	_entrar()
 	guardar()

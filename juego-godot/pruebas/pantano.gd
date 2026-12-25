@@ -21,9 +21,24 @@ func _ready() -> void:
 	await _estacas()
 	await _hondo()
 	await _juncal()
+	await _guardado_en_pared()
 	await _bosque()
 	printerr("PANTANO: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
+
+
+## Una partida guardada donde ahora hay una casa: se abre fuera, a un paso, y se puede andar.
+func _guardado_en_pared() -> void:
+	if _e.zona_actual != &"pantano":
+		await _ir(&"pantano", &"bosque")
+	for c: Vector2 in [Vector2(46.6, 47.5), Vector2(66.6, 45.0), Vector2(55.2, 44.0)]:
+		var p := Vector3(c.x, 0.1, c.y)
+		await _e._colocar_guardado(p)
+		var q := Juego.heroe.global_position
+		_ver("guardado dentro de una casa, se aparece fuera (%.1f m)" % q.distance_to(p), q.distance_to(p) > 0.4 and q.distance_to(p) < 8.0 and _e.hueco_cerca(q).distance_to(q) < 0.1)
+	var libre := Vector3(60, 0.1, 41)
+	await _e._colocar_guardado(libre)
+	_ver("un sitio libre no se toca", Juego.heroe.global_position.distance_to(libre) < 0.2)
 
 
 func _barro() -> void:
