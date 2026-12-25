@@ -239,11 +239,7 @@ var _rocas: Array[Node3D] = []     ## las del claro, a las que se puede subir
 ## Peña llana por arriba. A las bajas se sube de un salto; a la alta, desde otra.
 func _roca(x: float, z: float, alto: float, ancho: float, fondo: float) -> Bloque:
 	var b := bloque(x, suelo(x, z) + alto, z, Vector3(ancho, alto + 0.3, fondo), "borde", "losa")
-	b.tile_arriba = Vector2(2.8, 2.8)
-	b.tile_lado = Vector2(2.8, 2.8)
-	b.material_lado = PiezasMina.piedra()
-	b.material_arriba = b.material_lado
-	add_child(Rocalla.alrededor(b, alto, Color(1.25, 1.25, 1.2), Vector2(0.02, 0.16)))
+	add_child(Rocalla.pena(b, alto))
 	return b
 
 

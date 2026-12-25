@@ -289,25 +289,26 @@ func _islote() -> void:
 	_caminante.position = Vector3(103, Y, 73.6)
 	add_child(_caminante)
 	puntos["islote"] = Vector3(103, 0.4, 73.6)
-	if _caminante.en_paz:
-		_cofre_del_islote()
-		return
-	_caminante.derrotada.connect(func(_c: Criatura) -> void:
-		Partida.marcar("caminante_pantano")
-		Remate.crecer("caminante_pantano")
-		_cofre_del_islote())
-
-
-## Lo llevaba escondido entre las raíces; solo lo enseña cuando ya no le duele nada.
-func _cofre_del_islote() -> void:
+	# lo llevaba escondido entre las raíces: solo lo enseña cuando ya no le duele nada
 	var c := Cosas.Cofre.nuevo("islote", {"cristal": 3, "esencia": 2}, ["Cristal y almas. El cofre está atado a una raíz, para que no se resbale."])
 	c.position = Vector3(1.7, CuerpoCaminante.altura(1.7, 0.2) - 0.05, 0.2)
 	_caminante.cuerpo.lomo.add_child(c)
-	puntos["cofre islote"] = _caminante.centro + Vector3(1.7, 0.6, 0.2)
+	puntos["cofre islote"] = Vector3(104.7, 0.4, 73.8)
+	if _caminante.en_paz:
+		return
+	c.visible = false
+	c.process_mode = Node.PROCESS_MODE_DISABLED # escondido tampoco estorba
+	_caminante.derrotada.connect(func(_c: Criatura) -> void:
+		Partida.marcar("caminante_pantano")
+		Remate.crecer("caminante_pantano")
+		c.visible = true
+		c.process_mode = Node.PROCESS_MODE_INHERIT)
 
 
 ## Si la hoja de la que se cayó ya no está, a la más cercana que aguante.
 func vuelta(segura: Transform3D) -> Transform3D:
+	if not is_instance_valid(_caminante) or not _caminante.despierta():
+		return segura
 	var p := segura.origin
 	var mejor: Hoja
 	for j: Hoja in get_tree().get_nodes_in_group(&"hojas"):
@@ -315,7 +316,7 @@ func vuelta(segura: Transform3D) -> Transform3D:
 			return segura
 		if j.firme() and (not mejor or j.global_position.distance_to(p) < mejor.global_position.distance_to(p)):
 			mejor = j
-	if not mejor or suelo(p.x, p.z) > Y or not _caminante.despierta():
+	if not mejor or suelo(p.x, p.z) > Y:
 		return segura
 	return Transform3D(Basis(), mejor.global_position + Vector3.UP * 0.05)
 

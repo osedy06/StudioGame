@@ -21,6 +21,7 @@ func _ready() -> void:
 	material_override = ShaderMaterial.new()
 	material_override.shader = preload("res://sombreadores/onda.gdshader")
 	material_override.set_shader_parameter(&"vueltas", roundf(alcance * 9.0))
+	material_override.set_shader_parameter(&"agua", agua)
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	_medir.call_deferred()
 

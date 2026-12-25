@@ -28,6 +28,58 @@ static func alrededor(b: Bloque, alto_total: float, tono := Color.WHITE, baja :=
 	return r
 
 
+## Peña de una pieza en lugar del dibujo de un bloque: contorno irregular, costados en capas y la cima llana, con musgo.
+## El choque sigue siendo el del bloque.
+static func pena(b: Bloque, alto: float) -> MeshInstance3D:
+	b._malla.visible = false
+	var az := RandomNumberGenerator.new()
+	az.seed = hash(Vector2(b.position.x, b.position.z))
+	var n := 18
+	var filas := []
+	var gordo := PackedFloat32Array()
+	for i in n:
+		gordo.append(az.randf_range(0.97, 1.13))
+	for q: Array in [[-0.25, 1.2, 0.1], [alto * 0.3, 1.12, 0.09], [alto * 0.62, 1.09, 0.08], [alto - 0.12, 1.05, 0.03], [alto + 0.01, 0.97, 0.02], [alto + 0.02, 0.5, 0.02]]:
+		var fila := PackedVector3Array()
+		for i in n:
+			var g := TAU * (i + 0.3 * sin(i * 2.4)) / n
+			var d := Vector2(cos(g), sin(g))
+			var r := pow(pow(absf(d.x), 3.4) + pow(absf(d.y), 3.4), -1.0 / 3.4) # casi rectangular, sin esquinas
+			var k: float = r * q[1] * lerpf(1.0, gordo[i], 1.0 if q[0] < alto else 0.7) * (1.0 + az.randf_range(-q[2], q[2]))
+			fila.append(Vector3(d.x * k * b.tamano.x / 2, q[0] + (az.randf_range(-0.07, 0.07) if q[0] < alto - 0.2 else 0.0), d.y * k * b.tamano.z / 2))
+		filas.append(fila)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var pon := func(v: Array) -> void:
+		var arriba: bool = v.all(func(p: Vector3) -> bool: return p.y > alto - 0.02)
+		st.set_color((Color(1.0, 1.22, 0.78) if az.randf() < 0.45 else Color(1.2, 1.2, 1.12)) if arriba else Color(1.3, 1.28, 1.2))
+		for p: Vector3 in v:
+			st.add_vertex(p)
+	for j in filas.size() - 1:
+		for i in n:
+			var k := (i + 1) % n
+			pon.call([filas[j][i], filas[j][k], filas[j + 1][k]])
+			pon.call([filas[j][i], filas[j + 1][k], filas[j + 1][i]])
+	for i in n:
+		pon.call([filas[-1][i], filas[-1][(i + 1) % n], Vector3(0, alto + 0.02, 0)])
+	st.generate_normals()
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = _piedra()
+	m.position = b.position + Vector3.DOWN * alto
+	m.rotation = b.rotation
+	return m
+
+
+static func _piedra() -> ShaderMaterial:
+	if not _material:
+		_material = ShaderMaterial.new()
+		_material.shader = load("res://sombreadores/rocalla.gdshader")
+		_material.set_shader_parameter(&"dibujo", load("res://arte/suelo/acantilado_cueva.png"))
+	return _material
+
+
 ## Coloca una pieza. "tam" son sus medias medidas; "tono" la oscurece o la tiñe.
 func poner(que: int, p: Vector3, tam: Vector3, giro: float, tono := Color.WHITE, ladea := Vector2.ZERO) -> void:
 	var forma := que * VARIANTES + absi(hash(p.snappedf(0.1))) % VARIANTES
@@ -38,10 +90,7 @@ func poner(que: int, p: Vector3, tam: Vector3, giro: float, tono := Color.WHITE,
 
 
 func terminar() -> void:
-	if not _material:
-		_material = ShaderMaterial.new()
-		_material.shader = load("res://sombreadores/rocalla.gdshader")
-		_material.set_shader_parameter(&"dibujo", load("res://arte/suelo/acantilado_cueva.png"))
+	_piedra()
 	for clave: Vector3i in _sitios:
 		if not _formas.has(clave.z):
 			_formas[clave.z] = _forma(clave.z / VARIANTES, clave.z)

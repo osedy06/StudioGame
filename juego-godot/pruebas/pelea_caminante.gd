@@ -106,7 +106,7 @@ func _tick(n: int) -> void:
 
 func _foto() -> void:
 	var e: String = Caminante.Estado.keys()[_e.estado]
-	var k: float = {"PICO": 0.12, "SALE": 0.35, "OLA": 0.3, "DORMIDO": 0.1, "OLA_AVISO": 0.9, "TUMBADO": 2.4, "SALE_AVISO": 0.8, "CALMADO": 2.0}.get(e, 0.7)
+	var k: float = {"PICO": 0.12, "SALE": 0.35, "OLA": 0.45, "DORMIDO": 0.1, "OLA_AVISO": 0.9, "TUMBADO": 2.4, "SALE_AVISO": 0.8, "CALMADO": 2.0}.get(e, 0.7)
 	if _hechas.has(e) or _e.t < k:
 		return
 	_hechas[e] = true
