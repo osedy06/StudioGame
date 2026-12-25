@@ -197,6 +197,10 @@ func _caballero() -> void:
 		Juego.heroe.curar(99)
 		c._caer_en(c.grietas[i])
 		await _segundos(0.5)
+	_ver("a la tercera caída no se rinde: queda el duelo", c.ultima and c.estado != Caballero.Estado.DERROTADO)
+	for i in c.ajustes.ultima_golpes: # el duelo entero lo prueba duelo.tscn
+		Juego.heroe.curar(99)
+		c._herir()
 	for i in 120: # se despide
 		await _segundos(0.1)
 		if _e.hud.paneles.ocupado():
