@@ -124,7 +124,8 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 - ✅ Vuelves a la fogata o la posada donde descansaste.
 - ✅ Todo cambia en el mundo y quedas más perdido.
 - ✅ (decidido por Claude con la autorización de Edu) Cambian las zarzas que cierran caminos del bosque, dónde está cada vecino y lo que sabe, el secreto de la Reina, el de la bestia del claro, el suelo del Caballero y qué criaturas engañan. Cada mundo se comprueba para que tenga una sola solución y todos los caminos sigan abiertos.
-- ✅ (decidido por Claude) Conservas experiencia, equipo, materiales y cuaderno. Las notas viejas quedan marcadas como «de otra vida».
+- ✅ (Edu, 25-12-2026) Al morir pierdes los materiales de la bolsa, sin poder recuperarlos. Lo guardado en el almacén está a salvo. 💡 (decidido por Claude) La esencia y las llaves se conservan, porque no se pueden guardar.
+- ✅ (decidido por Claude) Conservas experiencia, equipo y cuaderno. Las notas viejas quedan marcadas como «de otra vida».
 - ✅ (decidido por Claude) El mapa no se borra, pero lo que viste en otra vida queda sombreado en sepia: es un recuerdo y puede mentir. Las plumas se quedan, marcadas como de otra vida.
 - 💡 Siempre debe quedar una forma de ganar.
 - 💡 El gran misterio: por qué vuelves siempre, y si cambia el mundo o eres tú quien despierta en otro.
@@ -144,5 +145,5 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 
 1. ¿Qué le parece a Edu la versión completa (dificultad, ritmo, claridad de las pistas)?
 2. ¿Siguiente zona y jefe? En el arte de Edu ya hay un ladrón sin usar.
-3. ¿Al morir debería perderse algo más (materiales donde caíste, más desgaste)?
+3. ¿Al morir debería gastarse también el equipo?
 4. ¿Los materiales solo se buscan, o también se juntan mientras no juegas?

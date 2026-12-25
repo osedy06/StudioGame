@@ -74,7 +74,7 @@ class Cuenco extends Node3D:
 		_llama.alto = 0.8
 		_llama.position = Vector3(0, 0.96, 0)
 		add_child(_llama)
-		_llama._malla.material_override.set_shader_parameter(&"fuerza_luz", 1.6)
+		_llama.encender(1.6)
 		_luz = Piezas.foco(Color(1, 0.62, 0.3), 0.0, 8.0)
 		_luz.position = Vector3(0, 1.9, 0.5)
 		add_child(_luz)

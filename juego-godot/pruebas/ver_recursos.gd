@@ -1,7 +1,7 @@
 extends Node
 ## Imágenes de talar, picar, el almacén y el taller. Uso (con pantalla):
 ## godot --path . res://pruebas/ver_recursos.tscn -- <carpeta> [toma ...]
-## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo
+## Tomas: talar, cae, tocon, brote, picar, plata, ruina, almacen, panel, taller, herramientas, inventario, inventario_vacio, bloqueo, caida
 
 var _e: Node
 var _carpeta := ""
@@ -221,3 +221,12 @@ func _toma_bloqueo() -> void:
 		await _pasos(30)
 		await _foto("bloqueo_" + v[0])
 	Juego.heroe.control = {}
+
+
+func _toma_caida() -> void:
+	Partida.materiales.merge({"madera": 12, "hierro": 3, "cristal": 0, "plata": 1}, true)
+	await _poner(42.4, 25.4)
+	Juego.heroe.vivo = false
+	Juego.terminar(false)
+	await get_tree().create_timer(3.0).timeout
+	await _foto("caida")

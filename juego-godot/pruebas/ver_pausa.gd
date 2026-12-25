@@ -24,6 +24,8 @@ func _ready() -> void:
 	_e.camara.colocar_en_heroe()
 	await _pasos(20)
 	await _solo_con_mando()
+	await _cuaderno()
+	await _mirada()
 	await _dialogo()
 	await _controles()
 	_sonido()
@@ -119,6 +121,78 @@ func _solo_con_mando() -> void:
 	await get_tree().create_timer(0.3).timeout
 
 
+## El libro, solo con el mando: portada, hojas y pestañas, sin nombrar lo que no se ha pisado.
+func _cuaderno() -> void:
+	var antes := [Partida.notas, Partida.mapas]
+	Partida.notas = []
+	for i in 34: # como las guardaba el juego de antes, sin decir dónde
+		Partida.notas.append({"quien": "Lápida" if i % 2 else "Poste del camino", "texto": "Nota número %d, bastante larga para que ocupe un par de renglones de la hoja." % i, "vida": 0 if i < 12 else 1})
+	Partida.notas.append({"quien": "Farol del espejo", "texto": "Bajo ella, tu sombra tarda un instante en seguirte. (Encender y apagar: R, o el joystick izquierdo.)", "vida": 1})
+	Partida.notas.append({"quien": "Cofre", "texto": "Te sientes más entero.", "vida": 1})
+	Partida.mapas = {"robleda": antes[1].get("robleda", {}), "mina": {}}
+	Partida.vida = 1
+	Cuaderno._visto = false
+	await _pulsa("b:11")
+	var c: Cuaderno = _e.hud.paneles._abierto.get_child(0)
+	_ver("cuaderno: empieza por la portada", c.zona == "")
+	await get_tree().create_timer(0.3).timeout
+	await _fotografiar("cuaderno_portada")
+	await _pulsa("b:0")
+	_ver("cuaderno: A lo abre por donde está", c.zona == "robleda" and c.pagina == 0)
+	_ver("cuaderno: solo lo ya pisado tiene pestaña", c.zonas == ["robleda", "mina"])
+	await get_tree().create_timer(0.3).timeout
+	await _fotografiar("cuaderno_hojas")
+	var hojas: int = c._hojas.robleda.size()
+	await _pulsa("b:14")
+	_ver("cuaderno: a la derecha pasa la hoja (%d)" % hojas, hojas > 2 and c.pagina == 2)
+	await _pulsa("b:12")
+	_ver("cuaderno: abajo cambia de territorio", c.zona == "mina")
+	_ver("cuaderno: lo que no decía dónde va con lo anterior", c._hojas.mina[0].size() == 2)
+	_ver("cuaderno: nombra el botón de ahora", c._hojas.mina[0][0].text.contains(Controles.nombre(&"farol", true)) and not c._hojas.mina[0][0].text.contains("joystick"))
+	await get_tree().create_timer(0.3).timeout
+	await _fotografiar("cuaderno_mina")
+	await _pulsa("b:13")
+	_ver("cuaderno: a la izquierda vuelve a la última de Robleda", c.zona == "robleda" and c.pagina >= hojas - 2)
+	await _pulsa("b:1")
+	_ver("cuaderno: B lo cierra", not _e.hud.paneles.ocupado())
+	Partida.vida = 0
+	Partida.notas = antes[0]
+	Partida.mapas = antes[1]
+	await get_tree().create_timer(0.3).timeout
+
+
+## Bajar y acercar la cámara, y volver.
+func _mirada() -> void:
+	var c: Camera3D = _e.camara
+	c.colocar_en_heroe()
+	await get_tree().create_timer(0.8).timeout
+	var lejos := c.global_position.distance_to(Juego.heroe.global_position)
+	var alta: float = c.inclinacion
+	Input.action_press("mirar_arriba")
+	await get_tree().create_timer(1.6).timeout
+	Input.action_release("mirar_arriba")
+	_ver("la cámara baja al horizonte (%.2f a %.2f)" % [alta, c.inclinacion], c.inclinacion < 0.2)
+	c._cae = 0.0
+	Controles.invertir_vertical = true
+	Input.action_press("mirar_arriba")
+	await get_tree().create_timer(0.8).timeout
+	Input.action_release("mirar_arriba")
+	Controles.invertir_vertical = false
+	_ver("invertida, sube (%.2f)" % c._cae, c._cae > 0.2)
+	await _pulsa("b:13")
+	_ver("centrar la devuelve", c._cae == 0.0 and c._zoom == 1.0)
+	for v: float in [0.58, 0.336, 1.0]:
+		await _pulsa("b:14")
+		_ver("la cruceta acerca por pasos (%.2f)" % c._zoom, absf(c._zoom - v) < 0.01)
+	await _pulsa("m:4")
+	_ver("la rueda acerca", c._zoom < 0.9)
+	await get_tree().create_timer(1.0).timeout
+	_ver("y se nota (%.1f m a %.1f)" % [lejos, c.global_position.distance_to(Juego.heroe.global_position)], c.global_position.distance_to(Juego.heroe.global_position) < lejos)
+	await _pulsa("m:5")
+	_ver("y aleja", c._zoom > 0.99)
+	c.colocar_en_heroe()
+
+
 func _dialogo() -> void:
 	for boton: String in ["k:70", "b:3"]:
 		var v: Vecino = get_tree().get_nodes_in_group(&"vecinos").filter(func(x: Vecino) -> bool: return x.id != "" and x.visible)[0]
@@ -171,7 +245,7 @@ func _controles() -> void:
 		for c: String in Controles._todos(a[0]):
 			_ver("%s solo hace una cosa" % c, not c in todos)
 			todos.append(c)
-		_ver("%s tiene botón" % a[0], not Controles.botones(a[0], true).is_empty() and not Controles.botones(a[0], false).is_empty())
+		_ver("%s tiene botón" % a[0], (a[0] == &"alejar" or not Controles.botones(a[0], true).is_empty()) and not Controles.botones(a[0], false).is_empty())
 	# como si se volviera a abrir el juego
 	for a: StringName in Controles._fabrica:
 		Controles._escribir(a, Controles._fabrica[a])
@@ -271,7 +345,7 @@ func _imagenes() -> void:
 	get_viewport().disable_3d = false
 	await _foto("pausa")
 	_e.hud._ver_ajustes()
-	for i in 4:
+	for i in PanelAjustes.PESTANAS.size():
 		_e.hud.ajustes._ver(i)
 		_e.hud.ajustes._fichas[i].grab_focus()
 		await _foto("ajustes_%d" % i)

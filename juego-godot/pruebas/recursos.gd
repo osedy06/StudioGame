@@ -227,7 +227,23 @@ func _almacen() -> void:
 
 func _otra_vida() -> void:
 	Recursos.agotar("robleda_1_1", "plata")
-	Juego.modo = Juego.Modo.FIN
+	Partida.materiales.merge({"madera": 12, "hierro": 3, "cristal": 0, "plata": 1, "esencia": 5, "llave": 1}, true)
+	var h := Juego.heroe
+	for i in 80:
+		h.invulnerable = 0.0
+		h.recibir_golpe(h.global_position + Vector3(1, 0, 0), 1.0)
+		await _pasos(6)
+		if not h.vivo:
+			break
+	await _pasos(3)
+	var m := Partida.materiales
+	_ver("al morir se pierden los materiales de la bolsa", not h.vivo and m.madera + m.hierro + m.cristal + m.plata == 0)
+	_ver("la esencia y la llave se conservan", m.esencia == 5 and m.llave == 1)
+	_ver("la pantalla dice qué se ha perdido", "12 de madera, 3 de hierro y 1 de plata" in _e.hud.get_node("Final/Caja/Texto").text)
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Partida.ruta))
+	_ver("cerrar el juego ahí no los devuelve", int(d.materiales.madera) == 0 and int(d.almacen.hierro) == 14)
+	_ver("morir con la bolsa vacía no dice nada", Recursos.perder_bolsa().is_empty())
+	await _pasos(500) # la pantalla de haber caído tarda en salir
 	_e.repetir()
 	await _pasos(400)
 	_ver("en otra vida todo ha renacido y se conserva lo guardado", Partida.agotados.is_empty() and Partida.vida == 1 and Partida.almacen.hierro == 14 and Recursos.nivel("pico") == 2)

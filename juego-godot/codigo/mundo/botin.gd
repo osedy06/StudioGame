@@ -35,7 +35,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	var h := Juego.heroe
-	if not is_instance_valid(h):
+	if not is_instance_valid(h) or not h.vivo:
 		return
 	var d := h.global_position + Vector3.UP * 0.6 - global_position
 	if _t > 0.55 and d.length() < 3.6 and Recursos.hueco(clase) > 0:

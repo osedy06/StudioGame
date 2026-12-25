@@ -31,6 +31,8 @@ extends Resource
 @export_group("Guardar")
 ## Lo que cabe en la bolsa de cada material. Lo que no sale aquí no tiene límite.
 @export var bolsa := {"madera": 20, "hierro": 15, "cristal": 10, "plata": 8}
+## Lo que se pierde de la bolsa al morir. La esencia y las llaves no se pueden guardar en el almacén: por eso no están aquí.
+@export var se_pierde: Array[String] = ["madera", "hierro", "cristal", "plata"]
 @export var arreglar_almacen := {"madera": 10}
 @export var reforzar_almacen := {"madera": 20, "hierro": 8, "plata": 1}
 @export var cabe_almacen := 60

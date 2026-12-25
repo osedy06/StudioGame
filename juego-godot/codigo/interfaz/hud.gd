@@ -146,6 +146,11 @@ func _ver_aguante() -> void:
 		_aguante_lleno.color = Color(0.85, 0.22, 0.18) if h.agotado else Color(0.55, 0.85, 0.45)
 
 
+## En la pantalla de haber caído, lo que se ha perdido. El texto de siempre ya está puesto.
+func contar_perdida(perdido: Dictionary) -> void:
+	$Final/Caja/Texto.text += "\n\nHas perdido lo que llevabas en la bolsa: %s." % Recursos.lista(perdido)
+
+
 func herida() -> void:
 	$Juego/Dano.modulate.a = 1.0
 
@@ -185,7 +190,7 @@ func _process(delta: float) -> void:
 ## El menú que hay delante, si hay alguno. Los diálogos llevan su propio aviso.
 func _menu() -> Control:
 	if paneles.ocupado():
-		return null if paneles.en_dialogo() else paneles
+		return null if paneles.en_dialogo() or paneles.en_cuaderno() else paneles
 	for m: Control in [ajustes, creditos, pausa, final, portada]:
 		if m.visible:
 			return m

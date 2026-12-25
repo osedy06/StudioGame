@@ -24,6 +24,8 @@ var _sombra: MeshInstance3D
 var _mat := ShaderMaterial.new()
 var _ancho := Vector2.ONE          ## estirón del dibujo
 var _ladeo := 0.0
+var _mueble := ""                  ## se disfraza de este objeto de Muebles
+var _gira_mueble := 0.0
 var _corre := Vector3.ZERO         ## desplazamiento del dibujo (temblores y amagos)
 var _empuje := Vector3.ZERO
 var _blanco := 0.0
@@ -74,6 +76,10 @@ func _preparar() -> void:
 ## Cambia el dibujo. alto en metros.
 func vestir(que: String, alto: float, voltea := false) -> void:
 	_poner(_dibujo, _mat, que, alto)
+	_mueble = Muebles.de_dibujo(load("res://arte/%s.png" % que))
+	if _mueble != "": # se disfraza de un objeto con volumen: tiene que ser idéntico
+		_dibujo.mesh = Muebles.malla(_mueble)
+	_dibujo.material_override = null if _mueble != "" else _mat
 	_alto = alto
 	_voltea = voltea
 
@@ -369,6 +375,9 @@ func _process(delta: float) -> void:
 		_mover_cuerpo(delta)
 		_tras_dibujar(delta)
 		return
+	if _mueble != "":
+		_dibujo.set_instance_shader_parameter(&"golpe", _blanco * 9.0)
+		_gira_mueble = lerp_angle(_gira_mueble, atan2(_frente.x, _frente.z) if despierta() else 0.0, 1.0 - exp(-9.0 * delta))
 	_mat.set_shader_parameter(&"golpe", _blanco * 9.0)
 	var sx := _ancho.x
 	var sy := _ancho.y
@@ -388,6 +397,9 @@ func _process(delta: float) -> void:
 	var flip := mira * (-1.0 if _voltea else 1.0)
 	var b := Basis(Vector3.BACK, -_ladeo) * Basis.from_scale(Vector3(maxf(0.05, sx) * flip, maxf(0.05, sy), 1))
 	var p := Basis(Vector3.UP, Juego.giro) * _corre + Vector3.UP * aire
+	if _mueble != "":
+		var s := Muebles.escala(_mueble, _alto)
+		b = Basis(Vector3.UP, _gira_mueble) * Basis(Vector3.RIGHT, absf(_ladeo)) * Basis.from_scale(Vector3(maxf(0.05, sx), maxf(0.05, sy), maxf(0.05, sx)) * s)
 	_dibujo.transform = Transform3D(b, p)
 	if _sombra:
 		_sombra.transform = _dibujo.transform
