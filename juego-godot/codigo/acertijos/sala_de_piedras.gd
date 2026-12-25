@@ -9,6 +9,7 @@ var _d := {}
 var _piedras: Array[Piedra] = []
 var _huecos := {}
 var _t_puerta := 0.0
+var _recien := 2.0
 
 
 class Piedra extends Interactivo:
@@ -123,17 +124,18 @@ func _mirar() -> void:
 ## Al volver a abrir la partida las piedras están en su sitio del principio. Si el héroe se guardó donde ahora hay una,
 ## o en un rincón que ellas cierran, se le lleva a la puerta.
 func _physics_process(delta: float) -> void:
+	_recien -= delta
 	_t_puerta -= delta
 	if _t_puerta > 0.0 or not is_instance_valid(Juego.heroe) or Juego.modo != Juego.Modo.JUGANDO:
 		return
-	_t_puerta = 0.5
+	_t_puerta = 0.0 if _recien > 0.0 else 0.5 # al abrir, enseguida: la piedra empuja al héroe y puede sacarlo por debajo del suelo
 	var c := celda_de(Juego.heroe.global_position)
-	if absf(to_local(Juego.heroe.global_position).y) > 1.5 or not Rect2i(Vector2i.ZERO, _d.tamano).has_point(c) or c in _d.columnas:
+	if absf(to_local(Juego.heroe.global_position).y) > 3.0 or not Rect2i(Vector2i.ZERO, _d.tamano).has_point(c) or c in _d.columnas:
 		return
 	if _piedras.any(func(p: Piedra) -> bool: return p._t and p._t.is_running()):
 		return
 	var en_piedra := _piedras.any(func(p: Piedra) -> bool:
 		var q := (to_local(Juego.heroe.global_position) - p.position).abs()
 		return q.x < 1.1 and q.z < 1.1) # de pie a su lado, el cuerpo no deja acercarse tanto
-	if en_piedra or (not c in celdas() and not Enigmas.anda_piedras(_d, celdas()).has(c)):
+	if en_piedra or c in celdas() or not Enigmas.anda_piedras(_d, celdas()).has(c):
 		Juego.heroe.colocar(Transform3D(Basis(), to_global(lugar(Enigmas.puerta_piedras(_d))) + Vector3.UP * 0.1))

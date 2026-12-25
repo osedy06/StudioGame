@@ -19,8 +19,8 @@ Reglas comunes: ninguno deja encerrado al jugador, fallar no quita corazones, ca
 Cuatro salas en cualquier orden; cada una enciende un cuenco del patio, y con los cuatro se levanta la verja.
 
 - **Suelo que cede** (✅ cambiado a petición de Edu, 24-12-2026): la maqueta enseña las losas buenas orientada igual que el suelo de verdad. El camino tiene de 17 a 22 losas y hay que memorizarlo: al pisar la primera buena la cámara sube, mira desde arriba y no se puede girar. 💡 Mientras se cruza, la maqueta se tapa y las losas pisadas quedan encendidas; si se cae, se apagan.
-- **Luz**: girar espejos hasta que el rayo pase por los tres cristales a la vez. Un espejo no refleja.
-- **Piedras**: tres piedras a tres huecos, solo empujando. 13 empujones como poco. La palanca las devuelve.
+- **Luz** (✅ Edu lo encontró el más fácil, 25-12-2026; 💡 rehecho): nueve espejos en cadenas de tres; al girar uno gira también el siguiente, hacia donde se estrecha la acanaladura de cobre. El rayo tiene que pasar por los cuatro cristales a la vez, con 5 giros como poco. Un espejo no refleja. Se resuelve pensando primero cómo deben quedar los espejos y luego cuáles tocar, empezando por la cabeza de cada cadena. Un jugador que solo sigue el rayo necesitaba 5 giros de mediana; ahora, 335.
+- **Piedras** (💡 endurecido el 25-12-2026): tres piedras a tres huecos, solo empujando. De 24 a 29 empujones como poco (antes de 13 a 18). La palanca las devuelve.
 - **Voces** (✅ rondas y colores pedidos por Edu, 24-12-2026): tres rondas de 4, 5 y 6 notas, cada una con un canto nuevo (💡); fallar repite solo esa ronda (💡). La bola se pone verde al acertar y roja al fallar. Hay que devolver el canto de la luz golpeando cristales. El tamaño no dice la nota; la altura a la que salta la luz, sí (sirve sin sonido).
 - **El cruce que se repite**: cinco veces. El aire entra por una boca y sale por otra: hay que ir contra él. Equivocarse vuelve al principio; los cuencos cuentan los aciertos.
 

@@ -212,9 +212,8 @@ func _losas(s: SueloQueCede) -> void:
 
 
 func _luz(s: SalaDeLuz) -> void:
-	for c: Vector2i in s._d.solucion:
-		if s._espejos[c].como == s._d.solucion[c]:
-			continue
+	for c: Vector2i in s._d.toca:
+		_ver("aún no está resuelto", not Enigmas.resuelto("luz"))
 		var p := s.to_global(s.lugar(c))
 		_poner(p.x - 1.0, p.z + (0.4 if c.y < Enigmas.LUZ.y - 1 else 0.0))
 		await _segundos(0.2)
@@ -224,7 +223,7 @@ func _luz(s: SalaDeLuz) -> void:
 		_ver("se alcanza el espejo %s" % c, s._espejos[c].disponible(_h))
 		s._espejos[c].usar()
 	await _segundos(0.4)
-	_ver("los tres cristales con luz a la vez", Enigmas.resuelto("luz"))
+	_ver("los cristales con luz a la vez", Enigmas.resuelto("luz"))
 
 
 func _piedras(s: SalaDePiedras) -> void:
@@ -245,6 +244,8 @@ func _piedras(s: SalaDePiedras) -> void:
 			await _ir(-7, 9.6)
 			await _ir(-7, 12.6)
 			await _empujon(s, paso[0], paso[1])
+	s._recien = 2.0 # como recién abierta la partida
+	s._t_puerta = 0.0
 	_poner(s.to_global(s.lugar(s.celdas()[0])).x, s.to_global(s.lugar(s.celdas()[0])).z)
 	await _segundos(0.8)
 	_ver("si aparece dentro de una piedra, acaba donde se puede andar", Enigmas.anda_piedras(s._d, s.celdas()).has(s.celda_de(_h.global_position)))

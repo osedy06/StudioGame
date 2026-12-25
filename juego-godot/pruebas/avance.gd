@@ -60,7 +60,11 @@ func _ready() -> void:
 	for z: String in Avance.HECHOS:
 		for q: Array in Avance.HECHOS[z]:
 			for b: String in q.slice(1):
-				var trozo := b.trim_prefix("sabe:").trim_prefix("cofre_").trim_prefix("hallazgo_").trim_prefix("susurro_").trim_prefix("acertijo_")
+				if b.begins_with("acertijo_"): # la marca la decide Enigmas.bandera
+					if not b in (["jardin"] + Enigmas.NOMBRES).map(Enigmas.bandera):
+						sueltas.append(b)
+					continue
+				var trozo := b.trim_prefix("sabe:").trim_prefix("cofre_").trim_prefix("hallazgo_").trim_prefix("susurro_")
 				if not codigo.contains('"%s"' % trozo):
 					sueltas.append(b)
 	_ver("todo lo que cuenta existe en el juego: %s" % [sueltas], sueltas.is_empty())

@@ -38,6 +38,11 @@ func _ready() -> void:
 						n[e] = d.espejos[e]
 					_ver(v, "luz: empieza sin resolver", not _llega(d, n))
 					_ver(v, "luz: con la solución llega", _llega(d, d.solucion))
+					for e: Vector2i in d.toca:
+						for q: Variant in [e, d.arrastra.get(e)]:
+							if q != null:
+								n[q] = 1 - n[q]
+					_ver(v, "luz: girando esos queda como la solución", n == d.solucion)
 					medidas.get_or_add("giros", []).append(d.giros)
 				"voces":
 					_ver(v, "voces: cinco tonos", d.cantos.map(func(c: Array) -> int: return c.size()) == aj.notas_por_ronda and d.tono.size() == Enigmas.VOCES)
@@ -49,7 +54,7 @@ func _ready() -> void:
 		for i in Enigmas.PIEDRAS.size():
 			var d := Enigmas.leer_piedras(Enigmas.PIEDRAS[i])
 			var p := Enigmas.resolver_piedras(d)
-			_ver(i, "piedras: solución", p.size() >= 13)
+			_ver(i, "piedras: solución", p.size() >= 24)
 			medidas.get_or_add("empujones", []).append(p.size())
 		print("piedras resueltas en ", Time.get_ticks_msec() - filas, " ms")
 	for p: Array in Enigmas.PREGUNTAS:
