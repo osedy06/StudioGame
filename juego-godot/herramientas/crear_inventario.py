@@ -327,6 +327,19 @@ def esquirla():
     l.guardar('esquirla'); _al_mundo('esquirla')
 
 
+def agua():
+    """Una huella de garza sobre tres ondas."""
+    l = Lienzo()
+    for r, t in ((19, (40, 92, 120)), (14, (74, 150, 176)), (8.5, (150, 218, 226))):
+        l.bola(0, 11, r, r * .36, t)
+        l.bola(0, 11, r - 1.8, (r - 1.8) * .32, (24, 58, 84))
+    for dx, dy in ((-12, -15), (0, -20), (12, -15)):
+        l.raya([(0, 8), (dx, dy)], (92, 74, 36), 5.0)
+        l.raya([(0, 8), (dx, dy)], ORO[1], 2.8)
+    l.raya([(0, 8), (0, 15)], ORO[1], 2.8)
+    l.guardar('agua')
+
+
 def espejo():
     """Una espada y, del otro lado del hilo del espejo, la misma en azul."""
     l = Lienzo()
@@ -376,7 +389,7 @@ if __name__ == '__main__':
     for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):
         hacha(n, metal, g)
         pico(n, metal, g)
-    dash(); dash('sombra', ((112, 78, 178), (164, 126, 226), (222, 206, 255)), ((206, 222, 236), (142, 164, 190), (88, 104, 136))); ligero(); balanza(); cascabel(); doble(); remate(); espejo(); diapason(); ojo()
+    dash(); dash('sombra', ((112, 78, 178), (164, 126, 226), (222, 206, 255)), ((206, 222, 236), (142, 164, 190), (88, 104, 136))); ligero(); balanza(); cascabel(); doble(); remate(); espejo(); agua(); diapason(); ojo()
     traje('viaje', (228, 218, 196), (163, 32, 48))
     traje('montero', (86, 128, 66), (204, 134, 44), cuello=(146, 106, 66))
     traje('luto', (76, 64, 104), (146, 92, 206), cuello=(58, 44, 84))

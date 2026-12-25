@@ -5,7 +5,8 @@ class_name Remate
 const MEJORAS := {
 	"bestia_claro": "Al caer, tiembla el suelo y hiere a todos los que estén cerca.",
 	"reina_cripta": "Vuelas hacia el enemigo desde más lejos y, mientras giras, nada te toca.",
-	"caballero_mina": "Tu reflejo repite el golpe un instante después."}
+	"caballero_mina": "Tu reflejo repite el golpe un instante después.",
+	"caminante_pantano": "Al caer levantas una ola que llega mucho más lejos."}
 
 
 static func tiene(jefe: String) -> bool:

@@ -371,12 +371,13 @@ func corazon(donde: Vector3) -> void:
 
 
 ## Onda que corre pegada al suelo. Los muros en pie la paran.
-func onda(donde: Vector3, alcance: float, velocidad: float, sube := 99.0) -> void:
+func onda(donde: Vector3, alcance: float, velocidad: float, sube := 99.0, agua := false) -> void:
 	if _mundo():
 		var o := OndaSuelo.new()
 		o.alcance = alcance
 		o.velocidad = velocidad
 		o.sube = sube
+		o.agua = agua
 		_mundo().add_child(o)
 		o.global_position = donde
 

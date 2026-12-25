@@ -3,7 +3,7 @@ extends ZonaMapa
 ## El pantano y Juncal, el pueblo de en medio. Todo es agua honda (-2 m) y las islas asoman a 0.
 ## Los vados están a -0,45: parecen agua honda, pero se anda por ellos.
 ## Lugares: embarcadero (60,12), Juncal (60,50), islote de los juncos (24,22), barrizal (24,45), claro del barro (24,72),
-## árboles ahogados (98,22), calzada rota (118,22), orilla sur (98,60), islote (98,80), torre (58,83).
+## árboles ahogados (98,22), calzada rota (118,22), orilla sur (98,60), islote (103,73.6), hojas grandes (99,84), torre (58,83).
 ## Aviso: aquí se ven los secretos.
 
 const Y := -0.35
@@ -58,7 +58,6 @@ func trazar() -> void:
 	elipse(98, 22, 11, 8, VERDE)
 	rect(104, 20, 126, 24, {"h": 0.0, "t": Terreno.LOSA, "s": 0, "p": Terreno.Pared.MURO})
 	elipse(98, 60, 9, 6, VERDE)
-	elipse(98, 80, 7.6, 5, VERDE)
 	elipse(63, 70, 2.4, 2.2, VERDE)
 	elipse(58, 89, 12, 9.4, VERDE)
 	rect(53, 80, 63, 86, {"h": 6.0, "t": Terreno.LOSA, "p": Terreno.Pared.MURO})
@@ -269,9 +268,57 @@ func _este() -> void:
 	figura("objetos/hoguera", 0.7, 96, 60)
 	poner("entorno/banco", 93.4, 60.6)
 	cosa(Cosas.Letrero.nuevo("Campamento abandonado", ["Tres mantas, una olla y un cuaderno mojado.", "«Día 1: el islote está al norte. Día 2: el islote está al sur. Día 3: nos vamos.»"], ""), 97, 61, "campamento abandonado")
-	_seco(98, 78.6, 6.6)
-	cosa(Cosas.Letrero.nuevo("El islote", ["La tierra está tibia. Pones la mano, y sube y baja muy despacio."], ""), 98, 81, "islote")
-	cosa(Cosas.Cofre.nuevo("islote", {"cristal": 3, "esencia": 2}, ["Cristal y almas. El cofre está atado a una raíz, para que no se resbale."]), 101.4, 80.6, "cofre islote")
+	_islote()
+
+
+# ---- El islote que cambia de sitio ----------------------------------------------------------------------
+
+const HOJAS: Array[Vector2] = [Vector2(93.5, 68.5), Vector2(91.8, 72.4), Vector2(91.6, 76.6), Vector2(94, 80), Vector2(98.4, 80), Vector2(102.8, 78.8),
+	Vector2(107.2, 80), Vector2(91.8, 84), Vector2(96.2, 84), Vector2(100.6, 84), Vector2(105, 84), Vector2(94, 88), Vector2(98.4, 88), Vector2(102.8, 88), Vector2(107.2, 88)]
+var _caminante: Caminante
+
+
+## Está vivo. Las hojas llevan hasta él, y son lo único que se pisa cuando se levanta.
+func _islote() -> void:
+	for p in HOJAS:
+		var j := Hoja.new()
+		j.position = Vector3(p.x, Y + Hoja.ALTO, p.y)
+		add_child(j)
+	_caminante = Caminante.new()
+	_caminante.en_paz = Partida.bandera("caminante_pantano")
+	_caminante.position = Vector3(103, Y, 73.6)
+	add_child(_caminante)
+	puntos["islote"] = Vector3(103, 0.4, 73.6)
+	# lo llevaba escondido entre las raíces: solo lo enseña cuando ya no le duele nada
+	var c := Cosas.Cofre.nuevo("islote", {"cristal": 3, "esencia": 2}, ["Cristal y almas. El cofre está atado a una raíz, para que no se resbale."])
+	c.position = Vector3(1.7, CuerpoCaminante.altura(1.7, 0.2) - 0.05, 0.2)
+	_caminante.cuerpo.lomo.add_child(c)
+	puntos["cofre islote"] = Vector3(104.7, 0.4, 73.8)
+	if _caminante.en_paz:
+		return
+	c.visible = false
+	c.process_mode = Node.PROCESS_MODE_DISABLED # escondido tampoco estorba
+	_caminante.derrotada.connect(func(_c: Criatura) -> void:
+		Partida.marcar("caminante_pantano")
+		Remate.crecer("caminante_pantano")
+		c.visible = true
+		c.process_mode = Node.PROCESS_MODE_INHERIT)
+
+
+## Si la hoja de la que se cayó ya no está, a la más cercana que aguante.
+func vuelta(segura: Transform3D) -> Transform3D:
+	if not is_instance_valid(_caminante) or not _caminante.despierta():
+		return segura
+	var p := segura.origin
+	var mejor: Hoja
+	for j: Hoja in get_tree().get_nodes_in_group(&"hojas"):
+		if j.debajo(p, 0.3) and j.firme():
+			return segura
+		if j.firme() and (not mejor or j.global_position.distance_to(p) < mejor.global_position.distance_to(p)):
+			mejor = j
+	if not mejor or suelo(p.x, p.z) > Y:
+		return segura
+	return Transform3D(Basis(), mejor.global_position + Vector3.UP * 0.05)
 
 
 # ---- Las estacas: la cuenta está tallada dos veces, y la que miente no se refleja --------------------------

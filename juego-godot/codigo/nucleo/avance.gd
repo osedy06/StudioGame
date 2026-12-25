@@ -14,7 +14,7 @@ const HECHOS := {
 	"jardin": [[2, "acertijo_jardin"], [1, "cofre_setos"], [1, "cofre_jardin"]],
 	"salas": [[2, "acertijo_piedras_2"], [2, "acertijo_voces"], [2, "acertijo_losas"], [2, "acertijo_luz_2"], [1, "cofre_salas"]],
 	"pantano": [[1, "cofre_mogote"], [1, "cofre_islote"], [1, "cofre_torre"], [1, "hallazgo_ojo"], [1, "zapato_devuelto"], [2, "estacas"],
-		[2, "juncal_en_paz", "juncal_callado"], [1, "susurro_pantano"]],
+		[2, "juncal_en_paz", "juncal_callado"], [3, "caminante_pantano"], [1, "susurro_pantano"]],
 	"hondo": [[1, "cofre_hondo"], [2, "sabe:ligero"], [2, "juncal_visto"]]}
 ## Casillas del mapa que se llegan a ver andando por toda la región.
 const CASILLAS := {"robleda": 1015, "cementerio": 238, "bosque": 1417, "cripta": 389, "mina": 733, "jardin": 333, "salas": 484, "pantano": 1483, "hondo": 296}

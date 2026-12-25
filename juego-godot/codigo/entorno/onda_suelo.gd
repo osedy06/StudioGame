@@ -7,6 +7,7 @@ const PASOS := 64
 var alcance := 7.5
 var velocidad := 9.0
 var sube := 99.0                     ## a quien esté más alto que esto sobre el origen no le llega
+var agua := false                     ## corre por el agua, sin mirar el fondo
 var _t := 0.0
 var _hecho := false
 var _ultimo := 0.0
@@ -20,11 +21,16 @@ func _ready() -> void:
 	material_override = ShaderMaterial.new()
 	material_override.shader = preload("res://sombreadores/onda.gdshader")
 	material_override.set_shader_parameter(&"vueltas", roundf(alcance * 9.0))
+	material_override.set_shader_parameter(&"agua", agua)
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	_medir.call_deferred()
 
 
 func _medir() -> void:
+	if agua:
+		_tope.resize(PASOS)
+		_tope.fill(alcance)
+		return
 	var espacio := get_world_3d().direct_space_state
 	var o := global_position + Vector3.UP * 0.45
 	for i in PASOS:
@@ -54,7 +60,7 @@ func _physics_process(delta: float) -> void:
 		_ultimo = radio
 		for n in 6:
 			var i := Juego.azar.randi_range(0, PASOS - 1)
-			if _tope[i] > radio:
+			if _tope[i] > radio and not agua:
 				var a := i * TAU / PASOS
 				var p := global_position + Vector3(sin(a), 0, cos(a)) * radio
 				p.y = Juego.suelo_en(p.x, p.z, p.y + 2.0)
@@ -78,7 +84,7 @@ func _process(_delta: float) -> void:
 	for i in PASOS:
 		var a := i * TAU / PASOS
 		var s := Vector3(sin(a), 0, cos(a))
-		var y := Juego.suelo_en(global_position.x + s.x * radio, global_position.z + s.z * radio, global_position.y + 2.0) - global_position.y
+		var y := 0.0 if agua else Juego.suelo_en(global_position.x + s.x * radio, global_position.z + s.z * radio, global_position.y + 2.0) - global_position.y
 		var pico := 1.0 + 0.12 * sin(i * TAU * 5.0 / PASOS + k * 9.0)
 		var fila := PackedVector3Array()
 		for p: Array in perfil:

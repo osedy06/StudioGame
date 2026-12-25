@@ -35,6 +35,11 @@ func dentro(p: Vector3, margen := 0.0) -> Vector3:
 	return Vector3(clampf(p.x, m.position.x, m.end.x), p.y, clampf(p.z, m.position.y, m.end.y))
 
 
+## Adónde se vuelve tras caer al agua: el último sitio firme, salvo que ya no lo sea.
+func vuelta(segura: Transform3D) -> Transform3D:
+	return segura
+
+
 ## Qué pieza suena aquí (carpeta musica/). Vacío: ninguna.
 func musica() -> String:
 	return ""
