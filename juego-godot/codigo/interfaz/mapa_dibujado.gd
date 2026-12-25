@@ -38,6 +38,7 @@ const TINTA := Color("2a1a0a")
 const ANCHO_NOTA := 300.0
 
 var titulo: Label
+var avance: ProgressBar             ## cuánto lleva hecho de la región que se mira, o del mundo entero
 var zonas := []
 var _i := 0
 var _pergamino := TextureRect.new()
@@ -197,6 +198,11 @@ func _nombrar() -> void:
 	var todo := _va_escala < CON_NOMBRE * 0.5
 	titulo.text = "El mundo" if todo else NOMBRES.get(zonas[_i], zonas[_i])
 	titulo.add_theme_color_override("font_color", Color("7a3a12") if todo else color(zonas[_i]))
+	if avance:
+		var k := Avance.ciento(Avance.total() if todo else Avance.de(zonas[_i]))
+		avance.value = k
+		avance.get_child(0).text = ("Aventura: %d %%" if todo else "Avance: %d %%") % k
+		avance.get_theme_stylebox("fill").bg_color = Color("a8561c") if todo else color(zonas[_i])
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -285,7 +291,7 @@ func estampas(alto_total: float) -> VBoxContainer:
 		foto.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 6)
 		b.add_child(foto)
 		var letrero := Label.new()
-		letrero.text = NOMBRES.get(z, z)
+		letrero.text = "%s\n%d %%" % [NOMBRES.get(z, z), Avance.ciento(Avance.de(z))]
 		letrero.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		letrero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		letrero.add_theme_font_size_override("font_size", 18 if alto > 110.0 else 15)

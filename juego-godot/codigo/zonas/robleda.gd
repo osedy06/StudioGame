@@ -106,7 +106,7 @@ func trazar() -> void:
 	elipse(-6.8, 22, 3.4, 4.4, fuera)
 	elipse(9.4, 20, 4.0, 2.4, fuera)
 	elipse(52.4, 14.4, 2.4, 4.6, fuera)
-	elipse(27, 15, 3.4, 4.2, fuera)
+	elipse(25.4, 17.4, 2.7, 2.6, fuera)  # sin llegar a los puestos
 	elipse(-40, -19.4, 5, 3.0, fuera)
 	elipse(46, -17, 5, 4, fuera)
 	# lo que no debe tapar un muro alto se deja libre
