@@ -41,13 +41,16 @@ class Verja extends Node3D:
 		_s.collision_layer = 0
 		_f.visible = false
 
-	func abrir() -> void:
+	## Con `espera`, la reja tarda ese rato en subir: lo que necesita la cámara para llegar a mirarla.
+	func abrir(espera := 0.0) -> void:
 		_s.collision_layer = 0
-		Sonido.tocar("derrumbe", 0.7)
-		Juego.sacudir(0.25)
 		if _t:
 			_t.kill()
 		_t = create_tween()
+		_t.tween_interval(espera)
+		_t.tween_callback(func() -> void:
+			Sonido.tocar("derrumbe", 0.7)
+			Juego.sacudir(0.25))
 		_t.tween_property(_f, "position:y", alto * 0.98, 1.6).set_trans(Tween.TRANS_QUAD)
 		_t.tween_callback(func() -> void: _f.visible = false)
 
@@ -77,7 +80,7 @@ class Palanca extends Interactivo:
 		return p
 
 	func _ready() -> void:
-		accion = "Mover la palanca"
+		accion = "Mirar la palanca" if Partida.bandera("verja_" + id) else "Mover la palanca"
 		var base := Malla.new()
 		base.caja(Vector3(-0.3, 0, -0.2), Vector3(0.3, 0.55, 0.2), Vector2(1.5, 0.7))
 		var mi := MeshInstance3D.new()
@@ -91,16 +94,23 @@ class Palanca extends Interactivo:
 		_brazo.rotation.z = -0.7 if Partida.bandera("verja_" + id) else 0.7
 		add_child(_brazo)
 
-	func disponible(quien: Node3D) -> bool:
-		return super(quien) and not Partida.bandera("verja_" + id)
-
 	func usar() -> void:
+		if Partida.bandera("verja_" + id):
+			Sonido.tocar("bloqueo", 0.4)
+			Juego.decir("Ya está movida. Lo que abría sigue abierto.", 3.5)
+			return
 		Partida.marcar("verja_" + id)
+		accion = "Mirar la palanca"
 		Sonido.tocar("bloqueo")
 		create_tween().tween_property(_brazo, "rotation:z", -0.7, 0.3).set_trans(Tween.TRANS_BACK)
+		var aqui := false
 		for v: Verja in get_tree().get_nodes_in_group(&"verjas"):
 			if v.id == id:
-				v.abrir()
+				aqui = true
+				v.abrir(0.7)
+				Juego.ensenar.emit(v.global_position + Vector3.UP, 2.6)
+		if not aqui: # está en otra zona, o no es una verja
+			Juego.decir("Algo pesado se mueve, lejos de aquí.", 4.0)
 
 
 ## Bajada (o subida) a otro sitio: se usa y se viaja. "puede" dice si ya se puede; si no, se lee "cerrado".

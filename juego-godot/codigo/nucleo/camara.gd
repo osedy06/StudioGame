@@ -18,6 +18,8 @@ var _inclinacion := 0.61      ## la de siempre; en los miradores baja
 var _alza := 0.0              ## cuánto se empina para mirar por encima de una pared que taparía al héroe
 var _alza_deseada := 0.0
 var _t_mira := 0.0
+var _ensena := Vector3.ZERO
+var _t_ensena := 0.0          ## lo que queda de mirar eso en vez de al héroe
 var _base := 0.61             ## la inclinación sin contar lo que se empina
 var _hueco := 0.0             ## metros que se abre el plano para no cortar los brazos en alto de la criatura
 
@@ -27,11 +29,15 @@ func _ready() -> void:
 	_giro_deseado = giro_inicial
 	_inclinacion = inclinacion
 	_base = inclinacion
+	Juego.ensenar.connect(func(donde: Vector3, segundos: float) -> void:
+		_ensena = donde
+		_t_ensena = segundos)
 
 
 ## Con `de_frente` vuelve a mirar al norte; sin él, sigue mirando hacia donde miraba.
 func colocar_en_heroe(de_frente := true) -> void:
 	_foco = Juego.heroe.global_position + Vector3.UP
+	_t_ensena = 0.0
 	if de_frente:
 		_giro_deseado = giro_inicial
 		Juego.giro = giro_inicial
@@ -65,10 +71,14 @@ func _process(delta: float) -> void:
 		meta = meta.lerp(c.pies() + Vector3.UP, k)
 		d = lerpf(8.0, d, c.peso_camara) if c.enfocada() else 8.0
 	var alto: bool = Juego.zona is ZonaMapa and Juego.zona.en_mirador(h.global_position)
+	_t_ensena = 0.0 if Juego.en_pelea() else _t_ensena - real
+	if _t_ensena > 0.0:
+		meta = _ensena
+		alto = false
 	_t_mira -= real
 	if _t_mira <= 0.0:
 		_t_mira = 0.08
-		_alza_deseada = _cuanto_empinar(h.global_position + Vector3.UP * 1.2, 0.1 if alto else _inclinacion)
+		_alza_deseada = _cuanto_empinar((_ensena if _t_ensena > 0.0 else h.global_position) + Vector3.UP * 1.2, 0.1 if alto else _inclinacion)
 	_alza = _suave(_alza, _alza_deseada, 5.0 if _alza_deseada > _alza else 2.0, real)
 	_base = _suave(_base, 0.1 if alto else _inclinacion, 1.6, real)
 	inclinacion = _base + _alza

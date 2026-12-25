@@ -11,6 +11,7 @@ var _pagina := 0
 var _letras := 0.0
 var _al_acabar := Callable()
 var _nombre: Label
+var _etiqueta: PanelContainer     ## el nombre de quien habla, encima del cuadro
 var _texto: Label
 var _sigue: Label
 var _retrato: TextureRect
@@ -122,8 +123,6 @@ func _hacer_dialogo() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
-	_nombre = _letrero("", 28, Color(1, 0.83, 0.42))
-	v.add_child(_nombre)
 	_texto = _letrero("", 32)
 	_texto.size_flags_vertical = SIZE_EXPAND_FILL
 	_texto.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
@@ -131,6 +130,24 @@ func _hacer_dialogo() -> void:
 	_sigue = _letrero("▼", 24, Color(1, 0.83, 0.42))
 	_sigue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(_sigue)
+	_etiqueta = PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.35, 0.13, 0.1)
+	s.border_color = Color(1, 0.88, 0.65)
+	s.set_border_width_all(3)
+	s.content_margin_left = 26
+	s.content_margin_right = 26
+	s.content_margin_top = 6
+	s.content_margin_bottom = 8
+	_etiqueta.add_theme_stylebox_override("panel", s)
+	_etiqueta.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	_etiqueta.grow_vertical = GROW_DIRECTION_BEGIN
+	_etiqueta.offset_left = 240
+	_etiqueta.offset_bottom = -272 # monta un poco sobre el borde del cuadro
+	_dialogo.add_child(_etiqueta)
+	_nombre = _letrero("", 30, Color(1, 0.9, 0.68))
+	_nombre.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_etiqueta.add_child(_nombre)
 
 
 func _conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D, al_acabar: Callable) -> void:
@@ -141,7 +158,8 @@ func _conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D, a
 	_letras = 0.0
 	_al_acabar = al_acabar
 	_nombre.text = quien
-	_nombre.visible = quien != ""
+	_etiqueta.visible = quien != ""
+	_etiqueta.reset_size()
 	_texto.text = paginas[0]
 	_retrato.texture = retrato
 	_retrato.visible = retrato != null

@@ -13,6 +13,7 @@ signal campana_sonada(clase: String, donde: Vector3)          ## para quien escu
 signal descansado(donde: Node3D)
 signal eleccion(titulo: String, opciones: Array)
 signal almacen_abierto
+signal ensenar(donde: Vector3, segundos: float)               ## la cámara va a mirar eso un momento y vuelve
 signal pelea_empezada
 signal pelea_terminada(victoria: bool)
 

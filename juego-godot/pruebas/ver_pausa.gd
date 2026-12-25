@@ -28,6 +28,7 @@ func _ready() -> void:
 	_sonido()
 	await _giro()
 	await _imagenes()
+	await _palanca()
 	Controles.de_fabrica()
 	for b: StringName in [&"Musica", &"Efectos"]:
 		Sonido.poner_nivel(b, Sonido.NORMAL)
@@ -44,6 +45,10 @@ func _dialogo() -> void:
 		_ver("%s: hay con quién hablar" % boton, _e.hud.get_node("Juego/Hablar").visible)
 		await _pulsa(boton)
 		_ver("%s: se abre el diálogo" % boton, _e.hud.paneles.ocupado())
+		if boton == "k:70":
+			_ver("el nombre va en su etiqueta", _e.hud.paneles._etiqueta.visible and _e.hud.paneles._nombre.text != "")
+			await get_tree().create_timer(1.0).timeout
+			await _fotografiar("dialogo")
 		for i in 60:
 			if not _e.hud.paneles.ocupado():
 				break
@@ -140,6 +145,40 @@ func _giro() -> void:
 	await _pulsa("k:90")
 	await get_tree().create_timer(1.5).timeout
 	_ver("vuelve a su sitio", absf(angle_difference(Juego.giro, _e.camara.giro_inicial)) < 0.03)
+
+
+## Mover una palanca se ve: la verja sube y la cámara la enseña. Movida, contesta que ya lo está.
+func _palanca() -> void:
+	get_viewport().disable_3d = true
+	Juego.modo = Juego.Modo.LEYENDO
+	Partida.marcar("susurro_cripta")
+	_e._poner_zona(&"cripta")
+	for caso: Array in [["osario", 22.8, -3.6], ["cripta", -2.0, 20.6]]:
+		_e._colocar(Transform3D(Basis(), Juego.zona.punto(caso[1], caso[2]) + Vector3.UP * 0.1))
+		_e.camara.colocar_en_heroe()
+		Juego.modo = Juego.Modo.JUGANDO
+		await get_tree().create_timer(0.4).timeout
+		var verja: Pasos.Verja = get_tree().get_nodes_in_group(&"verjas").filter(func(v: Pasos.Verja) -> bool: return v.id == caso[0])[0]
+		_ver(caso[0] + ": la palanca se puede mover", _e.hud.get_node("Juego/Hablar").visible and verja._s.collision_layer != 0)
+		var cuantas := get_tree().get_nodes_in_group(&"verjas").filter(func(v: Pasos.Verja) -> bool: return v._s.collision_layer == 0).size()
+		await _pulsa("k:70")
+		_ver(caso[0] + ": abre su verja", verja._s.collision_layer == 0 and Partida.bandera("verja_" + caso[0]))
+		_ver(caso[0] + ": y ninguna otra", get_tree().get_nodes_in_group(&"verjas").filter(func(v: Pasos.Verja) -> bool: return v._s.collision_layer == 0).size() == cuantas + 1)
+		await get_tree().create_timer(1.6).timeout
+		_ver(caso[0] + ": la cámara la enseña", _e.camara._foco.distance_to(verja.global_position) < 2.5)
+		await _fotografiar("palanca_" + caso[0])
+		await get_tree().create_timer(2.6).timeout
+		_ver(caso[0] + ": y vuelve al héroe", _e.camara._foco.distance_to(Juego.heroe.global_position) < 2.5 and not verja._f.visible)
+		await _pulsa("k:70")
+		_ver(caso[0] + ": movida, contesta", _e.hud.mensaje.visible and _e.hud.mensaje.text.begins_with("Ya está movida"))
+		await get_tree().create_timer(0.3).timeout
+
+
+func _fotografiar(como: String) -> void:
+	if _carpeta != "":
+		get_viewport().disable_3d = false
+		await _foto(como)
+		get_viewport().disable_3d = true
 
 
 func _imagenes() -> void:
