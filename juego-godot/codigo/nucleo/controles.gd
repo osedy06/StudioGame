@@ -18,7 +18,7 @@ const ACCIONES := [[&"arriba", "Moverse arriba"], [&"abajo", "Moverse abajo"], [
 ## Las que no están en project.godot.
 const NUEVAS := {&"mapa": ["k:77", "b:4"], &"cuaderno": ["k:67", "b:11"], &"pluma": ["k:86", "b:12"], &"inventario": ["k:73", "k:4194306", "b:8"],
 	&"farol": ["k:82", "b:10"], &"centrar": ["k:90", "b:13"],
-	&"mirar_arriba": ["k:84", "a:3:-1"], &"mirar_abajo": ["k:71", "a:3:1"], &"acercar": ["m:4", "b:8"], &"alejar": ["m:5"]}
+	&"mirar_arriba": ["k:84", "a:3:-1"], &"mirar_abajo": ["k:71", "a:3:1"], &"acercar": ["m:4", "b:14"], &"alejar": ["m:5"]}
 ## Para no dejar una acción sin botón cuando otra se queda con el suyo.
 const LIBRES_MANDO := ["b:14", "b:10", "b:13", "b:9", "b:7", "b:8", "b:11", "b:12", "b:3", "b:1", "b:2", "b:0"]
 const LIBRES_TECLADO := ["k:71", "k:72", "k:84", "k:89", "k:85", "k:79", "k:88", "k:66", "k:78"]
@@ -137,6 +137,21 @@ func nombre(accion: StringName, mando := con_mando, junta := " / ") -> String:
 ## Para los textos: "J o Clic izquierdo; en el mando, X".
 func texto(accion: StringName) -> String:
 	return "%s; en el mando, %s" % [nombre(accion, false, " o "), nombre(accion, true, " o ")]
+
+
+## Pone el botón de ahora donde un texto dice "{accion}". Las notas que ya nombraban un botón fijo se leen igual.
+func en_texto(t: String) -> String:
+	t = t.replace("R, o el joystick izquierdo.)", "{farol}.)")
+	for v: String in ["Talar", "Picar"]:
+		var a := t.find(v + ": ")
+		var b := t.find(", junto a", a)
+		if a >= 0 and b > a:
+			t = t.substr(0, a) + v + ": {hablar}" + t.substr(b)
+	if not "{" in t:
+		return t
+	for x: Array in ACCIONES:
+		t = t.replace("{%s}" % x[0], nombre(x[0], con_mando, " o "))
+	return t
 
 
 ## Lo que se pulsa en un menú con lo que se esté usando ahora.

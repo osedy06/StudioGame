@@ -19,7 +19,6 @@ var _dialogo: Control
 var _listo := 0.0
 var _mapa: MapaDibujado
 var _al_escribir := Callable()
-var _rollo: ScrollContainer    ## el del cuaderno, que también se mueve con el mando
 var _inventario := false      ## abierto; en los demás menús, Tab sirve para pasar de un botón a otro
 
 
@@ -82,6 +81,11 @@ func ocupado() -> bool:
 	return _abierto != null
 
 
+## El cuaderno trae su propia ayuda.
+func en_cuaderno() -> bool:
+	return _abierto and _abierto.get_child_count() > 0 and _abierto.get_child(0) is Cuaderno
+
+
 func en_dialogo() -> bool:
 	return _abierto == _dialogo
 
@@ -100,7 +104,6 @@ func _cerrar() -> void:
 	_dialogo.visible = false
 	_abierto = null
 	_mapa = null
-	_rollo = null
 	_inventario = false
 	if Juego.modo == Juego.Modo.LEYENDO:
 		get_tree().paused = false
@@ -166,7 +169,7 @@ func _conversar(quien: String, paginas: PackedStringArray, retrato: Texture2D, a
 	_nombre.text = quien
 	_etiqueta.visible = quien != ""
 	_etiqueta.reset_size()
-	_texto.text = paginas[0]
+	_texto.text = Controles.en_texto(paginas[0])
 	_retrato.texture = retrato
 	_retrato.visible = retrato != null
 	if retrato: # cada punto del dibujo ocupa puntos enteros de pantalla: así queda nítido
@@ -184,7 +187,7 @@ func _pasar() -> void:
 	_pagina += 1
 	_letras = 0.0
 	if _pagina < _paginas.size():
-		_texto.text = _paginas[_pagina]
+		_texto.text = Controles.en_texto(_paginas[_pagina])
 		Sonido.tocar("hablar", 0.7)
 		return
 	var sigue := _al_acabar
@@ -253,33 +256,14 @@ func clavar_pluma() -> void:
 # ---- Cuaderno ------------------------------------------------------------------------------------------------
 
 func abrir_cuaderno() -> void:
-	var tinta := Color("2a1a0a")
-	var c := _caja(Vector2(1300, 860), true)
-	c[1].add_child(_letrero("Cuaderno de " + Partida.nombre, 38, Color("7a3a12"), true))
-	var rollo := ScrollContainer.new()
-	rollo.size_flags_vertical = SIZE_EXPAND_FILL
-	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	rollo.focus_mode = FOCUS_ALL
-	_rollo = rollo
-	c[1].add_child(rollo)
-	var hojas := VBoxContainer.new()
-	hojas.size_flags_horizontal = SIZE_EXPAND_FILL
-	hojas.add_theme_constant_override("separation", 14)
-	rollo.add_child(hojas)
-	var notas := Partida.notas.duplicate()
-	notas.reverse()
-	for n: Dictionary in notas:
-		var dicho: String = n.texto if n.texto.begins_with("«") else "«%s»" % n.texto
-		var vieja := int(n.vida) != Partida.vida
-		var quien: String = n.quien + ": " if n.quien != "" else ""
-		hojas.add_child(_letrero("%s%s%s" % [quien, dicho, "  (otra vida)" if vieja else ""], 26, Color("8a745c") if vieja else tinta))
-	if notas.is_empty():
-		hojas.add_child(_letrero("Aún no has escrito nada.", 26, tinta))
-	var b := _boton("Cerrar", _cerrar)
-	c[1].add_child(b)
-	_abrir(c[0])
-	rollo.grab_focus()
-	Sonido.tocar("pagina")
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.03, 0.02, 0.06, 0.72)
+	fondo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(fondo)
+	var libro := Cuaderno.new()
+	fondo.add_child(libro)
+	libro.position = (Vector2(1920, 1080) - Cuaderno.LIBRO) / 2 - Vector2(60, 20)
+	_abrir(fondo)
 
 
 # ---- Inventario ------------------------------------------------------------------------------------------------
@@ -414,8 +398,6 @@ func _process(delta: float) -> void:
 		_texto.visible_characters = int(_letras)
 		_sigue.text = "%s · %s  ▼" % [Controles.aceptar() if Controles.con_mando else Controles.nombre(&"hablar"), "Seguir" if _pagina < _paginas.size() - 1 else "Terminar"]
 		_sigue.modulate.a = 1.0 if _letras >= _texto.text.length() else 0.45
-	if _rollo:
-		_rollo.scroll_vertical += int(Input.get_axis("ui_up", "ui_down") * 900.0 * real)
 
 
 func _input(e: InputEvent) -> void:
