@@ -1,6 +1,7 @@
 extends Node3D
 ## Un modelo en las mismas vistas que su lámina, para compararlos. Uso (con pantalla o xvfb):
 ## godot --path juego-godot res://pruebas/lamina.tscn -- <salida.png> <modelo.tres> <alto en metros> [giro en grados ...]
+## INCLINA=0.61 mira desde arriba, como la cámara del juego (en radianes).
 ## Vale para modelos/heroe.res y heroina.res, modelos/jefes/<nombre>.tres y para modelos/vecinos/<nombre>.res, y para un codigo/.../cuerpo_<nombre>.gd que cargue su modelo. Sin giros: frente, lado, espalda y tres cuartos.
 
 
@@ -24,7 +25,9 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = alto * 1.08
-	cam.position = Vector3(0, alto * 0.45, 8)
+	var baja := float(OS.get_environment("INCLINA")) if OS.has_environment("INCLINA") else 0.0
+	cam.position = Vector3(0, alto * 0.45, 0) + Vector3(0, sin(baja), cos(baja)) * 8.0
+	cam.rotation.x = -baja
 	cam.far = 90
 	add_child(cam)
 	var giros: Array = a.slice(3) if a.size() > 3 else ["0", "90", "180", "35"]
