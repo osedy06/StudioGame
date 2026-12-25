@@ -24,6 +24,11 @@ func _enter_tree() -> void:
 		Mundo.crear(Partida.vida)
 
 
+## Territorio al que pertenece: dentro de una casa, el de fuera.
+func territorio() -> StringName:
+	return fuera if fuera else id
+
+
 func _ready() -> void:
 	altura_pared = 60.0
 	azar.seed = hash(id)

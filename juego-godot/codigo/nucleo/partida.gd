@@ -80,7 +80,7 @@ func apuntar(quien: String, texto: String) -> void:
 	for n: Dictionary in notas:
 		if n.quien == quien and n.texto == texto and int(n.vida) == vida:
 			return
-	notas.append({"quien": quien, "texto": texto, "vida": vida, "zona": String(Juego.zona.id) if Juego.zona is ZonaMapa else "robleda"})
+	notas.append({"quien": quien, "texto": texto, "vida": vida, "zona": String(Juego.zona.territorio()) if Juego.zona is ZonaMapa else "robleda"})
 
 
 func estado_edificio(id: StringName, por_defecto: int) -> int:

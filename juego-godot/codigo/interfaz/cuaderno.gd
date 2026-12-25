@@ -51,7 +51,7 @@ func _ready() -> void:
 	_ayuda.add_theme_font_size_override("font_size", 22)
 	add_child(_ayuda)
 	Controles.cambiados.connect(_ayudar)
-	var aqui := String(Juego.zona.id) if Juego.zona is ZonaMapa else ""
+	var aqui := String(Juego.zona.territorio()) if Juego.zona is ZonaMapa else ""
 	ir(aqui if _visto and aqui in zonas else "")
 	_visto = true
 
@@ -268,7 +268,7 @@ func ir(a: String, en := 0) -> void:
 func _abrir_libro() -> void:
 	if zonas.is_empty():
 		return
-	var aqui := String(Juego.zona.id) if Juego.zona is ZonaMapa else ""
+	var aqui := String(Juego.zona.territorio()) if Juego.zona is ZonaMapa else ""
 	ir(aqui if aqui in zonas else zonas[0])
 
 

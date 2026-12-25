@@ -53,7 +53,7 @@ func _ready() -> void:
 
 func empezar() -> void:
 	zonas = Partida.mapas.keys()
-	_i = maxi(0, zonas.find(String(Juego.zona.fuera if Juego.zona.fuera else Juego.zona.id)))
+	_i = maxi(0, zonas.find(String(Juego.zona.territorio())))
 	cambiar(0)
 
 
