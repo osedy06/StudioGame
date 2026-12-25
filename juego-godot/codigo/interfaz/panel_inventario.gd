@@ -6,6 +6,7 @@ signal cambiado(id: String)        ## se ha puesto otra ropa: hay que volver a d
 
 const COLUMNAS := 7
 const CASILLA := 118
+const PINTADO := 44                ## lo que mide un icono pintado, en la medida de los de puntos
 const ORO := Color(1, 0.83, 0.42)
 const CLARO := Color(1, 0.95, 0.85)
 
@@ -34,7 +35,7 @@ func _ready() -> void:
 		for i in posmod(-a.cosas.size(), COLUMNAS) if a.cosas else COLUMNAS:
 			var hueco := Panel.new()
 			hueco.custom_minimum_size = Vector2.ONE * CASILLA
-			hueco.add_theme_stylebox_override("panel", _marco(Color(0.05, 0.04, 0.08, 0.55), Color(0.3, 0.24, 0.28, 0.6), 2))
+			hueco.add_theme_stylebox_override("panel", _hueco(Color(0.62, 0.6, 0.6, 0.75)))
 			g.add_child(hueco)
 	add_child(_ficha())
 
@@ -71,10 +72,9 @@ func _casilla(c: Dictionary) -> Button:
 	b.name = c.id
 	b.custom_minimum_size = Vector2.ONE * CASILLA
 	var nuevo := Inventario.es_nuevo(c.id)
-	var borde := Color(0.95, 0.7, 0.28) if nuevo else Color(0.45, 0.34, 0.26)
-	b.add_theme_stylebox_override("normal", _marco(Color(0.13, 0.10, 0.16), borde, 3 if nuevo else 2))
+	b.add_theme_stylebox_override("normal", _hueco(Color(1.5, 1.25, 0.85) if nuevo else Color.WHITE))
 	for como: String in ["hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(como, _marco(Color(0.27, 0.20, 0.24) if como != "focus" else Color.TRANSPARENT, Color(1, 0.9, 0.62), 4))
+		b.add_theme_stylebox_override(como, _hueco(Color(1.35, 1.25, 1.15)) if como != "focus" else _marco(Color.TRANSPARENT, Color(1, 0.9, 0.62), 4))
 	var t := TextureRect.new()
 	_puntos(t)
 	_poner_dibujo(t, c.dibujo, 2)
@@ -107,10 +107,12 @@ func _contar(c: Dictionary) -> void:
 	_uso.visible = c.uso != ""
 
 
-## Cada punto del dibujo ocupa puntos enteros de pantalla: así queda nítido.
+## En los de puntos, cada punto ocupa puntos enteros de pantalla: así queda nítido. Los pintados van a su tamaño, suaves.
 func _poner_dibujo(t: TextureRect, ruta: String, veces: int) -> void:
 	t.texture = load(ruta)
-	t.custom_minimum_size = t.texture.get_size() * veces
+	var pintado := t.texture.get_width() > 100
+	t.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if pintado else TEXTURE_FILTER_NEAREST
+	t.custom_minimum_size = Vector2.ONE * PINTADO * veces if pintado else t.texture.get_size() * veces
 	t.size = t.custom_minimum_size
 
 
@@ -149,6 +151,13 @@ func _texto(tam: int, color: Color) -> Label:
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", color)
 	return l
+
+
+func _hueco(tinte: Color) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://arte/interfaz/inventario/casilla.png")
+	s.modulate_color = tinte
+	return s
 
 
 func _marco(fondo: Color, borde: Color, grueso: int) -> StyleBoxFlat:

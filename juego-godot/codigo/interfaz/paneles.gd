@@ -226,7 +226,14 @@ func abrir_cuaderno() -> void:
 # ---- Inventario ------------------------------------------------------------------------------------------------
 
 func abrir_inventario(en := "") -> void:
-	var c := _caja(Vector2(1560, 0))
+	var c := _caja(Vector2(1800, 0))
+	var cuero := StyleBoxTexture.new() # el morral abierto, con los bordes fuera de lo que se lee
+	cuero.texture = load("res://arte/interfaz/inventario/fondo.jpg")
+	cuero.set_content_margin(SIDE_LEFT, 176)
+	cuero.set_content_margin(SIDE_RIGHT, 176)
+	cuero.set_content_margin(SIDE_TOP, 92)
+	cuero.set_content_margin(SIDE_BOTTOM, 74)
+	c[1].get_parent().add_theme_stylebox_override("panel", cuero)
 	c[1].add_child(_letrero("Inventario", 38, Color(1, 0.83, 0.42), true))
 	var todo := PanelInventario.new()
 	c[1].add_child(todo)

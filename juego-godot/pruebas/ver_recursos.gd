@@ -313,3 +313,18 @@ func _toma_patio() -> void:
 	h.control = {}
 	_e.hud.paneles.abrir_inventario()
 	await _foto("remate_inventario")
+
+
+## Con todo lo que se puede llevar: tiene que caber en la pantalla.
+func _toma_inventario_lleno() -> void:
+	for h: StringName in [&"bloquear", &"dash", &"sombra", &"espejo", &"doble", &"remate", &"agua", &"ligero"]:
+		Partida.aprender(h)
+	for b: String in ["cofre_jardin", "cofre_salas", "hallazgo_ojo", "hallazgo_zapato", "balanza", "cascabel", "hallazgo_vela", "hallazgo_esquirla", "hallazgo_saco", "farol"]:
+		Partida.banderas[b] = true
+	for m: String in Partida.materiales:
+		Partida.materiales[m] = 5
+	Partida.trajes = Trajes.TODOS.keys()
+	_e.hud.paneles.abrir_inventario()
+	await _pasos(12)
+	await _foto("inventario_lleno")
+	_e.hud.paneles._cerrar()

@@ -42,14 +42,14 @@ static func _equipo() -> Array:
 	else:
 		c.append(_cosa("espada_vieja", ICONOS % "espada_vieja", "Espada vieja", "La que traías al llegar. Ha visto días mejores.", "Atacar: %s." % Controles.texto(&"atacar")))
 	if Partida.tiene_escudo() and Partida.sabe(&"bloquear"): # si se lo han robado, no lo lleva
-		c.append(_cosa("escudo", OBJETOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear (mantener): %s." % Controles.texto(&"bloquear")))
+		c.append(_cosa("escudo", ICONOS % "escudo", "Escudo del centinela", "Madera, hierro y muchos golpes que no eran para ti. Con él aguantas más al cubrirte.", "Bloquear (mantener): %s." % Controles.texto(&"bloquear")))
 	for que: String in Recursos.HERRAMIENTAS:
 		var n := Recursos.nivel(que)
 		if n > 0:
 			c.append(_cosa("%s%d" % [que, n], ICONOS % ("%s%d" % [que, n]), _mayuscula(Recursos.HERRAMIENTAS[que][n]),
 				"Está %s." % Recursos.estado(que), PICAR[que] % Controles.texto(&"hablar")))
 	if Farol.lo_tiene():
-		c.append(_cosa("farol", OBJETOS % "farol_mano", "Farol del espejo", "Un farol de cristal frío. Su luz no calienta.", "Encender y apagar: %s." % Controles.texto(&"farol")))
+		c.append(_cosa("farol", ICONOS % "farol", "Farol del espejo", "Un farol de cristal frío. Su luz no calienta.", "Encender y apagar: %s." % Controles.texto(&"farol")))
 	if Partida.bandera("cofre_jardin"):
 		c.append(_cosa("diapason", ICONOS % "diapason", "Hierro de dos puntas", "Tiembla él solo delante de algunas cosas. A saber qué tienen en común."))
 	if Partida.bandera("cofre_salas"):

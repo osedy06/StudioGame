@@ -3,12 +3,12 @@ extends Criatura
 ## El Que Camina: el islote del pantano que cada día está en otro sitio. Aviso: aquí se ve cómo se lo vence.
 ##
 ## Anda por encima del agua; el héroe, de hoja en hoja. No es malo: le duelen los tres arpones que le clavaron en el lomo.
-## Da picotazos: cuando se le queda el pico atascado en la hoja, le entra la espada; poco después la hoja se hunde. Pisa fuerte y
+## Lanza la lengua: cuando se le queda pegada en la hoja, le entra la espada; poco después la hoja se hunde. Pisa fuerte y
 ## levanta olas, que se saltan. Cuando no puede más se echa, y entonces se le sube al lomo y se le arranca un arpón. Cada arpón
-## le enseña algo: con uno menos da dos picotazos y se hunde para salir debajo del héroe; con dos, manda las olas seguidas.
+## le enseña algo: con uno menos da dos lengüetazos y se hunde para salir debajo del héroe; con dos, manda las olas seguidas.
 ## Con el flotador de vidrio se le ve brillar bajo el agua. Sin arpones se queda tranquilo, y enseña a andar por el agua.
 
-enum Estado { DORMIDO, TIEMBLA, BAJA, BUCEA, SALE_AVISO, SALE, RONDA, PICO_AVISO, PICO, CLAVADO, OLA_AVISO, OLA, SE_ECHA, TUMBADO, CALMADO }
+enum Estado { DORMIDO, TIEMBLA, BAJA, BUCEA, SALE_AVISO, SALE, RONDA, LENGUA_AVISO, LENGUA, CLAVADO, OLA_AVISO, OLA, SE_ECHA, TUMBADO, CALMADO }
 
 const AGUA := -0.35
 const ZONA := Rect2(94, 70.6, 17, 14)    ## por donde anda su centro
@@ -24,7 +24,7 @@ var centro := Vector3.ZERO               ## donde está el cuerpo; global_positi
 var cuerpo := CuerpoCaminante.new()
 var sacados := 0
 var golpes := 0.0
-var en_paz := false                      ## ya vencido otro día: solo es un islote
+var en_paz := false                      ## ya vencido otro día: solo es un islote que respira
 
 var _casa := Vector3.ZERO
 var _arpones: Array[Arpon] = []
@@ -100,14 +100,14 @@ func musica() -> String:
 
 
 func encarar() -> bool:
-	return estado in [Estado.PICO_AVISO, Estado.PICO, Estado.CLAVADO]
+	return estado in [Estado.LENGUA_AVISO, Estado.LENGUA, Estado.CLAVADO]
 
 
 func atacando() -> bool:
-	return estado == Estado.PICO
+	return estado == Estado.LENGUA
 
 
-## Los golpes van a la cabeza, y solo cuando la tiene al alcance.
+## Los golpes van a la punta de la lengua, y solo cuando se le queda pegada.
 func pies() -> Vector3:
 	return global_position
 
@@ -144,9 +144,9 @@ func golpe_de_objeto(dano: float, desde: Vector3, _pesado := true) -> void:
 	recibir_espada(dano, desde)
 
 
-## Pararle el pico a tiempo lo deja atascado más rato.
+## Pararle la lengua a tiempo la deja pegada más rato.
 func descolocar(segundos: float) -> bool:
-	if not estado in [Estado.PICO, Estado.CLAVADO]:
+	if not estado in [Estado.LENGUA, Estado.CLAVADO]:
 		return false
 	_doble = false
 	_extra = maxf(_extra, segundos * 0.6)
@@ -220,12 +220,12 @@ func _decidir() -> void:
 	if _ultimos.size() > 2:
 		_ultimos.pop_front()
 	match que:
-		&"pico":
+		&"lengua":
 			_doble = sacados > 0 and Juego.azar.randf() < ajustes.prob_doble
-			_aviso = ajustes.pico_aviso
+			_aviso = ajustes.lengua_aviso
 			_extra = 0.0
 			Sonido.tocar("escucha_carga", 0.5)
-			_ir(Estado.PICO_AVISO)
+			_ir(Estado.LENGUA_AVISO)
 		&"ola":
 			_olas = 1 + (1 + int(Juego.azar.randf() < 0.5) if sacados > 1 else 0)
 			_aviso = ajustes.ola_aviso
@@ -239,9 +239,9 @@ func _elegir(lejos: float) -> StringName:
 	var r := Juego.azar.randf()
 	if sacados > 0 and r < 0.2:
 		return &"hunde"
-	if lejos > ajustes.pico_alcance:
+	if lejos > ajustes.lengua_alcance:
 		return &"ola"
-	return &"pico" if r < 0.75 else &"ola"
+	return &"lengua" if r < 0.75 else &"ola"
 
 
 # ---- Cada cuadro ----------------------------------------------------------------------------------------
@@ -340,34 +340,34 @@ func _pensar(delta: float, h: Heroe) -> void:
 			_pausa -= delta * k
 			if _pausa <= 0.0 and h.vivo and not Juego.paseo:
 				_decidir()
-		Estado.PICO_AVISO:
+		Estado.LENGUA_AVISO:
 			var u := t * k / _aviso
 			if u < 0.55:
 				_girar_a(h.global_position, 4.0, delta)
 				_blanco = h.global_position + Vector3(h.velocity.x, 0, h.velocity.z) * 0.15
-				_blanco = centro + _a(_blanco).limit_length(A.pico_alcance)
+				_blanco = centro + _a(_blanco).limit_length(A.lengua_alcance)
 				_blanco.y = maxf(-0.2, Juego.suelo_en(_blanco.x, _blanco.z, h.global_position.y + 0.6))
 			elif not _marca:
 				_marca = true
 				Sonido.tocar("escucha_ya", 0.8, 0.0)
-				Efectos.aviso_circulo(_blanco, A.pico_radio, _aviso * 0.45 / k)
+				Efectos.aviso_circulo(_blanco, A.lengua_radio, _aviso * 0.45 / k)
 			if u >= 1.0:
-				_ir(Estado.PICO)
-		Estado.PICO:
+				_ir(Estado.LENGUA)
+		Estado.LENGUA:
 			if t > 0.1 and not _hecho:
 				_hecho = true
 				Sonido.tocar("impacto", 0.8)
 				Juego.sacudir(0.3)
 				_salpicar(_blanco, 14, 4.0)
 				var d := h.global_position - _blanco
-				if Vector2(d.x, d.z).length() < A.pico_radio and absf(d.y) < 1.5:
+				if Vector2(d.x, d.z).length() < A.lengua_radio and absf(d.y) < 1.5:
 					h.recibir_golpe(centro, 1.5, dano_fuerte())
 			if t > 0.22:
-				if _doble: # el primero no se atasca: viene otro
+				if _doble: # la primera no se pega: viene otra
 					_doble = false
 					if t > 0.4:
-						_aviso = A.pico_segundo
-						_ir(Estado.PICO_AVISO)
+						_aviso = A.lengua_segundo
+						_ir(Estado.LENGUA_AVISO)
 					else:
 						_doble = true
 				else:
@@ -462,45 +462,51 @@ func _burbujear(delta: float, cada: float, ancho: float) -> void:
 func _colocar() -> void:
 	var h := Juego.heroe
 	var c := cuerpo
-	var frente := _adelante()
 	cuerpo.global_position = Vector3(centro.x, 0, centro.z)
 	cuerpo.rotation.y = rumbo
-	c.duerme = estado in [Estado.DORMIDO, Estado.CALMADO]
 	c.tiembla = 1.0 if estado == Estado.TIEMBLA else 0.0
 	c.hunde = 1.0 if estado in [Estado.BAJA, Estado.BUCEA, Estado.SALE_AVISO] else 0.0
-	c.alza = 0.0 if c.duerme or estado in [Estado.TIEMBLA, Estado.BAJA, Estado.TUMBADO] else 1.0
+	c.alza = 0.0 if estado in [Estado.DORMIDO, Estado.CALMADO, Estado.TIEMBLA, Estado.BAJA, Estado.TUMBADO] else 1.0
 	c.ladea = 0.0
-	c.baja_pico = 0.0
-	c.rapidez = 5.0
-	var alto := centro + frente * 5.0 + Vector3.UP * 5.0
+	c.cabecea = 0.0
+	c.ojos = 1.0
+	c.boca = 0.0
+	c.papada = 0.0
+	c.saca = 0.0
 	match estado:
-		Estado.DORMIDO, Estado.CALMADO, Estado.TIEMBLA, Estado.TUMBADO: # la cabeza, tendida en el agua a un lado
-			c.cabeza = centro + frente.rotated(Vector3.UP, 0.75) * 5.6 + Vector3.UP * (0.0 if estado == Estado.DORMIDO else 0.35)
-			if estado == Estado.DORMIDO:
-				c.cabeza.y = -1.4
-		Estado.BAJA, Estado.BUCEA, Estado.SALE_AVISO:
-			c.cabeza = centro + frente * 4.5 + Vector3.DOWN * 3.0
-		Estado.PICO_AVISO:
-			c.cabeza = centro + frente * 2.6 + Vector3.UP * 5.6
-			c.baja_pico = 0.45
-			c.rapidez = 8.0
-		Estado.PICO, Estado.CLAVADO:
-			c.cabeza = _blanco + Vector3.DOWN * 0.12
-			if estado == Estado.CLAVADO: # tira para sacarlo
-				c.cabeza += Vector3(sin(t * 21.0), 0, cos(t * 17.0)) * 0.05
-			c.baja_pico = 0.75
-			c.rapidez = 30.0
+		Estado.DORMIDO: # la cabeza, bajo el agua: solo se ve el islote
+			c.cabecea = 0.75
+			c.ojos = 0.0
+		Estado.CALMADO:
+			c.cabecea = 0.06
+			c.ojos = 0.6
+		Estado.TUMBADO:
+			c.cabecea = 0.3
+			c.ojos = 0.35
+			c.boca = 0.25 + sin(t * 3.0) * 0.1
+		Estado.LENGUA_AVISO: # se echa atrás, traga aire y abre la boca
+			var u := smoothstep(0.0, 0.7, t * _prisa() / _aviso)
+			c.ladea = 0.16 * u
+			c.boca = 0.55 * u
+			c.papada = u
+		Estado.LENGUA, Estado.CLAVADO:
+			c.ladea = -0.05
+			c.boca = 0.85
+			c.saca = 1.0
+			c.blanco = _blanco + Vector3.UP * 0.12
+			if estado == Estado.CLAVADO: # tira para soltarla
+				c.blanco += Vector3(sin(t * 21.0), 0, cos(t * 17.0)) * 0.05
+				c.ladea = 0.05 + sin(t * 9.0) * 0.05
 		Estado.OLA_AVISO:
 			c.ladea = 0.42
-			c.cabeza = alto + Vector3.UP * 0.8
+			c.papada = 0.7
 		Estado.OLA:
-			c.ladea = -0.12
-			c.cabeza = centro + frente * 5.6 + Vector3.UP * 2.6
-			c.rapidez = 10.0
+			c.ladea = -0.1
+			c.boca = 0.3
 		Estado.SE_ECHA:
-			c.cabeza = centro + frente * 5.0 + Vector3.UP * (2.6 + sin(t * 7.0) * 0.8)
-		_:
-			c.cabeza = alto + Vector3(sin(t * 1.3) * 0.4, sin(t * 2.1) * 0.25, 0)
+			c.boca = 0.4
+			c.ojos = 0.5
+			c.cabecea = 0.1 + sin(t * 7.0) * 0.1
 	c.forma.disabled = c.alza > 0.5 or c.hunde > 0.5 and t > 0.5
 	if estado == Estado.CLAVADO:
 		global_position = Vector3(_blanco.x, _blanco.y, _blanco.z)

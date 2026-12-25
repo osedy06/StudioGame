@@ -291,9 +291,9 @@ func _islote() -> void:
 	puntos["islote"] = Vector3(103, 0.4, 73.6)
 	# lo llevaba escondido entre las raíces: solo lo enseña cuando ya no le duele nada
 	var c := Cosas.Cofre.nuevo("islote", {"cristal": 3, "esencia": 2}, ["Cristal y almas. El cofre está atado a una raíz, para que no se resbale."])
-	c.position = Vector3(1.7, CuerpoCaminante.altura(1.7, 0.2) - 0.05, 0.2)
+	c.position = Vector3(-0.9, CuerpoCaminante.altura(-0.9, -0.9) - 0.05, -0.9)
 	_caminante.cuerpo.lomo.add_child(c)
-	puntos["cofre islote"] = Vector3(104.7, 0.4, 73.8)
+	puntos["cofre islote"] = Vector3(102.1, 0.4, 72.7)
 	if _caminante.en_paz:
 		return
 	c.visible = false

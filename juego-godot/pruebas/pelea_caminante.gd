@@ -106,7 +106,7 @@ func _tick(n: int) -> void:
 
 func _foto() -> void:
 	var e: String = Caminante.Estado.keys()[_e.estado]
-	var k: float = {"PICO": 0.12, "SALE": 0.35, "OLA": 0.45, "DORMIDO": 0.1, "OLA_AVISO": 0.9, "TUMBADO": 2.4, "SALE_AVISO": 0.8, "CALMADO": 2.0}.get(e, 0.7)
+	var k: float = {"LENGUA": 0.12, "SALE": 0.35, "OLA": 0.45, "DORMIDO": 0.1, "OLA_AVISO": 0.9, "TUMBADO": 2.4, "SALE_AVISO": 0.8, "CALMADO": 2.0}.get(e, 0.7)
 	if _hechas.has(e) or _e.t < k:
 		return
 	_hechas[e] = true
@@ -202,7 +202,7 @@ func _jugar() -> void:
 			_dest = _otra(func(j: Hoja) -> float: return ((j.global_position - p) * plano).length())
 		elif aqui and not aqui.firme() and lista:
 			_dest = _otra(func(_j: Hoja) -> float: return 0.0)
-		elif _tipo == "aprende" and lista and _e.estado == E.PICO_AVISO and _e._marca and ((p - _e._blanco) * plano).length() < 1.5:
+		elif _tipo == "aprende" and lista and _e.estado == E.LENGUA_AVISO and _e._marca and ((p - _e._blanco) * plano).length() < 1.5:
 			_dest = _otra(func(j: Hoja) -> float: return absf(j.global_position.z - 82.0) * 0.3)
 		elif _tipo == "aprende" and lista and _e.estado == E.SALE_AVISO and lomo.length() < 3.2:
 			_dest = _otra(func(j: Hoja) -> float: return -((j.global_position - _e.centro) * plano).length())
