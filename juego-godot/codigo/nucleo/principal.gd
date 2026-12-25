@@ -2,7 +2,7 @@ extends Node
 ## Escena de arranque. En la partida normal lleva al héroe de zona en zona, guarda y lo despierta cuando cae.
 ## Con "zona_inicial" puesta funciona como una sala suelta: así la usan las pruebas de la plaza.
 
-const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"bosque": "res://codigo/zonas/bosque.gd",
+const ZONAS := {&"robleda": "res://codigo/zonas/robleda.gd", &"cementerio": "res://codigo/zonas/cementerio.gd", &"bosque": "res://codigo/zonas/bosque.gd",
 	&"cripta": "res://codigo/zonas/cripta.gd", &"mina": "res://codigo/zonas/mina.gd",
 	&"jardin": "res://codigo/zonas/jardin.gd", &"salas": "res://codigo/zonas/salas.gd",
 	&"pantano": "res://codigo/zonas/pantano.gd", &"hondo": "res://codigo/zonas/hondo.gd",
@@ -146,6 +146,7 @@ func _colocar(donde: Transform3D) -> void:
 ## Un sitio guardado puede haber quedado dentro de una pared si el mapa ha cambiado de una versión a otra:
 ## entonces se aparece en el hueco libre más cercano.
 func _colocar_guardado(p: Vector3) -> void:
+	p.y = maxf(p.y, Juego.zona.suelo(p.x, p.z) + 0.1) # donde antes era más bajo, encima del suelo de ahora
 	_colocar(Transform3D(Basis(), p))
 	for i in 2: # los choques de la zona nueva no existen hasta el paso siguiente
 		await get_tree().physics_frame
@@ -166,7 +167,7 @@ func hueco_cerca(p: Vector3) -> Vector3:
 		for i in maxi(1, anillo * 6):
 			var q := p + Vector3(radio, 0, 0).rotated(Vector3.UP, TAU * i / maxi(1, anillo * 6))
 			consulta.transform.origin = q + Vector3.UP * 1.0
-			if not espacio.intersect_shape(consulta, 1).is_empty():
+			if not espacio.intersect_shape(consulta, 1).is_empty() or (Juego.zona is ZonaMapa and Juego.zona.terreno.cerrado(q.x, q.z)):
 				continue
 			if anillo == 0:
 				return p

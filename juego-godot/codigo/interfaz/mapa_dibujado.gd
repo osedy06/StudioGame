@@ -5,13 +5,13 @@ extends Control
 ## El pergamino lo dibuja herramientas/crear_mapamundi.py.
 ## Las miniaturas se hacen con herramientas/hornear_mapas.gd (entregar.sh las rehace en cada entrega).
 
-const NOMBRES := {"robleda": "Robleda", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo",
+const NOMBRES := {"robleda": "Robleda", "cementerio": "Cementerio", "bosque": "Bosque de las Campanas", "cripta": "La cripta", "mina": "Mina del Espejo",
 	"jardin": "Jardín de los Setos", "salas": "Las Salas Calladas",
 	"pantano": "Pantano de Juncal", "hondo": "Lo hondo"}
 ## Sitios que se marcan solos al descubrirlos: bandera que los enseña, bandera de hecho, nombre y dónde está su entrada.
 const SITIOS := {"mina": [["reto_visto", "cofre_vertigo2", "Paso del Vértigo", Vector3(55, 4.2, 52)]]}
 ## El color de cada región: su título y el marco de su estampa.
-const COLORES := {"robleda": Color("b0452a"), "bosque": Color("3f7a2c"), "cripta": Color("7a3f8c"), "mina": Color("2a6a9c"),
+const COLORES := {"robleda": Color("b0452a"), "cementerio": Color("6a5a7c"), "bosque": Color("3f7a2c"), "cripta": Color("7a3f8c"), "mina": Color("2a6a9c"),
 	"jardin": Color("5f8f2a"), "salas": Color("4a4f9c"),
 	"pantano": Color("5a6b2a"), "hondo": Color("2f7a72")}
 ## La miniatura se mira desde arriba, un poco inclinada: x va recto; z y la altura se juntan en la vertical.
@@ -22,12 +22,12 @@ const ARRIBA := 7.0                                 ## metros de altura que cabe
 ## El pergamino, en metros (x, z), y dónde cae en él el punto (0, 0) de cada región. Casan con las salidas de codigo/zonas:
 ## Robleda al oeste, el bosque a su derecha, la mina encima y el jardín y el pantano debajo. Una región nueva se añade aquí.
 const MUNDO := Rect2(-170, -330, 1000, 760)
-const ORIGEN := {"robleda": Vector2(0, 0), "bosque": Vector2(80, -44), "mina": Vector2(152, -124), "jardin": Vector2(72, 77),
-	"pantano": Vector2(142, 84), "cripta": Vector2(-28.5, -4), "salas": Vector2(-104, -10), "hondo": Vector2(66, 96)}
+const ORIGEN := {"robleda": Vector2(0, 0), "cementerio": Vector2(0, 34), "bosque": Vector2(80, -44), "mina": Vector2(152, -124), "jardin": Vector2(72, 77),
+	"pantano": Vector2(142, 84), "cripta": Vector2(-28.5, 30), "salas": Vector2(-104, 24), "hondo": Vector2(66, 96)}
 ## Debajo de otras: se miran levantando lo de arriba.
 const HONDAS := ["cripta", "salas", "hondo"]
 ## Caminos entre regiones: por dónde se sale de una y se entra en la otra.
-const CAMINOS := [["robleda", Vector2(63, 6), "bosque", Vector2(-3, 50)], ["bosque", Vector2(118, 5), "mina", Vector2(46, 60)],
+const CAMINOS := [["robleda", Vector2(0, 47), "cementerio", Vector2(0, 13)], ["robleda", Vector2(63, 6), "bosque", Vector2(-3, 50)], ["bosque", Vector2(118, 5), "mina", Vector2(46, 60)],
 	["bosque", Vector2(40, 101), "jardin", Vector2(22.5, -7)], ["bosque", Vector2(100, 101), "pantano", Vector2(60, 1)],
 	["cripta", Vector2(34, -4.5), "mina", Vector2(-4, 40)]]
 const CERCA := 22.0                                 ## puntos por metro, lo más que se acerca

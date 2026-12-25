@@ -24,7 +24,7 @@ static func hablar(id: String, v: Vecino) -> void:
 					"Dicen que a la Reina de la cripta no se la vence a espadazos. Hay que entender su historia."]
 			paginas.append(m.pista_reina.marta)
 			if Partida.bandera("bestia_plaza"):
-				paginas.append("Y gracias por lo de la plaza. Aún encuentro piedras en la sopa.")
+				paginas.append("Y gracias por lo de las ruinas. Aún encuentro piedras en la sopa.")
 		"bruno":
 			paginas = ["Tú otra vez... ¿o es la primera? Juraría que ayer forjé algo para ti." if otra else "Si me traes hierro y cristal, te templo esa espada. Tal como está, corta el aire y poco más."]
 			if Recursos.nivel("pico") == 0:

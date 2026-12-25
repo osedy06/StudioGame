@@ -295,6 +295,19 @@ func criatura(ruta: GDScript, x: float, z: float, cambios := {}) -> Criatura:
 	return c
 
 
+func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> Vecino:
+	var v := Vecino.new()
+	v.id = ident
+	v.nombre = como
+	v.modelo = dibujo
+	v.alto = alto
+	v.paseo = paseo
+	v.duerme = duerme
+	anadir(v, sitio.x, sitio.y)
+	puntos["vecino " + ident] = v.position
+	return v
+
+
 # ---- Vegetación -----------------------------------------------------------------------------------------
 
 ## ¿Se puede estar en este punto (no es espesura ni está fuera)?

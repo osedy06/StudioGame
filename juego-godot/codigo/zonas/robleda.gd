@@ -1,7 +1,8 @@
 class_name Robleda
 extends ZonaMapa
-## El pueblo entero: la plaza de siempre (se saca de escenas/zonas/plaza_robleda.tscn) y todo lo que la rodea.
-## Terraza norte a 2,4 m con su muralla, barrio viejo al oeste, cementerio al suroeste, forja y huertas al este.
+## El pueblo entero: la plazoleta redonda con el pozo en medio y las casas alrededor. Terraza norte a 2,4 m con su muralla,
+## barrio viejo al oeste, ruinas al suroeste, forja y huertas al este. Por el sur se va al cementerio (cementerio.gd).
+## Las casas, los muros que se rompen y la bestia salen de escenas/zonas/plaza_robleda.tscn.
 
 const E := Terreno.EMPEDRADO
 const HIERBA := Terreno.HIERBA
@@ -9,9 +10,21 @@ const TIERRA := Terreno.TIERRA
 const LOSA := Terreno.LOSA
 const MURO := Terreno.Pared.MURO
 const NATURAL := Terreno.Pared.NATURAL
-const ARENA_BESTIA := Rect2(-14.4, -9.2, 28.8, 20.8)
+const PLAZA := Vector2(0, 4.5)
+const RADIO := 11.0
+## Lo que se mueven las ruinas de la bestia respecto a la escena de la que salen.
+const RUINAS := Vector3(-26, 0, 25)
+const ARENA_BESTIA := Rect2(-40.4, 15.8, 28.8, 20.8)
 const FORJA := Vector2(30, 1)
-const CASAS := [Vector2(-5.4, -8.4), Vector2(26.6, 3.6), Vector2(3.7, -8.6), Vector2(-20, 10), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(18, 22)]
+const CASAS := [Vector2(-6.2, -5.6), Vector2(26.6, 3.6), Vector2(4.6, -5.2), Vector2(-12.2, 9.4), Vector2(-31, -6), Vector2(39, 14), Vector2(-28, 7), Vector2(17, 20.4)]
+## Lo que en aquella escena era de la plaza y no de las ruinas: dónde va ahora y con qué giro.
+const DE_LA_PLAZA := {
+	"Taberna": [Vector3(-7.6, 0, -9.3), 0.0], "Cabana": [Vector3(8.6, 0, -9.3), 0.0], "CasaAbandonada": [Vector3(-15.2, 0, 11.5), PI / 2],
+	"Pozo": [Vector3(0, 0, 4.5), 0.0], "Humo": [Vector3(-5.7, 8.8, -10.9), 0.0], "Puesto": [Vector3(12.8, 0, 0.6), 0.0],
+	"Barril7": [Vector3(-12.9, 0.02, -7.4), 0.5], "Barril8": [Vector3(-13.6, 0.02, -8.2), 2.6], "Caja4": [Vector3(13.2, 0.02, -7.6), 0.3],
+	"Farol1": [Vector3(-4.2, 0, -7.2), 0.0], "Farol2": [Vector3(4.2, 0, -7.2), 0.0], "Banco": [Vector3(-4.8, 0, -0.3), PI / 4]}
+## La escalera grande y sus pretiles suben ahora a la terraza por detrás de la plaza.
+const ESCALINATA := Vector3(0, 0, -12)
 
 var _bestia: Bestia
 var _lejos := 0.0
@@ -27,32 +40,39 @@ func trazar() -> void:
 	terreno.preparar(Vector2(-48, -46), 112, 94, 0.0, HIERBA)
 	var alto := {"h": 2.4, "p": MURO}
 	rect(-48, -46, 64, -3, alto)
-	# --- la plaza
-	rect(-22, -3, -9, 4, {"h": 1.2, "p": MURO, "t": E})
-	rect(-13, -3, 15, 13, {"t": E})
-	rect(-9, -3, -8, 4, {"h": 0.0})
-	rect(-18, -13, 17, -3, {"t": E})
-	rect(-22, 4, -13, 12, {"t": TIERRA})
+	# --- la plaza, al pie de la terraza: las casas dan la espalda al muro
+	rect(-16, -15, 14, -3, {"h": 0.0})
+	rect(-12.5, -8, 12.5, -5, {"t": E})
+	rect(-3, -11, 3, -5, {"t": E})
+	elipse(PLAZA.x, PLAZA.y, RADIO + 0.4, RADIO + 0.4, {"t": E})
+	rect(-22, 3, -9, 6, {"t": E})
+	# --- subidas a la terraza por los dos lados
+	rect(-21, 0, -18, 3, {"t": E})
+	rect(-21, -11, -18, -3, {"t": TIERRA})
+	rect(16, 0, 19, 4, {"t": E})
+	rect(16, -9, 19, -3, {"t": TIERRA})
 	# --- barrio viejo, al oeste
-	rect(-46, -3, -22, 14, {"h": 1.2, "p": MURO})
+	rect(-46, -3, -22, 16, {"h": 1.2, "p": MURO})
 	rect(-44, 3, -22, 6, {"t": E})
-	camino([Vector2(-31, 4), Vector2(-31, 9), Vector2(-36, 9)], 2.4, {"t": TIERRA})
+	camino([Vector2(-31, 4), Vector2(-31, 9), Vector2(-37, 9), Vector2(-37, 13)], 2.4, {"t": TIERRA})
 	rect(-46, -11, -18, -9, {"t": TIERRA})
 	rect(-32, -12, -30, -11, {"t": TIERRA})
 	camino([Vector2(-24.6, -18), Vector2(-24.6, -10)], 2.2, {"t": TIERRA})   # a la escalera de la muralla
-	# --- colina de la cripta y cementerio
-	rect(-42, 14, -18, 22, {"h": 2.4, "p": NATURAL})
-	rect(-42, 22, -14, 38, {"t": TIERRA})
-	rect(-31, 22, -26, 36, {"t": LOSA})
-	camino([Vector2(-14, 31), Vector2(0, 31)], 3.0, {"t": TIERRA})
+	# --- paseo de la terraza, por detrás de las casas de la plaza
+	camino([Vector2(-24.6, -16.8), Vector2(12.6, -16.8), Vector2(13.4, -19.8), Vector2(25.6, -19.8), Vector2(25.6, -8)], 2.0, {"t": TIERRA})
+	# --- las ruinas, en su hondonada al suroeste
+	rect(-46, 16, -11, 22, {"h": 2.4, "p": MURO})
+	rect(-39, 22, -11, 38, {"t": E})
+	rect(-46, 22, -35, 29, {"h": 1.2, "p": MURO, "t": E})
+	rect(-46, 29, -39, 38, {"t": TIERRA})
+	camino([Vector2(-11, 31), Vector2(0, 31)], 3.0, {"t": TIERRA})
 	# --- camino del sur
-	rect(-2, 13, 2, 33, {"t": E})
-	rect(-3, 28, 4, 34, {"t": E})
+	rect(-2, 14, 2, 34, {"t": E})
 	# --- camino del este, forja y huertas
-	rect(15, 4, 64, 8, {"t": E})
+	rect(8, 4, 64, 8, {"t": E})
 	rect(22, 0, 36, 5, {"t": E})
-	camino([Vector2(20, 8), Vector2(20, 26), Vector2(34, 26)], 2.6, {"t": TIERRA})
-	camino([Vector2(2, 24), Vector2(20, 24)], 2.6, {"t": TIERRA})
+	camino([Vector2(21, 8), Vector2(21, 26), Vector2(34, 26)], 2.6, {"t": TIERRA})
+	camino([Vector2(2, 24), Vector2(21, 24)], 2.6, {"t": TIERRA})
 	camino([Vector2(48, 8), Vector2(48, 25), Vector2(41.6, 25.2), Vector2(34, 26)], 2.4, {"t": TIERRA}) # rodea el almacén
 	elipse(44, 31, 8, 5, {"h": -1.4, "p": NATURAL, "t": TIERRA})
 	rect(43, 31, 45, 33, {"h": 0.0, "t": HIERBA})
@@ -63,7 +83,7 @@ func trazar() -> void:
 	# --- muralla por la que se camina
 	rect(-46, -26, 54, -24, {"h": 6.0, "p": MURO, "t": LOSA})
 	rect(-1, -26, 1, -24, {"h": 2.4, "t": E})
-	rect(-1, -36, 1, -13, {"t": E})
+	rect(-1, -36, 1, -15, {"t": E})
 	rect(-4, -33, 4, -26, {"t": TIERRA})
 	rect(54, -26, 57, 3, {"h": 6.0, "p": MURO, "t": LOSA})
 	rect(54, 9, 57, 40, {"h": 2.4, "p": MURO, "t": LOSA})
@@ -78,19 +98,16 @@ func trazar() -> void:
 	rect(-4, -46, 4, -33, fuera)
 	rect(-48, -26, -46, 48, fuera)
 	rect(-48, 38, 64, 48, fuera)
-	rect(-46, 14, -42, 38, fuera)
-	rect(-46, 28, -41, 38, fuera)
-	rect(-14, 14, -8, 28, fuera)
-	rect(-14, 35, -3, 38, fuera)
-	rect(4, 29, 30, 38, fuera)
+	rect(-11, 34, -2, 38, fuera)
+	rect(3, 29, 30, 38, fuera)
+	rect(-2, 34, 2, 48, {"s": 0, "t": TIERRA})   # por aquí se sale al cementerio
 	rect(57, -46, 64, 2, fuera)
 	rect(57, 10, 64, 48, fuera)
-	elipse(-9, 20, 5, 6, fuera)
-	elipse(9, 19, 3.4, 3.4, fuera)
+	elipse(-6.8, 22, 3.4, 4.4, fuera)
+	elipse(9.4, 20, 4.0, 2.4, fuera)
 	elipse(52.4, 14.4, 2.4, 4.6, fuera)
 	elipse(27, 15, 3.4, 4.2, fuera)
 	elipse(-40, -19.4, 5, 3.0, fuera)
-	elipse(24, -19, 5, 3.5, fuera)
 	elipse(46, -17, 5, 4, fuera)
 	# lo que no debe tapar un muro alto se deja libre
 	rect(54, -26, 57, 40, {"s": 0})
@@ -100,7 +117,7 @@ func poblar() -> void:
 	_plaza()
 	_norte()
 	_oeste()
-	_cementerio()
+	_ruinas()
 	_este()
 	_defensa()
 	_vecinos()
@@ -109,13 +126,14 @@ func poblar() -> void:
 	entrada(&"inicio", 0, 26)
 	entrada(&"portada", 2.5, 14, PI)
 	entrada(&"bosque", 59, 6, -PI / 2)
-	entrada(&"cripta", -28.5, 25, 0)
-	entrada(&"pozo", 8.2, -5.4, 0)
+	entrada(&"cementerio", 0, 43.4, PI)
+	entrada(&"pozo", 0, 6.6, 0)
 	entrada(&"desague", 53, 32.4, -PI / 2)
 	salida(63, 6, Vector2(1.6, 6), &"bosque", &"robleda")
+	salida(0, 47, Vector2(6, 1.6), &"cementerio", &"robleda")
 
 
-## Se aprovecha la plaza ya hecha: sus casas, su escalera, sus muros que se rompen y su bestia.
+## Se reparte la escena de siempre: las casas y el pozo, a la plaza; los muros que se rompen y la bestia, a las ruinas.
 func _plaza() -> void:
 	var vieja: Node3D = load("res://escenas/zonas/plaza_robleda.tscn").instantiate()
 	for grupo: String in ["Terreno", "Edificios", "Rompibles"]:
@@ -125,10 +143,21 @@ func _plaza() -> void:
 				continue
 			g.remove_child(n)
 			n.owner = null
+			if DE_LA_PLAZA.has(String(n.name)):
+				n.position = DE_LA_PLAZA[String(n.name)][0]
+				n.rotation.y = DE_LA_PLAZA[String(n.name)][1]
+			elif n.name == &"EscaleraGrande" or n.name.begins_with("Pretil"):
+				var otra: Node3D = n.duplicate()   # la de las ruinas se queda en las ruinas
+				otra.position += RUINAS
+				add_child(otra)
+				n.position += ESCALINATA
+			else:
+				n.position += RUINAS
 			add_child(n)
 	_bestia = vieja.get_node("Bestia") if vieja.has_node("Bestia") else vieja.find_children("*", "Bestia", true, false)[0]
 	_bestia.get_parent().remove_child(_bestia)
 	_bestia.owner = null
+	_bestia.position += RUINAS
 	vieja.free()
 	if Partida.bandera("bestia_plaza"):
 		_bestia.free()
@@ -137,9 +166,30 @@ func _plaza() -> void:
 		add_child(_bestia)
 		_bestia.collision_mask |= Capas.ARENA
 		_cercar()
-	Posada.puerta(self, -6.9, -9.3, &"posada", "El Jarro Torcido.", -2.4)
-	cosa(Pasos.Bajada.nueva("Asomarse al pozo", &"cripta", &"pozo", Farol.encendido, "Inscripción del pozo", ["«Quien apague las luces en el orden en que la traicionaron, la dejará descansar.»", "Del fondo sube un aire frío. Sin luz no ves nada ahí abajo."]), 8.2, -6.2, "pozo")
-	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Sur: el cementerio y la cripta de la Reina.", "Este: el Bosque de las Campanas."]), 3.4, 13.6, "poste sur")
+	Posada.puerta(self, -9.3, -7.6, &"posada", "El Jarro Torcido.", -2.4)
+	cosa(Pasos.Bajada.nueva("Asomarse al pozo", &"cripta", &"pozo", Farol.encendido, "Inscripción del pozo", ["«Quien apague las luces en el orden en que la traicionaron, la dejará descansar.»", "Del fondo sube un aire frío. Sin luz no ves nada ahí abajo."]), 0, 5.8, "pozo")
+	cosa(Cosas.Letrero.nuevo("Poste del camino", ["Sur: el cementerio y la cripta de la Reina. Antes, al oeste del camino, las ruinas.", "Este: el Bosque de las Campanas."]), 3.2, 17.4, "poste sur")
+	var corro := Plazoleta.new()
+	corro.radio = RADIO
+	anadir(corro, PLAZA.x, PLAZA.y)
+	var seto := monton("arbusto", 0.8, 0.3)
+	var flores := monton("flores", 0.75, 0.2, false)
+	for h in corro.huecos():
+		(flores if azar.randf() < 0.4 else seto).poner(corro.position + h, azar.randf_range(0.75, 1.0), 0.0, azar.randf() < 0.5)
+	for g: float in [PI / 4, 3 * PI / 4, 5 * PI / 4]: # el cuarto banco es el de la escena
+		poner("entorno/banco", PLAZA.x + sin(g) * 6.8, PLAZA.y + cos(g) * 6.8, g + PI)
+	for g: float in [0.36, 1.25, -0.36, -1.25, PI - 0.9, PI + 0.9]:
+		poner("entorno/farol", PLAZA.x + sin(g) * (RADIO - 0.3), PLAZA.y + cos(g) * (RADIO - 0.3))
+	poner("entorno/cabana", 14.0, 12.5, -PI / 2, {"id": &"casa_plaza_sur"})
+	escalera(-19.6, 0.68, 3.0, 2.4, 0.0, 0.46)
+	escalera(17.5, 0.68, 3.0, 2.4, 0.0, 0.46)
+
+
+## Donde duerme la bestia: bajada desde la colina y maleza alrededor.
+func _ruinas() -> void:
+	rampa(-37, 13, 3.0, 1.2, 3.0, PI)
+	for p: Vector2 in [Vector2(-9.4, 29), Vector2(-3, 29)]:
+		poner("entorno/farol", p.x, p.y)
 
 
 ## En la pantalla de título solo están el héroe y su pueblo: sin criaturas ni trastos entre él y las casas.
@@ -199,7 +249,7 @@ func _norte() -> void:
 	_casa("cabana", -31, -14, &"casa_norte_1")
 	_casa("cabana", 19, -13, &"casa_norte_2")
 	_casa("casa_abandonada", 34, -13, &"casa_norte_3")
-	for p: Vector2 in [Vector2(-22, -10.4), Vector2(16.5, -9.6), Vector2(-1.8, -14.5), Vector2(1.8, -22.8), Vector2(28.5, -9.6)]:
+	for p: Vector2 in [Vector2(-22, -10.4), Vector2(20, -9.6), Vector2(-4.6, -15.8), Vector2(1.8, -22.8), Vector2(28.5, -9.6)]:
 		poner("entorno/farol", p.x, p.y)
 	poner("entorno/banco", 46, -5)
 	cosa(Cosas.Veta.nueva("hierro"), 50.5, -21.5, "hierro mirador")
@@ -216,9 +266,8 @@ func _casa(que: String, x: float, z: float, ident: StringName) -> void:
 func _oeste() -> void:
 	_casa("casa_abandonada", -41, 2, &"casa_oeste_1")
 	_casa("cabana", -29, 1.5, &"casa_oeste_2")
-	# bajada del barrio viejo hacia el camino de la plaza y subida a la terraza norte
-	escalera(-20.16, 9.0, 3.4, 1.2, PI / 2, 0.46)
-	rampa(-37, 11, 3.0, 1.2, 3.0, PI)
+	# bajada del barrio viejo a la plaza
+	escalera(-20.16, 4.5, 3.0, 1.2, PI / 2, 0.46)
 	muro_rompible(-39, 6.6, Vector3i(6, 5, 1), 0.2, 0.5, 21)
 	muro_rompible(-43.6, 8.6, Vector3i(5, 6, 1), PI / 2, 0.4, 22)
 	cosa(Cosas.Cofre.nuevo("plaza", {"corazon": 1}, ["Dentro hay un corazón de cristal que late como el tuyo.", "Te sientes más entero."], true), -44.4, 11.6, "cofre viejo")
@@ -230,73 +279,6 @@ func _oeste() -> void:
 	# los árboles sueltos se pueden talar
 	for p: Vector2 in [Vector2(-23.4, 12.4), Vector2(-44.6, -1.2), Vector2(-33, 12.4)]:
 		cosa(Recurso.nuevo("madera", 0.95), p.x, p.y)
-
-
-func _cementerio() -> void:
-	# fachada de la cripta, en la cara sur de la colina
-	bloque(-28.5, 6.4, 21.6, Vector3(9.0, 6.4, 1.6), "muro", "losa", 0.34)
-	bloque(-28.5, 7.4, 21.7, Vector3(4.6, 1.0, 1.8), "muro", "losa", 0.3)
-	bloque(-32.4, 5.2, 23.0, Vector3(1.4, 5.2, 1.6), "muro", "losa", 0.3)
-	bloque(-24.6, 5.2, 23.0, Vector3(1.4, 5.2, 1.6), "muro", "losa", 0.3)
-	bloque(-28.5, 0.3, 23.4, Vector3(6.4, 0.3, 2.2), "borde", "losa")
-	anadir(Pasos.Verja.nueva("cripta", 4.0), -28.5, 22.6)
-	salida(-28.5, 23.0, Vector2(3.0, 1.0), &"cripta", &"robleda")
-	var fondo := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(3.0, 3.4)
-	var negro := StandardMaterial3D.new()
-	negro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	negro.disable_fog = true
-	negro.albedo_color = Color(0.02, 0.015, 0.04)
-	q.material = negro
-	fondo.mesh = q
-	fondo.position = Vector3(-28.5, 1.9, 22.46)
-	add_child(fondo)
-	for x: float in [-31.2, -25.8]:
-		figura("objetos/antorcha", 1.5, x, 24.2, 0.2, {"brillo": 1.6}).position.y += 0.3 # sobre el escalón
-		_fuego(x, 24.3, 1.7)
-	figura("objetos/estatua", 2.6, -33.6, 25.2, 0.5)
-	figura("objetos/estatua", 2.6, -23.4, 25.2, 0.5)
-	if not Partida.bandera("verja_cripta"):
-		cosa(Cosas.Letrero.nuevo("Verja de la cripta", ["La verja no cede. No tiene cerradura: por este lado.", "Alguien ha tallado en el dintel: «Aquí duerme la que nadie supo despedir»."], ""), -28.5, 23.9, "cripta")
-	var filas := [[-38, 27], [-35, 27.4], [-22, 27.2], [-19, 27], [-38.4, 31], [-35.2, 31.2], [-21.8, 31], [-18.8, 31.4], [-38, 35], [-34.8, 35], [-22, 35.2], [-18.6, 35]]
-	var n := 0
-	for f: Array in filas:
-		figura("objetos/tumba", 1.25, f[0], f[1], 0.42)
-		n += 1
-	cosa(Cosas.Letrero.nuevo("Lápida", ["«%s». La fecha está borrada. La piedra parece recién tallada." % (Partida.nombre if Partida.nombre != "" else "Aquí yace nadie")], ""), -38, 35.7, "lápida")
-	cosa(Cosas.Letrero.nuevo("Lápida", ["«Barrió esta plaza setenta años. Descanse.»"], ""), -21.8, 31.7)
-	figura("objetos/calaveras", 0.7, -40, 24.6)
-	figura("objetos/ataud_abierto", 1.6, -16.6, 24.4, 0.5)
-	entrada(&"ataud", -16.6, 26.4, 0)
-	cosa(Pasos.Bajada.nueva("Mirar dentro del ataúd", &"cripta", &"ataud"), -16.6, 25.4, "ataúd")
-	var oculto := Cosas.Cofre.nuevo("tumba", {"cristal": 2, "esencia": 1}, ["Dos cristales y un alma, envueltos en un velo de novia."])
-	oculto.add_child(Mentiras.SoloConFarol.new())
-	cosa(oculto, -32.5, 18.6, "cofre oculto")
-	poner("entorno/farol", -13, 29)
-	poner("entorno/farol", -24.6, 33.4)
-	# arriba de la colina
-	cosa(Cosas.Veta.nueva("hierro"), -20.5, 19.6, "hierro colina")
-	figura("objetos/tumba", 1.5, -29, 17.6, 0.45)
-	cosa(Cosas.Letrero.nuevo("Tumba sin nombre", ["Solo hay cuatro marcas talladas: un sol, una luna, una rosa y una corona.", "Una mano las ha tocado tanto que casi no se ven."], ""), -29, 18.4, "tumba sin nombre")
-	if Ambiente.es_de_noche():
-		criatura(Esqueleto, -34, 29)
-		criatura(Esqueleto, -21, 33)
-	else:
-		_noche_pendiente = true
-
-
-var _noche_pendiente := false
-var _aparicion: Figura
-
-
-func _fuego(x: float, z: float, y: float) -> void:
-	var l := OmniLight3D.new()
-	l.light_color = Color(1, 0.6, 0.28)
-	l.light_energy = 2.0
-	l.omni_range = 7.0
-	l.light_specular = 0.0
-	anadir(l, x, z, y)
 
 
 func _este() -> void:
@@ -318,7 +300,7 @@ func _este() -> void:
 	poner("entorno/barril", 34.4, 10.4)
 	poner("entorno/barril", 35.2, 10.9)
 	poner("entorno/caja", 22, 2.2, 0.5)
-	for p: Vector2 in [Vector2(18, 3.2), Vector2(37.8, 3.2), Vector2(47, 3.2), Vector2(22, 22.4), Vector2(3, 22.6)]:
+	for p: Vector2 in [Vector2(20.4, 3.2), Vector2(37.8, 3.2), Vector2(47, 3.2), Vector2(23, 22.4), Vector2(3, 22.6)]:
 		poner("entorno/farol", p.x, p.y)
 	agua(Rect2(35, 25, 18, 12), -0.35, Vector2(0.06, 0.05))
 	cosa(Cosas.Cofre.nuevo("estanque", {"plata": 2, "esencia": 3}, ["Plata y almas, dentro de un zapato de niña.", "El otro zapato no está."]), 44, 31.8, "cofre estanque")
@@ -331,7 +313,7 @@ func _este() -> void:
 	# huerta con su cerca
 	rect_huerta(10, 25.6)
 	# los árboles sueltos se pueden talar
-	for p: Vector2 in [Vector2(47.6, 1.6), Vector2(19.4, -1), Vector2(37.6, 0.4), Vector2(17.4, 12), Vector2(38.6, 19), Vector2(5, 15), Vector2(-17, 5.8), Vector2(-6, 15.6)]:
+	for p: Vector2 in [Vector2(47.6, 1.6), Vector2(21.6, -1), Vector2(37.6, 0.4), Vector2(38.6, 19), Vector2(7.6, 17.6), Vector2(-9.6, 17.2), Vector2(-13.4, -3.4), Vector2(12.6, -2.8)]:
 		cosa(Recurso.nuevo("madera", 0.95), p.x, p.y)
 
 
@@ -349,7 +331,6 @@ func _encargos(rosa: Vecino) -> void:
 	var b := TratoLadron.Balanza.new()
 	b.rosa = rosa
 	cosa(b, 24.1, 10.9, "balanza", 0.8)
-	cosa(TratoLadron.Cascabel.new(), -36.5, 35.9, "cascabel")
 
 
 func rect_huerta(x: float, z: float) -> void:
@@ -380,20 +361,6 @@ func _vecinos() -> void:
 	_vecino("capa", "¿...?", "capa", 1.8, Vector2(-41.5, 9.6), 0.0)
 	_encargos(_vecino("rosa", "Rosa, la del puesto", "rosa", 1.68, Vector2(22.6, 10.6), 0.0, true))
 	_vecino("tomas", "Tomás, el guarda", "tomas", 1.85, Vector2(50, 2.8), 0.8, false)
-	_vecino("ines", "Inés", "ines", 1.65, Vector2(-15.4, 29.4), 1.4, true)
-
-
-func _vecino(ident: String, como: String, dibujo: String, alto: float, sitio: Vector2, paseo: float, duerme := false) -> Vecino:
-	var v := Vecino.new()
-	v.id = ident
-	v.nombre = como
-	v.modelo = dibujo
-	v.alto = alto
-	v.paseo = paseo
-	v.duerme = duerme
-	anadir(v, sitio.x, sitio.y)
-	puntos["vecino " + ident] = v.position
-	return v
 
 
 func pelea_ganada() -> void:
@@ -414,11 +381,6 @@ func _process(delta: float) -> void:
 		_calma_t -= delta
 		if _calma_t <= 0.0:
 			_vuelven()
-	if _noche_pendiente and Ambiente.es_de_noche() and is_instance_valid(Juego.heroe) and Juego.heroe.global_position.distance_to(Vector3(-28, 0, 30)) > 20.0:
-		_noche_pendiente = false
-		criatura(Esqueleto, -34, 29)
-		criatura(Esqueleto, -21, 33)
-	_aparecer(delta)
 	# si el héroe se marcha, la bestia vuelve a dormirse en su ruina
 	if is_instance_valid(_bestia) and _bestia.viva() and _bestia.despierta() and is_instance_valid(Juego.heroe):
 		var p := Juego.heroe.global_position
@@ -432,21 +394,3 @@ func _process(delta: float) -> void:
 func _vuelven() -> void:
 	for v: Vecino in get_tree().get_nodes_in_group(&"vecinos"):
 		v.reponer()
-
-
-## De noche, a veces, hay alguien quieto delante de la cripta. Si te acercas, no hay nadie.
-func _aparecer(delta: float) -> void:
-	if not is_instance_valid(Juego.heroe):
-		return
-	var p := Juego.heroe.global_position
-	var d := p.distance_to(Vector3(-28.5, 0.3, 24.6))
-	if not _aparicion:
-		if Ambiente.es_de_noche() and d > 9.0 and d < 26.0 and fmod(Partida.hora * 50.0, 2.0) < 1.0:
-			_aparicion = figura("objetos/reina_quieta", 2.5, -28.5, 24.6)
-			_aparicion.position.y = 0.3
-	elif d < 6.5 or not Ambiente.es_de_noche():
-		Efectos.polvo(_aparicion.global_position + Vector3.UP, 26, 0.8, 0.8, 1.5, Color(0.5, 0.55, 0.9))
-		Sonido.tocar("esquiva", 0.6)
-		_aparicion.queue_free()
-		_aparicion = null
-		Partida.hora = maxf(Partida.hora, 0.0)

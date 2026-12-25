@@ -19,7 +19,7 @@ const DE_QUIEN := {"Boca de la mina": "bosque", "Guarida": "bosque", "Mirar los 
 	"Huesos con una nota": "mina", "Pedestal vacío": "mina", "Pie de la estatua": "mina", "Pie de la otra estatua": "mina", "Tablón clavado en la entrada": "mina",
 	"Flotador de vidrio": "pantano", "Campamento abandonado": "pantano", "Cruz de palo": "pantano", "El islote": "pantano", "La campana de Juncal": "pantano",
 	"Mojón de la calzada": "pantano", "Poste del embarcadero": "pantano", "Pretil de la torre": "pantano", "Ubalda, la Regidora": "pantano",
-	"Lápida": "robleda", "Poste del camino": "robleda", "Tumba sin nombre": "robleda", "Verja de la cripta": "robleda", "Bruno": "robleda", "Rosa, la del puesto": "robleda"}
+	"Lápida": "cementerio", "Poste del camino": "robleda", "Tumba sin nombre": "cementerio", "Verja de la cripta": "cementerio", "Bruno": "robleda", "Rosa, la del puesto": "robleda"}
 
 static var _visto := false           ## la portada solo sale sola la primera vez
 

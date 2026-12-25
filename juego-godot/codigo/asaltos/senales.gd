@@ -34,9 +34,9 @@ static func avisar(sitio: Vector2) -> bool:
 	return true
 
 
-## Robleda queda al oeste del bosque. El jardín y el pantano salen de su lado sur: allí el pueblo cae hacia el norte.
+## Robleda queda al oeste del bosque. El jardín y el pantano salen de su lado sur, y el cementerio, del sur del pueblo: allí el pueblo cae hacia el norte.
 static func del_norte(z: ZonaMapa) -> bool:
-	return z is Jardin or z is Pantano
+	return z is Jardin or z is Pantano or z is Cementerio
 
 
 ## Pavesas que el viento trae del lado del pueblo: en el bosque la cámara casi nunca ve el cielo.

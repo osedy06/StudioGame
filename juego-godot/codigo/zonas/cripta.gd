@@ -58,7 +58,7 @@ func poblar() -> void:
 	anadir(Susurro.nuevo("cripta", ["Todos rezan por la Reina. Nadie pregunta a quién escribía.",
 		"Una noche lo puso todo en un papel, sin tachar nada. Lo dobló cuatro veces y no lo mandó nunca.",
 		"Quien lo encontró no se atrevió a quemarlo. Prefirió mandar callar a las salas que lo guardan. Desde entonces, allí abajo solo contesta quien sabe escuchar."]), 0, 18)
-	salida(0, 27, Vector2(5, 1.2), &"robleda", &"cripta")
+	salida(0, 27, Vector2(5, 1.2), &"cementerio", &"cripta")
 	salida(34, -4.5, Vector2(1.6, 3), &"mina", &"cripta")
 	_nave()
 	_este()
@@ -103,7 +103,7 @@ func _nave() -> void:
 func _este() -> void:
 	antorcha(11, 8.6)
 	escalera(17.68, 10, 4.0, 2.4, PI / 2, 0.46)
-	cosa(Pasos.Bajada.nueva("Subir por el ataúd", &"robleda", &"ataud"), 24, 17.6, "subida del ataúd")
+	cosa(Pasos.Bajada.nueva("Subir por el ataúd", &"cementerio", &"ataud"), 24, 17.6, "subida del ataúd")
 	figura("objetos/ataud_abierto", 1.6, 24, 18.6, 0.5)
 	haz(24, 17.4, 2.6, 8.0, Color(0.8, 0.85, 1.0))
 	antorcha(27, 4.8)

@@ -6,7 +6,7 @@ signal edificio_cambiado(id: StringName, estado: int)
 signal habilidad_aprendida(id: StringName)
 signal guardada
 
-const VERSION := 5
+const VERSION := 6
 const MATERIALES := {"madera": 0, "hierro": 0, "cristal": 0, "plata": 0, "esencia": 0, "llave": 0}
 const HERRAMIENTAS := {"hacha": {"nivel": 0, "uso": 0.0}, "pico": {"nivel": 0, "uso": 0.0}}
 
@@ -159,6 +159,18 @@ func cargar() -> void:
 		_girar("cripta", 0.0, -36, -30)
 	if int(d.get("version", 0)) < 5:
 		_girar("hondo", 82.0, -4, -4)
+	if int(d.get("version", 0)) < 6:
+		_mudar_cementerio()
+
+
+## Hasta la 0.23 el cementerio era una esquina de Robleda. Ahora es otra zona, con las mismas medidas.
+func _mudar_cementerio() -> void:
+	for l: Dictionary in [lugar, descanso] + plumas + notas:
+		if l.get("zona", "") != "robleda":
+			continue
+		var era: bool = l.quien in ["Lápida", "Tumba sin nombre", "Verja de la cripta"] if l.has("quien") else l.x > -42.0 and l.x < -14.0 and l.z > 14.0 and l.z < 38.0
+		if era:
+			l.zona = "cementerio"
 
 
 ## Hasta la 0.12 la cripta estaba al revés: se salía de la mina por la izquierda y se aparecía también por la izquierda.
