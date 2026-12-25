@@ -8,6 +8,7 @@ const TALLAS := {
 	"tumba": [1.3, Vector2(1.3, 0.8)], "ataud": [1.5, Vector2(1.6, 0.75)], "ataud_abierto": [1.5, Vector2(1.6, 0.75)],
 	"trono": [3.6, Vector2(2.3, 1.9)], "estatua": [2.6], "estandarte": [2.6], "cofre": [1.0], "cofre_abierto": [1.0], "antorcha": [1.5],
 	"verja": [3.3], "rocas": [1.5], "hoguera": [0.95], "muneco": [1.9],
+	"barca": [1.1, Vector2(3.3, 1.3)], "amarre": [1.5], "tronco_hueco": [2.2], "farol_pantano": [3.2], "palafito": [4.6, Vector2(3.7, 3.4)],
 	"tocon": [0.8]}
 
 const TABLA := Color("a8743f")
@@ -15,6 +16,9 @@ const TABLON := Color("80522e")
 const HIERRO := Color("4c5060")
 const PIEDRA := Color("9b998c")
 const ORO := Color("d9a441")
+const MOJADA := Color("6b5138")          ## la madera del pantano
+const MUSGO := Color("5f6b33")
+const SOGA := Color("a08a5c")
 
 static var _hechas := {}
 
@@ -61,6 +65,11 @@ static func malla(nombre: String) -> ArrayMesh:
 			"rocas": _rocas(o)
 			"hoguera": _hoguera(o)
 			"muneco": _muneco(o)
+			"barca": _barca(o)
+			"amarre": _amarre(o)
+			"tronco_hueco": _tronco_hueco(o)
+			"farol_pantano": _farol_pantano(o)
+			"palafito": _palafito(o)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://sombreadores/mueble.gdshader")
 		_hechas[nombre] = o.terminar(m)
@@ -491,3 +500,156 @@ static func _hoguera(o: Carpintero) -> void:
 		var g := i * TAU / 5 + 0.3
 		o.de(TABLON.darkened(0.15), Carpintero.MADERA).viga(Vector3(sin(g) * 0.32, 0.05, cos(g) * 0.32), Vector3(sin(g) * -0.04, 0.26, cos(g) * -0.04), 0.09, 0.09)
 	_llama(o, Vector3(0, 0.12, 0), 0.24, 0.72)
+
+
+# ---- Los restos del pantano, según la lámina de Edu --------------------------------------------------------------
+
+## Una tira de tabla que se ve por las dos caras.
+static func _tira(o: Carpintero, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	o.cara(a, b, c, d)
+	o.cara(b, a, d, c)
+
+
+## La popa, plana, al oeste; la proa, en punta, al este.
+static func _barca(o: Carpintero) -> void:
+	var corte := func(t: float) -> Array: # medio ancho y altura del borde, del fondo a la regala
+		var k := 1.0 - pow(maxf(t, 0.0), 2.6)
+		var ancho := (0.62 - 0.12 * minf(t, 0.0) * minf(t, 0.0)) * maxf(k, 0.03)
+		var alza := 0.16 * t * t
+		return [Vector3(t * 1.35, alza, ancho * 0.5), Vector3(t * 1.5, 0.24 + alza, ancho * 0.82), Vector3(t * 1.6, 0.46 + alza, ancho * 0.97), Vector3(t * 1.68, 0.68 + alza * 1.7, ancho * 1.05)]
+	var n := 9
+	for i in n:
+		var p: Array = corte.call(-1.0 + 2.0 * i / n)
+		var q: Array = corte.call(-1.0 + 2.0 * (i + 1) / n)
+		for s: float in [-1.0, 1.0]:
+			var e := Vector3(1, 1, s)
+			for f in 3:
+				o.de([MUSGO.lerp(MOJADA, 0.45), MOJADA.darkened(0.12), MOJADA.lightened(0.08)][f], Carpintero.MADERA)
+				_tira(o, p[f] * e, q[f] * e, q[f + 1] * e, p[f + 1] * e)
+			o.de(TABLON, Carpintero.MADERA).viga(p[3] * e, q[3] * e, 0.09, 0.08)
+		o.de(MOJADA.darkened(0.35), Carpintero.MADERA)
+		_tira(o, p[0], q[0], q[0] * Vector3(1, 1, -1), p[0] * Vector3(1, 1, -1))
+	var popa: Array = corte.call(-1.0)
+	for f in 3:
+		o.de(MOJADA.darkened(0.1 * f), Carpintero.MADERA)
+		_tira(o, popa[f], popa[f + 1], popa[f + 1] * Vector3(1, 1, -1), popa[f] * Vector3(1, 1, -1))
+	for t: float in [-0.62, -0.05, 0.48]:
+		var c: Array = corte.call(t)
+		o.de(TABLA.darkened(0.25), Carpintero.MADERA).caja(Vector3(t * 1.6 - 0.14, c[2].y + 0.02, -c[2].z), Vector3(t * 1.6 + 0.14, c[2].y + 0.08, c[2].z))
+	o.de(MOJADA.darkened(0.2), Carpintero.MADERA).viga(Vector3(1.36, 0.14, 0), Vector3(1.72, 1.06, 0), 0.1, 0.12)
+	o.de(HIERRO, Carpintero.METAL).viga(Vector3(0.3, 0.68, 0.62), Vector3(0.3, 0.86, 0.66), 0.05, 0.05)
+
+
+static func _vuelta_de_soga(o: Carpintero, y: float, radio: float) -> void:
+	o.de(SOGA, Carpintero.MADERA).torno([[radio, y - 0.04], [radio + 0.05, y - 0.01], [radio + 0.05, y + 0.03], [radio, y + 0.06]], 10)
+
+
+static func _amarre(o: Carpintero) -> void:
+	o.de(MOJADA.darkened(0.3), Carpintero.MADERA).torno([[0.2, -1.2], [0.24, 0.0], [0.23, 0.35]], 9)
+	o.de(MOJADA, Carpintero.MADERA).torno([[0.23, 0.35], [0.22, 1.4], [0.24, 1.42], [0.22, 1.5]], 9)
+	o.de(TABLA, Carpintero.MADERA).torno([[0.22, 1.5], [0.0, 1.52]], 9)
+	for y: float in [0.92, 1.02, 1.12, 0.74]:
+		_vuelta_de_soga(o, y, 0.225)
+	o.tubo(Vector3(0.24, 0.76, 0.1), Vector3(0.46, 0.5, 0.2), 0.03, 0.03, 6)
+	o.tubo(Vector3(0.46, 0.5, 0.2), Vector3(0.8, 0.4, 0.22), 0.03, 0.02, 6)
+	o.tubo(Vector3(-0.22, 0.9, 0.08), Vector3(-0.44, 0.3, 0.22), 0.03, 0.02, 6)
+
+
+static func _tronco_hueco(o: Carpintero) -> void:
+	var corteza := Color("5f4733")
+	o.de(corteza, Carpintero.MADERA).torno([[0.62, -0.2], [0.52, 0.1], [0.42, 0.5], [0.38, 1.0], [0.39, 1.4]], 11)
+	o.de(Color("1d1511"), Carpintero.MADERA).torno([[0.3, 1.38], [0.0, 1.36]], 11)
+	for i in 11: # el borde roto, astilla a astilla
+		var g := i * TAU / 11
+		var alto := 1.55 + 0.6 * absf(sin(i * 2.3 + 0.7)) * (1.0 if i % 3 else 0.45)
+		var r := Vector3(sin(g), 0, cos(g))
+		o.de(corteza.darkened(0.12 * (i % 3)), Carpintero.MADERA).t = Transform3D(Basis(Vector3.UP, g), Vector3.ZERO)
+		o.viga(Vector3(0, 1.2, 0.35), Vector3(0, alto, 0.38), 0.24, 0.09, 0.3)
+		o.t = Transform3D.IDENTITY
+		if i % 2 == 0:
+			o.de(corteza.darkened(0.15), Carpintero.MADERA).tubo(r * 0.4 + Vector3.UP * 0.42, r * 0.78 + Vector3.UP * 0.12, 0.17, 0.11, 7)
+			o.tubo(r * 0.76 + Vector3.UP * 0.13, r.rotated(Vector3.UP, 0.25) * 1.15 + Vector3.DOWN * 0.06, 0.11, 0.04, 6)
+			o.de(MUSGO, Carpintero.TELA).bola(r * 0.5 + Vector3.UP * 0.44, Vector3(0.17, 0.12, 0.17), 7)
+	o.de(corteza, Carpintero.MADERA).tubo(Vector3(0.3, 1.0, 0), Vector3(0.66, 1.36, 0.05), 0.08, 0.05, 6)
+	o.tubo(Vector3(0.66, 1.36, 0.05), Vector3(0.72, 1.72, 0.05), 0.05, 0.015, 6)
+	o.tubo(Vector3(0.66, 1.36, 0.05), Vector3(0.9, 1.45, 0.12), 0.04, 0.012, 6)
+	for y: float in [0.72, 0.92]: # hongos de repisa
+		o.t = Transform3D(Basis(), Vector3(-0.38, y, 0.12))
+		o.de(Color("c98f62"), Carpintero.MADERA).torno([[0.0, -0.05], [0.2, 0.0], [0.17, 0.05], [0.0, 0.08]], 9)
+	o.t = Transform3D.IDENTITY
+
+
+## El mismo sitio para la luz que el farol de hierro.
+static func _farol_pantano(o: Carpintero) -> void:
+	o.de(MOJADA, Carpintero.MADERA)
+	var palo := [Vector3(0, -0.2, 0), Vector3(0.05, 0.9, 0.02), Vector3(-0.04, 1.7, 0), Vector3(0.0, 2.3, -0.02), Vector3(-0.1, 3.1, 0)]
+	for i in 4:
+		o.tubo(palo[i], palo[i + 1], 0.15 - i * 0.015, 0.135 - i * 0.015, 8)
+	o.tubo(Vector3(-0.28, 2.8, 0), Vector3(0.4, 2.92, 0), 0.075, 0.065, 7)
+	o.tubo(Vector3(0.4, 2.92, 0), Vector3(0.84, 3.14, 0), 0.065, 0.05, 7)
+	o.tubo(Vector3(0.0, 2.2, 0), Vector3(0.32, 2.88, 0), 0.045, 0.04, 6)
+	_vuelta_de_soga(o, 2.82, 0.12)
+	o.t = Transform3D(Basis(), Vector3(-0.08, 0, 0))
+	_vuelta_de_soga(o, 2.92, 0.12)
+	o.t = Transform3D(Basis(), Vector3(0.62, 0, 0))
+	o.de(HIERRO, Carpintero.METAL).viga(Vector3(0, 3.02, 0), Vector3(0, 2.6, 0), 0.035, 0.035)
+	o.de(Color("8a4a2c"), Carpintero.METAL).torno([[0.0, 2.36], [0.27, 2.36], [0.22, 2.44], [0.08, 2.6], [0.0, 2.66]], 6)
+	o.torno([[0.0, 1.96], [0.17, 1.98], [0.2, 2.05], [0.0, 2.06]], 6)
+	for i in 6:
+		var g := i * TAU / 6
+		o.viga(Vector3(sin(g) * 0.17, 2.04, cos(g) * 0.17), Vector3(sin(g) * 0.2, 2.38, cos(g) * 0.2), 0.03, 0.03)
+	o.de(Color("ffcf6e"), Carpintero.CRISTAL).torno([[0.145, 2.06], [0.175, 2.36]], 6)
+	o.t = Transform3D.IDENTITY
+
+
+## Choza sobre pilotes. El piso queda a 1,3 m del pie.
+static func _palafito(o: Carpintero) -> void:
+	o.de(MOJADA.darkened(0.25), Carpintero.MADERA)
+	for x: float in [-1.75, 0.0, 1.75]:
+		for z: float in [-1.5, 0.2, 1.6]:
+			o.tubo(Vector3(x, -1.6, z), Vector3(x * 0.97, 1.25, z), 0.12, 0.1, 7)
+	for z: float in [-1.5, 1.6]:
+		o.viga(Vector3(-1.75, 0.3, z), Vector3(0, 1.1, z), 0.09, 0.07)
+		o.viga(Vector3(1.75, 0.3, z), Vector3(0, 1.1, z), 0.09, 0.07)
+	for i in 13:
+		var x := -1.95 + i * 0.3
+		o.de(TABLA.darkened(0.25 + 0.08 * (i % 3)), Carpintero.MADERA).caja(Vector3(x, 1.2, -1.7), Vector3(x + 0.285, 1.3, 1.8 - 0.05 * (i % 2)))
+	for i in 11: # paredes de tablas
+		var x := -1.5 + i * 0.273
+		var tope := 2.75 + 0.95 * (1.0 - absf(x + 0.13) / 1.5)
+		o.de(MOJADA.lightened(0.06 * (i % 3)), Carpintero.MADERA)
+		for z: float in [-1.4, 0.65]:
+			o.caja(Vector3(x, 1.3, z - 0.05), Vector3(x + 0.26, tope, z + 0.05))
+	for i in 8:
+		var z := -1.42 + i * 0.262
+		o.de(MOJADA.lightened(0.06 * (i % 3)), Carpintero.MADERA)
+		for x: float in [-1.5, 1.5]:
+			if x > 0.0 and i in [3, 4]: # la ventana
+				o.caja(Vector3(x - 0.05, 1.3, z), Vector3(x + 0.05, 1.85, z + 0.25))
+				o.caja(Vector3(x - 0.05, 2.4, z), Vector3(x + 0.05, 2.8, z + 0.25))
+			else:
+				o.caja(Vector3(x - 0.05, 1.3, z), Vector3(x + 0.05, 2.8, z + 0.25))
+	o.de(Color("17120f"), Carpintero.MADERA).caja(Vector3(1.4, 1.8, -0.7), Vector3(1.47, 2.45, 0.0))
+	o.de(TABLON.darkened(0.3), Carpintero.MADERA).caja(Vector3(-0.42, 1.3, 0.68), Vector3(0.34, 2.55, 0.74)) # la puerta
+	o.de(TABLA.darkened(0.2), Carpintero.MADERA).caja(Vector3(-0.56, 2.55, 0.68), Vector3(0.48, 2.7, 0.8))
+	for x: float in [-0.52, 0.36]:
+		o.caja(Vector3(x, 1.3, 0.68), Vector3(x + 0.1, 2.6, 0.79))
+	var paja := Color("a08a4e")
+	for s: float in [-1.0, 1.0]: # tejado de paja, a capas
+		for f in 4:
+			var a := Vector3(s * (0.05 + f * 0.48), 3.98 - f * 0.4, 0)
+			var b := Vector3(s * (0.68 + f * 0.48), 3.5 - f * 0.4, 0)
+			o.de(paja.darkened(0.07 * f + (0.05 if s < 0.0 else 0.0)), Carpintero.MADERA)
+			o.viga(a + Vector3(0, 0, -0.35), b + Vector3(0, 0, -0.35), 0.14, 2.9 - 0.08 * (f % 2))
+		for z: float in [-1.5, -0.3, 0.95]:
+			o.de(TABLON.darkened(0.15), Carpintero.MADERA).tubo(Vector3(-s * 0.28, 4.35, z), Vector3(s * 2.0, 2.52, z), 0.06, 0.05, 6)
+	o.tubo(Vector3(0, 4.08, -1.9), Vector3(0, 4.08, 1.25), 0.08, 0.08, 6)
+	o.de(TABLON, Carpintero.MADERA)
+	for x: float in [-1.85, -0.95, 0.95, 1.85]:
+		o.tubo(Vector3(x, 1.25, 1.65), Vector3(x, 2.1, 1.65), 0.06, 0.05, 6)
+	for s: float in [-1.0, 1.0]:
+		o.tubo(Vector3(s * 1.95, 1.95, 1.65), Vector3(s * 0.85, 1.98, 1.65), 0.045, 0.045, 6)
+	for s: float in [-0.35, 0.35]: # la escala, hasta el agua
+		o.tubo(Vector3(s, 1.35, 1.78), Vector3(s, -0.3, 2.45), 0.055, 0.055, 6)
+	for i in 5:
+		o.tubo(Vector3(-0.42, 1.1 - i * 0.3, 1.9 + i * 0.12), Vector3(0.42, 1.1 - i * 0.3, 1.9 + i * 0.12), 0.04, 0.04, 6)

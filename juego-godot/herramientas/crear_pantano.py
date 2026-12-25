@@ -1,4 +1,4 @@
-"""Dibuja por código lo que falta para el pantano (juncos, nenúfares, árbol seco, raíz, fuego fatuo, silueta de la capital) y saca
+"""Dibuja por código lo que falta para el pantano (raíz, fuego fatuo, silueta de la capital) y saca
 el reflejo del ahogado de la lámina del morador. Uso: python3 juego-godot/herramientas/crear_pantano.py"""
 import math, os
 import numpy as np
@@ -17,54 +17,6 @@ def contorno(im):
     a = np.asarray(im).copy(); s = a[..., 3] > 0; v = np.zeros_like(s)
     v[1:] |= s[:-1]; v[:-1] |= s[1:]; v[:, 1:] |= s[:, :-1]; v[:, :-1] |= s[:, 1:]
     a[v & ~s] = BORDE; return Image.fromarray(a)
-
-
-def juncos():
-    rng = np.random.default_rng(4); W, H = 88, 112; im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im)
-    for n in range(26):
-        x0 = W / 2 + rng.normal(0, 13); alto = rng.uniform(48, 102); cae = rng.uniform(-.22, .22) * alto; tono = rng.integers(0, 4)
-        c = [(44, 58, 34), (66, 82, 42), (92, 106, 52), (122, 128, 66)][tono]; ant = None
-        for k in range(24):
-            u = k / 23; p = (x0 + cae * u * u, H - 3 - alto * u); g = 3 if u < .45 else 2 if u < .85 else 1
-            if ant: d.line([ant, p], fill=c + (255,), width=g)
-            ant = p
-        if n % 4 == 0:          # espadaña
-            x, y = p; d.line([(x, y), (x, y - 5)], fill=(92, 106, 52, 255)); d.rounded_rectangle((x - 2, y, x + 2, y + 15), 2, fill=(92, 56, 32, 255)); d.line([(x - 1, y + 2), (x - 1, y + 12)], fill=(140, 90, 52, 255))
-    return contorno(im)
-
-
-def nenufar():
-    im = Image.new('RGBA', (96, 52)); d = ImageDraw.Draw(im)
-    for x, y, r, flor in ((26, 30, 22, 0), (66, 20, 17, 1), (70, 40, 13, 0)):
-        d.pieslice((x - r, y - r * .5, x + r, y + r * .5), 20, 340, fill=(48, 84, 48, 255), outline=BORDE)
-        d.pieslice((x - r + 3, y - r * .5 + 2, x + r - 5, y + r * .5 - 3), 24, 336, fill=(76, 116, 58, 255))
-        for a in range(40, 330, 36): d.line([(x, y), (x + math.cos(math.radians(a)) * (r - 5), y + math.sin(math.radians(a)) * (r * .5 - 3))], fill=(58, 96, 52, 255))
-        if flor:
-            for a in range(0, 360, 45): q = math.radians(a); d.ellipse((x + math.cos(q) * 5 - 3, y - 4 + math.sin(q) * 3 - 3, x + math.cos(q) * 5 + 3, y - 4 + math.sin(q) * 3 + 3), fill=(222, 206, 226, 255))
-            d.ellipse((x - 2, y - 6, x + 2, y - 2), fill=(236, 196, 92, 255))
-    return im
-
-
-def arbol_seco(sem=7):
-    rng = np.random.default_rng(sem); W, H = 360, 330; im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im); luz = []; musgo = []
-    def rama(x, y, a, l, g):
-        n = max(3, int(l / 5))
-        for i in range(n):
-            a += rng.uniform(-.16, .16); x2, y2 = x + math.cos(a) * l / n, y - math.sin(a) * l / n; w = max(1, g * (1 - .45 * i / n))
-            d.line([(x, y), (x2, y2)], fill=(74, 62, 56, 255), width=int(round(w)) + 1); d.ellipse((x2 - w / 2, y2 - w / 2, x2 + w / 2, y2 + w / 2), fill=(74, 62, 56, 255))
-            luz.append((x2, y2, w)); x, y = x2, y2
-            if g < 9 and rng.random() < .18: musgo.append((x, y))
-        if g > 2:
-            for s in ([-1, 1] if g < 14 else [-1, 1, .1]): rama(x, y, a + s * rng.uniform(.35, .75), l * rng.uniform(.62, .8), g * .6)
-    for s in (-1, 1):
-        for r in (18, 36, 50): d.line([(W / 2, H - 38), (W / 2 + s * r * .5, H - 18), (W / 2 + s * r, H - 4)], fill=(66, 55, 50, 255), width=7, joint='curve')
-    rama(W / 2, H - 12, math.pi / 2, 92, 24)
-    for x, y, w in luz:
-        if w > 2: d.line([(x - w * .28, y - 2), (x - w * .28, y + 3)], fill=(118, 102, 90, 255), width=max(1, int(w * .22)))
-        if w > 7: d.line([(x + w * .3, y - 2), (x + w * .3, y + 3)], fill=(46, 38, 38, 255), width=max(1, int(w * .2)))
-    for x, y in musgo:
-        for k in range(-3, 4): h = rng.integers(8, 24); d.line([(x + k, y), (x + k, y + h)], fill=[(84, 100, 62, 255), (108, 122, 74, 255), (62, 78, 52, 255)][k % 3])
-    return contorno(im)
 
 
 def raiz():
@@ -112,5 +64,6 @@ def capital():
 
 
 if __name__ == '__main__':
-    guardar(juncos(), 'objetos/juncos'); guardar(nenufar(), 'objetos/nenufar'); guardar(arbol_seco(), 'objetos/arbol_seco'); guardar(raiz(), 'objetos/raiz'); guardar(ahogado(), 'criaturas/ahogado')
+    # juncos, nenúfares y árbol seco salen ahora de la lámina de Edu: preparar_flow6.py
+    guardar(raiz(), 'objetos/raiz'); guardar(ahogado(), 'criaturas/ahogado')
     fatuo().save(os.path.join(ARTE, 'objetos/fatuo.png')); capital().save(os.path.join(ARTE, 'cielo/capital.png'))

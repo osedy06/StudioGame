@@ -88,6 +88,7 @@ func poblar() -> void:
 	_sur()
 	_estacas()
 	_plantas()
+	_restos()
 	arbolar()
 	hierbas(0.6, 0.02)
 
@@ -125,7 +126,7 @@ func pasarela(a: Vector2, b: Vector2, ancho := 2.6, y := 0.0) -> void:
 
 
 func _farol(x: float, z: float) -> void:
-	poner("entorno/farol", x, z)
+	poner("entorno/farol_pantano", x, z)
 
 
 func _seco(x: float, z: float, alto := 5.6) -> void:
@@ -257,7 +258,7 @@ func _este() -> void:
 	criatura(Babosa, 99, 22, {"grande": true, "charco": false})
 	# la calzada que va hacia el centro del mundo, cortada
 	for x: float in [107, 113]:
-		_farol(x, 20.6)
+		poner("entorno/farol", x, 20.6) # de hierro: los puso la capital
 	figura("objetos/estatua", 2.6, 110, 20.6, 0.5)
 	for p: Vector2 in [Vector2(117.4, 20.8), Vector2(118.6, 22), Vector2(117.6, 23.2), Vector2(120, 21.2), Vector2(120.2, 23)]:
 		figura("objetos/rocas", azar.randf_range(1.7, 2.4), p.x, p.y, 1.0)
@@ -430,7 +431,8 @@ func _sur() -> void:
 
 
 func _plantas() -> void:
-	var j := monton("juncos", 2.1, 0.5, false)
+	var j := monton("juncos", 2.4, 0.5, false)
+	var pasto := monton("pasto", 1.15, 0.45, false)
 	var n := monton("nenufar", 0.5, 0.0, false)
 	for i in 900:
 		var x := azar.randf_range(4, 122)
@@ -449,6 +451,31 @@ func _plantas() -> void:
 			j.poner(Vector3(x, Y + 0.05, z), azar.randf_range(0.6, 1.0), 0.0, azar.randf() < 0.5)
 		elif honda and azar.randf() < 0.5: # los nenúfares solo crecen donde cubre
 			n.poner(Vector3(x, Y, z), azar.randf_range(0.8, 1.3), 0.0, azar.randf() < 0.5)
+	var suerte := RandomNumberGenerator.new() # aparte, para no mover lo que se reparte después
+	suerte.seed = 41
+	for i in 1500: # espigas en el borde de las islas
+		var x := suerte.randf_range(4, 122)
+		var z := suerte.randf_range(4, 104)
+		if absf(terreno.h(x, z)) > 0.1 or terreno.t(x, z) != Terreno.HIERBA or not libre(x, z):
+			continue
+		if [Vector2(1.6, 0), Vector2(-1.6, 0), Vector2(0, 1.6), Vector2(0, -1.6)].any(func(d: Vector2) -> bool: return terreno.h(x + d.x, z + d.y) < -1.0):
+			pasto.poner(Vector3(x, 0, z), suerte.randf_range(0.7, 1.1), 0.0, suerte.randf() < 0.5)
+
+
+## Lo que flota o se hunde alrededor de las islas. Todo en agua honda y lejos de los vados, de las hojas y de las estacas.
+func _restos() -> void:
+	for r: Array in [["palafito", 4.6, 32.4, 52, 0.7, -0.6], ["palafito", 4.6, 84.6, 53.4, -0.6, -0.7], ["palafito", 4.6, 43.6, 67.6, 2.6, -0.9],
+			["barca", 1.1, 71.8, 11.6, 0.5, -0.16], ["barca", 1.1, 67.4, 64.2, -0.35, -0.16], ["barca", 1.1, 88.2, 63.6, 1.9, -0.45],
+			["amarre", 1.5, 70.2, 13.2, 0.0, 0.0], ["amarre", 1.5, 65.0, 62.8, 2.0, 0.0], ["amarre", 1.5, 36.6, 48.4, 1.0, 0.0]]:
+		var f := figura("objetos/" + r[0], r[1], r[2], r[3], 0.3)
+		f.position.y = Y + r[5]
+		f.rotation.y = r[4]
+		if r[0] == "barca": # escorada, como quedó
+			f.rotation.z = 0.06
+	for p: Vector2 in [Vector2(37.6, 17), Vector2(82, 15.6), Vector2(13, 33), Vector2(35.6, 63), Vector2(72.6, 73), Vector2(41, 82), Vector2(82, 70), Vector2(108, 45), Vector2(13.4, 90)]:
+		figura("objetos/mangle", 6.4, p.x, p.y, 0.6, {"viento": 0.3}).position.y = Y - 0.12
+	for p: Vector3 in [Vector3(17.2, 23.6, 0.4), Vector3(30.8, 66.4, 2.0), Vector3(105.6, 26.2, 1.1), Vector3(65.6, 93, 3.0)]:
+		figura("objetos/tronco_hueco", 2.2, p.x, p.y, 0.5).rotation.y = p.z
 
 
 func _process(delta: float) -> void:

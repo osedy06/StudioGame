@@ -1,7 +1,7 @@
 """Hace los retratos de las conversaciones, y las caras que llevan los modelos 3D, a partir de las láminas de cuatro vistas de Edu.
-Uso: python3 herramientas/preparar_retratos.py <carpeta de láminas> [carpeta de retratos nuevos]
+Uso: python3 herramientas/preparar_retratos.py <carpeta de láminas, flow-4> [carpeta de retratos nuevos, flow-6]
 Quien no tiene lámina propia sale de la de otro, con su pelo y su ropa. Si en la segunda carpeta hay un
-retrato-<nombre>.png (fondo liso, busto), se usa ese y no hace falta tocar nada más."""
+retrato-<nombre>.jpeg o .png (fondo liso, busto), se usa ese y no hace falta tocar nada más."""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -127,10 +127,10 @@ def arrugas(a, lineas, fuerza=.30):
     return a * (1 - m) + a * np.array([.45, .32, .32]) * m
 
 
-def sin_fondo(a):
+def sin_fondo(a, margen=30):
     """El fondo es lo gris liso que se toca con el borde; el contorno dibujado lo cierra."""
     fondo = np.median(np.concatenate([a[:6].reshape(-1, 3), a[:40, :6].reshape(-1, 3)]), 0)
-    d = np.abs(a - fondo).max(-1); liso = d < 30
+    d = np.abs(a - fondo).max(-1); liso = d < margen
     q = np.pad(liso, 1, constant_values=True); q[-1] = False                       # por abajo no entra: ahí se corta el busto
     im = Image.fromarray((q * 128).astype(np.uint8)).copy(); ImageDraw.floodfill(im, (0, 0), 255)
     for x in range(0, q.shape[1], 3):
@@ -186,13 +186,21 @@ def caras(L):
         Image.fromarray(np.dstack([np.asarray(im), ovalo]).astype(np.uint8)).save(os.path.join(RAIZ, 'arte', 'caras', n + '.png'))
 
 
+def encuadre(im):
+    """Del pelo al pecho, con la figura centrada. El busto acaba en óvalo: se corta antes de que se estreche."""
+    a = np.asarray(im).astype(int); fuera = np.abs(a - np.median(a[:20].reshape(-1, 3), 0)).max(-1) > 40
+    filas = np.flatnonzero(fuera.mean(1) > .02); columnas = np.flatnonzero(fuera.mean(0) > .02)
+    arriba, abajo = filas[0], filas[-1]; h = (abajo - arriba) * (.96 if abajo > im.height - 30 else .90)
+    y = arriba - h * .03; h *= 1.03; w = h * ANCHO / ALTO; x = (columnas[0] + columnas[-1] - w) / 2
+    return sin_fondo(np.asarray(im.resize((ANCHO, ALTO), Image.LANCZOS, (max(x, 0), max(y, 0), min(x + w, im.width), y + h))).astype(float), 13)
+
+
 if __name__ == '__main__':
     todos = hacer(sys.argv[1]); nuevos = sys.argv[2] if len(sys.argv) > 2 else ''
     for n, a in todos.items():
-        suyo = os.path.join(nuevos, 'retrato-%s.png' % n)
-        if nuevos and os.path.exists(suyo):
-            im = Image.open(suyo).convert('RGB'); w, h = im.size; k = min(w / ANCHO, h / ALTO); x = (w - ANCHO * k) / 2
-            a = sin_fondo(np.asarray(im.crop((int(x), int(h - ALTO * k), int(x + ANCHO * k), h)).resize((ANCHO, ALTO), Image.LANCZOS)).astype(float))
+        for f in ('jpeg', 'png'):
+            suyo = os.path.join(nuevos, 'retrato-%s.%s' % (n, f))
+            if nuevos and os.path.exists(suyo): a = encuadre(Image.open(suyo).convert('RGB'))
         Image.fromarray(np.ascontiguousarray(a.clip(0, 255).astype(np.uint8))).save(os.path.join(RAIZ, 'arte', 'retratos', n + '.png'))
     caras(sys.argv[1])
     print(len(todos), 'retratos')
