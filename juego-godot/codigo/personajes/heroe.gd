@@ -7,6 +7,7 @@ signal corazones_cambiados(quedan: int)
 signal empieza_golpe
 signal caido
 signal bloqueado
+signal atravesado(quien: Criatura)
 signal rematado                    ## cae el remate en salto
 
 @export var ajustes: AjustesHeroe
@@ -68,6 +69,7 @@ var _rematable := 0.0           ## segundos que quedan para saltar y rematar
 var _salto_de_remate := false   ## ha saltado tras el tercer golpe: atacar en el aire remata
 var _rematando := -1.0          ## segundos desde que empezó el remate; -1 si no
 var _va_a := Vector3.ZERO       ## hacia dónde vuela en el remate
+var _cruzados := {}             ## a quién ha cruzado con el dash, y cuándo
 var _eco := -1.0                ## lo que falta para que el reflejo repita el remate
 var _eco_en := Transform3D.IDENTITY
 var _enfrente: Criatura         ## a quién mira mientras se cubre
@@ -308,6 +310,8 @@ func _physics_process(delta: float) -> void:
 	_moviendo = quiere.length() > 0.1 and not ocupado and _golpe.is_empty()
 	if esquivando > 0.0:
 		esquivando -= delta
+		if Partida.sabe(&"sombra"):
+			_atravesar()
 		plano = adelante() * ajustes.esquiva_velocidad * (0.45 + 0.55 * esquivando / ajustes.esquiva_tiempo)
 		_fantasma -= delta
 		if _fantasma <= 0.0:
@@ -569,6 +573,25 @@ func _atacar(hacia: float, cargado := false) -> void:
 	contra = 0.0
 	Sonido.tocar("esquiva" if desarmado else "espada_templada" if Partida.espada == "templada" else "espada", 0.5 if desarmado else 1.0)
 	empieza_golpe.emit()
+
+
+## Con el dash de la Reina, cruzar a un monstruo lo hiere y le abre la guardia. A los jefes no les hace nada.
+func _atravesar() -> void:
+	for c: Criatura in get_tree().get_nodes_in_group(&"criaturas"):
+		if not c is Bicho or not c.viva() or not c.despierta() or _t - _cruzados.get(c.get_instance_id(), -9.0) < ajustes.sombra_cada:
+			continue
+		var d := c.global_position - global_position
+		if Vector2(d.x, d.z).length() > c.radio + 0.5 or absf(d.y) > 1.2:
+			continue
+		_cruzados[c.get_instance_id()] = _t
+		if not c.descolocar(ajustes.sombra_abre):
+			continue
+		var donde := c.global_position + Vector3.UP * 0.9
+		Efectos.chispas(donde, 24, Color(0.6, 0.75, 1), 7.0, adelante())
+		Efectos.destello(donde, Color(0.5, 0.7, 1), 3.5, 0.25)
+		Sonido.tocar("golpe", 0.7)
+		(c as Bicho).herir(ajustes.sombra_dano * _filo(), global_position)
+		atravesado.emit(c)
 
 
 ## Remate en salto: gira en el aire, va hacia quien tenga delante y cae con todo el peso.

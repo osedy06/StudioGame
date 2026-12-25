@@ -20,6 +20,9 @@ extends Resource
 @export var esquiva_tiempo := 0.3
 @export var esquiva_invulnerable := 0.27
 @export var esquiva_espera := 0.5
+@export var sombra_dano := 0.8       ## lo que hiere cruzar a un monstruo, con lo aprendido de la Reina
+@export var sombra_abre := 0.6       ## y lo que lo deja sin guardia
+@export var sombra_cada := 1.6       ## al mismo no se le hiere otra vez hasta pasado esto
 @export var doble_toque := 0.28     ## segundos entre dos toques de la misma dirección para que sea un dash
 @export_group("Paso ligero")
 @export var ligero_tiempo := 3.0     ## segundos que aguanta corriendo sobre el agua

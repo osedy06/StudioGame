@@ -94,6 +94,8 @@ static func _aprendido() -> Array:
 	var c := []
 	if Partida.sabe(&"dash"):
 		c.append(_cosa("dash", ICONOS % "dash", "Dash", "Tus piernas recuerdan algo que nunca has hecho.", "Dash: dos toques seguidos hacia donde quieras ir, o %s." % Controles.texto(&"esquivar")))
+	if Partida.sabe(&"sombra"):
+		c.append(_cosa("sombra", ICONOS % "sombra", "Paso de la Reina", "Al moverte deprisa ya no apartas a nadie: pasas.", "Tu dash hiere a los monstruos que cruza y les abre la guardia." if Partida.sabe(&"dash") else "Le falta algo: aún no sabes moverte tan deprisa."))
 	if Partida.sabe(&"doble"):
 		c.append(_cosa("doble", ICONOS % "doble", "Paso en el aire", "Algo que sonaba dentro de la bestia ahora suena bajo tus pies.", "En el aire, salta otra vez: %s." % Controles.texto(&"saltar")))
 	if Partida.sabe(&"remate"):

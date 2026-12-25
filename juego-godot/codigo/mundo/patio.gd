@@ -71,6 +71,8 @@ func _lecciones() -> Array:
 			func() -> bool: return h._golpe.get("contra", false)]]
 	if Partida.sabe(&"dash"):
 		r.append(["Esquivar con dash", "Haz un dash (%s) en el momento en que te vaya a dar." % _b(&"esquivar"), true, func() -> bool: return h.esquivando > 0.0 and h._perfecta])
+	if Partida.sabe(&"dash") and Partida.sabe(&"sombra"):
+		r.append(["Paso de la Reina", "Cruza al esqueleto con un dash (%s)." % _b(&"esquivar"), true, func() -> bool: return is_instance_valid(_rival) and _rival._vendida > 0.0 and h.esquivando > 0.0])
 	if Partida.sabe(&"doble"):
 		r.append(["Segundo salto", "Salta (%s) y vuelve a saltar en el aire." % _b(&"saltar"), false, func() -> bool: return h._saltos == 2])
 	if Partida.espada == "templada":

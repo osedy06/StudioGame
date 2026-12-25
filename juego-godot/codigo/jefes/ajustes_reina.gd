@@ -27,6 +27,12 @@ extends Resource
 @export var tajo_alcance := 2.7
 @export var aparece_a := 2.5
 @export var prob_engano := 0.4           ## se arma, se desvanece y sale por otro lado; desde la primera llama apagada
+@export_group("Esquiva")
+@export var esquiva_tiempo := 0.24       ## lo que dura su dash: cruza a quien la ataca y sale por detrás
+@export var esquiva_salida := 0.55       ## al salir se queda entera este rato: ahí la espada la alcanza
+@export var esquiva_pasa := 2.4          ## a cuánto del héroe acaba
+@export var esquiva_cada := 2.6
+@export var pillada := 2.6               ## si la alcanzan al salir, lo que las llamas se quedan sin protección
 @export_group("Manos")
 @export var manos_aviso := 0.85
 @export var manos_radio := 1.05

@@ -6,8 +6,10 @@ extends Criatura
 ## cuentan los vecinos). Si se apaga la que no toca, todas vuelven a arder y ella ríe, manda almas y se enfurece.
 ## Mientras ella las protege arden altas y azules, y rechazan la espada: solo ceden cuando acaba de gastarse en un ataque.
 ## Cada llama bien apagada le quita algo... y le enseña una maldad nueva.
+## Si la atacan mientras flota, cruza al héroe con un dash y contesta por la espalda; justo al salir está entera, y un
+## espadazo entonces la deja sin fuerzas para proteger las llamas. Vencida, ese dash es del héroe (habilidad "sombra").
 
-enum Estado { DORMIDA, DESPIERTA, FLOTA, MANOS_AVISO, MANOS, LAMENTO_AVISO, LAMENTO, SE_VA, TAJO_AVISO, TAJO, RABIA, HERIDA, DERROTADA }
+enum Estado { DORMIDA, DESPIERTA, FLOTA, MANOS_AVISO, MANOS, LAMENTO_AVISO, LAMENTO, SE_VA, TAJO_AVISO, TAJO, RABIA, HERIDA, DERROTADA, ESQUIVA }
 
 const SITIOS: Array[Vector3] = [Vector3(-7.6, 0, -4.0), Vector3(7.6, 0, -4.0), Vector3(-7.6, 0, 4.2), Vector3(7.6, 0, 4.2)]
 const FRIO := [Vector3(1.0, 1.1, 1.25), Vector3(0.35, 0.55, 0.9), Vector3(0.1, 0.15, 0.4)]
@@ -45,6 +47,9 @@ var _dado := false
 var _onda := 0
 var _ultimos: Array[StringName] = []
 var _almas := 8.0
+var _espera_dash := 0.0
+var _dash_de := Vector3.ZERO
+var _dash_a := Vector3.ZERO
 var _roce := 0.0
 var _lejos_t := 0.0
 var _y := 0.0
@@ -109,6 +114,7 @@ func reponer() -> void:
 	_quiere_humo = 0.0
 	_persigue = 0
 	_almas = 8.0
+	_espera_dash = 0.0
 	_lejos_t = 0.0
 	_ultimos.clear()
 	_limpiar()
@@ -204,11 +210,43 @@ func _rendirse() -> void:
 ## La espada pasa a través, como por el humo.
 func recibir_espada(_dano: float, desde: Vector3) -> StringName:
 	despertar()
+	if estado == Estado.ESQUIVA and t > ajustes.esquiva_tiempo: # la han pillado al salir
+		_pillada()
+		return &"golpe"
+	if estado == Estado.FLOTA and cansada <= 0.0 and _espera_dash <= 0.0 and not Juego.paseo:
+		_esquivar()
+		return &"nada"
 	if viva() and _humo < 0.5:
 		_roce = 0.45
 		Sonido.tocar("reina_va", 0.5)
 		Efectos.polvo(global_position + Vector3.UP * 1.5 + (desde - global_position).normalized() * 0.4, 8, 0.5, 0.6, 0.8, Color(0.62, 0.74, 0.82))
 	return &"nada"
+
+
+## Cruza por donde está el héroe y sale por detrás; si ahí hay pared, por un lado.
+func _esquivar() -> void:
+	var h := Juego.heroe.global_position
+	var d := _a(h)
+	var a := atan2(d.x, d.z) if d.length() > 0.1 else rumbo
+	_dash_de = global_position
+	for g: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var p := h + Vector3(sin(a + g), 0, cos(a + g)) * ajustes.esquiva_pasa
+		_dash_a = _dentro(p)
+		if _dash_a.distance_to(p) < 0.3 and _libre(p):
+			break
+	_espera_dash = ajustes.esquiva_cada
+	_v = Vector3.ZERO
+	Sonido.tocar("esquiva")
+	Sonido.tocar("reina_va", 0.7)
+	_ir(Estado.ESQUIVA)
+
+
+func _pillada() -> void:
+	cansada = ajustes.pillada
+	_nueva_serie()
+	Sonido.tocar("reina_dolor")
+	Efectos.destello(global_position + Vector3.UP * 1.5, Color(0.8, 0.92, 1), 5.0, 0.35)
+	_ir(Estado.HERIDA)
 
 
 func golpe_de_objeto(_dano: float, desde: Vector3, _pesado := true) -> void:
@@ -237,6 +275,7 @@ func _ir(nuevo: Estado) -> void:
 		Estado.LAMENTO: cuerpo.reproducir("lamento")
 		Estado.TAJO_AVISO: cuerpo.reproducir("aviso_tajo")
 		Estado.TAJO: cuerpo.reproducir("tajo")
+		Estado.ESQUIVA: cuerpo.reproducir("deslizar")
 		Estado.RABIA: cuerpo.reproducir("rabia")
 		Estado.HERIDA: cuerpo.reproducir("herida")
 		Estado.DERROTADA: cuerpo.reproducir("derrota")
@@ -356,6 +395,7 @@ func _physics_process(delta: float) -> void:
 	furia = maxf(0.0, furia - delta)
 	_roce = maxf(0.0, _roce - delta)
 	cansada = maxf(0.0, cansada - delta)
+	_espera_dash -= delta
 	for p in pebeteros:
 		p.protegida = cansada <= 0.0
 	_pensar(delta)
@@ -432,6 +472,25 @@ func _pensar(delta: float) -> void:
 			_gritar()
 			if t > 1.35:
 				_descansar()
+		Estado.ESQUIVA:
+			if t <= A.esquiva_tiempo:
+				var p := _dash_de.lerp(_dash_a, smoothstep(0.0, 1.0, t / A.esquiva_tiempo))
+				global_position = Vector3(p.x, global_position.y, p.z)
+				if fmod(t, 0.05) < delta:
+					Efectos.fantasma(cuerpo.malla.mesh, cuerpo.malla.global_transform)
+				return
+			if not _marca: # entera y de cara: este es el momento
+				_marca = true
+				rumbo = atan2(_a(h.global_position).x, _a(h.global_position).z)
+				cuerpo.reproducir("reposo")
+				Sonido.tocar("reina_ya", 0.7, 0.0)
+				Efectos.destello(global_position + Vector3.UP * 1.6, Color(0.75, 0.9, 1), 3.5, 0.3)
+			if t > A.esquiva_tiempo + A.esquiva_salida:
+				_seguido = false
+				_engano = false
+				_aviso = A.tajo_seguido
+				cuerpo.izquierda = Juego.azar.randf() < 0.5
+				_ir(Estado.TAJO_AVISO)
 		Estado.SE_VA:
 			if t > 0.55 / k:
 				_aparecer()
@@ -507,7 +566,16 @@ func _pensar(delta: float) -> void:
 func _despedirse() -> void:
 	var o: Array = hechas.map(func(c: String) -> String: return NOMBRES[c])
 	Juego.conversar(nombre, ["%s, %s, %s... y %s. Así fue." % [o[0][0].to_upper() + o[0].substr(1), o[1], o[2], o[3]],
-		"Tantos vinieron a golpearme. Tú viniste a escuchar.", "Ya puedo descansar."], load("res://arte/retratos/reina.png"))
+		"Tantos vinieron a golpearme. Tú viniste a escuchar.", "Ya puedo descansar."], load("res://arte/retratos/reina.png"), _heredar)
+
+
+## Su dash pasa a quien la venció.
+func _heredar() -> void:
+	if Partida.habilidades.has("sombra"):
+		return
+	Partida.aprender(&"sombra")
+	Juego.conversar("", ["Algo frío se queda contigo. Al moverte deprisa, ya no apartas a nadie: pasas.",
+		"(Tu dash ahora hiere a los monstruos que cruzas y les abre la guardia.)"], null, Callable(), false)
 
 
 ## Ronda por la sala sin acercarse del todo, siempre de cara al héroe.

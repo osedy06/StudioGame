@@ -117,13 +117,13 @@ def pico(nivel, metal, grano):
     l.guardar('pico%d' % nivel, 32, grano)
 
 
-def dash():
-    """Una bota y el rastro azul que deja."""
+def dash(nombre='dash', rastro=((60, 120, 214), (96, 168, 250), (160, 216, 255)), cuero=((186, 118, 66), (142, 84, 46), (92, 52, 32))):
+    """Una bota y el rastro azul que deja; la de la Reina es de humo."""
     l = Lienzo()
     for y, x, t in ((-13, -12, 1), (-7, -19, 2), (-1, -14, 0), (5, -20, 1), (11, -15, 2)):
-        c = ((60, 120, 214), (96, 168, 250), (160, 216, 255))[t]
+        c = rastro[t]
         l.cara([(x, y + .9), (x + 7, y - .9), (3, y - 1.7), (3, y + 1.7), (x + 7, y + 1.5)], c)
-    c, m, o = (186, 118, 66), (142, 84, 46), (92, 52, 32)
+    c, m, o = cuero
     l.cara([(0, -17), (11, -17), (11, 3), (19, 8), (20, 15), (0, 15)], m)
     l.cara([(0, -17), (4, -17), (4, 14), (0, 14)], c)
     l.cara([(8.5, -13), (11, -13), (11, 3), (8.5, 5)], o)
@@ -131,7 +131,7 @@ def dash():
     l.cara([(-.6, 13.5), (20.4, 13.5), (20.4, 17), (-.6, 17)], (54, 32, 26))
     l.cara([(0, 0), (11, 0), (11, 3), (0, 3)], o)
     l.bola(5.5, 1.5, 1.9, 1.9, ORO[0])
-    l.guardar('dash')
+    l.guardar(nombre)
 
 
 def ligero():
@@ -363,7 +363,7 @@ if __name__ == '__main__':
     for n, (metal, g) in enumerate(((VIEJO, .07), (HIERRO, .02), (PLATA, 0)), 1):
         hacha(n, metal, g)
         pico(n, metal, g)
-    dash(); ligero(); balanza(); cascabel(); doble(); remate(); diapason(); ojo()
+    dash(); dash('sombra', ((112, 78, 178), (164, 126, 226), (222, 206, 255)), ((206, 222, 236), (142, 164, 190), (88, 104, 136))); ligero(); balanza(); cascabel(); doble(); remate(); diapason(); ojo()
     traje('viaje', (228, 218, 196), (163, 32, 48))
     traje('montero', (86, 128, 66), (204, 134, 44), cuello=(146, 106, 66))
     traje('luto', (76, 64, 104), (146, 92, 206), cuello=(58, 44, 84))
