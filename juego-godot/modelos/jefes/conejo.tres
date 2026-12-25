@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="ModeloJefe" format=3]
+
+[ext_resource type="ArrayMesh" path="res://modelos/jefes/conejo_malla.res" id="1_2oqfe"]
+[ext_resource type="Shader" path="res://sombreadores/jefe_contorno.gdshader" id="2_slcky"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="3_8gtn0"]
+[ext_resource type="ImageTexture3D" path="res://modelos/jefes/conejo_color.res" id="4_ybj6g"]
+[ext_resource type="Script" path="res://codigo/jefes/modelo_jefe.gd" id="5_24xqj"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wvro7"]
+render_priority = 0
+shader = ExtResource("2_slcky")
+shader_parameter/grosor = 0.018
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_m1dsq"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_wvro7")
+shader = ExtResource("3_8gtn0")
+shader_parameter/color_cubos = ExtResource("4_ybj6g")
+shader_parameter/origen = Vector3(-19, -3, -25)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/ardor = 0.0
+shader_parameter/cara_sitio = Vector3(0, 0, 0)
+shader_parameter/color_tela = Color(0, 0, 0, 1)
+shader_parameter/color_ribete = Color(0, 0, 0, 1)
+
+[sub_resource type="Skin" id="Skin_2snsd"]
+bind_count = 9
+bind/0/name = &"cuerpo"
+bind/0/bone = 0
+bind/0/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1375, 0.0625)
+bind/1/name = &"cabeza"
+bind/1/bone = 1
+bind/1/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4375, -0.025)
+bind/2/name = &"cola"
+bind/2/bone = 2
+bind/2/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1375, 0.195)
+bind/3/name = &"oreja_d"
+bind/3/bone = 3
+bind/3/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0625, -0.68, -0.02)
+bind/4/name = &"mano_d"
+bind/4/bone = 4
+bind/4/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, -0.33, -0.11)
+bind/5/name = &"pata_d"
+bind/5/bone = 5
+bind/5/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.125, -0.175, 0.05)
+bind/6/name = &"oreja_i"
+bind/6/bone = 6
+bind/6/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0625, -0.68, -0.02)
+bind/7/name = &"mano_i"
+bind/7/bone = 7
+bind/7/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, -0.33, -0.11)
+bind/8/name = &"pata_i"
+bind/8/bone = 8
+bind/8/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.125, -0.175, 0.05)
+
+[resource]
+script = ExtResource("5_24xqj")
+malla = ExtResource("1_2oqfe")
+piel = SubResource("Skin_2snsd")
+padres = PackedInt32Array(-1, 0, 0, 1, 0, 0, 1, 0, 0)
+material = SubResource("ShaderMaterial_m1dsq")

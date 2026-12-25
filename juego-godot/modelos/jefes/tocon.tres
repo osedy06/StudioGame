@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="ModeloJefe" format=3]
+
+[ext_resource type="ArrayMesh" path="res://modelos/jefes/tocon_malla.res" id="1_yx7pf"]
+[ext_resource type="Shader" path="res://sombreadores/jefe_contorno.gdshader" id="2_g4uu1"]
+[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="3_exvat"]
+[ext_resource type="ImageTexture3D" path="res://modelos/jefes/tocon_color.res" id="4_iyaba"]
+[ext_resource type="Script" path="res://codigo/jefes/modelo_jefe.gd" id="5_5bx67"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jr7gf"]
+render_priority = 0
+shader = ExtResource("2_g4uu1")
+shader_parameter/grosor = 0.018
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_firt5"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_jr7gf")
+shader = ExtResource("3_exvat")
+shader_parameter/color_cubos = ExtResource("4_iyaba")
+shader_parameter/origen = Vector3(-39, -4, -37)
+shader_parameter/pixel = 0.0125
+shader_parameter/golpe = 0.0
+shader_parameter/aura = Vector3(0, 0, 0)
+shader_parameter/ardor = 0.0
+shader_parameter/cara_sitio = Vector3(0, 0, 0)
+shader_parameter/color_tela = Color(0, 0, 0, 1)
+shader_parameter/color_ribete = Color(0, 0, 0, 1)
+
+[sub_resource type="Skin" id="Skin_wlhji"]
+bind_count = 1
+bind/0/name = &"cuerpo"
+bind/0/bone = 0
+bind/0/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[resource]
+script = ExtResource("5_5bx67")
+malla = ExtResource("1_yx7pf")
+piel = SubResource("Skin_wlhji")
+padres = PackedInt32Array(-1)
+material = SubResource("ShaderMaterial_firt5")
