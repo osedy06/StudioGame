@@ -15,6 +15,7 @@ func _ready() -> void:
 	add_child(_e)
 	await _ir(&"pantano", &"bosque")
 	await _barro()
+	await _barro_a_lo_bruto()
 	await _vados()
 	await _ahogado()
 	await _estacas()
@@ -41,6 +42,38 @@ func _barro() -> void:
 		if _z() > 43.0:
 			break
 	_ver("parándose a tiempo se cruza sin perder nada (z %.1f)" % _z(), _z() > 43.0 and Juego.heroe.corazones == c)
+
+
+## Ni saltos ni dash cruzan el barro: sin pararse, siempre se vuelve a la orilla.
+func _barro_a_lo_bruto() -> void:
+	var sabia: Array = Partida.habilidades.duplicate()
+	for truco: String in ["saltos", "dobles", "dash", "saltos y dash", "dobles y dash"]:
+		for c: String in ["dash", "doble"]:
+			if not Partida.sabe(StringName(c)):
+				Partida.habilidades.append(c)
+		var lejos := 0.0
+		var cae := false
+		_poner(24, 27.0)
+		Juego.heroe.invulnerable = 0.0
+		var antes: int = Juego.heroe.corazones
+		for i in int(12.0 * Engine.physics_ticks_per_second):
+			var h := Juego.heroe
+			var o := _orden(Vector2(0, 1), true)
+			if _z() > 30.0: # coge carrerilla y desde la orilla lo intenta todo, sin soltar
+				o["salta"] = ("saltos" in truco or "dobles" in truco) and (h.is_on_floor() or ("dobles" in truco and h.velocity.y < 0.0))
+				o["esquiva"] = "dash" in truco and (truco == "dash" or (not h.is_on_floor() and h.velocity.y < 0.5))
+			h.control = o
+			await get_tree().physics_frame
+			lejos = maxf(lejos, _z())
+			if h.corazones < antes or _e._cambiando:
+				cae = true
+				break
+			if _z() > 42.4:
+				break
+		Juego.heroe.control = _orden(Vector2.ZERO)
+		await _segundos(1.5)
+		_ver("a base de %s no se cruza (llega a z %.1f)" % [truco, lejos], cae and lejos < 41.6)
+	Partida.habilidades.assign(sabia)
 
 
 func _vados() -> void:
