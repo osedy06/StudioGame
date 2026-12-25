@@ -6,6 +6,7 @@ const PASOS := 64
 
 var alcance := 7.5
 var velocidad := 9.0
+var sube := 99.0                     ## a quien esté más alto que esto sobre el origen no le llega
 var _t := 0.0
 var _hecho := false
 var _ultimo := 0.0
@@ -46,7 +47,7 @@ func _physics_process(delta: float) -> void:
 		var d := h.global_position - global_position
 		var lejos := Vector2(d.x, d.z).length()
 		var i := posmod(roundi(atan2(d.x, d.z) / TAU * PASOS), PASOS)
-		if absf(lejos - radio) < 0.5 and lejos > 2.0 and d.y > -1.2 and h.global_position.y - Juego.suelo_en(h.global_position.x, h.global_position.z, h.global_position.y + 0.3) < 0.4 and _tope[i] > lejos - 0.3:
+		if absf(lejos - radio) < 0.5 and lejos > 2.0 and d.y > -1.2 and d.y < sube and h.global_position.y - Juego.suelo_en(h.global_position.x, h.global_position.z, h.global_position.y + 0.3) < 0.4 and _tope[i] > lejos - 0.3:
 			_hecho = true
 			h.recibir_golpe(global_position, 1.0)
 	if radio - _ultimo > 0.6:

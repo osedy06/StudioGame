@@ -213,6 +213,8 @@ func _claro() -> void:
 		anadir(c, sitios[i].x, sitios[i].y)
 	for p: Vector2 in [Vector2(45, 16.6), Vector2(56.4, 9), Vector2(50.6, 5)]:
 		figura("objetos/calaveras", 0.7, p.x, p.y)
+	for q: Array in [[44.4, 14.4, 0.8, 2.3, 1.9], [56.2, 13.8, 0.8, 2.1, 2.1], [48.4, 9.0, 0.75, 2.0, 1.8], [51.1, 8.3, 1.5, 2.3, 2.0]]: # x, z, alto, ancho, fondo
+		_rocas.append(_roca(q[0], q[1], q[2], q[3], q[4]))
 	puntos["claro"] = punto(50, 12)
 	cosa(Cosas.Veta.nueva("cristal"), 38.4, 8.4, "cristal claro")
 	cosa(Cosas.Cofre.nuevo("pena_oeste", {"traje": "montero"}, ["Alguien subió esto hasta aquí, y no hay huellas de cómo.", "Un jubón verde de montero. Es exactamente de tu talla.", "Puedes cambiarte de ropa desde el inventario."]), 41.5, 61.9, "cofre peña oeste").alcance_y = 0.45 # no se abre desde abajo
@@ -221,7 +223,7 @@ func _claro() -> void:
 	if Partida.bandera("bestia_claro"):
 		_guarida_vacia()
 	else:
-		_escucha = criatura(Escucha, 50, 12)
+		_escucha = criatura(Escucha, 50, 12, {"rocas": _rocas})
 		_escucha.derrotada.connect(func(_c: Criatura) -> void:
 			Partida.marcar("bestia_claro")
 			Remate.crecer("bestia_claro")
@@ -231,6 +233,20 @@ func _claro() -> void:
 
 
 var _escucha: Escucha
+var _rocas: Array[Node3D] = []     ## las del claro, a las que se puede subir
+
+
+## Peña llana por arriba. A las bajas se sube de un salto; a la alta, desde otra.
+func _roca(x: float, z: float, alto: float, ancho: float, fondo: float) -> Bloque:
+	var b := bloque(x, suelo(x, z) + alto, z, Vector3(ancho, alto + 0.3, fondo), "borde", "losa")
+	b.tile_arriba = Vector2(2.8, 2.8)
+	b.tile_lado = Vector2(2.8, 2.8)
+	b.material_lado = PiezasMina.piedra()
+	b.material_arriba = b.material_lado
+	add_child(Rocalla.alrededor(b, alto, Color(1.25, 1.25, 1.2), Vector2(0.02, 0.16)))
+	return b
+
+
 var _nido: Node3D
 var _replicas := {}
 var _hubo_pelea := false
@@ -283,7 +299,7 @@ func _replica(clase: String, donde: Vector3) -> void:
 	Sonido.tocar("escucha_ruge", 1.1)
 	Efectos.polvo(punto(50, 12), 40, 2.6, 1.4)
 	Efectos.grava(punto(50, 12), 40, 7.0)
-	_escucha = criatura(Escucha, 50, 12)
+	_escucha = criatura(Escucha, 50, 12, {"rocas": _rocas})
 	_escucha.furia_inicial = 2.0
 	_escucha.derrotada.connect(func(_c: Criatura) -> void:
 		_escucha = null

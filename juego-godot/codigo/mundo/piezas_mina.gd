@@ -169,7 +169,7 @@ func trastos(x: float, z: float, semilla: int) -> void:
 	zona.anadir(mi, x, z, 0.0, az.randf_range(-0.5, 0.5))
 
 
-func piedra() -> ShaderMaterial:
+static func piedra() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://sombreadores/superficie.gdshader")
 	m.set_shader_parameter(&"dibujo", load("res://arte/suelo/roca.png"))
