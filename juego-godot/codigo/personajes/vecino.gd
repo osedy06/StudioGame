@@ -169,7 +169,7 @@ func buscar(texto: String) -> void:
 		_va = true
 		_llego = false
 		_aguanta = 9.0
-		_rastro = [position if paseo > 0.0 else _casa] # quien no pasea vuelve justo a su puesto
+		_rastro = [position]
 
 
 ## Va hacia el héroe mientras pueda ir en línea recta y no se aleje de más; llega, espera un poco por si le hablan y se vuelve.

@@ -67,6 +67,8 @@ En **Configuración > Juego** hay un **modo paseo** (la bestia solo te sigue) pa
 - **Una criatura nueva** hereda de `criatura.gd` y no depende de la plaza: se puede soltar en cualquier zona. El comportamiento ya pensado para las demás está en `design/criaturas-combate.md` (en la raíz del repositorio; cuenta soluciones, no lo leas si quieres sorpresas).
 - **Las casas ya tienen estados**: entera, dañada, en ruinas, reconstruida y reforzada, y el juego los recuerda. Los ataques a Robleda (`codigo/asaltos`) las dañan, y se arreglan solas con el tiempo o antes si el héroe ayuda con materiales.
 - **Lo que cada vecino piensa del héroe** está en `Asaltos`: `Asaltos.caer_mejor("marta", 1)` vale para cualquier cosa que haga en el juego. Nunca se enseña.
+- **Cómo te tratan** está en `Trato`: `Trato.de("marta")` da enfadado, frio, normal o amigo según lo hecho en esta vida, y `Trato.precio()` lo que cobra. Los números, en `datos/ajustes_asaltos.tres`.
+- **Una casa más que se pueda atacar** se apunta en `Asaltos.SITIOS`, con quien vive en ella.
 - **Un mini jefe nuevo** hereda de `mini_jefe.gd` y se apunta en `Asaltos.MONSTRUOS`.
 
 ## Crear el .exe
