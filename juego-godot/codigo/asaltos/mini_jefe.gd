@@ -126,6 +126,11 @@ func _asediar(delta: float, d: float) -> void:
 		enfadar()
 
 
+## Entre golpe y golpe a la casa: el último ya ha dado y aún no coge impulso para otro.
+func acaba_de_golpear() -> bool:
+	return estado == &"asedia" and _dado
+
+
 ## Suena más flojo cuanto más lejos.
 func _oir(que: String, fuerza: float) -> void:
 	var v := fuerza * clampf(1.15 - lejos() / 42.0, 0.0, 1.0)

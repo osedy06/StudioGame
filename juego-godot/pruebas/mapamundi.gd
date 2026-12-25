@@ -45,6 +45,7 @@ func _ready() -> void:
 	await _abrir(todos, ["robleda", "bosque"], "robleda", true)
 	var m: MapaDibujado = _e.hud.paneles._mapa
 	_ver("abre en la región donde está", m.zonas[m._i] == "robleda" and m.titulo.text == "Robleda")
+	_ver("enseña el avance de la región", m.avance.value == Avance.ciento(Avance.de("robleda")) and m.avance.value > 0)
 	await _foto("region")
 	var fijo := Vector2(300, 200)
 	var antes := m._va_centro + (fijo - m.size / 2.0) / m._va_escala
@@ -58,6 +59,7 @@ func _ready() -> void:
 		m._gui_input(e)
 	await _cuadros(90)
 	_ver("con la rueda se llega a ver el mundo entero", is_equal_approx(m._va_escala, m._lejos()) and m.titulo.text == "El mundo")
+	_ver("y el del mundo entero", m.avance.value == Avance.ciento(Avance.total()) and m.avance.value < Avance.ciento(Avance.de("robleda")))
 	await _foto("mundo-empezando")
 	m.cambiar(m.zonas.find("robleda") - m._i)
 	var b := InputEventJoypadButton.new()
@@ -75,7 +77,11 @@ func _ready() -> void:
 	_ver("lo no pisado no sale ni con nombre", m._hojas.keys() == ["robleda", "bosque"])
 	_e.hud.paneles._cerrar()
 	await _cuadros(3)
-	await _abrir(todos, ["robleda", "bosque", "mina", "pantano"], "pantano", false)
+	for ya: String in ["cofre_plaza", "bestia_plaza", "cofre_tumba", "centinela", "cofre_orilla", "cofre_campamento", "cofre_lago"]:
+		Partida.banderas[ya] = true
+	await _abrir(todos, ["robleda", "bosque", "mina", "pantano"], "pantano", true)
+	Partida.mapas.pantano.visto = Partida.mapas.pantano.visto.left(400).rpad(Partida.mapas.pantano.visto.length(), "0")
+	_e.hud.paneles._mapa.cambiar(0)
 	_e.hud.paneles._mapa.mundo()
 	await _cuadros(90)
 	await _foto("mundo-sin-secretos")

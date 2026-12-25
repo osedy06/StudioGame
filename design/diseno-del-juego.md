@@ -61,6 +61,7 @@ Un RPG de exploración para un jugador, en pixel art, donde no ganas por ser má
 
 - ✅ (Edu, 23-12-2026) De vez en cuando un mini jefe ataca Robleda. Si estás y la defiendes, algunos vecinos te premian, porque no a todos les caes bien.
 - ✅ (Edu, 23-12-2026) Cada mapa avisa a su manera, sin letreros: campana y bengala en el pueblo, campana lejana y resplandor en el bosque, temblor y eco bajo tierra.
+- ✅ (Edu, 25-12-2026) La casa atacada tiene una barra de vida, sin cifras, para ver cuánto aguanta antes de romperse.
 - 💡 (decidido por Claude) Hay tiempo de volver corriendo. Si no llegas, una casa queda destrozada y los vecinos lo recuerdan.
 - 💡 (decidido por Claude) La casa se arregla sola con el tiempo; con madera y hierro puedes adelantarlo o dejarla más resistente.
 - 💡 (decidido por Claude) A quién le caes bien cambia en cada vida y nunca se muestra: se nota en cómo te hablan.

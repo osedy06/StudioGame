@@ -314,6 +314,8 @@ func abrir_mapa() -> void:
 	var c := _caja(Vector2(1800, 1000), true)
 	var titulo := _letrero("", 40, Color("7a3a12"), true)
 	c[1].add_child(titulo)
+	var avance := _barra_de_avance()
+	c[1].add_child(avance)
 	var medio := HBoxContainer.new()
 	medio.size_flags_vertical = SIZE_EXPAND_FILL
 	medio.add_theme_constant_override("separation", 28)
@@ -321,6 +323,7 @@ func abrir_mapa() -> void:
 	_mapa = MapaDibujado.new()
 	_mapa.size_flags_horizontal = SIZE_EXPAND_FILL
 	_mapa.titulo = titulo
+	_mapa.avance = avance
 	medio.add_child(_mapa)
 	_mapa.empezar()
 	if _mapa.zonas.size() > 1:
@@ -341,6 +344,29 @@ func abrir_mapa() -> void:
 	_abrir(c[0])
 	cerrar.grab_focus()
 	Sonido.tocar("pagina")
+
+
+## La barra con el tanto por ciento, encima del mapa.
+func _barra_de_avance() -> ProgressBar:
+	var b := ProgressBar.new()
+	b.custom_minimum_size = Vector2(460, 30)
+	b.size_flags_horizontal = SIZE_SHRINK_CENTER
+	b.show_percentage = false
+	for n: Array in [["background", Color("cdb890")], ["fill", Color("a8561c")]]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = n[1]
+		s.set_corner_radius_all(5)
+		b.add_theme_stylebox_override(n[0], s)
+	var l := Label.new()
+	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_color_override("font_color", Color("fff6e0"))
+	l.add_theme_color_override("font_outline_color", Color("2a1a0a"))
+	l.add_theme_constant_override("outline_size", 7)
+	b.add_child(l)
+	return b
 
 
 # ---- Comienzo de una partida ----------------------------------------------------------------------------------
