@@ -150,6 +150,8 @@ static func hablar(id: String, v: Vecino) -> void:
 		if not Asaltos.al_dia().dicen.has(id):
 			al_acabar = Memoria.preguntar(id, v, al_acabar)
 		paginas = Memoria.charlar(id, paginas, clave)
+	if id != "capa":
+		paginas = Viajeros.al_hablar(id) + paginas
 	var antes := paginas.size()
 	var tras := Asaltos.al_hablar(id, v, paginas, al_acabar) # si acaban de atacar, eso va primero
 	# al cuaderno va lo que puede servir, no la charla

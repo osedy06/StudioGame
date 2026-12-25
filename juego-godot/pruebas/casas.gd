@@ -113,7 +113,7 @@ func _atacan(sitio: String) -> void:
 		await _pasos(120 * 5)
 		if s.vive != "":
 			_ver("   salvarla gana a su dueño (%d a %d)" % [antes, Trato.hecho(s.vive)], Trato.hecho(s.vive) == mini(3, antes + 3))
-		_ver("   todos vuelven a lo suyo", get_tree().get_nodes_in_group(&"vecinos").all(func(v: Vecino) -> bool: return v.auxilio.is_empty()) and get_tree().get_nodes_in_group(&"vecinos").size() == 6)
+		_ver("   todos vuelven a lo suyo", get_tree().get_nodes_in_group(&"vecinos").all(func(v: Vecino) -> bool: return v.auxilio.is_empty()) and get_tree().get_nodes_in_group(&"vecinos").filter(func(v: Vecino) -> bool: return not v is Viajero).size() == 6)
 
 
 func _compania() -> void:

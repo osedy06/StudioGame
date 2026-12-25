@@ -395,6 +395,8 @@ func _quien_ataca() -> Criatura:
 
 ## Gasta aguante. Al acabarse baja la guardia hasta recuperar un poco.
 func _gastar(cuanto: float) -> void:
+	if Partida.tiempo < Partida.ciudad.get("infusion", -1.0): # la de la herborista
+		cuanto *= 0.5
 	guardia = maxf(0.0, guardia - cuanto)
 	if guardia <= 0.0 and not agotado:
 		agotado = true
@@ -813,7 +815,7 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 
 ## Para el golpe con la espada. Los golpes fuertes gastan toda la guardia.
 func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
-	var a_tiempo := _t - _bloquea_desde < ajustes.bloqueo_perfecto
+	var a_tiempo := _t - _bloquea_desde < ajustes.bloqueo_perfecto + (ajustes.bloqueo_puno if Partida.bandera("puno") else 0.0)
 	if not a_tiempo:
 		_gastar(1.0 if fuerza > 1.0 else ajustes.guardia_por_golpe * Trajes.guardia() * (ajustes.guardia_escudo if Partida.tiene_escudo() else 1.0))
 	else:

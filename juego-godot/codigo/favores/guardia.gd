@@ -14,12 +14,26 @@ const SOLA := 12.0
 ## Lo que dicen los de verdad.
 const VERDAD := {
 	"nico": ["Peces para la cocina de Marta. Si tardo, me los descuenta.", "Vengo a que Bruno me enderece los anzuelos. Los míos salen torcidos. Más."],
+	"herborista": ["Traigo semillas para la huerta. Y tierra, por si la vuestra no quiere."],
+	"peregrina": ["Voy a ver a los míos, al cementerio. Ellos no van a venir."],
+	"rastreadora": ["Sigo un rastro que entra por aquí. Tranquilo, es de una vaca."],
+	"bardo": ["¿En la taberna hay público? Con dos me apaño. Con uno también."],
+	"forastero": ["Busco trabajo de martillo. Y ver con mis ojos esa forja de Bruno."],
+	"mensajero": ["Cartas. Dos para el pueblo y una que nadie sabe leer."],
+	"mercader": ["Género fino. Pregunta en el mercado, que Rosa me tiene ganas."],
 	"emi": ["Traigo pieles para Rosa. Y me llevo castañas, que el bosque da hambre.", "Una noche en el Jarro Torcido y me vuelvo. En el campamento no hay techo."],
 	"ines": ["He ido a por flores para las tumbas. En el cementerio no crecen, tiene gracia.", "Vuelvo al cementerio. Allí hablan menos."],
 	"bruno": ["Leña para la forja. Abre, que pesa.", "Se me ha ido la mañana buscando carbón. El yunque se enfría."]}
 ## Lo que dicen los que solo se les parecen: hay algo que no cuadra con el pueblo.
 const MENTIRA := {
 	"nico": ["Peces para la cocina de Bruno. Si tardo, me los descuenta.", "Vengo a que Tobías me enderece los anzuelos en su yunque."],
+	"herborista": ["Voy a la huerta. La de Robleda, la que está en lo alto de la muralla."],
+	"peregrina": ["Voy a ver a los míos, al cementerio del norte del pueblo."],
+	"rastreadora": ["Sigo un rastro. Me ha dicho Marta, la herrera, que entre."],
+	"bardo": ["Me esperan para cantar en la taberna de Tobías."],
+	"forastero": ["Vengo a aprender de la herrera, de Rosa."],
+	"mensajero": ["Carta para Inés, la de la taberna. Es urgente."],
+	"mercader": ["Tengo sitio guardado en el mercado, junto al puesto de Bruno."],
 	"emi": ["Traigo pieles para Rosa, la de la forja.", "Una noche en el Jarro Torcido. ¿Sigue llevándolo Inés?"],
 	"ines": ["He ido a por harina para la taberna. Ya sabes cómo se pone la gente si no hay pan.", "Vuelvo a mi puesto de castañas. Allí hablan menos."],
 	"bruno": ["Flores para las tumbas. Abre, que se mustian.", "Voy a barrer la plaza. Lo de siempre."]}
@@ -45,7 +59,7 @@ var _toco := Vector2.ZERO
 
 func _ready() -> void:
 	name = "Guardia"
-	var buenos := VERDAD.keys()
+	var buenos := VERDAD.keys().filter(func(q: String) -> bool: return not Viajeros.esta(q)) # quien ya está dentro no vuelve a llegar
 	_barajar(buenos)
 	for i in VISITAS - FALSOS:
 		toca.append({"quien": buenos[i], "falso": false, "dice": _una(VERDAD[buenos[i]])})
