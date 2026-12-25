@@ -18,7 +18,8 @@ func _ready() -> void:
 	for que: String in a.slice(1):
 		var id := que.trim_prefix("-").trim_prefix("+")
 		await _pasos(3)
-		e._poner_zona(ZONA.get(id, &"robleda"))
+		if not Juego.zona or Juego.zona.id != ZONA.get(id, &"robleda"):
+			e._poner_zona(ZONA.get(id, &"robleda"))
 		Juego.modo = Juego.Modo.JUGANDO
 		await _pasos(3)
 		var v: Vecino = get_tree().get_nodes_in_group(&"vecinos").filter(func(x: Vecino) -> bool: return x.id == id)[0]
@@ -60,7 +61,7 @@ func _de_cerca(e: Node, v: Vecino, carpeta: String) -> void:
 	v.set_process(false)
 	c.velocidad = 0.0
 	get_viewport().disable_3d = false
-	for i in 72:
+	for i in range(0, 72, maxi(1, OS.get_environment("PASO").to_int())): # PASO=9: solo ocho imágenes
 		var g := TAU * i / 72.0
 		c.velocidad = 1.2 if i >= 24 else 0.0
 		cam.global_position = c.global_position + Vector3(sin(g) * 2.9, 1.25, cos(g) * 2.9)
@@ -68,6 +69,8 @@ func _de_cerca(e: Node, v: Vecino, carpeta: String) -> void:
 		await _pasos(2)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(carpeta.path_join("%s-%02d.jpg" % [v.id, i]), 0.95)
+	cam.queue_free()
+	get_viewport().disable_3d = true
 
 
 func _pasos(n: int) -> void:

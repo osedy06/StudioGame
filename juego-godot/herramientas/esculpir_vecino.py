@@ -21,8 +21,9 @@ def curva(t):
 
 
 class Pieza:
-    """Un volumen: campo(x, y, z) positivo por dentro, en puntos; paso de la malla; y de dónde saca el color."""
-    def __init__(s, nombre, campo, caja, paso=5, lado='cuerpo', suave=1.0, huesos='tronco', lateral=(.62, .86), quita=(), linea=1.0, vale=None, atras=1.0, dibujo=None):
+    """Un volumen: campo(x, y, z) positivo por dentro, en puntos; paso de la malla; y de dónde saca el color.
+    fuera: por qué lado (-1 o 1) se ve la vista de lado; dobla: la mano que agarra."""
+    def __init__(s, nombre, campo, caja, paso=5, lado='cuerpo', suave=1.0, huesos='tronco', lateral=(.62, .86), quita=(), linea=1.0, vale=None, atras=1.0, dibujo=None, fuera=0, dobla=None):
         s.__dict__.update(locals())
 
 
@@ -83,7 +84,7 @@ def recorte(dibujo, mascara, caja, dentro_=4):
 
 
 def esculpir(nombre, carpeta):
-    ficha = importlib.import_module('fichas.' + nombre); h = Hoja(os.path.join(carpeta, 'vecino-%s-4-vistas.jpeg' % nombre), ficha.CX, ficha.CZ, ficha.CXA)
+    ficha = importlib.import_module('fichas.' + nombre); ficha = getattr(ficha, 'FICHA', ficha); h = Hoja(os.path.join(carpeta, 'vecino-%s-4-vistas.jpeg' % nombre), ficha.CX, ficha.CZ, ficha.CXA)
     K = ficha.K; J = {n: np.array(v, float) for n, v in ficha.huesos().items()}; piezas = ficha.piezas(h)
     recortes, datos = [], []
     for z in piezas:
@@ -111,10 +112,16 @@ def esculpir(nombre, carpeta):
     Ps, Ns, Ts, Ws, Us, base = [], [], [], [], [], 0
     for z, P, N, T, D, vistas in datos:
         uv = [np.stack([(u - c[0][0] + .5 + sitios[i][1]) / 2048, (P[:, 1] - c[1][0] + .5 + sitios[i][0]) / alto], 1) for i, u, c in vistas]
-        a, b = z.lateral; lado = np.clip((np.abs(D[:, 0]) - a) / (b - a), 0, 1); lado = lado * lado * (3 - 2 * lado) if a < 1 else np.zeros(len(P)); atras = np.clip(.5 - D[:, 2] / .3, 0, 1) * z.atras
+        a, b = z.lateral(P[:, 1]) if callable(z.lateral) else z.lateral; lado = np.clip(((D[:, 0] * z.fuera if z.fuera else np.abs(D[:, 0])) - a) / (b - a), 0, 1); lado = lado * lado * (3 - 2 * lado); atras = np.clip(.5 - D[:, 2] / .3, 0, 1) * z.atras
         M = np.stack([(P[:, 0] - h.cx) / K, (ficha.SUELA - P[:, 1]) / K, (P[:, 2] - h.cz) / K], 1); Q = N * [1, -1, 1]
         W = ficha.pesos(z, M, J); V, R = a_la_cruz(M, Q, W, ficha, J)
+        if z.dobla: V, R = z.dobla(V, R, J)
         Ps.append(V); Ns.append(R); Ts.append(T + base); Ws.append(W); Us.append(np.concatenate([uv[0], uv[1], uv[2], lado[:, None], atras[:, None], np.full((len(P), 1), z.linea)], 1)); base += len(P)
+    cosa = getattr(ficha, 'cosa', None)
+    if cosa:                       # lo que lleva en la mano, con sus colores en un trozo aparte de la textura
+        P, N, T, u, tira = cosa(J); atlas = np.concatenate([atlas, tira]); n = len(atlas); v = (u * tira.shape[:2][::-1] + [0, alto]) / [2048, n]
+        for q in Us: q[:, 1:6:2] *= alto / n
+        W = np.zeros((len(P), 15)); W[:, 5] = 1; Ps.append(P); Ns.append(N); Ts.append(T + base); Ws.append(W); Us.append(np.concatenate([v, v, v, np.zeros((len(P), 2)), np.ones((len(P), 1))], 1)); alto = n
     P, N, T, W, U = [np.concatenate(q) for q in (Ps, Ns, Ts, Ws, Us)]
     o = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o, 1); w4 /= w4.sum(1, keepdims=True); sal = os.path.join(RAIZ, 'herramientas', 'vecino_' + nombre)
     json.dump({'p': np.round(P, 4).ravel().tolist(), 'n': np.round(N, 3).ravel().tolist(), 'i': T.ravel().tolist(), 'h': o.ravel().tolist(), 'w': np.round(w4, 3).ravel().tolist(), 'uv': np.round(U, 5).ravel().tolist(),

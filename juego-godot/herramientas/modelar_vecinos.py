@@ -702,6 +702,6 @@ def hacer(cls):
 
 
 if __name__ == '__main__':
-    todos = [Herrero, Tabernera, Pescador, Joven, Nina, Anciano, Encapuchado, Rosa, Ines, Tomas, Ubalda, Cosme, Vera, Fermin]
+    todos = [Herrero, Tabernera, Pescador, Joven, Nina, Anciano, Encapuchado]          # los demás, en esculpir_vecino.py, que de aquí solo toma lo que llevan en la mano
     quiero = [c for c in todos if len(sys.argv) < 2 or c.nombre in sys.argv[1:]]
     with ProcessPoolExecutor(4) as e: print('\n'.join(e.map(hacer, quiero)))

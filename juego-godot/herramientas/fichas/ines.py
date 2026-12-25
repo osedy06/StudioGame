@@ -57,7 +57,7 @@ def piezas(h):
     esp = lambda t: {y: (2 * CX - b, 2 * CX - a, c, d) for y, (a, b, c, d) in t.items()}
     T('pañuelo', PAN, 2.3, paso=5.5, vale=PANA, huesos='cabeza', quita=[(0, [(372, 175), (395, 143), (425, 138), (456, 143), (478, 175), (500, 230), (500, 265), (350, 265), (350, 230)])])
     T('pelo', PELO, 2.2, paso=5.5, vale=dict.fromkeys((1, 2), lambda t: (t[..., 1] > 95) | (t[..., 2] < 120)), huesos='cabeza')
-    T('cara', CARA, 2.45, bulto, paso=3.5, huesos='cabeza', linea=.7, lateral=(.84, .98), quita=[(0, [(350, 248), (364, 248), (372, 285), (384, 312), (384, 335), (350, 335)]), (0, [(500, 248), (486, 248), (478, 285), (466, 312), (466, 335), (500, 335)]), (2, [(1096, 214), (1130, 214), (1130, 238), (1096, 238)]), (2, [(1020, 205), (1064, 205), (1066, 255), (1058, 330), (1020, 330)])])
+    T('cara', CARA, 2.45, bulto, paso=3.5, huesos='cabeza', linea=.7, lateral=lambda y: (.62 + .22 * np.interp(np.abs(y - 235), [16, 34], [1, 0]), .86 + .12 * np.interp(np.abs(y - 235), [16, 34], [1, 0])), quita=[(0, [(350, 248), (364, 248), (372, 285), (384, 312), (384, 335), (350, 335)]), (0, [(500, 248), (486, 248), (478, 285), (466, 312), (466, 335), (500, 335)]), (2, [(1096, 214), (1130, 214), (1130, 238), (1096, 238)]), (2, [(1020, 205), (1064, 205), (1066, 255), (1058, 330), (1020, 330)])])
     for s in (-1, 1): o.append(Pieza('oreja', lambda x, y, z, s=s: (1 - np.sqrt(((x - CX - s * 65) / 7) ** 2 + ((y - 247) / 21) ** 2 + ((z - 1037) / 13) ** 2)) * 7, ((CX + s * 65 - 8, CX + s * 65 + 8), (226, 268), (1024, 1050)), paso=3, huesos='cabeza', linea=.5))
     T('cuello', CUELLO, 2.2, paso=7, dibujo=limpio, atras=0, quita=[(1, TRENZA_ATRAS)], linea=.6, lateral=(2, 3))
     T('torso', TORSO, 2.5, paso=7, vale={1: OSCURO}, dibujo=limpio, quita=[(1, TRENZA_ATRAS), (2, BRAZO_LADO)], lateral=(.8, .97))
@@ -80,7 +80,7 @@ def piezas(h):
     for l, e in (('d', lambda t: t), ('i', esp)):
         g = (lambda f: f) if l == 'd' else (lambda f: lambda x, y, z: f(2 * CX - x, y, z)); c = (lambda a, b: (a, b)) if l == 'd' else (lambda a, b: (2 * CX - b, 2 * CX - a))
         T('manga', e(MANGA), 2.2, paso=7, huesos='brazo_' + l, vale=CLARO, lateral=(.6, .85)); T('antebrazo', e(ANTEBRAZO), 2.1, paso=5.5, huesos='brazo_' + l, vale=CLARO, lateral=(.6, .85))
-        o.append(Pieza('mano', g(mano), (c(208, 266), (786, 916), (1024, 1099)), paso=3, huesos='brazo_' + l, linea=.5, suave=.7, lateral=(.6, .85)))
+        o.append(Pieza('mano', g(mano), (c(208, 266), (786, 916), (1024, 1099)), paso=3, huesos='brazo_' + l, linea=.5, suave=.7, quita=[(v, [(c + d * (x - CX), y) for x, y in HUECO]) for v, c in ((0, CX), (1, CXA)) for d in (1, -1)], fuera=-1 if l == 'd' else 1, lateral=(.45, .75)))
         T('canilla', e(CANILLA), 2.1, paso=7, vale=CLARO, huesos='pierna_' + l); T('caña', e(CANA), 2.3, paso=5.5, huesos='pierna_' + l, vale=lambda t: t[..., 2] > 45); o.append(Pieza('pie', g(pie), (c(270, 392), (1345, 1443), (962, 1156)), paso=5.5, huesos='pierna_' + l, vale=lambda t: t[..., 2] > 45, suave=.8))
     return o
 

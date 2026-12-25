@@ -16,6 +16,6 @@
 - Comparar un modelo con su lámina: `pruebas/lamina.tscn -- <salida.png> <modelo> <alto>` lo pinta en las mismas vistas (frente, lado, espalda y tres cuartos). Vale también para los vecinos.
 - Vecinos con lámina propia (Rosa, Inés, Tomás, Ubalda, Cosme, Vera y Fermín): `herramientas/modelar_vecinos.py` toma el color de la lámina (`Lamina`, `proyectar`); en `lamina` de cada clase están la columna de la nariz y las filas de ojos, suelas, hombros y dedos. Para otro vecino basta su clase con esas medidas.
 
-## Vecinos con acabado de dibujo (prueba con Inés)
+## Vecinos con acabado de dibujo (Rosa, Inés, Tomás, Fermín, Ubalda, Cosme y Vera)
 
-`python3 herramientas/esculpir_vecino.py <carpeta flow-6> ines`, importar, y `codigo/nucleo/hornear_vecinos.gd`. Las medidas de cada uno van en `herramientas/fichas/<nombre>.py`; la malla es lisa y la textura es la propia lámina (`arte/vecinos/<nombre>_lamina.png`). Para verla de cerca y andando: `pruebas/ver_dialogos.tscn -- <carpeta> +ines`.
+`python3 herramientas/esculpir_vecino.py <carpeta flow-6> <nombres>`, importar, y `codigo/nucleo/hornear_vecinos.gd`. Las medidas de cada uno van en `herramientas/fichas/<nombre>.py`, y lo común en `comun.py`; la malla es lisa y la textura es la propia lámina (`arte/vecinos/<nombre>_lamina.png`). Para verla de cerca y andando: `pruebas/ver_dialogos.tscn -- <carpeta> +ines` (PASO=24 para tres imágenes).

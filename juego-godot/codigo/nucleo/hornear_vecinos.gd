@@ -44,7 +44,14 @@ func _hornear(nombre: String) -> void:
 	a[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array(q.w)
 	a[Mesh.ARRAY_INDEX] = PackedInt32Array(q.i)
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, formato)
+	if q.has("uv"): # malla fina: con versiones más ligeras para cuando está lejos
+		var lejos := ImporterMesh.new()
+		lejos.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", formato)
+		lejos.generate_lods(60.0, 25.0, [])
+		m = lejos.get_mesh()
+		print("  de lejos: ", range(lejos.get_surface_lod_count(0)).map(func(i: int) -> int: return lejos.get_surface_lod_indices(0, i).size() / 3))
+	else:
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, formato)
 	m.custom_aabb = AABB(Vector3(-1.6, -0.8, -1.6), Vector3(3.2, 3.6, 3.2))
 	ResourceSaver.save(m, sale + ".res", ResourceSaver.FLAG_COMPRESS)
 	var piel := Skin.new()

@@ -1,27 +1,19 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://sombreadores/heroe_contorno.gdshader" id="1_tjbb0"]
-[ext_resource type="Shader" path="res://sombreadores/heroe_piel.gdshader" id="2_2tft2"]
-[ext_resource type="ImageTexture3D" path="res://modelos/vecinos/ubalda_color.res" id="3_4tn38"]
+[ext_resource type="Shader" path="res://sombreadores/vecino_contorno.gdshader" id="1_tjbb0"]
+[ext_resource type="Shader" path="res://sombreadores/vecino_lamina.gdshader" id="2_2tft2"]
+[ext_resource type="Texture2D" path="res://arte/vecinos/ubalda_lamina.png" id="3_4tn38"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_p3fpo"]
 render_priority = 0
 shader = ExtResource("1_tjbb0")
-shader_parameter/grosor = 0.014
+shader_parameter/grosor = 0.005
 
 [resource]
 render_priority = 0
 next_pass = SubResource("ShaderMaterial_p3fpo")
 shader = ExtResource("2_2tft2")
-shader_parameter/color_cubos = ExtResource("3_4tn38")
-shader_parameter/origen = Vector3(-95.5, -4.5, -38)
-shader_parameter/pixel = 0.00909090909090909
+shader_parameter/lamina = ExtResource("3_4tn38")
 shader_parameter/golpe = 0.0
 shader_parameter/aura = Vector3(0, 0, 0)
-shader_parameter/ardor = 0.0
-shader_parameter/cara_sitio = Vector3(0, 0, 0)
-shader_parameter/color_tela = Color(0, 0, 0, 1)
-shader_parameter/color_ribete = Color(0, 0, 0, 1)
-shader_parameter/color_piel = Color(0, 0, 0, 1)
-shader_parameter/color_pantalon = Color(0, 0, 0, 1)
-shader_parameter/color_botas = Color(0, 0, 0, 1)
+shader_parameter/propia = 0.1
