@@ -107,17 +107,21 @@ func _process(delta: float) -> void:
 		_malla.scale.y = 1.0 + sin(_t * 2.4 + _casa.x) * 0.012
 	if _figura and visible:
 		_mover_cuerpo(delta)
+	_apagar_globo(delta)
 	if id != "":
 		_atender(delta)
 
 
-## Saluda a quien pasa, y se aparta si alguien saca la espada a su lado.
-func _atender(delta: float) -> void:
+func _apagar_globo(delta: float) -> void:
 	if _globo and _globo_t > 0.0:
 		_globo_t -= delta
 		_globo.modulate.a = clampf(_globo_t * 3.0, 0.0, 1.0)
 		_globo.outline_modulate.a = _globo.modulate.a
 		_globo.visible = _globo_t > 0.0 and visible and (not _huye or _grita)
+
+
+## Saluda a quien pasa, y se aparta si alguien saca la espada a su lado.
+func _atender(delta: float) -> void:
 	_calla -= delta
 	if not Juego.en_mundo or not is_instance_valid(Juego.heroe) or _huye or not visible:
 		return

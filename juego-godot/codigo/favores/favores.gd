@@ -19,10 +19,21 @@ const PIDEN := {
 		"cuenta": ["La espalda me ha dicho que hoy no. Setenta años y va y me lo dice hoy.", "Coge mi escoba y dame una vuelta a la calle. Los montones, uno por uno. ¿Me haces ese favor?"],
 		"tras": ["Mira cómo han dejado la calle. Yo solo no puedo con tanto cascote.", "Coge mi escoba. Hay que quitar esto de en medio antes de que alguien se abra la cabeza. ¿Me ayudas?"],
 		"si": "Coger la escoba", "no": "Bueno. La mugre no se va a ninguna parte."},
+	"tomas": {"zona": &"robleda", "faena": "res://codigo/favores/guardia.gd", "llama": "¡Tú! Ven un momento. Un momento largo.",
+		"cuenta": ["Se me va la cabeza. He cenado setas y creo que no eran setas.", "Quédate tú en la puerta. Llega gente del bosque: unos son quienes dicen, y otros solo se les parecen. Escucha bien antes de abrir. ¿Me cubres?"],
+		"si": "Ocupar su puesto", "no": "Pues me agarro a la lanza y que sea lo que sea.", "mientras": "No me hables, que se mueve todo."},
+	"rosa": {"zona": &"robleda", "faena": "res://codigo/favores/tienda.gd", "llama": "¡Eh, tú! ¿Sabes sumar?",
+		"cuenta": ["Llevo de pie desde antes del gallo y me quedan cuatro clientes. Los de siempre, que nunca piden las cosas por su nombre.", "Tú les das lo que quieren y les devuelves lo justo. Y mira bien con qué te pagan. ¿Me atiendes el puesto?"],
+		"si": "Atender el puesto", "no": "Ya me parecía. Con esa cara no sumas.", "mientras": "Yo miro. Tú vende."},
+	"marta": {"zona": &"robleda", "en": &"posada", "faena": "res://codigo/favores/mesas.gd", "llama": "¡Eh! Dos manos. Necesito dos manos.",
+		"cuenta": ["Se me llena el Jarro esta noche y yo aquí, sin harina y sin ayudante.", "Entra tú. Van llegando, te piden, se lo llevas. Dos cosas a la vez, una por mano. Y no esperan mucho. ¿Me haces ese favor?"],
+		"si": "Entrar a servir", "no": "Pues que se sirvan solos. Que Dios nos ampare."},
 }
 
 static var actual: Node3D            ## la faena que está haciendo, o null
 static var _yo: Favores
+static var _quien := ""              ## quien pidió el favor que se está haciendo, y su cara
+static var _cara: Texture2D
 var _mira := 2.0
 
 
@@ -88,6 +99,18 @@ static func _hay_destrozo() -> bool:
 
 
 static func empezar(id: String, v: Vecino) -> void:
+	_quien = v.nombre
+	_cara = v.retrato()
+	var en: StringName = PIDEN[id].get("en", Juego.zona.id)
+	if en != Juego.zona.id: # se hace bajo techo: quien lo pide se queda fuera
+		Juego.viajar(en, &"inicio")
+		for i in 600:
+			await _yo.get_tree().process_frame
+			if is_instance_valid(Juego.zona) and Juego.zona.id == en and Juego.modo == Juego.Modo.JUGANDO:
+				break
+		if Juego.zona.id != en:
+			return
+		v = null
 	var faena: Node3D = load(PIDEN[id].faena).new()
 	faena.vecino = v
 	actual = faena
@@ -114,8 +137,6 @@ static func acabar(id: String, dice: PackedStringArray, aprecio: int, paga := {}
 		f.hechos[id] = hechos(id) + 1
 		Asaltos.apuntar("favores")
 	Asaltos.caer_mejor(id, aprecio)
-	var v: Vecino = faena.vecino
-	var quien := v.nombre if is_instance_valid(v) else ""
 	var donde: Vector3 = Juego.heroe.global_position
 	faena.queue_free()
 	for clase: String in paga:
@@ -125,4 +146,4 @@ static func acabar(id: String, dice: PackedStringArray, aprecio: int, paga := {}
 		for i in paga[clase] - caben:
 			Botin.soltar(clase, donde)
 	Partida.guardar()
-	Juego.conversar(quien, dice, v.retrato() if is_instance_valid(v) else null, Callable(), false)
+	Juego.conversar(_quien, dice, _cara, Callable(), false)

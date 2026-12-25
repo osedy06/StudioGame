@@ -12,6 +12,9 @@ static func hablar(id: String, v: Vecino) -> void:
 	if Favores.pide(id):
 		Favores.pedir(id, v)
 		return
+	if Favores.ocupado() and Favores.actual.vecino == v and Favores.PIDEN[id].has("mientras"):
+		v._decir_al_aire(Favores.PIDEN[id].mientras)
+		return
 	var yo := Partida.nombre if Partida.nombre != "" else "viajer{o|a}"
 	var otra := Partida.vida > 0
 	var m := Mundo.actual

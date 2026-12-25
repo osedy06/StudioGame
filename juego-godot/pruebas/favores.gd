@@ -2,7 +2,7 @@ extends Node
 ## Los favores de los vecinos, jugados de verdad con la tecla de usar: cuándo los piden, decir que no, marcharse a medias,
 ## hacerlos bien o mal, y lo que se gana. Aviso: enseña cómo se hacen.
 ## Uso: godot --headless --fixed-fps 60 --path . res://pruebas/favores.tscn
-## Con FOTOS=<carpeta> (y sin --headless) guarda una imagen de cada uno.
+## Con SOLO=forjar,mesas se prueban solo esos. Con FOTOS=<carpeta> (y sin --headless) guarda una imagen de cada uno.
 
 var _fallos := 0
 var _e: Node
@@ -24,9 +24,10 @@ func _ready() -> void:
 	get_viewport().disable_3d = true
 	await _pasos(5)
 	_e.hud.portada.visible = false
-	await _cuando()
-	await _forjar()
-	await _barrer()
+	var solo := OS.get_environment("SOLO") # p. ej. SOLO=guardia,tienda
+	for parte: String in ["cuando", "forjar", "barrer", "guardia", "tienda", "mesas"]:
+		if solo == "" or parte in solo.split(","):
+			await call("_" + parte)
 	print("FAVORES: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
 
@@ -234,3 +235,163 @@ func _barrer() -> void:
 		await _contestar(0)
 		_ver("   Tobías lo agradece", Trato.hecho("tobias") == 2 and not Favores.ocupado())
 	Asaltos.al_dia().danos = {}
+
+
+## Pasa las páginas y pulsa el botón cuyo texto cumpla "vale". Devuelve si lo encontró.
+func _pulsa(vale: Callable) -> bool:
+	for i in 200:
+		await get_tree().process_frame
+		var p: Paneles = _e.hud.paneles
+		if not p.ocupado():
+			if i > 3:
+				return false
+		elif p.en_dialogo():
+			p._pasar()
+		else:
+			for b: Button in p._abierto.find_children("*", "Button", true, false):
+				if vale.call(b.text):
+					b.pressed.emit()
+					return true
+			return false
+	return false
+
+
+func _empieza(id: String, donde: Vector2) -> void:
+	Asaltos.al_dia().danos = {}
+	await _ir(&"robleda", donde)
+	Asaltos.al_dia().hecho = {}
+	_ya(id)
+	_vecino(id).hablar()
+	await _contestar(0)
+
+
+## Espera a que pase algo, como mucho "tope" segundos de juego.
+func _hasta(que: Callable, tope := 40.0) -> bool:
+	for i in int(tope * Engine.physics_ticks_per_second):
+		if que.call():
+			return true
+		await _pasos(1)
+	return que.call()
+
+
+func _guardia() -> void:
+	Partida.hora = 0.4 # de día, con todos en la calle
+	for modo: String in ["bien", "todos pasan", "nadie pasa", "se va"]:
+		await _empieza("tomas", Vector2(54.4, 6))
+		var g := Favores.actual as Guardia
+		_ver("guardia, %s: empieza con 5 visitas, 2 falsas" % modo, g != null and g.toca.size() == 5 and g.toca.filter(func(t: Dictionary) -> bool: return t.falso).size() == 2)
+		if modo == "se va":
+			Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(28, 6) + Vector3.UP * 0.1))
+			_ver("   si se marcha, acaba sin premio", await _hasta(func() -> bool: return not Favores.ocupado(), 20.0) and Trato.hecho("tomas") == 0 and Favores.hechos("tomas") == 3)
+			await _contestar(0)
+			continue
+		var peleas := 0
+		var n := 0
+		while is_instance_valid(g) and Favores.actual == g and n < 6:
+			Juego.heroe.colocar(Transform3D(Basis(), Juego.zona.punto(57.4, 6.3) + Vector3.UP * 0.1))
+			if not await _hasta(func() -> bool: return not Favores.ocupado() or (is_instance_valid(Favores.actual.visita) and Favores.actual.visita.se_puede_hablar(Juego.heroe))):
+				_ver("   llega la visita %d" % n, false)
+				return
+			if not Favores.ocupado():
+				break
+			n += 1
+			if n == 2 and modo == "bien":
+				await _foto("guardia")
+			var entra: bool = modo == "todos pasan" or (modo == "bien" and not g.falso)
+			g.visita.hablar()
+			await _pulsa(func(t: String) -> bool: return t.begins_with("Adelante") == entra)
+			await _pasos(150)
+			if is_instance_valid(g.bicho):
+				peleas += 1
+				if peleas == 1 and modo == "bien":
+					await _foto("guardia_pelea")
+				g.bicho.herir(999.0, Juego.heroe.global_position)
+		var gana: int = {"bien": 3, "todos pasan": 1, "nadie pasa": 1}[modo]
+		await _contestar(0)
+		_ver("   %d visitas, %d peleas, aprecio %d" % [n, peleas, Trato.hecho("tomas")], n == 5 and peleas == (0 if modo == "todos pasan" else 2) and Trato.hecho("tomas") == gana and not Favores.ocupado())
+		await _pasos(60)
+		Juego.heroe.corazones = Juego.heroe.corazones_max if "corazones_max" in Juego.heroe else 6
+
+
+func _tienda() -> void:
+	Partida.hora = 0.4
+	for modo: String in ["bien", "sisa", "mal"]:
+		await _empieza("rosa", Vector2(23.6, 12.9))
+		var g := Favores.actual as Despacho
+		_ver("tienda, %s: empieza" % modo, g != null)
+		var n := 0
+		while is_instance_valid(g) and Favores.actual == g and n < 6:
+			if not await _hasta(func() -> bool: return not Favores.ocupado() or (is_instance_valid(Favores.actual.cliente) and Favores.actual.cliente.se_puede_hablar(Juego.heroe))):
+				_ver("   llega el cliente %d" % n, false)
+				return
+			if not Favores.ocupado():
+				break
+			n += 1
+			g.cliente.hablar()
+			if n == 1 and modo == "bien":
+				await _pasos(20)
+				await _foto("tienda")
+			if modo == "mal":
+				await _pulsa(func(t: String) -> bool: return not t.to_lower().begins_with(g.pide[0]))
+				g.cliente.hablar()
+			await _pulsa(func(t: String) -> bool: return t.to_lower().begins_with(g.pide[0]))
+			if g.falsa and modo != "mal":
+				await _pulsa(func(t: String) -> bool: return t.begins_with("Esta moneda"))
+				g.cliente.hablar()
+			var vuelta: int = g.paga - Despacho.PRECIOS[g.pide[0]] - int(modo == "sisa" and n == 2)
+			await _pulsa(func(t: String) -> bool: return t == "Devolverle %d" % vuelta)
+			await _pasos(10)
+		await _contestar(0)
+		var gana: int = {"bien": 3, "sisa": -1, "mal": 1}[modo]
+		_ver("   %d clientes, aprecio %d" % [n, Trato.hecho("rosa")], n == 4 and Trato.hecho("rosa") == gana and not Favores.ocupado())
+		await _pasos(60)
+
+
+func _mesas() -> void:
+	Partida.hora = 0.4
+	for modo: String in ["bien", "nada"]:
+		await _empieza("marta", Vector2(0, 8))
+		await _hasta(func() -> bool: return Favores.ocupado(), 15.0)
+		var g := Favores.actual as Mesas
+		_ver("mesas, %s: se empieza dentro de la posada" % modo, g != null and Juego.zona.id == &"posada")
+		if not g:
+			return
+		var h := Juego.heroe
+		var desde := Partida.tiempo
+		var bien := true
+		var n := 0
+		while modo == "bien" and is_instance_valid(g) and Favores.actual == g and Partida.tiempo - desde < 150.0:
+			var m: Dictionary = {}
+			for x in g.mesa:
+				if x.v.ruta.is_empty():
+					m = x
+					break
+			if m.is_empty():
+				await _pasos(10)
+				continue
+			h.colocar(Transform3D(Basis(), Juego.zona.punto(Mesas.BARRA.x + 0.4, Mesas.BARRA.y + 0.7) + Vector3.UP * 0.05))
+			await _pasos(240) # lo que se tarda en ir y volver
+			bien = bien and _cerca("Coger algo de la barra") != null
+			g._barra.usar()
+			await _pulsa(func(t: String) -> bool: return t == m.que)
+			var junto := false
+			for k in 12:
+				var q: Vector3 = m.v.position + Vector3(sin(k * TAU / 12), 0, cos(k * TAU / 12)) * 1.3
+				if m.v.cabe(m.v.position, q):
+					h.colocar(Transform3D(Basis(), q + Vector3.UP * 0.05))
+					await _pasos(6)
+					junto = m.v.se_puede_hablar(h)
+					break
+			if not junto:
+				print("    sin sitio junto a ", m.sitio)
+			bien = bien and junto
+			n += 1
+			if n == 2:
+				await _foto("mesas")
+			m.v.hablar()
+			await _pulsa(func(t: String) -> bool: return t.begins_with("Darle"))
+			await _pasos(30)
+		if modo == "nada":
+			await _hasta(func() -> bool: return not Favores.ocupado(), 150.0)
+		await _contestar(0)
+		_ver("   %d servidos en %d s, aprecio %d" % [n, Partida.tiempo - desde, Trato.hecho("marta")], bien and Trato.hecho("marta") == (3 if modo == "bien" else -1) and not Favores.ocupado())
