@@ -145,9 +145,22 @@ func _se_rompe() -> void:
 	var c := Asaltos.al_dia()
 	await _ir(&"robleda", Vector2(0, 26))
 	_a().empezar("madre", "norte")
+	var b := _a().barra
 	await _pasos(60)
+	_ver("la barra de la casa empieza llena", b.queda > 0.99)
+	await _pasos(120 * 6)
+	_ver("baja con los golpes, a la par que el daño (%.3f y %.3f)" % [1.0 - b.queda, c.activo.dano], b.queda < 0.99 and absf(1.0 - b.queda - c.activo.dano) < 0.03)
+	var lejos := Juego.heroe.global_position
+	Juego.heroe.global_position = Juego.zona.punto(21, -4) + Vector3.UP * 0.1
+	_a().bicho.enfadar()
+	var habia := b.queda
+	await _pasos(50)
+	_ver("y no baja mientras el monstruo pelea con el héroe (%.3f, %.3f, %s)" % [habia, b.queda, _a().bicho.estado], b.queda == habia)
+	Juego.heroe.global_position = lejos
+	_a().bicho.ir(&"asedia")
 	c.activo.dano = 0.999
 	await _pasos(60)
+	_ver("al romperse se queda vacía (%.4f)" % b.queda, b.queda == 0.0)
 	_ver("si nadie la defiende, la casa se rompe", c.danos.has("casa_norte_2") and Partida.estado_edificio(&"casa_norte_2", 0) == Edificio.Estado.DANADO)
 	var antes := Asaltos.aprecio("marta")
 	await _pasos(120 * 27)
