@@ -14,6 +14,7 @@ signal descansado(donde: Node3D)
 signal eleccion(titulo: String, opciones: Array)
 signal almacen_abierto
 signal ensenar(donde: Vector3, segundos: float)               ## la cámara va a mirar eso un momento y vuelve
+signal mirar_desde_arriba(centro: Vector3, medio: float)     ## vista fija desde arriba de lo que cabe a esos metros del centro; con 0, vuelve a seguir al héroe
 signal pelea_empezada
 signal pelea_terminada(victoria: bool)
 

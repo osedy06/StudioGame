@@ -18,7 +18,7 @@ Reglas comunes: ninguno deja encerrado al jugador, fallar no quita corazones, ca
 
 Cuatro salas en cualquier orden; cada una enciende un cuenco del patio, y con los cuatro se levanta la verja.
 
-- **Suelo que cede**: la maqueta de la entrada enseña las losas gastadas, pero volteada. La marca naranja y la azul son el fuego y el cristal de la sala: dicen cómo girarla.
+- **Suelo que cede** (✅ cambiado a petición de Edu, 24-12-2026): la maqueta enseña las losas buenas orientada igual que el suelo de verdad. El camino tiene de 17 a 22 losas y hay que memorizarlo: al pisar la primera buena la cámara sube, mira desde arriba y no se puede girar. 💡 Mientras se cruza, la maqueta se tapa y las losas pisadas quedan encendidas; si se cae, se apagan.
 - **Luz**: girar espejos hasta que el rayo pase por los tres cristales a la vez. Un espejo no refleja.
 - **Piedras**: tres piedras a tres huecos, solo empujando. 13 empujones como poco. La palanca las devuelve.
 - **Voces**: devolver el canto de la luz golpeando cristales. El tamaño no dice la nota; la altura a la que salta la luz, sí (sirve sin sonido).

@@ -178,23 +178,35 @@ func _salas() -> void:
 
 func _losas(s: SueloQueCede) -> void:
 	await _ir(-9, 0)
-	await _ir(-17.5, 0)
+	await _ir(-16.4, 0)
 	var camino: Array = s._d.camino
 	var mala := Vector2i(Enigmas.LOSAS.x - 1, (camino[0].y + 1) % Enigmas.LOSAS.y)
 	var p := s.to_global(s.centro(mala))
-	await _ir(-18.8, p.z)
+	await _ir(-16.9, 1.0)
+	await _ir(-16.9, p.z)
 	await _ir(p.x, p.z, 1.0)
 	await _segundos(2.0)
-	_ver("una losa mala cede y se vuelve a la puerta (%s)" % _h.global_position, _h.global_position.distance_to(Vector3(-17.4, 3, 1.0)) < 1.0 and Juego.modo == Juego.Modo.JUGANDO)
-	await _ir(-18.8, s.to_global(s.centro(camino[0])).z)
+	_ver("una losa mala cede y se vuelve a la puerta (%s)" % _h.global_position, _h.global_position.distance_to(Vector3(-16.4, 3, 1.0)) < 1.0 and Juego.modo == Juego.Modo.JUGANDO)
+	await _ir(-16.9, s.to_global(s.centro(camino[0])).z)
+	_ver("antes de pisar, la maqueta se ve", not s._tapa.visible and _e.camara._arriba == 0.0)
+	Juego.giro = 1.2
+	_e.camara._giro_deseado = 1.2
 	for c: Vector2i in camino:
 		p = s.to_global(s.centro(c))
 		await _ir(p.x, p.z)
+		if c == camino[0]:
+			await _segundos(1.6)
+			Input.action_press("girar_derecha")
+			await _segundos(0.6)
+			Input.action_release("girar_derecha")
+			_ver("al pisar la primera buena se mira desde arriba, sin girar y con la maqueta tapada (giro %.2f)" % Juego.giro, s._tapa.visible and _e.camara._arriba == 1.0 and absf(Juego.giro - PI / 2) < 0.02 and _e.camara.global_basis.z.y > 0.98)
 	await _ir(-33, p.z)
 	await _segundos(0.3)
 	_ver("por el camino de la maqueta se cruza", Enigmas.resuelto("losas"))
+	await _segundos(1.0)
+	_ver("al otro lado la cámara vuelve", _e.camara._arriba == 0.0 and Juego.modo == Juego.Modo.JUGANDO)
 	await _ir(-33, 0)
-	await _ir(-17.5, 0)
+	await _ir(-16.4, 0)
 	await _ir(-9, 0)
 	_ver("resuelto, el suelo aguanta", _h.global_position.x > -10.0)
 

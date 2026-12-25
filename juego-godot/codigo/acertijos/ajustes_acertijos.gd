@@ -10,8 +10,8 @@ extends Resource
 @export var preguntas_seguidas := 3
 
 @export_group("Suelo que cede")
-@export var camino_minimo := 11
-@export var camino_maximo := 17
+@export var camino_minimo := 17
+@export var camino_maximo := 22
 @export var margen_losa := 0.28          ## metros que se puede asomar el pie a una losa falsa sin caer
 
 @export_group("Luz")

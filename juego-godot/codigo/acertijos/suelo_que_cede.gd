@@ -1,7 +1,8 @@
 class_name SueloQueCede
 extends Node3D
-## Sala de losas iguales: casi todas ceden. En la entrada hay una maqueta con las gastadas, pero está del revés.
-## Se sabe cómo mirarla por las dos marcas de sus esquinas: el fuego y el cristal de la sala.
+## Sala de losas iguales: casi todas ceden. En la entrada hay una maqueta con las gastadas, orientada
+## igual que el suelo de verdad. Al pisar la primera buena la maqueta se tapa y la cámara mira desde arriba: hay que
+## llevar el camino en la memoria.
 ## El nodo va en la esquina noroeste de las losas. Aviso: aquí se ve la solución.
 
 const LADO := 2.0
@@ -12,7 +13,9 @@ var vuelve := &"losas"             ## entrada de la zona adonde se vuelve al cae
 var _d := {}
 var _ultima := Vector2i(-9, -9)
 var _cae := false
-var _luces := {}
+var _arriba := false               ## cruzando: vista desde arriba y maqueta tapada
+var _tapa: MeshInstance3D
+var _rastro: Array[Node3D] = []    ## las losas ya pisadas, encendidas hasta que se sale o se cae
 
 
 func _ready() -> void:
@@ -48,8 +51,7 @@ func centro(c: Vector2i) -> Vector3:
 
 
 func _mini(c: Vector2i) -> Vector3:
-	var q := Enigmas.en_maqueta(c, _d.vuelta)
-	return maqueta + Vector3((q.x + 0.5) * MINI - Enigmas.LOSAS.x * MINI / 2, 0.86, (q.y + 0.5) * MINI - Enigmas.LOSAS.y * MINI / 2)
+	return maqueta + Vector3((c.x + 0.5) * MINI - Enigmas.LOSAS.x * MINI / 2, 0.86, (c.y + 0.5) * MINI - Enigmas.LOSAS.y * MINI / 2)
 
 
 func _hacer_maqueta() -> void:
@@ -75,6 +77,10 @@ func _hacer_maqueta() -> void:
 		var marca := Piezas.caja(Vector3(0.2, 0.34, 0.2), Piezas.brillante(q[1], 1.6))
 		marca.position = _mini(q[0]) + Vector3.UP * 0.1
 		add_child(marca)
+	_tapa = Piezas.caja(Vector3(Enigmas.LOSAS.x * MINI + 0.06, 0.2, Enigmas.LOSAS.y * MINI + 0.06), load("res://materiales/borde.tres"))
+	_tapa.position = maqueta + Vector3.UP * 0.9
+	_tapa.visible = false
+	add_child(_tapa)
 
 
 func casilla(p: Vector3) -> Vector2i:
@@ -91,15 +97,20 @@ func _physics_process(_delta: float) -> void:
 	var fila: bool = c.y >= 0 and c.y < Enigmas.LOSAS.y
 	if fila and c.x == -1 and not Enigmas.resuelto("losas"):
 		Piezas.resolver("losas")
+		_cruzar(false)
 		for q: Vector2i in _d.camino:
 			_brilla(q, 3.0)
 	if not fila or c.x < 0 or c.x >= Enigmas.LOSAS.x:
+		_cruzar(false)
 		_ultima = c
 		return
 	if c in _d.camino or Enigmas.resuelto("losas"):
 		if c != _ultima:
 			Sonido.tocar("piedra", 0.45)
 			_brilla(c, 1.4)
+			if not Enigmas.resuelto("losas"):
+				_cruzar(true)
+				_deja_rastro(c)
 		_ultima = c
 		return
 	var q := to_local(h.global_position) - centro(c)
@@ -113,7 +124,35 @@ func _physics_process(_delta: float) -> void:
 	hueco.position = centro(c) + Vector3.UP * 0.1
 	add_child(hueco)
 	get_tree().create_timer(1.2).timeout.connect(hueco.queue_free)
+	_cruzar(false)
 	Juego.caer.emit(vuelve)
+
+
+## Empieza o termina de cruzar. Al empezar se para un momento, para que nadie caiga mientras la cámara sube.
+func _cruzar(si: bool) -> void:
+	if si == _arriba:
+		return
+	_arriba = si
+	_tapa.visible = si
+	if not si:
+		Juego.mirar_desde_arriba.emit(Vector3.ZERO, 0.0)
+		for b in _rastro:
+			b.queue_free()
+		_rastro.clear()
+		return
+	Juego.mirar_desde_arriba.emit(to_global(Vector3(Enigmas.LOSAS.x, 0, Enigmas.LOSAS.y) * LADO / 2), Enigmas.LOSAS.x * LADO / 2 + 1.0)
+	Juego.modo = Juego.Modo.LEYENDO
+	await get_tree().create_timer(0.75).timeout
+	if Juego.modo == Juego.Modo.LEYENDO:
+		Juego.modo = Juego.Modo.JUGANDO
+
+
+func _deja_rastro(c: Vector2i) -> void:
+	var b := Piezas.caja(Vector3(1.8, 0.01, 1.8), Piezas.brillante(Color(1.0, 0.8, 0.5, 0.22), 0.25))
+	b.mesh.material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	b.position = centro(c) + Vector3.UP * 0.1
+	add_child(b)
+	_rastro.append(b)
 
 
 func _brilla(c: Vector2i, dura: float) -> void:

@@ -54,7 +54,7 @@ func poblar() -> void:
 	super()
 	entrada(&"inicio", 0, 11.5, PI)
 	entrada(&"cripta", 0, 11.5, PI)
-	entrada(&"losas", -17.4, 1.0, -PI / 2)
+	entrada(&"losas", -16.4, 1.0, -PI / 2)
 	entrada(&"tesoro", 23, -19, PI / 2)
 	salida(0, 15.2, Vector2(4, 1.2), &"cripta", &"salas")
 	sin_mapa.append(Rect2(-21, 13, 16, 12))
@@ -89,7 +89,7 @@ func _patio() -> void:
 func _las_cuatro() -> void:
 	# el suelo que cede
 	var s := SueloQueCede.new()
-	s.maqueta = Vector3(17.2, 0, 1.75)
+	s.maqueta = Vector3(17.3, 0, 1.75)
 	anadir(s, -32, -6)
 	var fuego := Piezas.Cuenco.new()
 	fuego.encendido = true

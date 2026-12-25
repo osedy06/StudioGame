@@ -151,10 +151,10 @@ static func resolver_setos(l: Dictionary, desde: Array, meta: Vector2i) -> Dicti
 
 # ---- El suelo que cede ---------------------------------------------------------------------------------
 
-const LOSAS := Vector2i(6, 6)
+const LOSAS := Vector2i(7, 6)
 
 
-## {camino: [celdas], vuelta: 0 volteado de norte a sur, 1 de este a oeste, 2 de las dos formas}
+## {camino: [celdas]}
 ## Se entra por el este. El camino nunca se toca a sí mismo de lado: solo se puede leer de una manera.
 static func losas(vida: int) -> Dictionary:
 	var aj := AjustesAcertijos.leer()
@@ -173,13 +173,8 @@ static func losas(vida: int) -> Dictionary:
 			c += libres[r.randi_range(0, libres.size() - 1)]
 			camino.append(c)
 		if c.x == 0 and camino.size() >= aj.camino_minimo and camino.size() <= aj.camino_maximo:
-			return {"camino": camino, "vuelta": r.randi_range(0, 2)}
+			return {"camino": camino}
 	return {}
-
-
-## Dónde está en la maqueta una casilla de la sala.
-static func en_maqueta(c: Vector2i, vuelta: int) -> Vector2i:
-	return Vector2i(LOSAS.x - 1 - c.x if vuelta > 0 else c.x, LOSAS.y - 1 - c.y if vuelta != 1 else c.y)
 
 
 # ---- La luz y los espejos ----------------------------------------------------------------------------------

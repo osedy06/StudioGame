@@ -21,6 +21,10 @@ var _t_mira := 0.0
 var _ensena := Vector3.ZERO
 var _t_ensena := 0.0          ## lo que queda de mirar eso en vez de al héroe
 var _base := 0.61             ## la inclinación sin contar lo que se empina
+var _arriba := 0.0            ## 0, sigue al héroe; 1, mira desde arriba un sitio y no se puede girar
+var _arriba_medio := 0.0      ## metros que tienen que caber a cada lado del centro; 0, no mira desde arriba
+var _arriba_centro := Vector3.ZERO
+var _arriba_lejos := 20.0
 var _hueco := 0.0             ## metros que se abre el plano para no cortar los brazos en alto de la criatura
 
 
@@ -32,12 +36,19 @@ func _ready() -> void:
 	Juego.ensenar.connect(func(donde: Vector3, segundos: float) -> void:
 		_ensena = donde
 		_t_ensena = segundos)
+	Juego.mirar_desde_arriba.connect(func(centro: Vector3, medio: float) -> void:
+		_arriba_medio = medio
+		if medio > 0.0:
+			_arriba_centro = centro
+			_giro_deseado = roundf(Juego.giro / (PI / 2)) * PI / 2) # recta, y lo más parecida a como miraba
 
 
 ## Con `de_frente` vuelve a mirar al norte; sin él, sigue mirando hacia donde miraba.
 func colocar_en_heroe(de_frente := true) -> void:
 	_foco = Juego.heroe.global_position + Vector3.UP
 	_t_ensena = 0.0
+	_arriba = 0.0
+	_arriba_medio = 0.0
 	if de_frente:
 		_giro_deseado = giro_inicial
 		Juego.giro = giro_inicial
@@ -52,7 +63,7 @@ func _process(delta: float) -> void:
 		return
 	if Juego.modo != Juego.Modo.PAUSA:
 		_girar(Input.get_axis("girar_izquierda", "girar_derecha") * real * 1.9)
-		if Input.is_action_just_pressed("centrar"):
+		if Input.is_action_just_pressed("centrar") and _arriba_medio <= 0.0:
 			_giro_deseado = Juego.giro + angle_difference(Juego.giro, giro_inicial)
 	Juego.giro = _suave(Juego.giro, _giro_deseado, 7.0, real)
 	if absf(Juego.giro) > PI: # la vuelta entera: los dos números saltan juntos y no se nota
@@ -92,7 +103,14 @@ func _process(delta: float) -> void:
 	_hueco = _suave(_hueco, falta, 6.0, real)
 	var D := (_distancia + _hueco * 1.1) * (1.0 - Juego.acercar)
 	var foco := _foco - Vector3(sin(Juego.giro), 0, cos(Juego.giro)) * _hueco * 0.7
-	global_position = foco + Vector3(sin(Juego.giro) * cos(inclinacion), sin(inclinacion), cos(Juego.giro) * cos(inclinacion)) * D
+	_arriba = move_toward(_arriba, 1.0 if _arriba_medio > 0.0 else 0.0, real / 0.7)
+	var k_arriba := smoothstep(0.0, 1.0, _arriba)
+	foco = foco.lerp(_arriba_centro, k_arriba)
+	if _arriba_medio > 0.0:
+		_arriba_lejos = _arriba_medio / tan(deg_to_rad(fov) / 2.0)
+	D = lerpf(D, _arriba_lejos, k_arriba)
+	var cae := lerpf(inclinacion, 1.5, k_arriba)
+	global_position = foco + Vector3(sin(Juego.giro) * cos(cae), sin(cae), cos(Juego.giro) * cos(cae)) * D
 	look_at(foco)
 	if Juego.temblor > 0.001:
 		var s := Juego.temblor * 0.3
@@ -101,6 +119,8 @@ func _process(delta: float) -> void:
 
 
 func _girar(cuanto: float) -> void:
+	if _arriba_medio > 0.0:
+		return
 	_giro_deseado += cuanto * Controles.velocidad_camara * (-1.0 if Controles.invertir_camara else 1.0)
 
 

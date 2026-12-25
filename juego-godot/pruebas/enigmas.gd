@@ -31,10 +31,6 @@ func _ready() -> void:
 					_ver(v, "losas: de lado a lado", c[0].x == Enigmas.LOSAS.x - 1 and c[-1].x == 0)
 					for i in range(1, c.size()):
 						_ver(v, "losas: seguidas", (c[i] - c[i - 1]).length_squared() == 1)
-					var lee := {}
-					for x: Vector2i in c:
-						lee[Enigmas.en_maqueta(x, d.vuelta)] = true
-					_ver(v, "losas: la maqueta engaña", c.any(func(x: Vector2i) -> bool: return not lee.has(x)))
 					medidas.get_or_add("losas", []).append(c.size())
 				"luz":
 					var n := {}
