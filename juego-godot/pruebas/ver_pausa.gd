@@ -23,6 +23,7 @@ func _ready() -> void:
 	Juego.modo = Juego.Modo.JUGANDO
 	_e.camara.colocar_en_heroe()
 	await _pasos(20)
+	await _solo_con_mando()
 	await _dialogo()
 	await _controles()
 	_sonido()
@@ -34,6 +35,88 @@ func _ready() -> void:
 		Sonido.poner_nivel(b, Sonido.NORMAL)
 	print("PAUSA: ", "todo bien" if _fallos == 0 else "%d fallos" % _fallos)
 	get_tree().quit(_fallos)
+
+
+## Todos los menús, sin tocar el teclado.
+func _solo_con_mando() -> void:
+	var hud: Node = _e.hud
+	var foco := func() -> String:
+		var f := get_viewport().gui_get_focus_owner()
+		return String(f.name) if f else ""
+	await _pulsa("b:6")
+	_ver("mando: Start abre la pausa y nombra A y B", hud.pausa.visible and hud._ayuda.visible and hud._ayuda.text.contains(Controles.nombre_de("b:0")) and hud._ayuda.text.contains(Controles.nombre_de("b:1")))
+	await _fotografiar("mando_pausa")
+	await _pulsa("b:12")
+	await _pulsa("a:1:1")
+	_ver("mando: cruceta y palanca bajan (%s)" % foco.call(), foco.call() == "Ajustes")
+	await _pulsa("b:0")
+	_ver("mando: A abre la configuración", hud.ajustes.visible)
+	await _pulsa("b:12")
+	var barra := get_viewport().gui_get_focus_owner() as HSlider
+	var antes := barra.value if barra else -1.0
+	await _pulsa("b:13")
+	_ver("mando: la barra se mueve", barra != null and barra.value < antes)
+	Sonido.poner_nivel(&"Master", 1.0)
+	await _pulsa("b:10")
+	_ver("mando: R1 pasa a Controles", hud.ajustes._cual == 1)
+	await _pulsa("b:12")
+	await _pulsa("b:0")
+	_ver("mando: A pide un botón nuevo", hud.ajustes._pide != null)
+	await _pulsa(Controles.ESC)
+	await get_tree().create_timer(0.3).timeout
+	await _pulsa("b:1")
+	_ver("mando: B vuelve a la pausa", not hud.ajustes.visible and hud.pausa.visible)
+	await _pulsa("b:12")
+	await _pulsa("b:0")
+	_ver("mando: A abre los créditos", hud.creditos.visible)
+	await _pulsa("b:1")
+	_ver("mando: B los cierra", not hud.creditos.visible and hud.pausa.visible)
+	await _pulsa("b:1")
+	_ver("mando: B vuelve al juego", Juego.modo == Juego.Modo.JUGANDO and not hud.pausa.visible)
+	await get_tree().create_timer(0.3).timeout
+	var elegido := []
+	Juego.conversar("Prueba", ["Una página.", "Otra."], null, func() -> void:
+		Juego.elegir("¿Qué haces?", [{"texto": "Uno", "puede": true, "pega": "", "hace": func() -> void: elegido.append(1)}, {"texto": "Dos", "puede": true, "pega": "", "hace": func() -> void: elegido.append(2)}]), false)
+	await get_tree().create_timer(0.6).timeout
+	_ver("mando: la charla nombra A (%s)" % hud.paneles._sigue.text, hud.paneles._sigue.text.begins_with(Controles.nombre_de("b:0") + " · Seguir"))
+	await _fotografiar("mando_charla")
+	await _pulsa("b:0")
+	await get_tree().create_timer(0.4).timeout
+	await _pulsa("b:0")
+	await get_tree().create_timer(0.3).timeout
+	_ver("mando: tras la charla salen las opciones, sin elegir sola", hud.paneles.ocupado() and not hud.paneles.en_dialogo() and elegido.is_empty())
+	await _fotografiar("mando_opciones")
+	await _pulsa("b:12")
+	await _pulsa("b:0")
+	_ver("mando: se elige la segunda", elegido == [2] and not hud.paneles.ocupado())
+	await get_tree().create_timer(0.3).timeout
+	for abre: String in ["b:11", "b:4", "b:8"]:
+		await _pulsa(abre)
+		var abierto: bool = hud.paneles.ocupado()
+		await get_tree().create_timer(0.3).timeout
+		await _pulsa("b:1")
+		_ver("mando: %s se abre y B lo cierra" % Controles.nombre_de(abre), abierto and not hud.paneles.ocupado() and Juego.modo == Juego.Modo.JUGANDO)
+		await get_tree().create_timer(0.3).timeout
+	hud.alternar_pausa()
+	get_viewport().gui_get_focus_owner().release_focus()
+	await _pulsa("b:12")
+	_ver("mando: sin nada elegido, coge el primero", foco.call() == "Seguir")
+	await _pulsa("b:0")
+	_ver("mando: A sigue jugando", Juego.modo == Juego.Modo.JUGANDO)
+	await _pulsa("k:71")
+	_ver("al tocar el teclado cambian los nombres", Controles.aceptar() == "Intro")
+	# empezar una partida, sin escribir
+	var nuevo := [""]
+	hud.paneles.comenzar.connect(func(n: String, _m: int) -> void: nuevo[0] = n, CONNECT_ONE_SHOT)
+	for c: Object in hud.comenzar.get_connections().map(func(x: Dictionary) -> Object: return x.callable.get_object()):
+		hud.comenzar.disconnect(Callable(c, "_nueva"))
+	hud.paneles.preguntar_quien()
+	await get_tree().create_timer(0.3).timeout
+	await _pulsa("b:0")
+	await get_tree().create_timer(0.3).timeout
+	await _pulsa("b:0")
+	_ver("mando: se puede empezar partida (%s)" % nuevo[0], nuevo[0] == "Viajero")
+	await get_tree().create_timer(0.3).timeout
 
 
 func _dialogo() -> void:

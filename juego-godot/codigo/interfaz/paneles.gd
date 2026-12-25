@@ -19,6 +19,7 @@ var _dialogo: Control
 var _listo := 0.0
 var _mapa: MapaDibujado
 var _al_escribir := Callable()
+var _rollo: ScrollContainer    ## el del cuaderno, que también se mueve con el mando
 var _inventario := false      ## abierto; en los demás menús, Tab sirve para pasar de un botón a otro
 
 
@@ -81,6 +82,10 @@ func ocupado() -> bool:
 	return _abierto != null
 
 
+func en_dialogo() -> bool:
+	return _abierto == _dialogo
+
+
 func _abrir(c: Control) -> void:
 	_abierto = c
 	_listo = 0.12
@@ -95,6 +100,7 @@ func _cerrar() -> void:
 	_dialogo.visible = false
 	_abierto = null
 	_mapa = null
+	_rollo = null
 	_inventario = false
 	if Juego.modo == Juego.Modo.LEYENDO:
 		get_tree().paused = false
@@ -254,6 +260,7 @@ func abrir_cuaderno() -> void:
 	rollo.size_flags_vertical = SIZE_EXPAND_FILL
 	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rollo.focus_mode = FOCUS_ALL
+	_rollo = rollo
 	c[1].add_child(rollo)
 	var hojas := VBoxContainer.new()
 	hojas.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -353,6 +360,8 @@ func preguntar_quien() -> void:
 	var e := _escribir(c[1], 14, "")
 	var fin := func(_t := "") -> void:
 		var n := e.text.strip_edges()
+		if n == "" and Controles.con_mando: # con el mando no se puede escribir
+			n = "Viajero"
 		if n == "":
 			return
 		_cerrar()
@@ -403,7 +412,10 @@ func _process(delta: float) -> void:
 	if _abierto == _dialogo and _dialogo.visible:
 		_letras += real * 62.0
 		_texto.visible_characters = int(_letras)
-		_sigue.modulate.a = 1.0 if _letras >= _texto.text.length() and fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.5 else 0.0
+		_sigue.text = "%s · %s  ▼" % [Controles.aceptar() if Controles.con_mando else Controles.nombre(&"hablar"), "Seguir" if _pagina < _paginas.size() - 1 else "Terminar"]
+		_sigue.modulate.a = 1.0 if _letras >= _texto.text.length() else 0.45
+	if _rollo:
+		_rollo.scroll_vertical += int(Input.get_axis("ui_up", "ui_down") * 900.0 * real)
 
 
 func _input(e: InputEvent) -> void:
@@ -413,7 +425,12 @@ func _input(e: InputEvent) -> void:
 		if e.is_action_pressed("hablar") or e.is_action_pressed("atacar") or e.is_action_pressed("ui_accept") or e.is_action_pressed("pausa"):
 			get_viewport().set_input_as_handled()
 			_pasar()
-	elif e.is_action_pressed("pausa") or (Juego.modo == Juego.Modo.LEYENDO and not get_viewport().gui_get_focus_owner() is LineEdit and (e.is_action_pressed("mapa") or e.is_action_pressed("cuaderno") or (_inventario and e.is_action_pressed("inventario")))):
+	elif e.is_action_pressed("ui_accept") and e is InputEventJoypadButton and get_viewport().gui_get_focus_owner() is LineEdit:
+		get_viewport().set_input_as_handled()
+		Controles.con_mando = true # el aviso de Controles llega después que este
+		var linea: LineEdit = get_viewport().gui_get_focus_owner()
+		linea.text_submitted.emit(linea.text)
+	elif e.is_action_pressed("pausa") or e.is_action_pressed("ui_cancel") or (Juego.modo == Juego.Modo.LEYENDO and not get_viewport().gui_get_focus_owner() is LineEdit and (e.is_action_pressed("mapa") or e.is_action_pressed("cuaderno") or (_inventario and e.is_action_pressed("inventario")))):
 		get_viewport().set_input_as_handled()
 		_cerrar()
 	elif _mapa and (e.is_action_pressed("ui_left") or e.is_action_pressed("ui_right")) and _mapa.zonas.size() > 1:
