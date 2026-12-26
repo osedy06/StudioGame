@@ -26,5 +26,7 @@ Instrumentos: FluidR3 GM, Copyright (c) 2000-2002, 2008 Frank Wen, licencia MIT,
 
 Godot Engine 4.8: Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. Licencia MIT, que permite vender el juego sin pagar nada. El texto completo está más abajo.
 Física: Jolt Physics, Copyright (c) Jorrit Rouwe, licencia MIT, incluida dentro de Godot.
+Efectos: Effekseer 1.80.7 y su complemento para Godot, Copyright (c) 2011 Effekseer Project y Copyright (c) 2020 Effekseer, licencia MIT, que permite usarlos en juegos que se venden. Incluye godot-cpp, Copyright (c) 2017-present Godot Engine contributors, licencia MIT. Los textos están en addons/effekseer.
+Tres efectos (golpe fuerte, parada a tiempo y curación) son muestras de Effekseer de AndrewFM y NextSoft, con licencia CC0, de dominio público.
 Letra del título: Cinzel, Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel), licencia SIL Open Font License 1.1, que permite usarla en juegos que se venden. El texto de la licencia está en arte/letra/OFL-Cinzel.txt y en https://scripts.sil.org/OFL.
 Letra del resto: Verdana si está instalada en el equipo (no se distribuye con el juego) u Open Sans, incluida dentro de Godot.

@@ -6,6 +6,7 @@ var _chispa: SphereMesh
 var _polvo: QuadMesh
 var _grava: Mesh
 var _curva_baja: Curve
+var _efk := {}                   ## efectos de Effekseer por nombre; vacío si falta su biblioteca
 var _m_trozo: Shader = preload("res://sombreadores/superficie.gdshader")
 
 
@@ -44,6 +45,10 @@ func _ready() -> void:
 	_curva_baja.add_point(Vector2(0, 0.35))
 	_curva_baja.add_point(Vector2(0.12, 1))
 	_curva_baja.add_point(Vector2(1, 0))
+	# sin la .dll junto al .exe, el juego sigue con los efectos de siempre; sin pantalla no avanzan y se acumularían
+	if ClassDB.class_exists(&"EffekseerEmitter3D") and DisplayServer.get_name() != "headless":
+		for n: String in ["golpe", "parada", "curar"]:
+			_efk[n] = load("res://efectos/%s/%s.efkefc" % [n, n])
 
 
 ## Una piedra de caras planas, irregular.
@@ -162,6 +167,20 @@ func destello(donde: Vector3, color: Color, fuerza := 4.0, dura := 0.22, alcance
 	var t := l.create_tween()
 	t.tween_property(l, "light_energy", 0.0, dura).set_ease(Tween.EASE_OUT)
 	t.tween_callback(l.queue_free)
+
+
+## Efecto hecho con Effekseer (carpeta efectos/). Solo adorna lo que ya ha pasado: nunca avisa de un ataque.
+func estallido(nombre: String, donde: Vector3, escala: float, color := Color.WHITE) -> void:
+	var mundo := _mundo()
+	if not mundo or not _efk.has(nombre) or Calidad.nivel == 0:
+		return
+	var e: Node3D = ClassDB.instantiate(&"EffekseerEmitter3D")
+	e.set(&"effect", _efk[nombre])
+	e.set(&"autofree", true)
+	e.set(&"color", color)
+	mundo.add_child(e)
+	e.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * escala), donde)
+	e.call(&"play")
 
 
 func _temporal(malla: Mesh, sombreador: Shader, dura: float) -> MeshInstance3D:

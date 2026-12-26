@@ -1,3 +1,6 @@
 
 herramientas/vecino_*.json
 herramientas/vecino_*.bin
+# la biblioteca de Effekseer va en el repositorio: sin ella el juego sale sin esos efectos
+!addons/effekseer/bin/
+!addons/effekseer/bin/**

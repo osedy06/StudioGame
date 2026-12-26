@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://r032xeshiojp"
+path="res://.godot/imported/parada.efkefc-368fd10f5374a5b028d442b9124542da.res"
+
+[deps]
+
+source_file="res://efectos/parada/parada.efkefc"
+dest_files=["res://.godot/imported/parada.efkefc-368fd10f5374a5b028d442b9124542da.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

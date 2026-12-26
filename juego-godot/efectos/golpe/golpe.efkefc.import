@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://3qt6qiespqqn"
+path="res://.godot/imported/golpe.efkefc-acb52f5b2a29b29b26b6408a11457916.res"
+
+[deps]
+
+source_file="res://efectos/golpe/golpe.efkefc"
+dest_files=["res://.godot/imported/golpe.efkefc-acb52f5b2a29b29b26b6408a11457916.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

@@ -808,6 +808,8 @@ func _golpear_criatura(c: Criatura, f: Vector3, grande: bool) -> void:
 			Efectos.chispas(donde, 44 if grande else 26, Color(1, 0.5, 0.12), 10.0, -n)
 			Efectos.grava(donde, 7 if grande else 4, 4.5, Color(0.6, 0.25, 0.22), 0.1)
 			Efectos.destello(donde, Color(1, 0.65, 0.35), 5.0 if grande else 3.5)
+			if grande:
+				Efectos.estallido("golpe", donde, 0.16, Color(1.0, 0.75, 0.45, 0.8))
 			Juego.congelar(0.11 if grande else 0.07)
 			Juego.sacudir(0.38 if grande else 0.2)
 			Juego.acercar = 0.07 if grande else 0.03
@@ -827,6 +829,8 @@ func _parar_golpe(desde: Vector3, fuerza: float) -> StringName:
 	parando = 0.24 if guardia > 0.0 else 0.0
 	Efectos.chispas(donde, 40 if a_tiempo else 22, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 9.0, d)
 	Efectos.destello(donde, Color(1, 0.85, 0.5) if a_tiempo else Color(0.6, 0.8, 1), 5.0, 0.25)
+	if a_tiempo:
+		Efectos.estallido("parada", donde, 0.12, Color(1.0, 0.85, 0.5, 0.7))
 	Sonido.tocar("parada", 1.2, 0.04)
 	Juego.congelar(0.08)
 	Juego.sacudir(0.3)
@@ -906,6 +910,7 @@ func curar(cuanto: int) -> bool:
 		return false
 	corazones = mini(maximo(), corazones + cuanto)
 	corazones_cambiados.emit(corazones)
+	Efectos.estallido("curar", global_position + Vector3.UP * 0.9, 0.6)
 	return true
 
 

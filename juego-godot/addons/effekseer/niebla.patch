@@ -1,0 +1,14 @@
+diff --git a/Dev/Cpp/src/RendererGodot/Shaders/ShaderBase.cpp b/Dev/Cpp/src/RendererGodot/Shaders/ShaderBase.cpp
+index 4551a8f..f1c51c0 100644
+--- a/Dev/Cpp/src/RendererGodot/Shaders/ShaderBase.cpp
++++ b/Dev/Cpp/src/RendererGodot/Shaders/ShaderBase.cpp
+@@ -44,6 +44,9 @@ void Shader::GenerateHeader(std::string& code, NodeType nodeType, RenderSettings
+ 	}
+ 	code += GodotBlendMode[static_cast<size_t>(renderSettings.blendType)];
+ 	code += GodotShading[static_cast<size_t>(unshaded)];
++	if (nodeType == NodeType::Node3D && renderSettings.blendType != static_cast<decltype(renderSettings.blendType)>(1)) {
++		code += "render_mode fog_disabled;\n"; // fog would tint the whole quad
++	}
+ 	code += "render_mode skip_vertex_transform;\n";
+ }
+ 
